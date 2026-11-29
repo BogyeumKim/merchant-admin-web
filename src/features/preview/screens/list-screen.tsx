@@ -1,27 +1,26 @@
-import { useEffect, useRef, useState } from 'react'
-import { ChevronDown, SlidersHorizontal, Store } from 'lucide-react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
+import { ChevronLeft, ChevronRight, SlidersHorizontal } from 'lucide-react'
 import { useSearchParams } from 'react-router'
 
-import { cn } from '@/shared/lib/utils'
-import { periodRange, todayKey, toDateKey, type PeriodPreset } from '@/shared/lib/date'
+import { addDays, addMonths, periodRange, todayKey, toDateKey, type PeriodPreset } from '@/shared/lib/date'
 import { formatTime } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
 import { AmountField } from '@/shared/ui/amount-field'
 import { Badge, type BadgeTone } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
-import { ChipGroup } from '@/shared/ui/chip-group'
 import { DayGroupedList } from '@/shared/ui/day-grouped-list'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { ListRow } from '@/shared/ui/list-row'
 import { PageContent, PageHeader } from '@/shared/ui/page'
 import { TextField } from '@/shared/ui/text-field'
 
-import { usePreviewActions } from '../model/preview-store'
+import { usePreviewActions, useScopePath } from '../model/preview-store'
 import { previewPath, type Scenario } from '../scenarios'
-import type { ScopeData } from '../scope'
-import { PreviewSheet, PreviewSheetFooter, PreviewSheetHeader, PreviewSheetScroll } from '../ui/preview-sheet'
-import { ScopeSheet } from '../ui/scope-sheet'
+import { EMPTY_PATH, resolveScope, type ScopeData, type ScopePath } from '../scope'
+import { ScopePicker } from '../ui/scope-picker'
+import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '../ui/sheet'
+import { ToggleGroup, ToggleGroupItem } from '../ui/toggle-group'
 
 type ScreenProps = { scenario: Scenario; scope: ScopeData }
 
@@ -84,22 +83,36 @@ const STATUS_TONE: Record<string, BadgeTone> = {
 /** 금액을 빼는(취소) 상태. 합계에서 뺀다. */
 const NEGATIVE = new Set(['취소'])
 
+/** 토글 글자와 요약 글자. 최대 조회 기간은 3개월(사용자 결정)이라 그 이상 프리셋은 두지 않는다. */
 const PRESET_LABELS: Record<PeriodPreset, string> = { today: '오늘', week: '1주', month: '1개월', threeMonths: '3개월' }
+const PRESET_SUMMARY: Record<PeriodPreset, string> = {
+  today: '오늘',
+  week: '최근 1주',
+  month: '최근 1개월',
+  threeMonths: '최근 3개월',
+}
 type Period = { type: 'preset'; preset: PeriodPreset } | { type: 'custom'; from: string; to: string }
-const DEFAULT_PRESET: PeriodPreset = 'week'
-const DEFAULT_PERIOD: Period = { type: 'preset', preset: DEFAULT_PRESET }
+const DEFAULT_PERIOD: Period = { type: 'preset', preset: 'week' }
 
 type Filters = { status: string; method: string; min: number | null; max: number | null }
 const ALL = '전체'
 const EMPTY_FILTERS: Filters = { status: ALL, method: ALL, min: null, max: null }
-const filterCount = (filters: Filters) =>
-  Number(filters.status !== ALL) + Number(filters.method !== ALL) + Number(filters.min !== null || filters.max !== null)
+
+/** 조회 조건 하나(필터 시트의 초안과 적용값이 같은 모양). 범위 경로는 모든 목록이 함께 쓰는 store 값. */
+type Conditions = { period: Period; filters: Filters; path: ScopePath }
 
 const isKind = (value: string | null): value is Kind => value !== null && Object.keys(KINDS).includes(value)
 const rangeOf = (period: Period) => (period.type === 'preset' ? periodRange(period.preset) : period)
 const shortDate = (key: string) => key.slice(5).replace('-', '.')
-const periodLabel = (period: Period) =>
-  period.type === 'preset' ? PRESET_LABELS[period.preset] : `${shortDate(period.from)} ~ ${shortDate(period.to)}`
+const periodSummary = (period: Period) =>
+  period.type === 'preset' ? PRESET_SUMMARY[period.preset] : `${shortDate(period.from)} ~ ${shortDate(period.to)}`
+const won = (value: number) => `${value.toLocaleString('ko-KR')}원`
+const amountSummary = ({ min, max }: Filters) => {
+  if (min !== null && max !== null) return `${min.toLocaleString('ko-KR')}~${won(max)}`
+  if (min !== null) return `${won(min)} 이상`
+  if (max !== null) return `${won(max)} 이하`
+  return null
+}
 
 type Row = {
   id: string
@@ -129,22 +142,28 @@ function dummyRows(kind: Kind, scope: ScopeData, now: number): Row[] {
 const PAGE = 20
 
 /**
- * 목록 화면 하나(거래내역·실패·취소 요청·발송 내역). 헤더 아래 칩 줄 `[가맹점 ▾] [기간 ▾] [필터 (N)]`,
- * 그 아래 요약 한 줄(목록 응답의 total 가정), 날짜 묶음 목록.
- * 가맹점 칩은 범위를 고를 수 있을 때만(selectable) 보인다. 범위 값은 시안 store 하나를 모든 목록이 함께 쓴다(앱 브리지 공유 가정).
+ * 목록 화면 하나(거래내역·실패·취소 요청·발송 내역). 조건 UI는 [필터] 버튼 하나(references 20절):
+ * 목록 위 요약 한 줄(전체 폭 버튼, 기본값인 항목은 빼고) → 누르면 필터 시트. 그 아래 "총 N건 · 합계"(목록 응답 total 가정).
+ * 가맹점은 범위를 고를 수 있을 때만(selectable) 요약과 시트에 나온다. 범위 값은 모든 목록이 함께 쓴다(앱 브리지 공유 가정).
  */
 export function ListScreen({ scenario, scope }: ScreenProps) {
   const [params, setParams] = useSearchParams()
   const locale = useLocale()
   const { setPath } = usePreviewActions()
+  const path = useScopePath(scenario.id)
   const rawKind = params.get('kind')
   const kind: Kind = isKind(rawKind) ? rawKind : 'sales'
   const channel = CHANNELS[params.get('channel') ?? '']
   const def = KINDS[kind]
+  const defaults: Conditions = {
+    period: DEFAULT_PERIOD,
+    filters: { ...EMPTY_FILTERS, method: channel?.method ?? ALL },
+    path: EMPTY_PATH,
+  }
 
-  const [period, setPeriod] = useState<Period>(DEFAULT_PERIOD)
-  const [filters, setFilters] = useState<Filters>({ ...EMPTY_FILTERS, method: channel?.method ?? ALL })
-  const [sheet, setSheet] = useState<'scope' | 'period' | 'filter' | null>(null)
+  const [period, setPeriod] = useState<Period>(defaults.period)
+  const [filters, setFilters] = useState<Filters>(defaults.filters)
+  const [open, setOpen] = useState(false)
   const [now] = useState(() => Date.now())
 
   // 홈의 "매출 상위 가맹점"에서 `mid`를 달고 들어오면 그 가맹점 범위로 바꾸고 주소에서는 지운다.
@@ -175,44 +194,41 @@ export function ListScreen({ scenario, scope }: ScreenProps) {
     )
   })
   const total = matched.reduce((sum, row) => sum + (NEGATIVE.has(row.status) ? -row.amount : row.amount), 0)
-  const count = filterCount(filters)
+
+  // 요약: 기간 · 가맹점(여러 곳일 때) · 상태 · 결제수단 · 금액. 기본값인 상태·결제수단·금액은 뺀다.
+  const summary = [
+    periodSummary(period),
+    scope.selectable ? (scope.selected?.name ?? '전체 가맹점') : null,
+    filters.status !== defaults.filters.status ? filters.status : null,
+    filters.method !== defaults.filters.method ? filters.method : null,
+    amountSummary(filters),
+  ].filter((part): part is string => part !== null)
 
   return (
     <>
       <PageHeader title={channel?.title ?? def.title} backTo={previewPath('transactions', scenario.id)} />
       <PageContent>
-        <div className="flex flex-wrap gap-2">
-          {scope.selectable && (
-            <FilterChip
-              icon={<Store className="size-4" aria-hidden />}
-              label={scope.selected?.name ?? '전체 가맹점'}
-              ariaLabel={`가맹점: ${scope.selected?.name ?? '전체 가맹점'}, 바꾸기`}
-              active={scope.selected !== null}
-              onClick={() => setSheet('scope')}
-            />
-          )}
-          <FilterChip
-            label={periodLabel(period)}
-            ariaLabel={`기간: ${periodLabel(period)}, 바꾸기`}
-            active={period.type === 'custom' || period.preset !== DEFAULT_PRESET}
-            onClick={() => setSheet('period')}
-          />
-          <FilterChip
-            icon={<SlidersHorizontal className="size-4" aria-hidden />}
-            label={count > 0 ? `필터 (${count})` : '필터'}
-            ariaLabel={count > 0 ? `필터, ${count}개 적용됨` : '필터'}
-            active={count > 0}
-            onClick={() => setSheet('filter')}
-            chevron={false}
-          />
-        </div>
+        {/* 줄 전체가 버튼 하나(44px 이상). 오른쪽 [필터]는 같은 버튼 안의 표시라 탭 정지점이 하나뿐이다. */}
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-haspopup="dialog"
+          aria-label={`조회 조건 변경. 현재 ${summary.join(', ')}`}
+          className="flex min-h-12 w-full items-center gap-3 rounded-2xl bg-card py-2 pr-2 pl-4 text-left outline-none hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50 active:bg-muted"
+        >
+          <span className="min-w-0 flex-1 text-base font-medium tabular-nums">{summary.join(' · ')}</span>
+          <span className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-border px-3 text-sm font-semibold">
+            <SlidersHorizontal className="size-4" aria-hidden />
+            필터
+          </span>
+        </button>
 
-        <p className="px-1 text-base font-semibold tabular-nums" aria-live="polite">
-          {matched.length.toLocaleString('ko-KR')}건 · <Amount value={total} />
+        <p className="px-1 text-sm text-muted-foreground tabular-nums" aria-live="polite">
+          총 {matched.length.toLocaleString('ko-KR')}건 · <Amount value={total} />
         </p>
 
         {matched.length === 0 ? (
-          <EmptyState title="조건에 맞는 내역이 없어요" description="기간이나 필터를 바꿔 보세요." />
+          <EmptyState title="조건에 맞는 내역이 없어요" description="필터에서 조건을 바꿔 보세요." />
         ) : (
           <DayGroupedList
             items={matched.slice(0, PAGE)}
@@ -243,249 +259,280 @@ export function ListScreen({ scenario, scope }: ScreenProps) {
         )}
       </PageContent>
 
-      <ScopeSheet
-        scenario={scenario}
-        open={sheet === 'scope'}
-        onOpenChange={(open) => setSheet(open ? 'scope' : null)}
-      />
-      <PeriodSheet
-        open={sheet === 'period'}
-        value={period}
-        onOpenChange={(open) => setSheet(open ? 'period' : null)}
-        onApply={(next) => {
-          setPeriod(next)
-          setSheet(null)
-        }}
-      />
       <FilterSheet
-        open={sheet === 'filter'}
+        open={open}
+        onOpenChange={setOpen}
+        scenario={scenario}
         kind={kind}
-        value={filters}
-        onOpenChange={(open) => setSheet(open ? 'filter' : null)}
+        applied={{ period, filters, path }}
+        defaults={defaults}
         onApply={(next) => {
-          setFilters(next)
-          setSheet(null)
+          setPeriod(next.period)
+          setFilters(next.filters)
+          setPath(scenario.id, next.path)
+          setOpen(false)
         }}
       />
-    </>
-  )
-}
-
-type FilterChipProps = {
-  label: string
-  ariaLabel: string
-  active: boolean
-  icon?: React.ReactNode
-  chevron?: boolean
-  onClick: () => void
-}
-
-/** 칩 줄 버튼(시트를 연다). 기본값과 다르면 중립 강조(ink 채움, ChipGroup 선택과 같은 색). 높이 44 이상. */
-function FilterChip({ label, ariaLabel, active, icon, chevron = true, onClick }: FilterChipProps) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-haspopup="dialog"
-      aria-label={ariaLabel}
-      className={cn(
-        'inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full border px-4 py-2 text-left text-sm font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
-        active
-          ? 'border-transparent bg-ink text-card'
-          : 'border-border bg-card text-foreground hover:bg-muted/60 active:bg-muted',
-      )}
-    >
-      {icon}
-      <span className="min-w-0 tabular-nums">{label}</span>
-      {chevron && <ChevronDown className="size-4 shrink-0" aria-hidden />}
-    </button>
-  )
-}
-
-type PeriodSheetProps = {
-  open: boolean
-  value: Period
-  onOpenChange: (open: boolean) => void
-  onApply: (period: Period) => void
-}
-
-const PERIOD_OPTIONS = [
-  ...(Object.keys(PRESET_LABELS) as PeriodPreset[]).map((preset) => ({ value: preset, label: PRESET_LABELS[preset] })),
-  { value: 'custom', label: '직접 설정' },
-] as const satisfies readonly { value: string; label: string }[]
-
-/** 기간 시트: 프리셋은 고르는 즉시 적용, 직접 설정만 시작일·종료일을 넣고 [적용하기](references 19-2 A안). */
-function PeriodSheet({ open, value, onOpenChange, onApply }: PeriodSheetProps) {
-  const titleRef = useRef<HTMLHeadingElement>(null)
-  return (
-    <PreviewSheet
-      open={open}
-      onOpenChange={onOpenChange}
-      described={false}
-      onOpenAutoFocus={(event) => {
-        event.preventDefault()
-        titleRef.current?.focus()
-      }}
-    >
-      <PeriodBody value={value} titleRef={titleRef} onApply={onApply} />
-    </PreviewSheet>
-  )
-}
-
-function PeriodBody({
-  value,
-  titleRef,
-  onApply,
-}: Pick<PeriodSheetProps, 'value' | 'onApply'> & { titleRef: React.RefObject<HTMLHeadingElement | null> }) {
-  const today = todayKey()
-  const initial = rangeOf(value)
-  const [mode, setMode] = useState<string>(value.type === 'preset' ? value.preset : 'custom')
-  const [from, setFrom] = useState(initial.from)
-  const [to, setTo] = useState(initial.to)
-  const custom = mode === 'custom'
-  const invalid = from > to
-
-  return (
-    <>
-      <PreviewSheetScroll>
-        <PreviewSheetHeader title="기간" titleRef={titleRef} />
-        <div className="flex flex-col gap-4 px-6 pt-2 pb-4">
-          <ChipGroup
-            label="조회 기간"
-            options={PERIOD_OPTIONS}
-            value={mode}
-            onValueChange={(next) => {
-              setMode(next)
-              const preset = (Object.keys(PRESET_LABELS) as PeriodPreset[]).find((item) => item === next)
-              if (preset) onApply({ type: 'preset', preset })
-            }}
-          />
-          {custom && (
-            <div className="flex flex-col gap-3">
-              <TextField
-                label="시작일"
-                type="date"
-                max={today}
-                value={from}
-                onChange={(e) => setFrom(e.target.value)}
-              />
-              <TextField
-                label="종료일"
-                type="date"
-                max={today}
-                value={to}
-                onChange={(e) => setTo(e.target.value)}
-                error={invalid ? '종료일은 시작일과 같거나 뒤여야 해요' : undefined}
-              />
-            </div>
-          )}
-          {/* 상한은 서버 결정 전이라 자리만 둔다(references 19-2). */}
-          <p className="text-sm text-muted-foreground">최대 조회 기간은 [미정]이에요</p>
-        </div>
-      </PreviewSheetScroll>
-      {custom && (
-        <PreviewSheetFooter>
-          <Button size="lg" className="w-full" disabled={invalid} onClick={() => onApply({ type: 'custom', from, to })}>
-            적용하기
-          </Button>
-        </PreviewSheetFooter>
-      )}
     </>
   )
 }
 
 type FilterSheetProps = {
   open: boolean
-  kind: Kind
-  value: Filters
   onOpenChange: (open: boolean) => void
-  onApply: (filters: Filters) => void
+  scenario: Scenario
+  kind: Kind
+  applied: Conditions
+  defaults: Conditions
+  onApply: (next: Conditions) => void
 }
 
-/** 필터 시트: 상태 → 결제수단 → 금액(최소·최대). 고르기 쉬운 것을 위에, 입력이 필요한 것을 아래에(references 19-3). */
-function FilterSheet({ open, kind, value, onOpenChange, onApply }: FilterSheetProps) {
+/**
+ * 필터 시트(shadcn 기본 Sheet, side="bottom"). 순서: 가맹점(여러 곳일 때) → 기간 → 상태 → 결제수단 → 금액, 하단 [초기화] [적용].
+ * 시트 안 선택은 초안이고 [적용]을 눌러야 반영된다. 닫으면(X·바깥 탭·뒤로가기) 초안을 버린다(안쪽이 다시 그려짐).
+ */
+function FilterSheet({ open, onOpenChange, scenario, kind, applied, defaults, onApply }: FilterSheetProps) {
   const titleRef = useRef<HTMLHeadingElement>(null)
   return (
-    <PreviewSheet
-      open={open}
-      onOpenChange={onOpenChange}
-      described={false}
-      onOpenAutoFocus={(event) => {
-        event.preventDefault()
-        titleRef.current?.focus()
-      }}
-    >
-      <FilterBody kind={kind} value={value} titleRef={titleRef} onApply={onApply} />
-    </PreviewSheet>
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent
+        side="bottom"
+        className="max-h-[85dvh]"
+        // 입력칸이 자동 포커스되면 키보드가 올라와 내용을 가린다. 제목에 포커스를 둔다.
+        onOpenAutoFocus={(event) => {
+          event.preventDefault()
+          titleRef.current?.focus()
+        }}
+      >
+        <FilterBody
+          scenario={scenario}
+          kind={kind}
+          applied={applied}
+          defaults={defaults}
+          titleRef={titleRef}
+          onApply={onApply}
+        />
+      </SheetContent>
+    </Sheet>
   )
 }
 
-function FilterBody({
-  kind,
-  value,
-  titleRef,
-  onApply,
-}: Pick<FilterSheetProps, 'kind' | 'value' | 'onApply'> & { titleRef: React.RefObject<HTMLHeadingElement | null> }) {
-  const [draft, setDraft] = useState<Filters>(value)
+type FilterBodyProps = Omit<FilterSheetProps, 'open' | 'onOpenChange'> & {
+  titleRef: RefObject<HTMLHeadingElement | null>
+}
+
+const PERIOD_OPTIONS: { value: string; label: string }[] = [
+  ...(Object.keys(PRESET_LABELS) as PeriodPreset[]).map((preset) => ({ value: preset, label: PRESET_LABELS[preset] })),
+  { value: 'custom', label: '직접 설정' },
+]
+
+/**
+ * 토글 묶음 사용 방식: 칩처럼 떨어뜨려(spacing) 줄바꿈하고 항목 높이는 44.
+ * 선택 표시: 이 저장소 토큰에서 shadcn 기본 `accent`가 시트 바탕과 거의 같아 구분되지 않으므로 ink 채움을 쓴다(사용처 className).
+ */
+const TOGGLE_ITEM_CLASS = 'min-h-11 px-4 data-[state=on]:bg-ink data-[state=on]:text-card'
+
+function FilterBody({ scenario, kind, applied, defaults, titleRef, onApply }: FilterBodyProps) {
+  const [draft, setDraft] = useState<Conditions>(applied)
+  const [step, setStep] = useState<'conditions' | 'scope'>('conditions')
+  // 단계가 바뀌면 누른 버튼이 사라지므로 새 단계의 제목으로 포커스를 옮긴다(스크린리더가 단계 전환을 알게).
+  const firstRender = useRef(true)
+  useEffect(() => {
+    if (firstRender.current) {
+      firstRender.current = false
+      return
+    }
+    titleRef.current?.focus()
+  }, [step, titleRef])
   const [maxTouched, setMaxTouched] = useState(false)
   const def = KINDS[kind]
-  const toOptions = (items: readonly string[]) => [ALL, ...items].map((item) => ({ value: item, label: item }))
-  // 최소 > 최대는 칸에서 벗어날 때만 알린다(입력 중에는 띄우지 않음).
-  const rangeError =
-    maxTouched && draft.min !== null && draft.max !== null && draft.min > draft.max
-      ? '최대 금액은 최소 금액보다 크거나 같아야 해요'
-      : undefined
+  const draftScope = resolveScope(scenario, draft.path)
+  const today = todayKey()
+  const custom = draft.period.type === 'custom' ? draft.period : null
+  const mode = draft.period.type === 'preset' ? draft.period.preset : 'custom'
+
+  // 직접 설정: "최대 3개월"은 한 번에 조회하는 길이(사용자 결정). 과거 날짜는 막지 않고 미래만 막는다.
+  // 고를 수 없는 날짜는 칸의 min·max로 미리 막고(오류보다 예방), 직접 타이핑한 값은 문구로 알리고 [적용]을 막는다.
+  const fromMin = custom ? addDays(addMonths(custom.to, -3), 1) : undefined
+  const toLimit = custom ? addDays(addMonths(custom.from, 3), -1) : today
+  const toMax = toLimit < today ? toLimit : today
+  const periodError = !custom
+    ? undefined
+    : custom.from > custom.to
+      ? '종료일은 시작일과 같거나 뒤여야 해요'
+      : custom.from < addDays(addMonths(custom.to, -3), 1)
+        ? '기간은 최대 3개월까지 고를 수 있어요'
+        : undefined
+  const amountInvalid =
+    draft.filters.min !== null && draft.filters.max !== null && draft.filters.min > draft.filters.max
+  const setFilters = (next: Partial<Filters>) => setDraft({ ...draft, filters: { ...draft.filters, ...next } })
+
+  // 가맹점 고르기는 시트를 겹쳐 열지 않고 같은 시트 안의 단계로 바꾼다(뒤로 버튼으로 조건 화면에 돌아옴).
+  if (step === 'scope') {
+    return (
+      <>
+        <SheetHeader className="flex-row items-center gap-1 pr-12">
+          <Button variant="ghost" size="icon" aria-label="조회 조건으로 돌아가기" onClick={() => setStep('conditions')}>
+            <ChevronLeft aria-hidden />
+          </Button>
+          <SheetTitle ref={titleRef} tabIndex={-1} className="outline-none">
+            가맹점
+          </SheetTitle>
+          <SheetDescription className="sr-only">가맹점을 고르면 조회 조건으로 돌아가요</SheetDescription>
+        </SheetHeader>
+        <ScopePicker
+          scenario={scenario}
+          value={draft.path}
+          onDone={(path) => {
+            setDraft({ ...draft, path })
+            setStep('conditions')
+          }}
+        />
+      </>
+    )
+  }
 
   return (
     <>
-      <PreviewSheetScroll>
-        <PreviewSheetHeader title="필터" titleRef={titleRef} />
-        <div className="flex flex-col gap-6 px-6 pt-2 pb-4">
+      <SheetHeader>
+        <SheetTitle ref={titleRef} tabIndex={-1} className="outline-none">
+          조회 조건
+        </SheetTitle>
+        <SheetDescription className="sr-only">조건을 고르고 적용을 눌러 주세요</SheetDescription>
+      </SheetHeader>
+
+      <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4">
+        {draftScope.selectable && (
           <section className="flex flex-col gap-2">
-            <h3 className="text-sm font-semibold">상태</h3>
-            <ChipGroup
-              label="상태"
-              options={toOptions(def.statuses)}
-              value={draft.status}
-              onValueChange={(status) => setDraft({ ...draft, status })}
-            />
+            <h3 className="text-sm font-semibold">가맹점</h3>
+            <Button variant="outline" className="w-full justify-between" onClick={() => setStep('scope')}>
+              <span className="min-w-0 text-left">{draftScope.selected?.name ?? '전체 가맹점'}</span>
+              <ChevronRight aria-hidden />
+            </Button>
           </section>
-          <section className="flex flex-col gap-2">
-            <h3 className="text-sm font-semibold">결제수단</h3>
-            <ChipGroup
-              label="결제수단"
-              options={toOptions(def.methods)}
-              value={draft.method}
-              onValueChange={(method) => setDraft({ ...draft, method })}
-            />
-          </section>
-          <section className="flex flex-col gap-3">
-            <h3 className="text-sm font-semibold">금액</h3>
-            <AmountField label="최소 금액" value={draft.min} onValueChange={(min) => setDraft({ ...draft, min })} />
-            <AmountField
-              label="최대 금액"
-              value={draft.max}
-              onValueChange={(max) => setDraft({ ...draft, max })}
-              onBlur={() => setMaxTouched(true)}
-              hint="정확한 금액은 두 칸에 같은 금액을 넣어 주세요"
-              error={rangeError}
-            />
-          </section>
-        </div>
-      </PreviewSheetScroll>
-      <PreviewSheetFooter>
-        <Button size="lg" variant="secondary" className="flex-1" onClick={() => setDraft(EMPTY_FILTERS)}>
+        )}
+
+        <section className="flex flex-col gap-2">
+          <h3 className="text-sm font-semibold">기간</h3>
+          <ToggleGroup
+            type="single"
+            variant="outline"
+            spacing={2}
+            aria-label="기간"
+            className="flex-wrap"
+            value={mode}
+            onValueChange={(value) => {
+              // 빈 값(선택 해제)은 무시한다: 라디오처럼 늘 하나가 골라져 있다.
+              if (!value) return
+              const preset = (Object.keys(PRESET_LABELS) as PeriodPreset[]).find((item) => item === value)
+              const current = rangeOf(draft.period)
+              setDraft({
+                ...draft,
+                period: preset ? { type: 'preset', preset } : { type: 'custom', from: current.from, to: current.to },
+              })
+            }}
+          >
+            {PERIOD_OPTIONS.map((option) => (
+              <ToggleGroupItem key={option.value} value={option.value} className={TOGGLE_ITEM_CLASS}>
+                {option.label}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+          {custom && (
+            <div className="flex flex-col gap-3 pt-2">
+              <TextField
+                label="시작일"
+                type="date"
+                min={fromMin}
+                max={custom.to}
+                value={custom.from}
+                onChange={(event) => setDraft({ ...draft, period: { ...custom, from: event.target.value } })}
+              />
+              <TextField
+                label="종료일"
+                type="date"
+                min={custom.from}
+                max={toMax}
+                value={custom.to}
+                onChange={(event) => setDraft({ ...draft, period: { ...custom, to: event.target.value } })}
+                error={periodError}
+              />
+            </div>
+          )}
+          <p className="text-sm text-muted-foreground">한 번에 최대 3개월까지 조회할 수 있어요</p>
+        </section>
+
+        <section className="flex flex-col gap-2">
+          <h3 className="text-sm font-semibold">상태</h3>
+          <ToggleGroup
+            type="single"
+            variant="outline"
+            spacing={2}
+            aria-label="상태"
+            className="flex-wrap"
+            value={draft.filters.status}
+            onValueChange={(status) => {
+              if (status) setFilters({ status })
+            }}
+          >
+            {[ALL, ...def.statuses].map((item) => (
+              <ToggleGroupItem key={item} value={item} className={TOGGLE_ITEM_CLASS}>
+                {item}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+        </section>
+
+        <section className="flex flex-col gap-2">
+          <h3 className="text-sm font-semibold">결제수단</h3>
+          <ToggleGroup
+            type="single"
+            variant="outline"
+            spacing={2}
+            aria-label="결제수단"
+            className="flex-wrap"
+            value={draft.filters.method}
+            onValueChange={(method) => {
+              if (method) setFilters({ method })
+            }}
+          >
+            {[ALL, ...def.methods].map((item) => (
+              <ToggleGroupItem key={item} value={item} className={TOGGLE_ITEM_CLASS}>
+                {item}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+        </section>
+
+        <section className="flex flex-col gap-3 pb-2">
+          <h3 className="text-sm font-semibold">금액</h3>
+          <AmountField label="최소 금액" value={draft.filters.min} onValueChange={(min) => setFilters({ min })} />
+          <AmountField
+            label="최대 금액"
+            value={draft.filters.max}
+            onValueChange={(max) => setFilters({ max })}
+            onBlur={() => setMaxTouched(true)}
+            hint="정확한 금액은 두 칸에 같은 금액을 넣어 주세요"
+            // 최소 > 최대는 칸에서 벗어날 때만 알린다(입력 중에는 띄우지 않음).
+            error={maxTouched && amountInvalid ? '최대 금액은 최소 금액보다 크거나 같아야 해요' : undefined}
+          />
+        </section>
+      </div>
+
+      <SheetFooter className="flex-row border-t">
+        {/* 초기화는 기본값으로만 되돌리고 시트는 닫지 않는다. */}
+        <Button variant="outline" size="lg" className="flex-1" onClick={() => setDraft(defaults)}>
           초기화
         </Button>
         <Button
           size="lg"
           className="flex-[2]"
-          disabled={draft.min !== null && draft.max !== null && draft.min > draft.max}
+          disabled={periodError !== undefined || amountInvalid}
           onClick={() => onApply(draft)}
         >
-          적용하기
+          적용
         </Button>
-      </PreviewSheetFooter>
+      </SheetFooter>
     </>
   )
 }

@@ -6,47 +6,29 @@ import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { TextField } from '@/shared/ui/text-field'
 
-import { usePreviewActions, useScopePath } from '../model/preview-store'
 import { LEVEL_LABELS, type Scenario } from '../scenarios'
 import { allMerchants, resolveScope, stepItems, type ScopePath } from '../scope'
 
-import { PreviewSheet, PreviewSheetFooter, PreviewSheetHeader, PreviewSheetScroll } from './preview-sheet'
+import { SheetFooter } from './sheet'
 
 /** 한 번에 그리는 목록 수. 그 이상은 검색으로 찾는다(Shopify도 많으면 검색으로 넘긴다). */
 const LIST_LIMIT = 30
 
-type ScopeSheetProps = { scenario: Scenario; open: boolean; onOpenChange: (open: boolean) => void }
-
-/**
- * 범위 선택 시트 하나로 모든 다중 가맹점 계정을 처리한다. 계정 종류를 보지 않고 `levels` 배열을 그대로 단계 탭으로 그린다.
- * 구성: [스크롤 영역: 제목·경로 → 검색 → 단계 탭 → "전체" + 목록] + [고정 하단 버튼].
- * 큰 글씨에서도 목록이 0 높이가 되지 않게 머리까지 함께 스크롤하고, 버튼만 고정한다. 시트 높이는 내용에 맞추고 최대 높이를 둔다.
- */
-export function ScopeSheet({ scenario, open, onOpenChange }: ScopeSheetProps) {
-  const titleRef = useRef<HTMLHeadingElement>(null)
-  return (
-    <PreviewSheet
-      open={open}
-      onOpenChange={onOpenChange}
-      // 검색칸이 자동 포커스되면 키보드가 올라와 목록과 버튼을 가린다(Fold). 제목에 포커스를 두고, 키보드는 검색칸을 눌렀을 때만.
-      onOpenAutoFocus={(event) => {
-        event.preventDefault()
-        titleRef.current?.focus()
-      }}
-    >
-      {/* 시트가 열릴 때마다 지금 범위에서 새로 시작한다(닫으면 안쪽 상태가 사라짐). */}
-      <ScopeSheetBody scenario={scenario} titleRef={titleRef} onDone={() => onOpenChange(false)} />
-    </PreviewSheet>
-  )
+type ScopePickerProps = {
+  scenario: Scenario
+  /** 지금 고른 범위(필터 시트 초안). */
+  value: ScopePath
+  /** 고르기를 마쳤을 때(필터 시트의 초안에 넣고 조건 화면으로 돌아간다). */
+  onDone: (path: ScopePath) => void
 }
 
-type BodyProps = { scenario: Scenario; titleRef: React.RefObject<HTMLHeadingElement | null>; onDone: () => void }
-
-function ScopeSheetBody({ scenario, titleRef, onDone }: BodyProps) {
-  const applied = useScopePath(scenario.id)
-  const { setPath } = usePreviewActions()
-  const [draft, setDraft] = useState<ScopePath>(applied)
-  const [tab, setTab] = useState(Math.min(applied.nodes.length, scenario.levels.length - 1))
+/**
+ * 가맹점 고르기 단계(필터 시트 안). 계정 종류를 보지 않고 `levels` 배열을 그대로 단계 탭으로 그린다.
+ * 구성: [스크롤 영역: 경로 → 검색 → 단계 탭 → "전체" + 목록] + [고정 하단 버튼]. 시트를 겹쳐 열지 않는다.
+ */
+export function ScopePicker({ scenario, value, onDone }: ScopePickerProps) {
+  const [draft, setDraft] = useState<ScopePath>(value)
+  const [tab, setTab] = useState(Math.min(value.nodes.length, scenario.levels.length - 1))
   const [keyword, setKeyword] = useState('')
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([])
 
@@ -67,10 +49,7 @@ function ScopeSheetBody({ scenario, titleRef, onDone }: BodyProps) {
     (_, depth) => resolveScope(scenario, { nodes: draft.nodes.slice(0, depth + 1), mid: null }).selected?.name,
   )
 
-  const apply = (path: ScopePath) => {
-    setPath(scenario.id, path)
-    onDone()
-  }
+  const apply = (path: ScopePath) => onDone(path)
   // 가맹점(맨 아래 단계·검색 결과)을 고르면 바로 적용하고, 상위 단계를 고르면 다음 단계로 넘어간다.
   const choose = (id: string) => {
     if (searching) return apply({ nodes: [], mid: id })
@@ -96,14 +75,11 @@ function ScopeSheetBody({ scenario, titleRef, onDone }: BodyProps) {
 
   return (
     <>
-      <PreviewSheetScroll>
-        <PreviewSheetHeader
-          title="가맹점"
-          titleRef={titleRef}
-          description={[...crumbs, `${scope.merchants.length}곳`].filter(Boolean).join(' › ')}
-        />
-
-        <div className="flex flex-col gap-3 px-6 pt-2">
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="flex flex-col gap-3 px-4">
+          <p className="text-sm text-muted-foreground tabular-nums">
+            {[...crumbs, `${scope.merchants.length}곳`].filter(Boolean).join(' › ')}
+          </p>
           <TextField
             label="가맹점 검색"
             type="search"
@@ -148,7 +124,7 @@ function ScopeSheetBody({ scenario, titleRef, onDone }: BodyProps) {
           )}
         </div>
 
-        <ul className="mt-2 px-2 pb-2" aria-label={searching ? '검색 결과' : `${LEVEL_LABELS[level]} 목록`}>
+        <ul className="mt-2 px-0 pb-2" aria-label={searching ? '검색 결과' : `${LEVEL_LABELS[level]} 목록`}>
           {!searching && (
             <ScopeOption
               name={`전체 ${LEVEL_LABELS[level]}`}
@@ -176,14 +152,14 @@ function ScopeSheetBody({ scenario, titleRef, onDone }: BodyProps) {
             </li>
           )}
         </ul>
-      </PreviewSheetScroll>
+      </div>
 
-      <PreviewSheetFooter>
+      <SheetFooter className="border-t">
         {/* 버튼 글자는 늘 같다. 수는 위 경로 줄에 있으므로 버튼에 넣지 않는다(큰 글씨에서도 한 줄). */}
         <Button size="lg" className="w-full" onClick={() => apply(draft)}>
-          이 범위로 보기
+          이 범위로 고르기
         </Button>
-      </PreviewSheetFooter>
+      </SheetFooter>
     </>
   )
 }

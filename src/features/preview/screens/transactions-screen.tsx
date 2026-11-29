@@ -23,7 +23,7 @@ import { PageContent, PageHeader } from '@/shared/ui/page'
 import { useBlockedHint } from '../model/preview-store'
 import { previewPath, type BlockedStatus, type PreviewFeature, type Scenario } from '../scenarios'
 import { EMPTY_PATH, resolveScope, scopedFeature, type ScopeData, type ScopedFeature } from '../scope'
-import { PreviewSheet, PreviewSheetHeader } from '../ui/preview-sheet'
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '../ui/sheet'
 
 type ScreenProps = { scenario: Scenario; scope: ScopeData }
 
@@ -45,7 +45,7 @@ const pickerTo = (feature: string) => (scenario: Scenario) => previewPath('picke
 
 /**
  * 거래 탭 세 묶음. 순서 고정(카탈로그와 같음).
- * 메뉴 리스트는 데이터를 조회하지 않는다(행 숫자·"N곳" 없음, references 19-4). 범위는 목록 화면의 가맹점 칩에서 고른다(19-1).
+ * 메뉴 리스트는 데이터를 조회하지 않는다(행 숫자·"N곳" 없음, references 19-4). 범위는 목록 화면의 필터 시트에서 고른다(20절).
  */
 const SECTIONS: { title: string; rows: RowDef[] }[] = [
   {
@@ -152,7 +152,7 @@ function BlockedBadge({ status }: { status: BlockedStatus }) {
 }
 
 export function TransactionsScreen({ scenario }: ScreenProps) {
-  // 메뉴 상태는 계정 전체 기준이다(범위는 목록 화면의 가맹점 칩에서 고른다).
+  // 메뉴 상태는 계정 전체 기준이다(범위는 목록 화면의 필터 시트에서 고른다).
   const scope = resolveScope(scenario, EMPTY_PATH)
   const [params, setParams] = useSearchParams()
   // 시트는 주소(`sheet=행 id`)로 연다: 캡처·공유할 때 바로 열린 모습을 볼 수 있게.
@@ -240,7 +240,7 @@ type BlockedSheetProps = {
 }
 
 /**
- * 막힌 행 안내 시트(하나). 주 동작이 없어 하단 버튼을 두지 않는다: 닫기는 오른쪽 위 X·바깥 탭·뒤로가기.
+ * 막힌 행 안내 시트(하나). shadcn 기본 Sheet를 그대로 쓴다.
  * 이용 불가는 사실만 쓰고 약속·문의 문구를 넣지 않는다.
  */
 function BlockedSheet({ title, status, scope, onOpenChange }: BlockedSheetProps) {
@@ -251,16 +251,17 @@ function BlockedSheet({ title, status, scope, onOpenChange }: BlockedSheetProps)
   const shown = current ?? last
 
   return (
-    <PreviewSheet open={current !== null} onOpenChange={onOpenChange}>
-      {shown && (
-        <div className="pb-4">
-          <PreviewSheetHeader
-            eyebrow={<BlockedBadge status={shown.status} />}
-            title={shown.title}
-            description={<span className="text-base">{BLOCKED[shown.status].sheetBody(scope)}</span>}
-          />
-        </div>
-      )}
-    </PreviewSheet>
+    <Sheet open={current !== null} onOpenChange={onOpenChange}>
+      {/* shadcn 기본 Sheet(side="bottom"). 닫기는 기본 X·바깥 탭·Esc·뒤로가기. 주 동작이 없어 하단 버튼을 두지 않는다. */}
+      <SheetContent side="bottom">
+        {shown && (
+          <SheetHeader>
+            <BlockedBadge status={shown.status} />
+            <SheetTitle>{shown.title}</SheetTitle>
+            <SheetDescription>{BLOCKED[shown.status].sheetBody(scope)}</SheetDescription>
+          </SheetHeader>
+        )}
+      </SheetContent>
+    </Sheet>
   )
 }
