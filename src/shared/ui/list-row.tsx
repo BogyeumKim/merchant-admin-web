@@ -11,11 +11,18 @@ type ListRowProps = {
   /** 왼쪽 원형 아이콘 배지. 다른 모양이 필요하면 `leading`. */
   icon?: LucideIcon
   leading?: ReactNode
+  /**
+   * 아이콘이 뜻을 가질 때(예: 결제수단) 스크린리더가 읽을 이름. 아이콘은 장식으로 숨기고 이 글자를 제목 앞에 읽는다.
+   * 큰 글씨에서 아이콘을 숨겨도 이 글자는 남는다.
+   */
+  iconLabel?: string
   title: ReactNode
   /** 제목 옆 배지(예: "미사용"). 자리가 모자라면 제목 아래로 내려간다(큰 글씨에서 제목을 누르지 않게). */
   badge?: ReactNode
-  /** 제목 아래 보조 줄(14, 회색). 예: "14:07 · 일시불" */
+  /** 제목 아래 보조 줄(14, 회색). 예: "14:07 · *1234" */
   description?: ReactNode
+  /** 보조 줄 아래 작은 한 줄(12, 회색, 넘치면 말줄임). 예: 가맹점명 */
+  caption?: ReactNode
   /** 오른쪽 값(금액·건수 등). `Amount`나 짧은 글자. */
   value?: ReactNode
   /** 값 아래 작은 줄(예: 상태 배지). */
@@ -35,21 +42,30 @@ type ListRowProps = {
   className?: string
 }
 
+/**
+ * 행은 컨테이너 쿼리 기준(`@container`)이다. 폭을 rem으로 재므로 글자가 커질수록 같은 화면에서도 "좁은 행"이 된다.
+ * 기준은 행 안쪽 폭 15rem(좌우 여백 3rem을 뺀 값, `RowList`의 18rem과 같은 지점): 375px 화면이면 글자 약 120% 이상. 좁은 행에서는
+ * - 왼쪽 아이콘 배지를 숨긴다(아이콘 40 + 간격이 글자 칸을 반 가까이 먹어 제목이 한 단어씩 꺾인다).
+ * - 오른쪽 값(금액·배지)을 제목 아래 왼쪽 정렬로 내린다.
+ * 화살표는 늘 행 오른쪽 끝 세로 가운데에 있다(글자 흐름 밖의 형제 요소).
+ */
 const rowClass =
-  'flex min-h-18 w-full min-w-0 items-center gap-4 px-6 py-4 text-left outline-none transition-colors focus-visible:bg-muted'
+  '@container flex min-h-18 w-full min-w-0 items-center gap-4 px-6 py-4 text-left outline-none transition-colors focus-visible:bg-muted'
 const pressableClass = 'active:bg-muted hover:bg-muted/60'
 
 /**
- * 목록 한 줄: [아이콘 배지] 제목/부제 [값] [trailing] [>]. 카드(`Card padding="list"`) 안의 `RowList > li`에 둔다.
+ * 목록 한 줄: [아이콘 배지] 제목/부제/캡션 [값] [trailing] [>]. 카드(`Card padding="list"`) 안의 `RowList > li`에 둔다.
  * `to`면 링크, `onClick`이면 버튼, 둘 다 없으면 정적 행. 행 전체가 누르는 영역(최소 72px, 위아래 여백 16),
  * 글자가 커지면 같이 늘어난다.
  */
 export function ListRow({
   icon,
   leading,
+  iconLabel,
   title,
   badge,
   description,
+  caption,
   value,
   valueDescription,
   trailing,
@@ -61,23 +77,31 @@ export function ListRow({
   ...aria
 }: ListRowProps) {
   const showChevron = chevron ?? to !== undefined
+  const lead = leading ?? (icon && <IconBadge icon={icon} muted={muted} />)
+  const hasValue = value !== undefined || valueDescription !== undefined
 
   const content = (
     <>
-      {leading ?? (icon && <IconBadge icon={icon} muted={muted} />)}
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className={cn('text-base font-medium', muted && 'text-muted-foreground')}>{title}</span>
-          {badge}
+      {lead && <span className="flex shrink-0 @max-[15rem]:hidden">{lead}</span>}
+      <span className="flex min-w-0 flex-1 items-center gap-4 @max-[15rem]:flex-col @max-[15rem]:items-start @max-[15rem]:gap-1">
+        <span className="flex w-full min-w-0 flex-1 flex-col gap-0.5">
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className={cn('text-base font-medium', muted && 'text-muted-foreground')}>
+              {iconLabel && <span className="sr-only">{iconLabel}, </span>}
+              {title}
+            </span>
+            {badge}
+          </span>
+          {description && <span className="text-sm text-muted-foreground">{description}</span>}
+          {caption && <span className="truncate text-xs text-muted-foreground">{caption}</span>}
         </span>
-        {description && <span className="text-sm text-muted-foreground">{description}</span>}
+        {hasValue && (
+          <span className="flex shrink-0 flex-col items-end gap-0.5 text-right @max-[15rem]:flex-row @max-[15rem]:flex-wrap @max-[15rem]:items-center @max-[15rem]:gap-x-2 @max-[15rem]:text-left">
+            {value !== undefined && <span className="text-base font-semibold tabular-nums">{value}</span>}
+            {valueDescription}
+          </span>
+        )}
       </span>
-      {(value !== undefined || valueDescription !== undefined) && (
-        <span className="flex shrink-0 flex-col items-end gap-0.5 text-right">
-          {value !== undefined && <span className="text-base font-semibold tabular-nums">{value}</span>}
-          {valueDescription}
-        </span>
-      )}
       {trailing}
       {showChevron && <ChevronRight className="-mr-1 size-5 shrink-0 text-muted-foreground" aria-hidden />}
     </>
@@ -124,9 +148,10 @@ export function RowList({
   return (
     <ul
       className={cn(
-        '[&>li]:relative [&>li+li]:before:absolute [&>li+li]:before:top-0 [&>li+li]:before:right-6 [&>li+li]:before:h-px [&>li+li]:before:bg-separator',
+        '@container [&>li]:relative [&>li+li]:before:absolute [&>li+li]:before:top-0 [&>li+li]:before:right-6 [&>li+li]:before:h-px [&>li+li]:before:bg-separator',
         // 24(행 좌우 여백) + 40(배지) + 16(간격) = 80
-        inset === 'icon' ? '[&>li+li]:before:left-20' : '[&>li+li]:before:left-6',
+        // 좁은 행(큰 글씨)에서는 ListRow가 아이콘을 숨기므로 선을 제목 시작(24)에 맞춘다.
+        inset === 'icon' ? '[&>li+li]:before:left-20 @max-[18rem]:[&>li+li]:before:left-6' : '[&>li+li]:before:left-6',
         className,
       )}
     >
