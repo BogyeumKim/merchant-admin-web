@@ -42,6 +42,9 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, import.meta.dirname, 'VITE_')
 
   return {
+    // worktree들이 node_modules를 심링크로 공유하면 의존성 캐시(.vite)도 공유돼 서로 덮어쓴다(React 두 벌 → Invalid hook call).
+    // 보조 개발 서버는 VITE_CACHE_DIR로 캐시를 따로 쓴다. 지정이 없으면 Vite 기본값.
+    cacheDir: process.env.VITE_CACHE_DIR ?? undefined,
     plugins: [react(), tailwindcss(), cspPlugin(env.VITE_API_BASE_URL || '')],
     define: {
       __WEB_VERSION__: JSON.stringify(pkg.version),
