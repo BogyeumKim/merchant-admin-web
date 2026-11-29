@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
-import { cursorPageSchema, dummyResponse, type CursorPage, type CursorPageParams } from '@/shared/api'
+import type { ScopeFilter } from '@/entities/merchant'
+import { cursorPageWithTotalSchema, dummyResponse, type CursorPageParams, type CursorPageWithTotal } from '@/shared/api'
 
 import { buildCashReceiptDetail, buildCashReceiptPage } from './cash-receipt-dummy'
 
@@ -33,7 +34,8 @@ export const cashReceiptSummarySchema = z.object({
 })
 export type CashReceiptSummary = z.infer<typeof cashReceiptSummarySchema>
 
-export const cashReceiptPageSchema = cursorPageSchema(cashReceiptSummarySchema)
+/** `total`: count = 건수, amount = 발행 금액 합(취소 건은 뺀다), canceledCount = 취소 건수. */
+export const cashReceiptPageSchema = cursorPageWithTotalSchema(cashReceiptSummarySchema)
 
 export const cashReceiptDetailSchema = cashReceiptSummarySchema.extend({
   approvalNumber: z.string(),
@@ -49,14 +51,26 @@ export const cashReceiptDetailSchema = cashReceiptSummarySchema.extend({
 export type CashReceiptDetail = z.infer<typeof cashReceiptDetailSchema>
 
 /** 날짜는 한국 날짜 키(YYYY-MM-DD, 양 끝 포함). */
-export type CashReceiptFilters = { from: string; to: string }
+export type CashReceiptFilters = {
+  from: string
+  to: string
+  /** 고른 범위. 없으면 계정 전체. */
+  scope?: ScopeFilter
+  status?: CashReceiptStatus
+  /** 거래 금액 범위(원, 양 끝 포함) */
+  minAmount?: number
+  maxAmount?: number
+}
 
-/** 서버: `apiJson(\`/api/cash-receipts${toQueryString({ ...filters, cursor, size })}\`, cashReceiptPageSchema, { signal })` */
+/**
+ * 서버: `apiJson(\`/api/cash-receipts${toQueryString({ from, to, scopeLevel: scope?.level, scopeId: scope?.id, status,
+ * minAmount, maxAmount, cursor, size })}\`, cashReceiptPageSchema, { signal })`
+ */
 export function fetchCashReceipts(
   filters: CashReceiptFilters,
   page: CursorPageParams,
   signal?: AbortSignal,
-): Promise<CursorPage<CashReceiptSummary>> {
+): Promise<CursorPageWithTotal<CashReceiptSummary>> {
   return dummyResponse(cashReceiptPageSchema, () => buildCashReceiptPage(filters, page), { signal })
 }
 

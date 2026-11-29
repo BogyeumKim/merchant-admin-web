@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
-import { cursorPageSchema, dummyResponse, type CursorPage, type CursorPageParams } from '@/shared/api'
+import type { ScopeFilter } from '@/entities/merchant'
+import { cursorPageWithTotalSchema, dummyResponse, type CursorPageParams, type CursorPageWithTotal } from '@/shared/api'
 
 import { buildPaymentRequestDetail, buildPaymentRequestPage, buildSentPaymentRequest } from './payment-request-dummy'
 
@@ -62,15 +63,21 @@ export const paymentRequestDetailSchema = paymentRequestSummarySchema.extend({
 })
 export type PaymentRequestDetail = z.infer<typeof paymentRequestDetailSchema>
 
-export const paymentRequestPageSchema = cursorPageSchema(paymentRequestSummarySchema)
+/** `total`: 건수와 요청 금액 합(결제 전·만료가 섞여 있어 화면은 건수만 쓴다). */
+export const paymentRequestPageSchema = cursorPageWithTotalSchema(paymentRequestSummarySchema)
 
 export type PaymentRequestFilters = {
   channel: PaymentRequestChannel
   /** 한국 날짜 키(YYYY-MM-DD), 양 끝 포함 */
   from: string
   to: string
+  /** 고른 범위. 없으면 계정 전체. */
+  scope?: ScopeFilter
   /** 없으면 전체 */
   status?: LinkStatus
+  /** 요청 금액 범위(원, 양 끝 포함) */
+  minAmount?: number
+  maxAmount?: number
 }
 
 /** 발송 내역(최근 발송 순). */
@@ -78,7 +85,7 @@ export function fetchPaymentRequests(
   filters: PaymentRequestFilters,
   page: CursorPageParams,
   signal?: AbortSignal,
-): Promise<CursorPage<PaymentRequestSummary>> {
+): Promise<CursorPageWithTotal<PaymentRequestSummary>> {
   // 실제: 기존 /api가 결제 서버 내역을 중계해 준다. 경로·필드는 결제 서버 계약이 정해지면 바꾼다.
   return dummyResponse(paymentRequestPageSchema, () => buildPaymentRequestPage(filters, page), { signal })
 }

@@ -1,10 +1,11 @@
 import { z } from 'zod'
 
-import { cursorPageSchema, dummyResponse, type CursorPage, type CursorPageParams } from '@/shared/api'
+import type { ScopeFilter } from '@/entities/merchant'
+import { cursorPageWithTotalSchema, dummyResponse, type CursorPageParams, type CursorPageWithTotal } from '@/shared/api'
 
 import { PAYMENT_METHODS, TRANSACTION_STATUSES, type PaymentMethod, type TransactionStatusFilter } from '../model/codes'
 
-import { buildTransaction, buildTransactionPage, buildTransactionSummary } from './transaction-dummy'
+import { buildTransaction, buildTransactionPage } from './transaction-dummy'
 
 /** 거래 한 건(목록과 상세가 같은 모양). 시각은 ISO 문자열, 금액은 원 단위 정수. */
 export const transactionSchema = z.object({
@@ -35,50 +36,31 @@ export type TransactionFilters = {
   /** 한국 날짜 키 YYYY-MM-DD, 양 끝 포함 */
   from: string
   to: string
-  /** 없으면 계정의 모든 가맹점 */
-  merchantId?: string
+  /** 고른 범위(총판·대리점·그룹·가맹점). 없으면 계정 전체. */
+  scope?: ScopeFilter
   method?: PaymentMethod
   status?: TransactionStatusFilter
+  /** 결제 금액 범위(원, 양 끝 포함) */
+  minAmount?: number
+  maxAmount?: number
 }
 
 /**
- * 필터 결과 전체 기준 합계(페이지 단위가 아님). 날짜별 묶음 제목의 건수·합계도 여기서 받는다:
- * 목록 페이지가 날짜 중간에서 끊겨도 그날 합계가 맞게 보이도록.
+ * 목록 응답 `{ items, nextCursor, total }`. `total`은 조건 전체 기준(페이지와 무관):
+ * count = 건수, amount = 승인 금액 - 취소 금액(원거래 승인일 기준), canceledCount = 취소·부분취소 건수.
  */
-export const transactionSummarySchema = z.object({
-  totalCount: z.number().int(),
-  approvedCount: z.number().int(),
-  approvedAmount: z.number().int(),
-  canceledCount: z.number().int(),
-  canceledAmount: z.number().int(),
-  /** 승인 합계 - 취소 합계 */
-  netAmount: z.number().int(),
-  /**
-   * 직전 같은 길이 기간의 순매출(오늘이면 어제 같은 시각까지). 거래 탭 "어제보다 +12%"에 쓴다. 비교할 수 없으면 `null`.
-   * 서버에 요청할 필드다(docs/pending-decisions.md "어제 대비 기준").
-   */
-  previousNetAmount: z.number().int().nullable(),
-  days: z.array(z.object({ date: z.string(), count: z.number().int(), netAmount: z.number().int() })),
-})
-export type TransactionSummary = z.infer<typeof transactionSummarySchema>
+const transactionPageSchema = cursorPageWithTotalSchema(transactionSchema)
 
-const transactionPageSchema = cursorPageSchema(transactionSchema)
-
-/** 서버가 생기면 `apiJson(\`/api/transactions${toQueryString({ ...filters, cursor, size })}\`, …)`로 바꾼다. */
+/**
+ * 서버가 생기면 `apiJson(\`/api/transactions${toQueryString({ from, to, scopeLevel: scope?.level, scopeId: scope?.id,
+ * method, status, minAmount, maxAmount, cursor, size })}\`, transactionPageSchema, { signal })`로 바꾼다.
+ */
 export function fetchTransactions(
   filters: TransactionFilters,
   page: CursorPageParams,
   signal?: AbortSignal,
-): Promise<CursorPage<Transaction>> {
+): Promise<CursorPageWithTotal<Transaction>> {
   return dummyResponse(transactionPageSchema, () => buildTransactionPage(filters, page), { signal })
-}
-
-/** `GET /api/transactions/summary?from&to&merchantId&method&status` 자리. */
-export function fetchTransactionSummary(
-  filters: TransactionFilters,
-  signal?: AbortSignal,
-): Promise<TransactionSummary> {
-  return dummyResponse(transactionSummarySchema, () => buildTransactionSummary(filters), { signal })
 }
 
 /** `GET /api/transactions/:id` 자리. 없으면 404. */

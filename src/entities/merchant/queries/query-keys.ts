@@ -5,4 +5,6 @@ export const MERCHANT_QUERY_KEYS = {
   accountFeatures: ['merchant', 'accountFeatures'] as const,
   list: ['merchant', 'list'] as const,
   detail: (mid: string) => ['merchant', 'detail', mid] as const,
+
+  scopeNodes: ['merchant', 'scopeNodes'] as const,
 }

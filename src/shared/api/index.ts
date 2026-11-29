@@ -4,10 +4,14 @@ export { createSeededRandom, dummyResponse, DUMMY_DELAY_MS, type SeededRandom } 
 export { ApiError, asApiError, isApiError, isClientError, type ErrorCode } from './errors'
 export {
   cursorPageSchema,
+  cursorPageWithTotalSchema,
   DEFAULT_PAGE_SIZE,
+  listTotalSchema,
   paginateDummy,
   toQueryString,
   type CursorPage,
   type CursorPageParams,
+  type CursorPageWithTotal,
+  type ListTotal,
 } from './pagination'
 export type { UseMutationCallback } from './types'

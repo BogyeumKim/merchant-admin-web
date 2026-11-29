@@ -1,17 +1,11 @@
-import { CircleX } from 'lucide-react'
-
 import {
   FAILURE_REASON_TEXT,
-  InfiniteDayList,
-  ListEmpty,
-  ListFilterBar,
+  FAILURE_REASONS,
   PAYMENT_METHOD_ICON,
   PAYMENT_METHOD_LABEL,
   PAYMENT_METHODS,
   paymentSummary,
   useFailedTransactionsData,
-  useListFilters,
-  useMerchantOptionsData,
   type FailedTransaction,
 } from '@/entities/transaction'
 import { useT } from '@/shared/i18n'
@@ -19,65 +13,61 @@ import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
 import { Badge } from '@/shared/ui/badge'
 import { ListRow } from '@/shared/ui/list-row'
-import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 
-const FIELDS = { method: PAYMENT_METHODS }
+import { ListBody } from '../list/list-body'
+import { exceptionBadge, LIST_KINDS } from '../list/list-kinds'
+import { useListConditions } from '../list/use-list-conditions'
+
+const KIND = LIST_KINDS.failed
+
+const getTime = (item: FailedTransaction) => item.attemptedAt
+const getKey = (item: FailedTransaction) => item.id
 
 /**
  * `/transactions/failed`: 승인이 거절된 결제 시도. 행 제목은 사장님이 이해할 말로 쓴 사유,
- * 부제에 원래 응답 코드를 함께 둔다(카드사·고객센터 문의용).
+ * 부제에 원래 응답 코드를 함께 둔다(카드사·고객센터 문의용). 합계 카드는 건수만(돈이 오가지 않음).
  */
 export function FailedTransactionsPage() {
   const t = useT()
   const locale = useLocale()
-  const filterState = useListFilters(FIELDS)
+  const state = useListConditions(KIND)
+  const { conditions } = state
   const query = useFailedTransactionsData({
-    ...filterState.range,
-    merchantId: filterState.merchantId,
-    method: filterState.values.method,
+    ...state.range,
+    scope: state.scopeFilter,
+    method: PAYMENT_METHODS.find((value) => value === conditions.method),
+    reason: FAILURE_REASONS.find((value) => value === conditions.status),
+    minAmount: conditions.min ?? undefined,
+    maxAmount: conditions.max ?? undefined,
   })
-  const multiMerchant = (useMerchantOptionsData().data?.merchants.length ?? 0) > 1
-
-  const showMerchant = multiMerchant && filterState.merchantId === undefined
-
-  const renderRow = (item: FailedTransaction) => (
-    <ListRow
-      to={`/transactions/failed/${encodeURIComponent(item.id)}`}
-      icon={PAYMENT_METHOD_ICON[item.method]}
-      iconLabel={t(PAYMENT_METHOD_LABEL[item.method])}
-      title={t(FAILURE_REASON_TEXT[item.reason].title)}
-      description={[
-        paymentSummary(t, locale, { time: item.attemptedAt, ...item }),
-        t('tx.failed.codeInline', { code: item.responseCode }),
-      ].join(' · ')}
-      caption={showMerchant ? item.merchantName : undefined}
-      value={<Amount value={item.amount} />}
-      valueDescription={<Badge tone="danger">{t('tx.failed.badge')}</Badge>}
-    />
-  )
 
   return (
     <Page>
-      <PageHeader title={t('menu.failedTransactions')} backTo="/transactions" />
+      <PageHeader title={t(KIND.title)} backTo="/transactions" />
       <PageContent>
-        <ListFilterBar
-          state={filterState}
-          sections={[
-            {
-              key: 'method',
-              label: t('tx.filter.method'),
-              options: PAYMENT_METHODS.map((method) => ({ value: method, label: t(PAYMENT_METHOD_LABEL[method]) })),
-            },
-          ]}
-        />
-        <Notice>{t('tx.failed.notice')}</Notice>
-        <InfiniteDayList
+        <ListBody
+          kind={KIND}
+          state={state}
           query={query}
-          getTime={(item) => item.attemptedAt}
-          getKey={(item) => item.id}
-          renderRow={renderRow}
-          empty={<ListEmpty icon={CircleX} title={t('tx.failed.empty')} state={filterState} />}
+          getTime={getTime}
+          getKey={getKey}
+          renderRow={(item, { showMerchant }) => (
+            <ListRow
+              to={`/transactions/failed/${encodeURIComponent(item.id)}`}
+              icon={PAYMENT_METHOD_ICON[item.method]}
+              iconLabel={t(PAYMENT_METHOD_LABEL[item.method])}
+              title={t(FAILURE_REASON_TEXT[item.reason].title)}
+              description={[
+                paymentSummary(t, locale, { time: item.attemptedAt, ...item }),
+                t('tx.failed.codeInline', { code: item.responseCode }),
+              ].join(' · ')}
+              caption={showMerchant ? item.merchantName : undefined}
+              value={<Amount value={item.amount} />}
+              // 실패 내역은 모든 행이 예외 상태라 배지를 둔다(표의 plainStatuses가 비어 있음).
+              valueDescription={exceptionBadge(KIND, item.reason, <Badge tone="danger">{t('tx.failed.badge')}</Badge>)}
+            />
+          )}
         />
       </PageContent>
     </Page>

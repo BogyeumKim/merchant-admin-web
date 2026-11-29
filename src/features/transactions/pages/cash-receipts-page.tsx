@@ -1,107 +1,50 @@
-import { useMemo } from 'react'
-import { FileText } from 'lucide-react'
-import { useSearchParams } from 'react-router'
-
-import { useCashReceiptsData, type CashReceiptSummary } from '@/entities/cash-receipt'
-import { useT, type MessageKey } from '@/shared/i18n'
-import { PERIOD_PRESETS, periodRange, type PeriodPreset } from '@/shared/lib/date'
+import { CASH_RECEIPT_STATUSES, useCashReceiptsData, type CashReceiptSummary } from '@/entities/cash-receipt'
+import { useT } from '@/shared/i18n'
 import { formatTime } from '@/shared/lib/format'
-import { cn } from '@/shared/lib/utils'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
 import { Badge } from '@/shared/ui/badge'
-import { Card } from '@/shared/ui/card'
-import { ChipGroup } from '@/shared/ui/chip-group'
-import { DayGroupedList } from '@/shared/ui/day-grouped-list'
-import { EmptyState } from '@/shared/ui/empty-state'
-import { ErrorState } from '@/shared/ui/error-state'
 import { ListRow } from '@/shared/ui/list-row'
-import { LoadMoreFooter } from '@/shared/ui/load-more-footer'
-import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
-import { ListSkeleton } from '@/shared/ui/skeleton'
 
+import { ListBody } from '../list/list-body'
+import { exceptionBadge, LIST_KINDS } from '../list/list-kinds'
+import { useListConditions } from '../list/use-list-conditions'
 import { PURPOSE_LABEL, STATUS_BADGE } from '../model/cash-receipt-labels'
 
-const PERIOD_LABEL: Record<PeriodPreset, MessageKey> = {
-  today: 'cashReceipt.period.today',
-  week: 'cashReceipt.period.week',
-  month: 'cashReceipt.period.month',
-  threeMonths: 'cashReceipt.period.threeMonths',
-}
-
-/** 현금영수증은 카드 거래보다 드물어 기본 1개월로 본다. 직접 선택·최대 기간은 docs/pending-decisions.md 8번. */
-const DEFAULT_PERIOD: PeriodPreset = 'month'
+const KIND = LIST_KINDS.cashReceipts
 
 const getIssuedAt = (receipt: CashReceiptSummary) => receipt.issuedAt
 const getId = (receipt: CashReceiptSummary) => receipt.id
 
-const isPeriod = (value: string | null): value is PeriodPreset => PERIOD_PRESETS.some((preset) => preset === value)
-
 /**
- * `/transactions/cash-receipts`: 조회 전용(발행 기능 없음, 사용자 결정). 기간 칩(`?period=`) → 날짜별 묶음 → 무한 스크롤.
- * 식별번호는 서버가 마스킹한 값만 받아 그대로 보여준다.
+ * `/transactions/cash-receipts`: 조회 전용(발행 기능 없음, 사용자 결정). 다른 목록과 같은 틀(요약 줄 → 합계 카드 → 날짜별 묶음).
+ * 합계는 발행 금액(취소 건은 뺀다). 식별번호는 서버가 마스킹한 값만 받아 그대로 보여준다.
  */
 export function CashReceiptsPage() {
   const t = useT()
-  const [searchParams, setSearchParams] = useSearchParams()
-  const rawPeriod = searchParams.get('period')
-  const period = isPeriod(rawPeriod) ? rawPeriod : DEFAULT_PERIOD
-  // 날짜가 바뀌는 자정에도 같은 렌더 안에서는 범위가 고정되게 period로만 다시 계산한다.
-  const filters = useMemo(() => periodRange(period), [period])
-  const query = useCashReceiptsData(filters)
-
-  const receipts = useMemo(() => query.data?.pages.flatMap((page) => page.items) ?? [], [query.data])
+  const state = useListConditions(KIND)
+  const { conditions } = state
+  const query = useCashReceiptsData({
+    ...state.range,
+    scope: state.scopeFilter,
+    status: CASH_RECEIPT_STATUSES.find((value) => value === conditions.status),
+    minAmount: conditions.min ?? undefined,
+    maxAmount: conditions.max ?? undefined,
+  })
 
   return (
     <Page>
-      <PageHeader title={t('menu.cashReceiptHistory')} backTo="/transactions" />
+      <PageHeader title={t(KIND.title)} backTo="/transactions" />
       <PageContent>
-        {/* 이 문구를 둘지는 docs/pending-decisions.md "현금영수증 PC 안내 문구". */}
-        <Notice>{t('cashReceipt.pcOnly')}</Notice>
-        <ChipGroup
-          label={t('cashReceipt.periodLabel')}
-          options={PERIOD_PRESETS.map((value) => ({ value, label: t(PERIOD_LABEL[value]) }))}
-          value={period}
-          onValueChange={(value) =>
-            setSearchParams(
-              (previous) => {
-                const next = new URLSearchParams(previous)
-                next.set('period', value)
-                return next
-              },
-              { replace: true },
-            )
-          }
+        <ListBody
+          kind={KIND}
+          state={state}
+          query={query}
+          getTime={getIssuedAt}
+          getKey={getId}
+          renderRow={(receipt) => <CashReceiptRow receipt={receipt} />}
         />
-
-        {query.isPending ? (
-          <ListSkeleton icon={false} />
-        ) : query.isError && receipts.length === 0 ? (
-          <Card padding="none">
-            <ErrorState error={query.error} onRetry={() => void query.refetch()} />
-          </Card>
-        ) : receipts.length === 0 ? (
-          <Card padding="none" className={cn(query.isPlaceholderData && 'opacity-60')}>
-            <EmptyState icon={FileText} title={t('cashReceipt.empty')} description={t('cashReceipt.emptyHint')} />
-          </Card>
-        ) : (
-          <DayGroupedList
-            items={receipts}
-            getTime={getIssuedAt}
-            getKey={getId}
-            renderRow={(receipt) => <CashReceiptRow receipt={receipt} />}
-            busy={query.isPlaceholderData}
-            footer={
-              <LoadMoreFooter
-                hasNextPage={query.hasNextPage}
-                isFetchingNextPage={query.isFetchingNextPage}
-                isFetchNextPageError={query.isFetchNextPageError}
-                onLoadMore={() => void query.fetchNextPage()}
-              />
-            }
-          />
-        )}
       </PageContent>
     </Page>
   )
@@ -114,7 +57,6 @@ export function CashReceiptsPage() {
 function CashReceiptRow({ receipt }: { receipt: CashReceiptSummary }) {
   const t = useT()
   const locale = useLocale()
-  const canceled = receipt.status === 'canceled'
   const status = STATUS_BADGE[receipt.status]
 
   return (
@@ -126,9 +68,9 @@ function CashReceiptRow({ receipt }: { receipt: CashReceiptSummary }) {
           {t(PURPOSE_LABEL[receipt.purpose])} · {formatTime(receipt.issuedAt, locale)}
         </span>
       }
-      value={<Amount value={receipt.amount} canceled={canceled} />}
-      // 상태 배지는 예외 상태(취소)에만 붙인다(거래 목록과 같은 원칙). 발행은 기본 상태라 표시하지 않는다.
-      valueDescription={canceled ? <Badge tone={status.tone}>{t(status.label)}</Badge> : undefined}
+      value={<Amount value={receipt.amount} canceled={receipt.status === 'canceled'} />}
+      // 상태 배지는 예외 상태(취소)에만 붙인다. 발행은 표의 평상 상태라 표시하지 않는다.
+      valueDescription={exceptionBadge(KIND, receipt.status, <Badge tone={status.tone}>{t(status.label)}</Badge>)}
     />
   )
 }

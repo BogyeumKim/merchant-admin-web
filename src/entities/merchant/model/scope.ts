@@ -13,6 +13,12 @@ export type ScopeLevel = (typeof SCOPE_LEVELS)[number]
 /** 사용자가 고른 범위(가장 깊이 고른 항목). `null`이면 계정 전체. */
 export type ScopeSelection = { level: ScopeLevel; id: string; name: string }
 
+/** 목록 API에 넘기는 범위(단계와 서버 불투명 id). 이름은 넘기지 않는다. 웹 주소(URL)에는 넣지 않는다(브리지 계약). */
+export type ScopeFilter = { level: ScopeLevel; id: string }
+
+export const toScopeFilter = (selected: ScopeSelection | null): ScopeFilter | undefined =>
+  selected ? { level: selected.level, id: selected.id } : undefined
+
 /**
  * 계정 범위 응답(서버 계약 전, 지금은 더미). 기능 상태는 계정 전체 기준이다(메뉴가 쓴다).
  * - paymentTypes: 범위 안 가맹점의 결제 유형(중복 없음). "이용 불가" 이유 문구("단말기 가맹점은 쓸 수 없어요")에 쓴다.

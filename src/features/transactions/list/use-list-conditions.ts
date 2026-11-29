@@ -1,0 +1,175 @@
+import { useMemo } from 'react'
+import { useSearchParams } from 'react-router'
+
+import {
+  toScopeFilter,
+  useMerchantScope,
+  useSelectScope,
+  type MerchantScope,
+  type ScopeFilter,
+  type ScopeSelection,
+} from '@/entities/merchant'
+import {
+  addDays,
+  addMonths,
+  PERIOD_PRESETS,
+  periodRange,
+  todayKey,
+  type DateRange,
+  type PeriodPreset,
+} from '@/shared/lib/date'
+
+import type { ListKind } from './list-kinds'
+
+/** 기간: 프리셋(오늘·1주·1개월·3개월) 또는 직접 설정(양 끝 포함 한국 날짜 키). */
+export type Period = { type: 'preset'; preset: PeriodPreset } | { type: 'custom'; from: string; to: string }
+
+/** 목록 조건(필터 시트의 초안과 적용값이 같은 모양). 상태·결제수단은 `undefined`면 전체. */
+export type ListConditions = {
+  period: Period
+  status: string | undefined
+  method: string | undefined
+  min: number | null
+  max: number | null
+  /** 고른 범위. 메모리 store(`useSelectScope`) 값이고 URL에는 넣지 않는다. */
+  scope: ScopeSelection | null
+}
+
+const DEFAULT_PRESET: PeriodPreset = 'week'
+export const DEFAULT_PERIOD: Period = { type: 'preset', preset: DEFAULT_PRESET }
+/** 기본값: 1주, 상태·결제수단 전체, 금액 없음, 범위 전체. [초기화]가 이 값으로 되돌린다. */
+export const DEFAULT_CONDITIONS: ListConditions = {
+  period: DEFAULT_PERIOD,
+  status: undefined,
+  method: undefined,
+  min: null,
+  max: null,
+  scope: null,
+}
+
+/** 한 번에 조회할 수 있는 최대 길이(개월). 과거 날짜 자체는 막지 않는다(사용자 결정). */
+export const MAX_PERIOD_MONTHS = 3
+
+/** `to`를 끝으로 하는 최대 기간의 시작일(3개월 = 3개월 전 다음 날). */
+export const earliestFrom = (to: string) => addDays(addMonths(to, -MAX_PERIOD_MONTHS), 1)
+/** `from`에서 시작하는 최대 기간의 끝(오늘보다 뒤면 오늘). */
+export function latestTo(from: string, today: string): string {
+  const limit = addDays(addMonths(from, MAX_PERIOD_MONTHS), -1)
+  return limit < today ? limit : today
+}
+
+export type PeriodError = 'txList.period.errorOrder' | 'txList.period.errorLength' | 'txList.period.errorFuture'
+
+/** 직접 설정 기간 검사. 문제가 없으면 `undefined`. */
+export function customPeriodError({ from, to }: DateRange, today: string): PeriodError | undefined {
+  if (to > today || from > today) return 'txList.period.errorFuture'
+  if (from > to) return 'txList.period.errorOrder'
+  if (from < earliestFrom(to)) return 'txList.period.errorLength'
+  return undefined
+}
+
+export const periodToRange = (period: Period): DateRange =>
+  period.type === 'preset' ? periodRange(period.preset) : { from: period.from, to: period.to }
+
+const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/
+const isPreset = (value: string | null): value is PeriodPreset => PERIOD_PRESETS.some((preset) => preset === value)
+
+function parsePeriod(raw: string | null, from: string | null, to: string | null): Period {
+  if (isPreset(raw)) return { type: 'preset', preset: raw }
+  if (raw === 'custom' && from !== null && to !== null) {
+    // 손으로 고친 주소·지난 날짜로 열린 주소는 기본값으로 돌린다(서버에 막힐 조건을 보내지 않게).
+    if (DATE_KEY.test(from) && DATE_KEY.test(to) && !customPeriodError({ from, to }, todayKey())) {
+      return { type: 'custom', from, to }
+    }
+  }
+  return DEFAULT_PERIOD
+}
+
+const AMOUNT = /^\d{1,12}$/
+const parseAmount = (raw: string | null) => (raw !== null && AMOUNT.test(raw) ? Number(raw) : null)
+const parseOption = (raw: string | null, options: readonly { value: string }[]) =>
+  options.find((option) => option.value === raw)?.value
+
+const sameScope = (a: ScopeSelection | null, b: ScopeSelection | null) =>
+  a === b || (a !== null && b !== null && a.level === b.level && a.id === b.id)
+
+/** 기본값에서 바꾼 조건 수(기간은 늘 있으므로 세지 않는다). [필터 N]과 빈 상태 행동에 쓴다. */
+export function changedCount(conditions: ListConditions, selectable: boolean): number {
+  return [
+    selectable && conditions.scope !== null,
+    conditions.status !== undefined,
+    conditions.method !== undefined,
+    conditions.min !== null || conditions.max !== null,
+  ].filter(Boolean).length
+}
+
+export type ListConditionsState = {
+  conditions: ListConditions
+  /** 조회에 쓰는 날짜 범위 */
+  range: DateRange
+  /** 목록 API에 넘기는 범위(고를 수 없는 계정이면 늘 `undefined`). */
+  scopeFilter: ScopeFilter | undefined
+  /** 범위 데이터. 아직 받지 못했으면 `undefined`. */
+  merchantScope: MerchantScope | undefined
+  apply: (next: ListConditions) => void
+}
+
+/**
+ * 목록 화면 조건 상태. 기간·상태·결제수단·금액은 URL 쿼리(`period`, `from`, `to`, `status`, `method`, `min`, `max`)에 둔다:
+ * 상세에 갔다 뒤로 와도(WebView 뒤로가기) 그대로다. 기본값인 항목은 주소에서 뺀다.
+ * 가맹점 범위는 URL에 넣지 않고(브리지 계약: 범위 id는 URL 금지) 메모리 store(`useScopeSelection`)를 쓴다.
+ * 바꿀 때는 히스토리를 쌓지 않는다(replace): 뒤로가기가 조건 단계를 하나씩 되감지 않게.
+ */
+export function useListConditions(kind: ListKind): ListConditionsState {
+  const [params, setParams] = useSearchParams()
+  const { scope: merchantScope } = useMerchantScope()
+  const selectScope = useSelectScope()
+  const selected = merchantScope?.selected ?? null
+
+  const periodParam = params.get('period')
+  const fromParam = params.get('from')
+  const toParam = params.get('to')
+  // 날짜 범위는 기간 값이 바뀔 때만 다시 계산한다(쿼리 키가 렌더마다 흔들리지 않게).
+  const period = useMemo(() => parsePeriod(periodParam, fromParam, toParam), [periodParam, fromParam, toParam])
+  const range = useMemo(() => periodToRange(period), [period])
+
+  const conditions: ListConditions = {
+    period,
+    status: parseOption(params.get('status'), kind.statuses),
+    method: parseOption(params.get('method'), kind.methods),
+    min: parseAmount(params.get('min')),
+    max: parseAmount(params.get('max')),
+    scope: selected,
+  }
+
+  const apply = (next: ListConditions) => {
+    setParams(
+      (prev) => {
+        const result = new URLSearchParams(prev)
+        for (const key of ['period', 'from', 'to', 'status', 'method', 'min', 'max']) result.delete(key)
+        if (next.period.type === 'custom') {
+          result.set('period', 'custom')
+          result.set('from', next.period.from)
+          result.set('to', next.period.to)
+        } else if (next.period.preset !== DEFAULT_PRESET) {
+          result.set('period', next.period.preset)
+        }
+        if (next.status !== undefined) result.set('status', next.status)
+        if (next.method !== undefined) result.set('method', next.method)
+        if (next.min !== null) result.set('min', String(next.min))
+        if (next.max !== null) result.set('max', String(next.max))
+        return result
+      },
+      { replace: true },
+    )
+    if (!sameScope(next.scope, selected)) selectScope(next.scope)
+  }
+
+  return {
+    conditions,
+    range,
+    scopeFilter: toScopeFilter(selected),
+    merchantScope,
+    apply,
+  }
+}

@@ -1,8 +1,9 @@
 import { z } from 'zod'
 
-import { cursorPageSchema, dummyResponse, type CursorPage, type CursorPageParams } from '@/shared/api'
+import type { ScopeFilter } from '@/entities/merchant'
+import { cursorPageWithTotalSchema, dummyResponse, type CursorPageParams, type CursorPageWithTotal } from '@/shared/api'
 
-import { FAILURE_REASONS, PAYMENT_METHODS, type PaymentMethod } from '../model/codes'
+import { FAILURE_REASONS, PAYMENT_METHODS, type FailureReason, type PaymentMethod } from '../model/codes'
 
 import { buildFailedTransaction, buildFailedTransactionPage } from './transaction-dummy'
 
@@ -28,18 +29,22 @@ export type FailedTransaction = z.infer<typeof failedTransactionSchema>
 export type FailedTransactionFilters = {
   from: string
   to: string
-  merchantId?: string
+  scope?: ScopeFilter
   method?: PaymentMethod
+  reason?: FailureReason
+  minAmount?: number
+  maxAmount?: number
 }
 
-const failedTransactionPageSchema = cursorPageSchema(failedTransactionSchema)
+/** `total.amount`는 시도 금액 합(돈이 오가지 않았으므로 화면은 건수만 쓴다). */
+const failedTransactionPageSchema = cursorPageWithTotalSchema(failedTransactionSchema)
 
-/** `GET /api/transactions/failed?from&to&merchantId&method&cursor&size` 자리. */
+/** `GET /api/transactions/failed?from&to&scopeLevel&scopeId&method&reason&minAmount&maxAmount&cursor&size` 자리. */
 export function fetchFailedTransactions(
   filters: FailedTransactionFilters,
   page: CursorPageParams,
   signal?: AbortSignal,
-): Promise<CursorPage<FailedTransaction>> {
+): Promise<CursorPageWithTotal<FailedTransaction>> {
   return dummyResponse(failedTransactionPageSchema, () => buildFailedTransactionPage(filters, page), { signal })
 }
 

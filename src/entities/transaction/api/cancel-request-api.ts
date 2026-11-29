@@ -1,12 +1,14 @@
 import { z } from 'zod'
 
-import { cursorPageSchema, dummyResponse, type CursorPage, type CursorPageParams } from '@/shared/api'
+import type { ScopeFilter } from '@/entities/merchant'
+import { cursorPageWithTotalSchema, dummyResponse, type CursorPageParams, type CursorPageWithTotal } from '@/shared/api'
 
 import {
   CANCEL_REJECT_REASONS,
   CANCEL_REQUEST_STATUSES,
   PAYMENT_METHODS,
   type CancelRequestStatus,
+  type PaymentMethod,
 } from '../model/codes'
 
 import { buildCancelRequest, buildCancelRequestPage } from './transaction-dummy'
@@ -37,18 +39,23 @@ export type CancelRequestFilters = {
   /** 요청일 기준 */
   from: string
   to: string
-  merchantId?: string
+  scope?: ScopeFilter
   status?: CancelRequestStatus
+  method?: PaymentMethod
+  /** 취소 요청 금액 범위(원, 양 끝 포함) */
+  minAmount?: number
+  maxAmount?: number
 }
 
-const cancelRequestPageSchema = cursorPageSchema(cancelRequestSchema)
+/** `total.amount`는 요청 금액 합(처리 상태가 섞여 있어 화면은 건수만 쓴다). */
+const cancelRequestPageSchema = cursorPageWithTotalSchema(cancelRequestSchema)
 
-/** `GET /api/transactions/cancel-requests?from&to&merchantId&status&cursor&size` 자리. */
+/** `GET /api/transactions/cancel-requests?from&to&scopeLevel&scopeId&status&method&minAmount&maxAmount&cursor&size` 자리. */
 export function fetchCancelRequests(
   filters: CancelRequestFilters,
   page: CursorPageParams,
   signal?: AbortSignal,
-): Promise<CursorPage<CancelRequest>> {
+): Promise<CursorPageWithTotal<CancelRequest>> {
   return dummyResponse(cancelRequestPageSchema, () => buildCancelRequestPage(filters, page), { signal })
 }
 

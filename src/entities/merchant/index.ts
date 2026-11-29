@@ -15,13 +15,15 @@ export { knownPaymentTypes, PAYMENT_TYPE_LABEL_KEY } from './model/payment-type'
 export {
   SCOPE_LEVELS,
   type AccountScope,
+  toScopeFilter,
   type MerchantScope,
+  type ScopeFilter,
   type ScopeLevel,
   type ScopeSelection,
 } from './model/scope'
 export { applyScopeFromApp, clearScope, useScopeSelection, useSelectScope } from './model/scope-store'
 export { useMerchantScope } from './model/use-merchant-scope'
-export { getDummyMerchants } from './api/merchant-dummy'
+export { dummyMerchantIdsInScope, getDummyMerchants } from './api/merchant-dummy'
 export {
   fetchMerchants,
   type MerchantListItem,
@@ -33,3 +35,5 @@ export { useMerchantDetailData } from './queries/use-merchant-detail-data'
 export { useFeatureGate, type FeatureGateState } from './model/use-feature-gate'
 export { MERCHANT_QUERY_KEYS } from './queries/query-keys'
 export { useAccountScopeData } from './queries/use-account-scope-data'
+export { SCOPE_NODE_MAX_SIZE, type ScopeNode, type ScopeNodeParams } from './api/scope-node-api'
+export { useScopeNodesData } from './queries/use-scope-nodes-data'

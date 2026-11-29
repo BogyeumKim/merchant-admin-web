@@ -1,3 +1,4 @@
+import { dummyMerchantIdsInScope, getDummyMerchants } from '@/entities/merchant'
 import { ApiError, createSeededRandom, paginateDummy, type CursorPageParams } from '@/shared/api'
 import { toDateKey } from '@/shared/lib/date'
 
@@ -50,14 +51,34 @@ function allReceipts(): CashReceiptDetail[] {
   return rows
 }
 
+/**
+ * 더미 행이 속한 가맹점(범위 거르기용). 응답 타입에는 가맹점이 없어서 행 순서로 정해 둔다(거래 더미처럼 앞 30곳에 나눔).
+ * 서버가 생기면 범위 거르기는 서버가 한다.
+ */
+const MAX_ROW_MERCHANTS = 30
+
 export function buildCashReceiptPage(filters: CashReceiptFilters, page: CursorPageParams) {
-  const rows = allReceipts().filter((row) => {
+  const merchantIds = dummyMerchantIdsInScope(filters.scope)
+  const merchants = getDummyMerchants().slice(0, MAX_ROW_MERCHANTS)
+  const rowMerchantId = (index: number) => merchants[index % merchants.length]?.id
+  const rows = allReceipts().filter((row, index) => {
     const key = toDateKey(row.issuedAt)
-    return key >= filters.from && key <= filters.to
+    if (key < filters.from || key > filters.to) return false
+    if (filters.status !== undefined && row.status !== filters.status) return false
+    if (filters.minAmount !== undefined && row.amount < filters.minAmount) return false
+    if (filters.maxAmount !== undefined && row.amount > filters.maxAmount) return false
+    const merchantId = rowMerchantId(index)
+    return merchantIds === null || (merchantId !== undefined && merchantIds.has(merchantId))
   })
+  const issued = rows.filter((row) => row.status === 'issued')
   const result = paginateDummy(rows, page)
   return {
     ...result,
+    total: {
+      count: rows.length,
+      amount: issued.reduce((sum, row) => sum + row.amount, 0),
+      canceledCount: rows.length - issued.length,
+    },
     items: result.items.map(({ id, issuedAt, amount, purpose, status, maskedIdentifier }) => ({
       id,
       issuedAt,

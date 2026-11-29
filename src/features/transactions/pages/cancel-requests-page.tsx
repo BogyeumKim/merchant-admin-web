@@ -1,17 +1,11 @@
-import { Undo2 } from 'lucide-react'
-
 import {
   CANCEL_REQUEST_STATUS_BADGE,
   CANCEL_REQUEST_STATUSES,
   formatShortDate,
-  InfiniteDayList,
-  ListEmpty,
-  ListFilterBar,
   PAYMENT_METHOD_ICON,
   PAYMENT_METHOD_LABEL,
+  PAYMENT_METHODS,
   useCancelRequestsData,
-  useListFilters,
-  useMerchantOptionsData,
   type CancelRequest,
 } from '@/entities/transaction'
 import { useT } from '@/shared/i18n'
@@ -22,26 +16,35 @@ import { Badge } from '@/shared/ui/badge'
 import { ListRow } from '@/shared/ui/list-row'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 
-const FIELDS = { status: CANCEL_REQUEST_STATUSES }
+import { ListBody } from '../list/list-body'
+import { exceptionBadge, LIST_KINDS } from '../list/list-kinds'
+import { useListConditions } from '../list/use-list-conditions'
+
+const KIND = LIST_KINDS.cancelRequests
+
+const getTime = (item: CancelRequest) => item.requestedAt
+const getKey = (item: CancelRequest) => item.id
 
 /**
  * `/transactions/cancel-requests`: 가맹점이 보낸 취소 요청의 처리 상태. 요청일 기준으로 묶는다.
+ * 합계 카드는 건수만(처리 중·거절이 섞여 금액 합이 실제로 빠진 돈이 아님).
  * 새 취소 요청을 만드는 흐름은 범위 밖이다(docs/pending-decisions.md "취소 요청 생성 흐름").
  */
 export function CancelRequestsPage() {
   const t = useT()
   const locale = useLocale()
-  const filterState = useListFilters(FIELDS)
+  const state = useListConditions(KIND)
+  const { conditions } = state
   const query = useCancelRequestsData({
-    ...filterState.range,
-    merchantId: filterState.merchantId,
-    status: filterState.values.status,
+    ...state.range,
+    scope: state.scopeFilter,
+    status: CANCEL_REQUEST_STATUSES.find((value) => value === conditions.status),
+    method: PAYMENT_METHODS.find((value) => value === conditions.method),
+    minAmount: conditions.min ?? undefined,
+    maxAmount: conditions.max ?? undefined,
   })
-  const multiMerchant = (useMerchantOptionsData().data?.merchants.length ?? 0) > 1
 
-  const showMerchant = multiMerchant && filterState.merchantId === undefined
-
-  const renderRow = (item: CancelRequest) => {
+  const renderRow = (item: CancelRequest, showMerchant: boolean) => {
     const badge = CANCEL_REQUEST_STATUS_BADGE[item.status]
     const partial = item.cancelAmount < item.originalAmount
     return (
@@ -63,7 +66,7 @@ export function CancelRequestsPage() {
             {partial && (
               <span className="text-xs whitespace-nowrap text-muted-foreground">{t('tx.cancel.partial')}</span>
             )}
-            <Badge tone={badge.tone}>{t(badge.label)}</Badge>
+            {exceptionBadge(KIND, item.status, <Badge tone={badge.tone}>{t(badge.label)}</Badge>)}
           </span>
         }
       />
@@ -72,27 +75,15 @@ export function CancelRequestsPage() {
 
   return (
     <Page>
-      <PageHeader title={t('menu.cancelRequests')} backTo="/transactions" />
+      <PageHeader title={t(KIND.title)} backTo="/transactions" />
       <PageContent>
-        <ListFilterBar
-          state={filterState}
-          sections={[
-            {
-              key: 'status',
-              label: t('tx.filter.status'),
-              options: CANCEL_REQUEST_STATUSES.map((status) => ({
-                value: status,
-                label: t(CANCEL_REQUEST_STATUS_BADGE[status].label),
-              })),
-            },
-          ]}
-        />
-        <InfiniteDayList
+        <ListBody
+          kind={KIND}
+          state={state}
           query={query}
-          getTime={(item) => item.requestedAt}
-          getKey={(item) => item.id}
-          renderRow={renderRow}
-          empty={<ListEmpty icon={Undo2} title={t('tx.cancel.empty')} state={filterState} />}
+          getTime={getTime}
+          getKey={getKey}
+          renderRow={(item, { showMerchant }) => renderRow(item, showMerchant)}
         />
       </PageContent>
     </Page>

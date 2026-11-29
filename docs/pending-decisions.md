@@ -148,7 +148,8 @@
 ### 23. 현금영수증 목록 필터·요약
 
 - **결정할 내용**: 기본 기간, 용도(소득공제/지출증빙)·상태(발행/취소) 필터와 기간 합계 요약 카드를 둘지(`docs/references.md` 5절 권고).
-- **현재 임시 결정**: 기간 칩(오늘/1주/1개월/3개월, 기본 1개월)만 둔다. 용도·상태 필터와 합계 요약은 서버 집계 API가 정해지면 붙인다. 원거래 링크는 `/transactions/history/:id`(거래내역 화면의 상세 경로)를 가정한다.
+- **2026-11-29 변경(impl-list)**: 다른 목록과 같은 틀(요약 줄 + 합계 카드 + 필터 시트)로 옮겼다. 기본 1주(목록 공통), 상태(발행/취소)·금액 필터, 합계 카드 "발행 합계"(취소 건은 빼고 더함, 목록 응답 `total`). 용도 필터는 아직 없다.
+- **이전 임시 결정**: 기간 칩(오늘/1주/1개월/3개월, 기본 1개월)만 둔다. 용도·상태 필터와 합계 요약은 서버 집계 API가 정해지면 붙인다. 원거래 링크는 `/transactions/history/:id`(거래내역 화면의 상세 경로)를 가정한다.
 - **영향 범위**: `entities/cash-receipt/api/cash-receipt-api.ts`(`CashReceiptFilters`), `features/transactions/pages/cash-receipts-page.tsx`.
 
 ### 24. 전체메뉴 앱 정보 표시
@@ -193,21 +194,22 @@
 ### 29. 거래내역 상태 값과 합계 기준
 
 - **결정할 내용**: 목록 상태를 마지막 상태로 합쳐 보일지(승인 뒤 취소되면 한 행이 "취소"), 승인·취소를 따로 행으로 보일지. 요약의 승인 합계·취소 합계·순매출 계산 기준(취소일 기준인지 원거래일 기준인지).
-- **현재 임시 결정**: 마지막 상태로 합쳐 보인다(상태 `approved | canceled | partiallyCanceled`). 필터 "취소"는 부분취소를 포함한다. 합계는 원거래 승인일 기준: 승인 합계 = 기간 안 모든 거래 금액, 취소 합계 = 그 거래들의 취소 금액, 순매출 = 차이. 날짜 묶음 제목의 합계는 그날 순매출이고, 페이지와 상관없이 맞도록 요약 API(`days`)에서 받는다.
-- **영향 범위**: `entities/transaction/api/transaction-api.ts`(`transactionSummarySchema`), 요약 카드, 정산 화면과의 숫자 일치.
+- **현재 임시 결정**: 마지막 상태로 합쳐 보인다(상태 `approved | canceled | partiallyCanceled`). 필터 "취소"는 부분취소를 포함한다. 합계는 원거래 승인일 기준: 승인 합계 = 기간 안 모든 거래 금액, 취소 합계 = 그 거래들의 취소 금액, 순매출 = 차이. (2026-11-29 impl-list) 합계는 별도 요약 API 대신 목록 응답 `total`(`{ count, amount, canceledCount }`, amount = 승인 - 취소)로 받고, 날짜 묶음 제목의 그날 합계는 두지 않는다(시안과 같음).
+- **영향 범위**: `entities/transaction/api/transaction-api.ts`(목록 `total`), 합계 카드(`features/transactions/list/list-body.tsx`), 정산 화면과의 숫자 일치.
 
 ### 30. 거래 목록 기간 칩과 최대 조회 기간
 
 - **결정할 내용**: 거래 탭 목록의 기간 칩, 기본값, "직접 선택" 여부, 최대 조회 기간.
-- **현재 임시 결정**: 오늘/1주/1개월/3개월, 기본 1주(토스 결제조회와 같음). 직접 선택(달력)은 아직 없다. 3개월보다 긴 조회는 서버 제약을 확인한 뒤 정한다.
-- **영향 범위**: `entities/transaction/model/use-list-filters.ts`(`DEFAULT_PERIOD`), `ListFilterBar`, 서버 조회 API.
+- **현재 임시 결정**: 오늘/1주/1개월/3개월/직접 설정(시작·종료 `input type=date`), 기본 1주. 한 번에 최대 3개월, 미래 불가, 과거는 막지 않음(사용자 결정). 직접 설정은 고를 수 있는 범위(min·max)를 줄여 예방하고, 손으로 넣은 값은 문구로 알리고 [적용]을 막는다. URL `period=custom&from&to`.
+- **영향 범위**: `features/transactions/list/use-list-conditions.ts`(`DEFAULT_PERIOD`, `MAX_PERIOD_MONTHS`), `filter-sheet.tsx`, 서버 조회 API.
 
 ### 31. 그룹 계정 가맹점 선택
 
 - **결정할 내용**: 하위 가맹점(MID)이 많은 그룹 계정의 가맹점 선택 UI(전역 선택기인지 화면별인지, 서버 검색 API).
 - **2026-11-29 변경**: 거래 탭 첫 화면은 메뉴 리스트가 되어 범위 표시줄(`MerchantScopeBar`)을 지웠다. 범위는 목록 화면 필터 시트에서 고르고, 범위 모델은 `entities/merchant`의 `useMerchantScope`(`{ levels, merchantCount, selectable, selected }`)·`useSelectScope`(메모리 store, 탭 간 공유는 브리지 TODO)다. 아래는 이전 기록.
 - **현재 임시 결정**: 거래 탭 목록 세 개와 거래 탭 첫 화면이 필터 값 `merchantId?: string`(없으면 전체, URL 쿼리 `merchant`) 하나만 주고받는다. 탭 맨 위 범위 표시줄은 `entities/merchant/ui/merchant-scope-bar.tsx`(`MerchantScopeBar { value, onChange, merchantCount }`, 지금은 정적 "전체 가맹점 · N곳", N은 summary `totalCount`)이고 다음 작업에서 검색 시트(`fetchMerchants`, 페이지 번호 방식)를 붙인다. 선택 UI는 필터 시트 맨 위 섹션 `entities/transaction/ui/merchant-picker.tsx`(칩, 가맹점 1곳이면 숨김)이고, 같은 props의 검색 선택기나 상단 범위 표시줄로 바꿔 끼울 수 있다. 고른 가맹점은 필터 줄 아래 요약 글자에 보인다. 가맹점 목록 API는 우선 transaction entity에 두었고, 다른 탭도 쓰면 `entities/merchant`로 옮긴다.
-- **영향 범위**: `MerchantPicker`, `useListFilters`(`merchant` 쿼리), 정산 탭 목록.
+- **2026-11-29 변경(impl-list)**: `MerchantPicker`(칩)와 URL `merchant` 쿼리를 없앴다. 목록 필터 시트 안 가맹점 단계(`features/transactions/list/scope-step.tsx`: 단계 탭 + "전체" + 50개까지 + 검색 안내)에서 고르고 값은 `useSelectScope` 메모리 store에만 둔다. 검색 칸은 공용 `MerchantSearch`(impl-payreq)를 끼울 TODO.
+- **영향 범위**: `scope-step.tsx`, `use-list-conditions.ts`, 정산 탭 목록.
 
 ### 32. 결제 요청 폼의 서버 검증 기준
 
@@ -237,7 +239,8 @@
 
 - **결정할 내용**: 기본 기간, 상태 필터에 건수를 붙일지, 상단 요약 카드(보낸 건수·결제완료 건수·금액) 여부, 전달 실패만 보는 필터 필요 여부.
 - **현재 임시 결정**: 기본 1개월. 필터는 한 줄(기간 칩 + 오른쪽 상태 버튼 → 라디오 시트, 전체가 아니면 강조). 건수·요약 카드 없음. URL 쿼리 `period`, `status`(기본값이면 생략).
-- **영향 범위**: `payment-request-history-page.tsx`, `status-filter-button.tsx`, 목록 API.
+- **2026-11-29 변경(impl-list)**: 다른 목록과 같은 틀로 옮겼다. 기본 1주, 필터 시트(가맹점·기간·링크 상태·금액, 결제수단 묶음 없음), 합계 카드는 건수만(결제 전·만료가 섞여 금액 합은 뜻이 없음). 상태 버튼(`status-filter-button.tsx`)은 지웠다.
+- **영향 범위**: `payment-request-history-page.tsx`, `features/transactions/list/list-kinds.ts`, 목록 API.
 
 ### 37. 결제 서버 API 계약(주소, 인증, 필드, 오류 코드)
 
@@ -405,3 +408,16 @@
 - 결제 서비스 상태 배지: 시안대로 "사용 중"(success)까지 5종 모두 배지로 둔다. "상태 배지는 예외에만" 원칙과 다르게 볼 수 있다(대안: 사용 중은 글자, 막힘만 배지). 가맹점 상태는 정상=글자, 이용 정지=배지.
 - 가맹점 목록은 임시(첫 50곳만, 검색 없음). 공용 `MerchantSearch`(impl-payreq)가 들어오면 교체한다(`merchant-info-page.tsx` TODO).
 - 카카오톡 상담 주소 `VITE_KAKAO_CHANNEL_URL`: `https://pf.kakao.com/`으로 시작할 때만 일반 링크(`<a href>`, target 없음, rel noreferrer)로 둔다. 앱 WebView가 이 호스트를 외부(카카오톡·브라우저)로 열어야 한다(앱 `onShouldStartLoadWithRequest` 허용 목록 합의 필요). 값이 없으면 행은 흐린 아이콘 + "아직 준비 중이에요"(누를 수 없음).
+
+- 대리점 시나리오(1,284곳)에서 거래 더미는 앞 30곳만 거래를 만든다. ~~기존 필터 시트의 가맹점 칩(`MerchantPicker`)은 1,284개를 모두 그린다~~ → impl-list가 없앴다(단계 목록 50개 상한 + 검색 안내).
+
+### 목록 화면 이관(impl-list, 2026-11-29) 남은 판단 거리
+
+- **목록 응답 `total` 계약**: 모든 목록 응답에 `total: { count, amount, canceledCount }`(조건 전체 기준, 페이지마다 같은 값)를 서버가 줄지. amount 뜻은 목록마다 다르다(거래내역 = 승인 - 취소, 현금영수증 = 발행 금액(취소 제외), 실패·취소 요청·발송 내역은 화면이 쓰지 않음). 별도 요약 API(`fetchTransactionSummary`)와 날짜별 합계(`days`)는 지웠다.
+- **범위 단계 목록 API**: 필터 시트 가맹점 단계가 쓰는 더미 `fetchScopeNodes({ level, parent?, size≤50 })` → `{ items: { level, id, name, merchantCount }[], totalCount }`. 서버 경로·파라미터 미정. 단계 이름(총판·대리점·딜러·그룹·가맹점)은 웹 문구(`txList.level.*`)이고 서버가 줄지 미정.
+- **목록 API의 범위 파라미터**: `scopeLevel`·`scopeId`(+ `minAmount`·`maxAmount`)로 가정했다. 범위 id는 웹 주소에 넣지 않고 API 요청에만 싣는다.
+- **결제 요청·현금영수증 응답에 가맹점이 없음**: 여러 가맹점 범위에서 행에 가맹점 이름을 붙이지 못한다(거래·실패·취소 요청은 붙임). 더미는 행 순서로 가맹점을 정해 범위 거르기만 흉내 낸다.
+- **다시 열 때 단계 경로**: store는 가장 깊이 고른 항목 하나(`ScopeSelection`)만 보관해, 시트를 다시 열면 고른 항목의 단계 탭에서 계정 전체 목록(평면)으로 시작한다. 경로를 보관할지는 브리지 `scope {path}` 계약과 함께 정한다.
+- **실패 내역 필터**: "상태" 자리를 실패 사유 8개로 썼다. 너무 많으면 묶음(카드 문제·한도·카드사)으로 줄일지.
+- **현금영수증 용도 필터**(소득공제/지출증빙)를 결제수단 자리에 둘지.
+- **범위는 새로고침하면 전체로 돌아간다**(메모리 store). 조건(기간·상태·결제수단·금액)은 URL이라 남는다.

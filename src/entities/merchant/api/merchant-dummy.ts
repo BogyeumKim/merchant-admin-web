@@ -13,9 +13,10 @@ import {
   type MyFeatures,
   type PaymentTypeCode,
 } from '../model/feature-status'
-import type { AccountScope, ScopeLevel } from '../model/scope'
+import type { AccountScope, ScopeFilter, ScopeLevel } from '../model/scope'
 
 import type { MerchantListItem, MerchantListPage, MerchantListParams } from './merchant-list-api'
+import type { ScopeNode, ScopeNodePage, ScopeNodeParams } from './scope-node-api'
 
 /**
  * 가맹점 더미(서버 계약 전). 개발용 계정 시나리오(`?devScenario=`, shared/config/dev-scenario.ts)에 따라 범위가 바뀐다.
@@ -244,4 +245,62 @@ export function buildMerchantPage(params: MerchantListParams): MerchantListPage 
     size: params.size,
     totalCount: rows.length,
   }
+}
+
+// ---- 범위 단계 목록(필터 시트의 가맹점 단계)과 다른 더미의 범위 거르기 ----
+
+type NodeLevel = Exclude<ScopeLevel, 'mid'>
+
+const NODE_KEY: Record<NodeLevel, keyof ReturnType<typeof nodeIds>> = {
+  l1: 'l1Vid',
+  l2: 'l2Vid',
+  l3: 'l3Vid',
+  gid: 'gid',
+}
+
+/** 상위 단계 항목 이름(누가 봐도 가짜): "테스트대리점 1-2". */
+const NODE_NAME: Record<NodeLevel, string> = {
+  l1: '테스트총판',
+  l2: '테스트대리점',
+  l3: '테스트딜러',
+  gid: '테스트그룹',
+}
+
+function inScope(item: DummyMerchant, scope: ScopeFilter | undefined): boolean {
+  if (!scope) return true
+  if (scope.level === 'mid') return item.merchantId === scope.id
+  return nodeIds(item)[NODE_KEY[scope.level]] === scope.id
+}
+
+/** 범위 단계 목록 더미: 부모 아래의 한 단계 항목(가맹점 단계면 가맹점)을 id 순으로 `size`개까지. */
+export function buildScopeNodes(params: ScopeNodeParams): ScopeNodePage {
+  const merchants = scenarioMerchants().filter((item) => inScope(item, params.parent))
+  const { level } = params
+  let nodes: ScopeNode[]
+  if (level === 'mid') {
+    nodes = merchants.map((item) => ({ level, id: item.merchantId, name: item.merchantName, merchantCount: 1 }))
+  } else {
+    const counts = new Map<string, number>()
+    for (const item of merchants) {
+      const id = nodeIds(item)[NODE_KEY[level]]
+      if (id !== undefined) counts.set(id, (counts.get(id) ?? 0) + 1)
+    }
+    nodes = [...counts]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([id, merchantCount]) => ({ level, id, name: `${NODE_NAME[level]} ${id}`, merchantCount }))
+  }
+  return { items: nodes.slice(0, params.size), totalCount: nodes.length }
+}
+
+/**
+ * 범위 안 가맹점 id(다른 더미가 범위로 거를 때 쓴다). 범위가 없으면 `null`(거르지 않음).
+ * 서버가 생기면 범위 거르기는 서버가 하므로 이 함수와 함께 지운다.
+ */
+export function dummyMerchantIdsInScope(scope: ScopeFilter | undefined): ReadonlySet<string> | null {
+  if (!scope) return null
+  return new Set(
+    scenarioMerchants()
+      .filter((item) => inScope(item, scope))
+      .map((item) => item.merchantId),
+  )
 }

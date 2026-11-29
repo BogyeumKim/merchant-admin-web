@@ -1,6 +1,13 @@
-import { getDummyMerchants } from '@/entities/merchant'
-import { ApiError, createSeededRandom, paginateDummy, type CursorPageParams, type SeededRandom } from '@/shared/api'
-import { addDays, toDateKey, todayKey } from '@/shared/lib/date'
+import { dummyMerchantIdsInScope, getDummyMerchants, type ScopeFilter } from '@/entities/merchant'
+import {
+  ApiError,
+  createSeededRandom,
+  paginateDummy,
+  type CursorPageParams,
+  type ListTotal,
+  type SeededRandom,
+} from '@/shared/api'
+import { addDays, todayKey } from '@/shared/lib/date'
 
 import {
   CANCEL_REJECT_REASONS,
@@ -12,7 +19,7 @@ import {
 
 import type { CancelRequest, CancelRequestFilters } from './cancel-request-api'
 import type { FailedTransaction, FailedTransactionFilters } from './failed-transaction-api'
-import type { Transaction, TransactionFilters, TransactionSummary } from './transaction-api'
+import type { Transaction, TransactionFilters } from './transaction-api'
 
 /**
  * 거래 탭 더미 데이터. 서버가 생기면 이 파일을 지운다.
@@ -25,7 +32,7 @@ const SEED = 20261129
 const DAYS = 100
 
 /** 가맹점 구성은 가맹점 더미(개발 계정 시나리오 `?devScenario=`)를 따른다: 단말기 시나리오면 1곳, 그룹이면 22곳. */
-export const dummyMerchants = () => getDummyMerchants()
+const dummyMerchants = () => getDummyMerchants()
 
 /**
  * 거래를 만들 가맹점 수 상한. 대리점 시나리오(1,284곳)를 모두 100일 치로 만들면 수십만 건이라 첫 응답이 멈춘다.
@@ -89,10 +96,12 @@ function buildStore(now: Date): Store {
   const today = todayKey(now)
   const transactions: Transaction[] = []
   const failed: FailedTransaction[] = []
+  // 가맹점 수와 상관없이 앞 30곳만 쓴다(대리점 1,284곳을 날마다 다시 복사하지 않게 한 번만 자른다).
+  const merchants = dummyMerchants().slice(0, MAX_TRANSACTION_MERCHANTS)
 
   for (let day = 0; day < DAYS; day += 1) {
     const dateKey = addDays(today, -day)
-    for (const merchant of dummyMerchants().slice(0, MAX_TRANSACTION_MERCHANTS)) {
+    for (const merchant of merchants) {
       const count = random.int(0, 7)
       for (let index = 0; index < count; index += 1) {
         const approvedAt = timeOn(dateKey, random)
@@ -154,7 +163,7 @@ function buildStore(now: Date): Store {
 
   // 취소 요청은 거래에서 만든다: 취소된 거래 → 취소 완료, 승인 상태 일부 → 요청됨·처리 중(최근)·거절.
   const cancelRequests: CancelRequest[] = []
-  const recentFrom = addDays(today, -2)
+  const recentFrom = dayStartIso(addDays(today, -2))
   for (const tx of transactions) {
     const base = {
       merchantId: tx.merchantId,
@@ -180,7 +189,7 @@ function buildStore(now: Date): Store {
     }
     if (!random.chance(0.05)) continue
     const requestedAt = earlier(minutes(tx.approvedAt, random.int(10, 600)), nowIso)
-    const recent = toDateKey(tx.approvedAt) >= recentFrom
+    const recent = tx.approvedAt >= recentFrom
     const status = recent ? random.pick(['requested', 'processing', 'rejected'] as const) : 'rejected'
     const cancelAmount = random.chance(0.3) ? Math.round((tx.amount * 0.5) / 100) * 100 : tx.amount
     cancelRequests.push({
@@ -203,66 +212,56 @@ function getStore(): Store {
   return store
 }
 
-const inRange = (iso: string, { from, to }: { from: string; to: string }) => {
-  const key = toDateKey(iso)
-  return key >= from && key <= to
+/**
+ * 한국 날짜 키의 0시(ISO, UTC 표기). 더미 시각은 모두 `toISOString()` 형식이라 문자열 비교로 기간을 거른다
+ * (행마다 Intl로 날짜 키를 만들지 않게: 대리점 시나리오에서 요청마다 수천 번 부르던 비용).
+ */
+const dayStartIso = (key: string) => new Date(`${key}T00:00:00+09:00`).toISOString()
+
+/** 양 끝 포함 기간 → [시작 0시, 끝 다음 날 0시) 비교 함수. */
+function rangeTest({ from, to }: { from: string; to: string }) {
+  const start = dayStartIso(from)
+  const end = dayStartIso(addDays(to, 1))
+  return (iso: string) => iso >= start && iso < end
 }
 
-function filterTransactions(filters: TransactionFilters, until?: string): Transaction[] {
-  return getStore().transactions.filter(
-    (tx) =>
-      inRange(tx.approvedAt, filters) &&
-      (until === undefined || tx.approvedAt <= until) &&
-      (filters.merchantId === undefined || tx.merchantId === filters.merchantId) &&
-      (filters.method === undefined || tx.method === filters.method) &&
-      (filters.status === undefined || (filters.status === 'approved') === (tx.status === 'approved')),
-  )
+type CommonFilters = { from: string; to: string; scope?: ScopeFilter; minAmount?: number; maxAmount?: number }
+
+/** 기간·범위·금액 조건(세 목록 공통). 범위 안 가맹점 id는 한 번만 구한다. */
+function commonFilter(filters: CommonFilters) {
+  const merchantIds = dummyMerchantIdsInScope(filters.scope)
+  const inRange = rangeTest(filters)
+  return (time: string, merchantId: string, amount: number) =>
+    inRange(time) &&
+    (merchantIds === null || merchantIds.has(merchantId)) &&
+    (filters.minAmount === undefined || amount >= filters.minAmount) &&
+    (filters.maxAmount === undefined || amount <= filters.maxAmount)
 }
+
+/** 합계가 뜻이 없는 목록(실패·취소 요청)의 요약: 건수와 금액 합. */
+const plainTotal = <T>(rows: readonly T[], amount: (item: T) => number): ListTotal => ({
+  count: rows.length,
+  amount: rows.reduce((sum, item) => sum + amount(item), 0),
+  canceledCount: 0,
+})
 
 const notFound = () => new ApiError({ status: 404, code: 'UNKNOWN' })
 
-export const buildTransactionPage = (filters: TransactionFilters, page: CursorPageParams) =>
-  paginateDummy(filterTransactions(filters), page)
-
-const DAY_MS = 24 * 60 * 60_000
-
-/**
- * 직전 같은 길이 기간의 순매출. 오늘이면 "어제 같은 시각까지"와 비교한다(하루가 덜 끝난 오늘을 어제 전체와 비교하지 않게).
- * 서버 기준은 docs/pending-decisions.md "어제 대비 기준".
- */
-function previousNetAmount(filters: TransactionFilters): number {
-  const length = (new Date(filters.to).getTime() - new Date(filters.from).getTime()) / DAY_MS + 1
-  const previous = { ...filters, from: addDays(filters.from, -length), to: addDays(filters.to, -length) }
-  const until = new Date(Date.now() - length * DAY_MS).toISOString()
-  return filterTransactions(previous, until).reduce((sum, tx) => sum + tx.amount - tx.canceledAmount, 0)
-}
-
-export function buildTransactionSummary(filters: TransactionFilters): TransactionSummary {
-  const rows = filterTransactions(filters)
-  const days = new Map<string, { date: string; count: number; netAmount: number }>()
-  let approvedAmount = 0
-  let canceledAmount = 0
-  let canceledCount = 0
-  for (const tx of rows) {
-    approvedAmount += tx.amount
-    canceledAmount += tx.canceledAmount
-    if (tx.canceledAmount > 0) canceledCount += 1
-    const date = toDateKey(tx.approvedAt)
-    const day = days.get(date) ?? { date, count: 0, netAmount: 0 }
-    day.count += 1
-    day.netAmount += tx.amount - tx.canceledAmount
-    days.set(date, day)
+/** 합계는 원거래 승인일 기준: 승인 금액 - 취소 금액(부분취소는 취소된 만큼만 뺀다). */
+export function buildTransactionPage(filters: TransactionFilters, page: CursorPageParams) {
+  const common = commonFilter(filters)
+  const rows = getStore().transactions.filter(
+    (tx) =>
+      common(tx.approvedAt, tx.merchantId, tx.amount) &&
+      (filters.method === undefined || tx.method === filters.method) &&
+      (filters.status === undefined || (filters.status === 'approved') === (tx.status === 'approved')),
+  )
+  const total: ListTotal = {
+    count: rows.length,
+    amount: rows.reduce((sum, tx) => sum + tx.amount - tx.canceledAmount, 0),
+    canceledCount: rows.filter((tx) => tx.canceledAmount > 0).length,
   }
-  return {
-    totalCount: rows.length,
-    approvedCount: rows.length,
-    approvedAmount,
-    canceledCount,
-    canceledAmount,
-    netAmount: approvedAmount - canceledAmount,
-    previousNetAmount: previousNetAmount(filters),
-    days: [...days.values()],
-  }
+  return { ...paginateDummy(rows, page), total }
 }
 
 export function buildTransaction(id: string): Transaction {
@@ -271,16 +270,16 @@ export function buildTransaction(id: string): Transaction {
   return found
 }
 
-export const buildFailedTransactionPage = (filters: FailedTransactionFilters, page: CursorPageParams) =>
-  paginateDummy(
-    getStore().failed.filter(
-      (item) =>
-        inRange(item.attemptedAt, filters) &&
-        (filters.merchantId === undefined || item.merchantId === filters.merchantId) &&
-        (filters.method === undefined || item.method === filters.method),
-    ),
-    page,
+export function buildFailedTransactionPage(filters: FailedTransactionFilters, page: CursorPageParams) {
+  const common = commonFilter(filters)
+  const rows = getStore().failed.filter(
+    (item) =>
+      common(item.attemptedAt, item.merchantId, item.amount) &&
+      (filters.method === undefined || item.method === filters.method) &&
+      (filters.reason === undefined || item.reason === filters.reason),
   )
+  return { ...paginateDummy(rows, page), total: plainTotal(rows, (item) => item.amount) }
+}
 
 export function buildFailedTransaction(id: string): FailedTransaction {
   const found = getStore().failed.find((item) => item.id === id)
@@ -288,16 +287,16 @@ export function buildFailedTransaction(id: string): FailedTransaction {
   return found
 }
 
-export const buildCancelRequestPage = (filters: CancelRequestFilters, page: CursorPageParams) =>
-  paginateDummy(
-    getStore().cancelRequests.filter(
-      (item) =>
-        inRange(item.requestedAt, filters) &&
-        (filters.merchantId === undefined || item.merchantId === filters.merchantId) &&
-        (filters.status === undefined || item.status === filters.status),
-    ),
-    page,
+export function buildCancelRequestPage(filters: CancelRequestFilters, page: CursorPageParams) {
+  const common = commonFilter(filters)
+  const rows = getStore().cancelRequests.filter(
+    (item) =>
+      common(item.requestedAt, item.merchantId, item.cancelAmount) &&
+      (filters.status === undefined || item.status === filters.status) &&
+      (filters.method === undefined || item.method === filters.method),
   )
+  return { ...paginateDummy(rows, page), total: plainTotal(rows, (item) => item.cancelAmount) }
+}
 
 export function buildCancelRequest(id: string): CancelRequest {
   const found = getStore().cancelRequests.find((item) => item.id === id)

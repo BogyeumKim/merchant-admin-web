@@ -18,6 +18,24 @@ export type CursorPage<T> = { items: T[]; nextCursor: string | null }
 export const cursorPageSchema = <T extends z.ZodType>(item: T) =>
   z.object({ items: z.array(item), nextCursor: z.string().nullable() })
 
+/**
+ * 조회 조건 전체 기준 요약(받은 페이지만이 아님). 목록 화면 위 합계 카드가 쓴다. 서버는 페이지마다 같은 값을 준다.
+ * - count: 조건에 맞는 전체 건수
+ * - amount: 목록 종류가 정한 합계(거래내역은 취소를 뺀 순합계). 합계가 뜻이 없는 목록은 화면이 건수만 보여 준다.
+ * - canceledCount: 합계에서 빼거나 따로 알릴 취소 건수(없는 목록은 0)
+ */
+export const listTotalSchema = z.object({
+  count: z.number().int().min(0),
+  amount: z.number().int(),
+  canceledCount: z.number().int().min(0),
+})
+export type ListTotal = z.infer<typeof listTotalSchema>
+
+/** 커서 페이지 + 요약(`{ items, nextCursor, total }`). */
+export const cursorPageWithTotalSchema = <T extends z.ZodType>(item: T) =>
+  cursorPageSchema(item).extend({ total: listTotalSchema })
+export type CursorPageWithTotal<T> = CursorPage<T> & { total: ListTotal }
+
 /** 더미 전용: 이미 필터·정렬된 전체 목록을 커서(여기서는 시작 위치)로 자른다. */
 export function paginateDummy<T>(
   rows: readonly T[],

@@ -1,3 +1,4 @@
+import { dummyMerchantIdsInScope, getDummyMerchants } from '@/entities/merchant'
 import { ApiError, createSeededRandom, paginateDummy, type CursorPageParams } from '@/shared/api'
 import { toDateKey } from '@/shared/lib/date'
 
@@ -98,13 +99,37 @@ function maskName(name: string): string {
   return `${chars[0] ?? ''}${'*'.repeat(chars.length - 2)}${chars.at(-1) ?? ''}`
 }
 
+/**
+ * 더미 행이 속한 가맹점(범위 거르기용). 응답 타입에는 가맹점이 없어서 행 순서로 정해 둔다(거래 더미처럼 앞 30곳에 나눔).
+ * 이 세션에서 보낸 행은 가맹점을 모르므로 범위와 상관없이 보인다. 서버가 생기면 범위 거르기는 서버가 한다.
+ */
+const MAX_ROW_MERCHANTS = 30
+function rowMerchantIds(channel: PaymentRequestChannel): Map<string, string> {
+  const merchants = getDummyMerchants().slice(0, MAX_ROW_MERCHANTS)
+  const result = new Map<string, string>()
+  seeded[channel].forEach((row, index) => {
+    const merchant = merchants[index % merchants.length]
+    if (merchant) result.set(row.id, merchant.id)
+  })
+  return result
+}
+
 export function buildPaymentRequestPage(filters: PaymentRequestFilters, page: CursorPageParams) {
+  const merchantIds = dummyMerchantIdsInScope(filters.scope)
+  const rowMerchants = merchantIds === null ? null : rowMerchantIds(filters.channel)
   const rows = allRows(filters.channel).filter((row) => {
     const dateKey = toDateKey(row.sentAt)
     if (dateKey < filters.from || dateKey > filters.to) return false
+    if (filters.minAmount !== undefined && row.amount < filters.minAmount) return false
+    if (filters.maxAmount !== undefined && row.amount > filters.maxAmount) return false
+    if (merchantIds !== null) {
+      const merchantId = rowMerchants?.get(row.id)
+      if (merchantId !== undefined && !merchantIds.has(merchantId)) return false
+    }
     return filters.status === undefined || row.linkStatus === filters.status
   })
-  return paginateDummy(rows, page)
+  const total = { count: rows.length, amount: rows.reduce((sum, row) => sum + row.amount, 0), canceledCount: 0 }
+  return { ...paginateDummy(rows, page), total }
 }
 
 export function buildPaymentRequestDetail(channel: PaymentRequestChannel, id: string) {
