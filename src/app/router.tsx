@@ -25,6 +25,10 @@ const routes: RouteObject[] = [
             path: ':menuId',
             lazy: async () => ({ Component: (await import('@/features/transactions')).TransactionDetailPage }),
           },
+          {
+            path: 'cash-receipts/:receiptId',
+            lazy: async () => ({ Component: (await import('@/features/transactions')).CashReceiptDetailPage }),
+          },
         ],
       },
       {
@@ -45,6 +49,14 @@ const routes: RouteObject[] = [
         children: [
           { index: true, lazy: async () => ({ Component: (await import('@/features/menu')).MenuPage }) },
           { path: ':menuId', lazy: async () => ({ Component: (await import('@/features/menu')).MenuDetailPage }) },
+          {
+            path: 'notices/:noticeId',
+            lazy: async () => ({ Component: (await import('@/features/menu')).NoticeDetailPage }),
+          },
+          {
+            path: 'terms/:termsId',
+            lazy: async () => ({ Component: (await import('@/features/menu')).TermsDetailPage }),
+          },
         ],
       },
       { path: '*', element: <NotFoundPage /> },

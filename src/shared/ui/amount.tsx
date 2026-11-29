@@ -32,7 +32,8 @@ export function Amount({ value, canceled = false, signed = false, hideable = tru
 
   const text = `${signed && value > 0 ? '+' : ''}${formatWon(value, locale)}`
   return (
-    <span className={cn('tabular-nums', canceled && 'text-muted-foreground line-through', className)}>
+    // nowrap: 한글 "원" 앞에서 줄이 바뀌어 "144,900 / 원"으로 끊기지 않게 한다(큰 글씨에서 생김).
+    <span className={cn('whitespace-nowrap tabular-nums', canceled && 'text-muted-foreground line-through', className)}>
       {text}
       {canceled && <span className="sr-only">, {t('amount.canceled')}</span>}
     </span>

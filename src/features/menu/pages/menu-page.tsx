@@ -35,6 +35,10 @@ export function MenuPage() {
             }
           }}
         />
+        {/* 문의할 때 어느 배포를 보고 있는지 알 수 있게 맨 아래 작게 둔다(앱 버전은 앱 설정 화면에 있다). */}
+        <p className="px-1 text-center text-xs text-muted-foreground tabular-nums">
+          {t('menu.webVersion')} {__WEB_VERSION__}
+        </p>
       </PageContent>
     </Page>
   )

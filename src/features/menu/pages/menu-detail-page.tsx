@@ -2,8 +2,15 @@ import { useParams } from 'react-router'
 
 import { MenuPlaceholderPage } from '@/entities/menu'
 
-/** `/menu/:menuId` (공지사항, 자주 묻는 질문 등 자리). */
+import { FaqPage } from './faq-page'
+import { NoticesPage } from './notices-page'
+import { TermsPage } from './terms-page'
+
+/** `/menu/:menuId`. 만든 화면만 전용 페이지로 보내고 나머지는 자리표시. */
 export function MenuDetailPage() {
   const { menuId } = useParams()
+  if (menuId === 'notices') return <NoticesPage />
+  if (menuId === 'faq') return <FaqPage />
+  if (menuId === 'terms') return <TermsPage />
   return <MenuPlaceholderPage tab="menu" itemId={menuId} />
 }
