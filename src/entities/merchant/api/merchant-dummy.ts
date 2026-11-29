@@ -107,6 +107,24 @@ function scenarioMerchants(): DummyMerchant[] {
 export const getDummyMerchants = (): { id: string; name: string }[] =>
   scenarioMerchants().map((item) => ({ id: item.merchantId, name: item.merchantName }))
 
+const DUMMY_LEVEL_LABEL: Record<Exclude<ScopeLevel, 'mid'>, string> = {
+  l1: '총판',
+  l2: '대리점',
+  l3: '딜러',
+  gid: '그룹',
+}
+
+/**
+ * 앱에서 받은 범위(`<단계>:<ID>`, 이름 없음)의 표시 이름(더미). 시나리오에 없는 단계·ID면 `null`.
+ * 가맹점은 상호, 상위 단계는 "테스트그룹 1-2"(`nodeIds`의 경로 id와 같은 모양).
+ */
+export function dummyScopeName(level: ScopeLevel, id: string): string | null {
+  if (level === 'mid') return scenarioMerchants().find((item) => item.merchantId === id)?.merchantName ?? null
+  const depth = scenario().levels.indexOf(level)
+  if (depth === -1 || !new RegExp(`^[12](-[12]){${depth}}$`).test(id)) return null
+  return `테스트${DUMMY_LEVEL_LABEL[level]} ${id}`
+}
+
 const merchantStatus = (item: DummyMerchant): MerchantStatus => (item.suspended ? 'suspended' : 'active')
 
 /**

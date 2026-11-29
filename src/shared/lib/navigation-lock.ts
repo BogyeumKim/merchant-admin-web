@@ -8,3 +8,8 @@ export function tryAcquireNavigation(): boolean {
   lockedUntil = now + LOCK_MS
   return true
 }
+
+/** 앱이 화면을 바꿀 때(`nav.open`) 잠금을 푼다: 직전에 누른 버튼의 잠금이 새 화면의 첫 탭을 막지 않게. */
+export function releaseNavigationLock(): void {
+  lockedUntil = 0
+}

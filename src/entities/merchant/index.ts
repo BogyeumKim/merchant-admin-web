@@ -19,7 +19,7 @@ export {
   type ScopeLevel,
   type ScopeSelection,
 } from './model/scope'
-export { useScopeSelection, useSelectScope } from './model/scope-store'
+export { applyScopeFromApp, clearScope, useScopeSelection, useSelectScope } from './model/scope-store'
 export { useMerchantScope } from './model/use-merchant-scope'
 export { getDummyMerchants } from './api/merchant-dummy'
 export {

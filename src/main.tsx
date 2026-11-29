@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 
 import { App } from '@/app/app'
 import { bootstrap } from '@/app/bootstrap'
+import { adoptInitialPathFromUrl } from '@/app/nav-open'
 import { getRouter } from '@/app/router'
 import { adoptDevScenarioFromUrl } from '@/shared/config/dev-scenario'
 import { adoptInitialPrefsFromUrl } from '@/shared/model/initial-prefs'
@@ -14,6 +15,9 @@ import './index.css'
 adoptInitialPrefsFromUrl()
 //    개발 서버에서만: 계정 시나리오(`?devScenario=terminal`)를 읽고 지운다. 운영 빌드에서는 아무것도 하지 않는다.
 adoptDevScenarioFromUrl()
+//    첫 경로(앱이 상세로 바로 열 수 있다)를 `nav.open`과 같은 규칙으로 검증한다. 실패하면 탭 루트로 바꾸고,
+//    통과하면 히스토리 맨 아래에 탭 루트를 넣는다(뒤로가기 → 탭 루트). 라우터보다 먼저.
+adoptInitialPathFromUrl()
 // 2) 라우터를 만들어 현재 탭 chunk를 토큰 대기와 병렬로 받기 시작한다.
 getRouter()
 

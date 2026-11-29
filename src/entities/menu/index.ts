@@ -1,4 +1,5 @@
 export { MENU_CATALOG, TABS, findPageMenuItem, tabOfPath, tabRootPath, type TabId } from './model/catalog'
+export { NAV_PERIODS, pageMenuIds, resolveNavPath } from './model/nav-path'
 export { FeatureGate, FeatureUnavailableNotice, MenuItemGate } from './ui/feature-gate'
 export { MenuPlaceholderPage } from './ui/menu-placeholder-page'
 export { TabMenuList } from './ui/tab-menu-list'

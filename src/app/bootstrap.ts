@@ -1,9 +1,11 @@
+import { applyScopeFromApp, clearScope } from '@/entities/merchant'
 import { cancelSessionActivity } from '@/shared/api'
 import { adoptToken, clearSession, onSessionEnd } from '@/shared/auth'
 import { onAppMessage, startBridge } from '@/shared/bridge'
 import { reportError } from '@/shared/lib/report-error'
 import { getPrefs, type Prefs, subscribePrefs, updatePrefs } from '@/shared/model/prefs-store'
 
+import { dropPendingNavOpen, receiveNavOpen } from './nav-open'
 import { queryClient } from './query-client'
 
 /** 표시 설정을 <html>에 반영한다. 색은 CSS가 `data-theme`/`prefers-color-scheme`으로 고른다. */
@@ -37,6 +39,16 @@ export async function bootstrap() {
         break
       case 'auth.cleared':
         clearSession()
+        // 다음 사용자에게 이전 범위·보관한 화면 요청이 이어지지 않게 지운다.
+        clearScope()
+        dropPendingNavOpen()
+        break
+      case 'nav.open':
+        // 경로는 로그에 남기지 않는다. 검증·실행은 nav-open(라우터 준비 전이면 마지막 하나만 보관).
+        receiveNavOpen(message.payload.path)
+        break
+      case 'scope':
+        applyScopeFromApp(message.payload.path)
         break
       case 'prefs': {
         const { hideAmounts, fontScale, colorScheme, locale } = message.payload
@@ -49,7 +61,7 @@ export async function bootstrap() {
         break
       }
       default:
-        // nav.back, tab.reselect는 라우터 안(`use-bridge-navigation`)에서 처리한다.
+        // nav.back, tab.reselect는 라우터 안(`use-bridge-navigation`)에서 처리한다(nav.open 실행도 그곳).
         break
     }
   })

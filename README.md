@@ -61,13 +61,59 @@ WebView에서 여는 주소(개발): iOS 시뮬레이터 `http://localhost:5173`
 - 401: 재시도 없이 세션 종료(요청 취소, 캐시 비움, 빈 화면) + `auth.unauthorized`. 403 `FORBIDDEN`: 화면 오류(`ErrorState`), 로그아웃 없음. 503 `SESSION_STORE_UNAVAILABLE`: 토큰 유지, 재시도.
 - TanStack Query: persist 없음, 4xx(429 제외)·점검·`INVALID_RESPONSE`는 재시도 안 함, 그 외 최대 2번. `refetchOnWindowFocus: false`. `staleTime`은 쿼리마다 정한다.
 
+## 앱 ↔ 웹 브리지 (version 1)
+
+형태: `{ type, version: 1, id?, payload }` (JSON 문자열). 웹은 `window.ReactNativeWebView.postMessage`로 보내고, `window`(iOS)와 `document`(Android)의 `message` 이벤트로 받는다. 받은 메시지는 zod로 검증하며 모르는 메시지·형식이 틀린 메시지는 버린다. 정의: `src/shared/bridge/messages.ts`. 버전은 올리지 않고 하위 호환으로만 넓힌다(`nav.open`·`scope`·`scope.select`는 2026-11-29 추가).
+
+### 앱 → 웹
+
+| type           | payload                                                                                                                            | 웹의 동작                                                                                                                                                                                                     |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auth.token`   | `{ token, gen, reason: 'initial'\|'rotated', locale: 'ko'\|'en', appVersion: 'x.y.z'\|null, appPlatform: 'IOS'\|'ANDROID'\|null }` | 토큰을 클로저에 보관, 대기 중 요청 재개. `gen`이 더 낮으면 무시. `appVersion`·`appPlatform`은 둘 다 있거나 둘 다 `null`                                                                                       |
+| `auth.cleared` | `{}`                                                                                                                               | 토큰 폐기, 요청 취소, QueryClient `clear()`, 고른 범위·보관한 `nav.open` 지움, 빈 화면                                                                                                                        |
+| `nav.back`     | `{}` (`id` 권장)                                                                                                                   | 열린 시트 닫기 → 웹 히스토리 뒤로. 더 갈 곳이 없으면 같은 `id`로 `nav.state { canGoBack: false }` 응답                                                                                                        |
+| `tab.reselect` | `{}`                                                                                                                               | 탭 루트면 맨 위로 스크롤, 아니면 탭 루트로 되감기                                                                                                                                                             |
+| `prefs`        | `{ hideAmounts, fontScale?, colorScheme?: 'light'\|'dark'\|null, locale? }`                                                        | 금액 숨김, 루트 글꼴 배율(iOS만 보낼 것, Android는 WebView `textZoom`), 테마, 언어. 앱은 `auth.token` 다음 항상 한 번(`colorScheme`은 실제 적용 값), 이후 바뀔 때마다 보낸다. `null`·생략이면 시스템을 따른다 |
+| `nav.open`     | `{ path }` (512자 이하, RFC 3986 문자만)                                                                                           | 아래 "nav.open 규칙"으로 검증한 뒤 열린 시트를 닫고 연타 잠금을 풀고 연다. 거부하면 아무것도 하지 않고 응답·로그도 없다                                                                                       |
+| `scope`        | `{ path }` (`"all"` 또는 `"<단계>:<ID>"`, 128자 이하, `[A-Za-z0-9_\-:]`)                                                           | 고른 범위 store에 반영(다시 보내지 않음). 지금 값과 같거나 모르는 단계·ID면 무시. 받은 적 없으면 기본 `"all"`                                                                                                 |
+
+#### nav.open 규칙 (`entities/menu/model/nav-path.ts`의 `resolveNavPath`, 첫 주소에도 같은 함수)
+
+- 이 WebView의 탭 루트(첫 주소의 첫 조각: `/transactions`·`/settlement`·`/menu`) 아래만 받는다. 다른 탭 경로는 거부.
+- 허용 모양은 메뉴 카탈로그(`MENU_CATALOG`)에서 자동으로 나온다: `/<tab>`, `/<tab>/<menuId>`, `/<tab>/<menuId>/<itemId>`. menuId는 그 탭의 화면 메뉴(설정·로그아웃 같은 동작 메뉴 제외), itemId는 `[A-Za-z0-9_-]{1,64}`. 메뉴를 카탈로그에 추가하면 바로 열 수 있다.
+- 512자 이하, RFC 3986 문자만. `//`, `#`, `\`, 공백·제어 문자, 점 세그먼트, 인코딩 우회(`%2e`·`%2f`·`%5c`·`%25`·`%00`~`%1f`·`%7f`, 대소문자 무시)는 거부. 경로 부분에는 `%`·`.`를 받지 않는다.
+- 쿼리는 `period=today|week|month`만 남기고 나머지 키는 버린다(범위는 URL이 아니라 `scope`로만 온다).
+- 받으면: 열린 시트를 닫고 연타 잠금을 푼다 → 지금 경로와 같으면 replace, 아니면 탭 루트까지 되감은 뒤 push(어디서 열었든 뒤로가기 한 번이면 탭 루트). 라우터가 준비되기 전(토큰 대기 중)에 오면 마지막 하나만 보관했다가 실행한다.
+- 경로는 console·`error.report`·쿼리 키 어디에도 남기지 않는다.
+
+### 초기 표시값과 첫 경로 (URL, 메시지 아님)
+
+앱은 WebView를 열 때 `?theme=light|dark&lang=ko|en`을 붙인다(예: `/transactions?theme=dark&lang=en`, 상세로 바로 열 때는 `/transactions/history?period=today&theme=dark&lang=en`). 웹은 라우터·React보다 먼저 이 값을 prefs에 넣고(`shared/model/initial-prefs.ts`, 허용 목록 밖 값은 무시) `history.replaceState`로 주소에서 `theme`·`lang`만 지운다. 첫 화면부터 테마·언어를 맞추기 위한 힌트일 뿐이고, 이후 `auth.token.locale`·`prefs`가 오면 그 값이 우선한다. 토큰은 URL로 받지 않는다. 브라우저 개발 시 `?lang=en`을 붙이면 mock 브리지도 그 언어로 `auth.token`을 보낸다.
+
+그 다음 첫 경로를 `nav.open`과 같은 함수로 검증한다(`app/nav-open.ts`의 `adoptInitialPathFromUrl`). 통과하지 못하면 탭 루트로 replace, 상세 경로로 통과하면 히스토리 맨 아래에 탭 루트를 하나 넣어 뒤로가기가 탭 루트로 가게 한다(`nav.state.canGoBack = true`).
+
+### 웹 → 앱 (토큰·개인정보를 싣지 않는다)
+
+| type                  | payload                                                                                      | 언제                                                                                                                          |
+| --------------------- | -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `bridge.ready`        | `{ webVersion }`                                                                             | 시작 직후 1회                                                                                                                 |
+| `auth.request`        | `{}`                                                                                         | 시작 직후 1회(앱은 `auth.token`으로 답한다)                                                                                   |
+| `auth.unauthorized`   | `{ code, gen }`                                                                              | API 401(재시도 없음). `code`는 앱과 같은 `ErrorCode`(`UNAUTHORIZED`는 `TOKEN_EXPIRED`로 매핑). 같은 세대에 한 번              |
+| `auth.signOutRequest` | `{}`                                                                                         | 전체메뉴 로그아웃. 앱이 확인 → `POST /api/auth/logout` → `auth.cleared`                                                       |
+| `session.activity`    | `{ at }` (epoch ms)                                                                          | API 성공 후, 1분에 최대 1번(마지막 활동은 구간 끝에 한 번 더)                                                                 |
+| `nav.state`           | `{ path, canGoBack }` (+`id`)                                                                | 경로가 바뀔 때마다. Android는 pushState를 앱이 안정적으로 감지하지 못하므로 웹이 알린다                                       |
+| `nav.openNative`      | `{ screen: 'settings' }`                                                                     | 전체메뉴 설정. 앱이 네이티브 설정 화면(비밀번호 변경, 알림 설정)을 연다. `screen`은 허용 목록이고 앱은 모르는 값을 무시한다   |
+| `api.blocking`        | `{ code: 'MAINTENANCE'\|'UPDATE_REQUIRED', data?: { startedAt?, endsAt?, minAppVersion? } }` | 503 `MAINTENANCE`(envelope 없는 503 포함), 403 `UPDATE_REQUIRED`. 웹은 그리지 않고 앱 차단 화면으로 넘긴다                    |
+| `error.report`        | `{ code: 'RENDER_ERROR'\|'UNHANDLED_ERROR'\|'UNHANDLED_REJECTION' }`                         | 오류(코드별 10초 스로틀). 메시지·스택·URL은 보내지 않는다                                                                     |
+| `scope.select`        | `{ path }` (`scope`와 같은 형식)                                                             | 화면에서 범위를 골랐을 때(`useSelectScope`, 값이 바뀐 때만). 앱은 메모리에 두고 열린 모든 탭(보낸 탭 포함)에 `scope`로 보낸다 |
+
 ## 메뉴와 기능 사용 여부
 
 - 메뉴는 `entities/menu/model/catalog.ts`의 정적 정의(`MENU_CATALOG`)다. 항목마다 `id`(URL 조각), 제목 키, 아이콘, 따르는 기능(`requires`). 바꾸면 웹을 다시 배포한다.
 - **메뉴 목록은 데이터를 조회하지 않는다**: 정적 카탈로그 + 기능 상태만으로 그린다. 건수·"N곳에서 쓸 수 있어요"·가맹점 수 같은 데이터 문구를 메뉴에 두지 않는다.
 - 기능 키: `smsRequest`, `kakaoRequest`, `keyinRequest`, `cashReceipt`, `cancelRequest`. 상태: `available | unavailable | suspended | notApplicable`. **판단은 서버가 하고 웹은 그리기만 한다**(서버 규칙: notApplicable → suspended → unavailable → available 순, 문자 유형 3·카카오톡 유형 4(sms_flg), 키인 1·2 제외(keyin_flg), 현금영수증 6, 취소 요청 3·4·6).
 - **범위(scope)**: 화면은 계정 종류(userType)로 나뉘지 않고 범위 데이터 `{ levels, merchantCount, selectable, selected }`(`useMerchantScope`)와 기능 상태(`useAccountScopeData().data.features`, `useFeatureGate`)만 본다. 가맹점 1곳 계정은 "1곳인 범위"라 `selectable = false`. 여러 가맹점 상태 합치기는 `combineFeatureCounts` 한 곳(하나라도 사용 → 사용, 전부 notApplicable → notApplicable, 미사용 없이 정지만 → suspended, 그 밖 → unavailable). 메뉴 상태는 계정 전체 기준이다(범위는 목록 화면의 필터 시트에서 고른다).
-- 고른 범위(`useScopeSelection`/`useSelectScope`)는 메모리 store에만 둔다(저장소·URL 금지). 탭끼리 맞추는 브리지 연결은 TODO(`entities/merchant/model/scope-store.ts`).
+- 고른 범위(`useScopeSelection`/`useSelectScope`)는 메모리 store에만 둔다(저장소·URL·로그 금지). 탭끼리는 앱을 거쳐 맞춘다: 고르면 `scope.select`, 앱이 보낸 `scope`는 `applyScopeFromApp`으로 반영(같은 값 무시), `auth.cleared`면 지운다(`entities/merchant/model/scope-store.ts`). 받은 경로에는 이름이 없어 지금은 더미 범위 데이터에서 이름을 찾고, 모르는 ID면 버린다(서버 범위 API가 생기면 거기서 찾는다).
 - 지금 API는 더미 `fetchAccountScope`다. 이전 계약(MID `GET /api/merchants/me/features`, 그룹 `GET /api/merchants/features/summary`, JWT `userType`으로 고르고 403이면 반대쪽 한 번: `fetchAccountFeatureSource`)은 서버 계약이 바뀔 예정이라 화면에서 쓰지 않고 코드만 남겨 두었다.
 - 노출: **쓸 수 없는 메뉴도 숨기지 않는다**(묶음이 비어 사라지는 일도 없다). 글자는 보통 색, 아이콘만 흐리게, 부제 줄에 배지("미사용" / "이용 정지" / 자물쇠 "이용 불가")와 이유(미사용 "영업담당자에게 문의하면 사용할 수 있어요", 이용 정지 "가맹점 이용이 정지됐어요"), 오른쪽 화살표. 누르면 이유 시트(제목 = 메뉴 이름, 배지 + 사실만 쓴 본문, X만 있고 하단 버튼 없음). 이용 불가 본문은 범위의 결제 유형으로 "단말기 가맹점은 쓸 수 없어요." 누를 수 있다(disabled 아님), 스크린리더 라벨 "제목, 배지, 이유". 순서는 카탈로그 그대로.
 - URL로 직접 연 화면은 `MenuItemGate`/`FeatureGate`가 같은 상태·문구로 막는다.
@@ -123,3 +169,5 @@ WebView에서 여는 주소(개발): iOS 시뮬레이터 `http://localhost:5173`
 12. `nav.openNative { screen }`: `settings`면 `router.push('/settings')`(비밀번호 변경, 알림 설정). 모르는 `screen`은 무시한다.
 13. 초기 표시값: WebView URL에 `?theme=<light|dark>&lang=<ko|en>`을 붙인다(예: `/transactions?theme=dark&lang=en`). 언어는 앱 안 설정 → OS 언어 → `'ko'` 순, 테마는 OS(`useColorScheme`). `auth.token.locale`도 같은 값이어야 한다.
 14. WebView `backgroundColor`를 canvas 색(라이트 `#F2F4F8`, 다크 `#0B0F19`)으로 정해 웹이 뜨기 전 흰 화면을 없앤다.
+15. `nav.open { path }`(앱 홈 바로가기 등): `path`는 웹 메뉴 카탈로그에 있는 경로(WEB_PATHS)만, 해당 탭 WebView에만 보낸다. 쿼리는 `period=today|week|month`만, 범위 ID(`merchant` 등)는 URL에 넣지 않는다. 시점: 그 탭 WebView가 없으면 메시지 대신 첫 주소로 연다(`<path>` + 13번 쿼리, 예: `/transactions/history?period=today&theme=dark&lang=ko`). 웹이 준비 전이면 `bridge.ready` 뒤 `auth.token` → `prefs` → `scope` 다음에 보낸다. 준비됐으면 바로 보낸다. 웹이 거부해도 응답이 없으니 기다리지 않는다. 경로를 앱 로그에 남기지 않는다.
+16. `scope.select { path }` / `scope { path }`: 받은 `path`를 같은 형식(`"all"` 또는 `"<단계>:<ID>"`, 128자 이하, `[A-Za-z0-9_\-:]`)으로 검증하고 틀리면 버린다. 메모리에만 두고 열린 모든 탭 WebView(보낸 탭 포함)에 `scope`로 보낸다. `bridge.ready` 때는 `auth.token` → `prefs` → `scope`(값이 있을 때만) 순. `auth.cleared`·로그아웃·재실행 때 지운다. URL·로그·기기 저장소에 넣지 않는다. 앱 홈은 늘 계정 전체(범위 미적용), 범위 이름표는 "전체 가맹점" / 상호.

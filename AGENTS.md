@@ -29,6 +29,7 @@ npm run format     # prettier
 - **토큰은 `shared/auth/session.ts` 클로저 변수에만** 둔다. localStorage/sessionStorage/IndexedDB/쿠키/window/URL/zustand/로그 금지(ESLint로 저장소 접근 차단). 개인정보·토큰을 `postToApp`·`console`에 싣지 않는다.
 - 네트워크는 `shared/api/client.ts`의 `apiJson(path, schema)`만 쓴다. 성공 본문은 zod로 검증한다. 401은 재시도 없이 앱에 알리고, 403 `FORBIDDEN`은 화면 오류, 503 `MAINTENANCE`·403 `UPDATE_REQUIRED`는 앱으로 넘긴다(`api.blocking`).
 - 앱 → 웹 메시지는 `shared/bridge/messages.ts` 스키마로 검증된 것만 처리한다. 메시지를 추가·변경하면 앱의 `shared/ui/web-screen`과 README의 계약 표를 같이 고친다.
+- 앱이 여는 경로(`nav.open`·첫 주소)는 `resolveNavPath`(`entities/menu`, 카탈로그에서 만든 허용 목록) 하나로만 검증하고, 경로·범위 값은 console·`error.report`·쿼리 키·URL에 싣지 않는다(범위는 `scope`/`scope.select` 메시지로만).
 - 첫 화면 테마·언어는 URL 쿼리(`?theme=&lang=`, 메시지 아님)로 온다. `main.tsx`가 `adoptInitialPrefsFromUrl()`로 반영·제거한 **뒤에** `getRouter()`로 라우터를 만든다(모듈 최상위에서 라우터를 만들지 않는다).
 - 서버 상태는 TanStack Query(onebite-log 패턴): `api/`(요청 함수) → `queries/`(query-keys 객체, `use-<name>-data`) → `mutations/`(`use-<verb>-<noun>(callbacks?: UseMutationCallback)`). `staleTime`은 쿼리마다 정한다. 캐시를 persist하지 않는다.
 - **더미 API(서버 계약 전)**: `entities/<도메인>/api/<name>-api.ts`에 zod 스키마·타입과 요청 함수를 두고, 함수 몸통은 `dummyResponse(schema, () => build(params), { signal })`(`shared/api`) 한 줄로 쓴다. 생성기는 같은 폴더 `<name>-dummy.ts`에 두고 `createSeededRandom(고정 시드)`로 전체 목록을 한 번 만든 뒤 필터 → 정렬 → `paginateDummy`로 자른다(`Math.random` 금지: 페이지가 겹치거나 빠진다). 서버가 생기면 그 한 줄을 `apiJson(\`/api/...${toQueryString({ ...filters, cursor, size })}\`, schema, { signal })`로 바꾸고 dummy 파일을 지운다. 값은 "테스트상점 1호점"처럼 누가 봐도 가짜.

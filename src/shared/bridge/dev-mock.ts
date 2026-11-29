@@ -40,7 +40,8 @@ export function createDevMockTransport(receive: (raw: string) => void): Transpor
   return {
     post: (raw) => {
       const message = JSON.parse(raw) as OutboundMessage
-      console.debug('[bridge:dev-mock] web → app', message.type, message.payload)
+      // 종류만 남긴다: payload에는 경로(nav.state)·범위(scope.select)가 실린다(경로·범위 로그 금지).
+      console.debug('[bridge:dev-mock] web → app', message.type)
 
       switch (message.type) {
         case 'auth.request':
@@ -58,6 +59,14 @@ export function createDevMockTransport(receive: (raw: string) => void): Transpor
         case 'nav.openNative':
           // 실제 앱은 해당 네이티브 화면을 연다(settings → router.push('/settings')). 브라우저에서는 기록만 남긴다.
           console.debug('[bridge:dev-mock] 네이티브 화면 열기', message.payload)
+          break
+        case 'scope.select':
+          // 실제 앱은 메모리에 두고 열린 모든 탭(보낸 탭 포함)에 scope로 보낸다. 탭이 하나뿐이라 그대로 되돌려 준다.
+          reply({
+            type: 'scope',
+            version: BRIDGE_VERSION,
+            payload: { path: (message as OutboundMessage<'scope.select'>).payload.path },
+          })
           break
         default:
           break

@@ -4,6 +4,7 @@ import { z } from 'zod'
  * 앱 ↔ 웹 메시지 계약 (version 1). 형태: `{ type, version: 1, id?, payload }`.
  * 앱 → 웹 메시지는 출처를 보장할 수 없으므로 모두 zod로 검증하고, 모르는 메시지는 버린다.
  * 계약을 바꾸면 앱의 `shared/ui/web-screen`도 함께 바꾼다.
+ * 버전은 그대로 두고 하위 호환으로만 넓힌다: `nav.open`·`scope`(앱 → 웹), `scope.select`(웹 → 앱)는 2026-11-29 추가.
  */
 export const BRIDGE_VERSION = 1
 
@@ -53,12 +54,38 @@ const prefsPayload = z.object({
 
 const emptyPayload = z.object({}).strict()
 
+/**
+ * `nav.open` 경로의 1차 관문: 512자 이하, RFC 3986 문자만.
+ * 탭 루트·허용 목록·점 세그먼트·인코딩 우회 검사는 `entities/menu`의 `resolveNavPath`가 다시 한다.
+ */
+export const NAV_PATH_MAX_LENGTH = 512
+const navPathSchema = z
+  .string()
+  .min(1)
+  .max(NAV_PATH_MAX_LENGTH)
+  .regex(/^[A-Za-z0-9\-._~:/?#[\]@!$&'()*+,;=%]+$/)
+
+/**
+ * 범위 경로: `"all"` 또는 `"<단계>:<불투명 ID>"`. 128자 이하, `[A-Za-z0-9_\-:]`만.
+ * 단계 이름과 나누는 규칙은 `entities/merchant`가 다시 확인한다. URL·로그·저장소에 넣지 않는다.
+ */
+export const SCOPE_PATH_MAX_LENGTH = 128
+export const scopePathSchema = z
+  .string()
+  .min(1)
+  .max(SCOPE_PATH_MAX_LENGTH)
+  .regex(/^[A-Za-z0-9_\-:]+$/)
+
 export const inboundMessageSchema = z.discriminatedUnion('type', [
   envelope('auth.token', authTokenPayload),
   envelope('auth.cleared', emptyPayload),
   envelope('nav.back', emptyPayload),
   envelope('tab.reselect', emptyPayload),
   envelope('prefs', prefsPayload),
+  /** 앱이 탭 안 화면을 열어 달라고 한다(앱 홈 바로가기 등). 웹은 이 탭 루트 아래 허용 경로만 history push로 연다. 응답 없음. */
+  envelope('nav.open', z.object({ path: navPathSchema })),
+  /** 다른 탭에서 고른 범위(앱이 메모리에 두고 모든 탭에 보낸다). 같은 값이면 웹이 무시한다. */
+  envelope('scope', z.object({ path: scopePathSchema })),
 ])
 
 export type InboundMessage = z.infer<typeof inboundMessageSchema>
@@ -89,6 +116,8 @@ type OutboundPayloads = {
     data?: { startedAt?: string; endsAt?: string; minAppVersion?: string }
   }
   'error.report': { code: string }
+  /** 웹에서 범위를 골랐다(`"all"` 또는 `"<단계>:<ID>"`, `scopePathSchema` 형식). 앱은 메모리에 두고 열린 모든 탭(보낸 탭 포함)에 `scope`로 보낸다. */
+  'scope.select': { path: string }
 }
 
 export type OutboundType = keyof OutboundPayloads
