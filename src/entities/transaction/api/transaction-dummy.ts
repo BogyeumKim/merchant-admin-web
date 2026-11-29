@@ -1,3 +1,4 @@
+import { getDummyMerchants } from '@/entities/merchant'
 import { ApiError, createSeededRandom, paginateDummy, type CursorPageParams, type SeededRandom } from '@/shared/api'
 import { addDays, toDateKey, todayKey } from '@/shared/lib/date'
 
@@ -23,10 +24,8 @@ import type { Transaction, TransactionFilters, TransactionSummary } from './tran
 const SEED = 20261129
 const DAYS = 100
 
-export const DUMMY_MERCHANTS = [
-  { id: 'M-TEST-001', name: '테스트상점 1호점' },
-  { id: 'M-TEST-002', name: '테스트상점 2호점' },
-]
+/** 가맹점 구성은 가맹점 더미(개발 계정 시나리오 `?devScenario=`)를 따른다: 단말기 시나리오면 1곳, 그룹이면 5곳. */
+export const dummyMerchants = () => getDummyMerchants()
 
 const PRODUCTS = ['샘플 상품 A', '샘플 상품 B', '샘플 상품 C', '샘플 상품 D']
 const CARD_ISSUERS = ['샘플카드 A', '샘플카드 B', '샘플카드 C', '샘플카드 D']
@@ -87,7 +86,7 @@ function buildStore(now: Date): Store {
 
   for (let day = 0; day < DAYS; day += 1) {
     const dateKey = addDays(today, -day)
-    for (const merchant of DUMMY_MERCHANTS) {
+    for (const merchant of dummyMerchants()) {
       const count = random.int(0, 7)
       for (let index = 0; index < count; index += 1) {
         const approvedAt = timeOn(dateKey, random)
@@ -203,10 +202,11 @@ const inRange = (iso: string, { from, to }: { from: string; to: string }) => {
   return key >= from && key <= to
 }
 
-function filterTransactions(filters: TransactionFilters): Transaction[] {
+function filterTransactions(filters: TransactionFilters, until?: string): Transaction[] {
   return getStore().transactions.filter(
     (tx) =>
       inRange(tx.approvedAt, filters) &&
+      (until === undefined || tx.approvedAt <= until) &&
       (filters.merchantId === undefined || tx.merchantId === filters.merchantId) &&
       (filters.method === undefined || tx.method === filters.method) &&
       (filters.status === undefined || (filters.status === 'approved') === (tx.status === 'approved')),
@@ -217,6 +217,19 @@ const notFound = () => new ApiError({ status: 404, code: 'UNKNOWN' })
 
 export const buildTransactionPage = (filters: TransactionFilters, page: CursorPageParams) =>
   paginateDummy(filterTransactions(filters), page)
+
+const DAY_MS = 24 * 60 * 60_000
+
+/**
+ * 직전 같은 길이 기간의 순매출. 오늘이면 "어제 같은 시각까지"와 비교한다(하루가 덜 끝난 오늘을 어제 전체와 비교하지 않게).
+ * 서버 기준은 docs/pending-decisions.md "어제 대비 기준".
+ */
+function previousNetAmount(filters: TransactionFilters): number {
+  const length = (new Date(filters.to).getTime() - new Date(filters.from).getTime()) / DAY_MS + 1
+  const previous = { ...filters, from: addDays(filters.from, -length), to: addDays(filters.to, -length) }
+  const until = new Date(Date.now() - length * DAY_MS).toISOString()
+  return filterTransactions(previous, until).reduce((sum, tx) => sum + tx.amount - tx.canceledAmount, 0)
+}
 
 export function buildTransactionSummary(filters: TransactionFilters): TransactionSummary {
   const rows = filterTransactions(filters)
@@ -241,6 +254,7 @@ export function buildTransactionSummary(filters: TransactionFilters): Transactio
     canceledCount,
     canceledAmount,
     netAmount: approvedAmount - canceledAmount,
+    previousNetAmount: previousNetAmount(filters),
     days: [...days.values()],
   }
 }

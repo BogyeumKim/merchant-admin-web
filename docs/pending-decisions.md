@@ -94,12 +94,6 @@
 - **현재 임시 결정**: A.
 - **영향 범위**: `entities/menu/model/catalog.ts`의 `requires`, 발송 내역 화면.
 
-### 14. 온라인 인증결제(payment_type 4) 가맹점의 키인
-
-- **결정할 내용**: payment_type 4에서 키인을 해당 없음(숨김)으로 볼지 미가입(흐리게)으로 볼지. 결제 유형별 해당 없음 규칙 전체는 서버가 정한다.
-- **현재 임시 결정**: 서버 응답의 상태 값을 그대로 따른다(웹은 판단하지 않음). 더미는 해당 없음.
-- **영향 범위**: 서버 기능 상태 API, 더미 데이터.
-
 ### 15. 키인 결제 보안 범위(PCI) 확인
 
 - **결정할 내용**: 키인 결제를 다시 추진할 때(지금은 보류, 2026-11-29), 보안팀의 PCI DSS 범위·국내 규정 확인과 서버 API(카드 정보 전송 방식, 토큰화 여부)가 필요하다.
@@ -211,7 +205,7 @@
 ### 31. 그룹 계정 가맹점 선택
 
 - **결정할 내용**: 하위 가맹점(MID)이 많은 그룹 계정의 가맹점 선택 UI(전역 선택기인지 화면별인지, 서버 검색 API).
-- **현재 임시 결정**: 거래 탭 목록 세 개가 필터 값 `merchantId?: string`(없으면 전체, URL 쿼리 `merchant`) 하나만 주고받는다. 선택 UI는 필터 시트 맨 위 섹션 `entities/transaction/ui/merchant-picker.tsx`(칩, 가맹점 1곳이면 숨김)이고, 같은 props의 검색 선택기나 상단 범위 표시줄로 바꿔 끼울 수 있다. 고른 가맹점은 필터 줄 아래 요약 글자에 보인다. 가맹점 목록 API는 우선 transaction entity에 두었고, 다른 탭도 쓰면 `entities/merchant`로 옮긴다.
+- **현재 임시 결정**: 거래 탭 목록 세 개와 거래 탭 첫 화면이 필터 값 `merchantId?: string`(없으면 전체, URL 쿼리 `merchant`) 하나만 주고받는다. 탭 맨 위 범위 표시줄은 `entities/merchant/ui/merchant-scope-bar.tsx`(`MerchantScopeBar { value, onChange, merchantCount }`, 지금은 정적 "전체 가맹점 · N곳", N은 summary `totalCount`)이고 다음 작업에서 검색 시트(`fetchMerchants`, 페이지 번호 방식)를 붙인다. 선택 UI는 필터 시트 맨 위 섹션 `entities/transaction/ui/merchant-picker.tsx`(칩, 가맹점 1곳이면 숨김)이고, 같은 props의 검색 선택기나 상단 범위 표시줄로 바꿔 끼울 수 있다. 고른 가맹점은 필터 줄 아래 요약 글자에 보인다. 가맹점 목록 API는 우선 transaction entity에 두었고, 다른 탭도 쓰면 `entities/merchant`로 옮긴다.
 - **영향 범위**: `MerchantPicker`, `useListFilters`(`merchant` 쿼리), 정산 탭 목록.
 
 ### 32. 결제 요청 폼의 서버 검증 기준
@@ -256,6 +250,30 @@
 - **실제 호출로 바꿀 때**: 다른 출처이므로 CSP `connect-src`에 그 출처를 더하고(`vite.config.ts` `cspPlugin`은 지금 `VITE_API_BASE_URL`만 더함), 결제 서버에 CORS(preflight) 설정이 필요하다. `apiJson`은 `/api` 서버 전용이라 결제 서버용 요청 함수를 둘지 함께 정한다.
 - **영향 범위**: `src/shared/config/env.ts`, `.env.example`, `vite.config.ts`, `entities/payment-request/api`, 결제 서버.
 
+### 38. 거래 탭 "어제 대비" 기준과 요약 API 필드
+
+- **결정할 내용**: 오늘 거래 카드의 "어제보다 +12%"를 무엇과 비교할지, 서버가 어떤 필드로 줄지.
+- **현재 임시 결정**: 요약 API(`GET /api/transactions/summary`)에 `previousNetAmount`(직전 같은 길이 기간의 순매출, 오늘이면 **어제 같은 시각까지**)를 더해 달라고 요청한다(더미는 이미 이 필드를 준다). 웹은 `(오늘 - 어제) / 어제`를 반올림해 보이고, 어제가 0 이하이거나 `null`이면 숨긴다. 색으로 늘고 줆을 나타내지 않고 부호만 쓴다.
+- **영향 범위**: `entities/transaction/api/transaction-api.ts`(`transactionSummarySchema`), `features/transactions/ui/today-summary-card.tsx`, 서버 요약 API.
+
+### 39. 거래 탭 첫 화면의 최근 거래 범위
+
+- **결정할 내용**: 최근 거래 5건을 어느 기간에서 고를지(목록 API는 `from`/`to`가 필수).
+- **현재 임시 결정**: 최근 3개월(거래내역 칩의 가장 긴 범위). 3개월 동안 없으면 "최근 3개월 동안 거래가 없어요". 서버가 기간 없는 "최근 N건" 조회를 허용하면 바꾼다.
+- **영향 범위**: `features/transactions/ui/recent-transactions-card.tsx`.
+
+### 40. "N곳에서 쓸 수 있어요" 표시 조건
+
+- **결정할 내용**: 그룹 계정에서 모든 가맹점이 쓰는 경우에도 수를 보일지(references 16-5는 "전부 사용이면 보조 문구 없음").
+- **현재 임시 결정**: 그룹 계정에서 available이면 늘 보인다(지시대로). summary에 notApplicable 수가 있으므로 "해당 가맹점 전부가 쓰면 숨김"으로 바꾸기 쉽다(`menu-row.tsx`).
+- **영향 범위**: `entities/menu/ui/menu-row.tsx`, i18n `menu.availableAt`.
+
+### 41. 모르는 기능 상태 값과 가맹점 목록의 계층 id 형식
+
+- **결정할 내용**: 서버가 새 상태 값(예: 심사 중, 17번)을 내려주거나 키를 빼면 어떻게 그릴지. `GET /api/merchants`의 `gid`·`l1Vid`·`l2Vid`·`l3Vid` 형식(문자열/숫자).
+- **현재 임시 결정**: 모르는 상태·빠진 키는 `unavailable`(흐리게 + 문의 안내)로 받는다(화면 전체를 실패시키지 않음). 계층 id는 문자열로 맞춰 받는다(`z.coerce.string()`).
+- **영향 범위**: `entities/merchant/api/merchant-features-api.ts`, `merchant-list-api.ts`.
+
 ## 결정됨
 
 ### 거래 실패 내역은 거래 탭의 별도 메뉴 (2026-11-29)
@@ -266,7 +284,7 @@
 ### 미사용 안내는 신청 버튼 없이 영업담당자 문의 (2026-11-29)
 
 - 사용 여부는 영업담당자만 바꿀 수 있다. 시트는 상태별 제목 + "영업담당자에게 문의해 주세요" + 닫기 버튼 하나.
-- 미사용 항목을 아래로 보내지 않고 카탈로그 순서를 지킨다. 요청 기능이 꺼지면 그 기능의 발송 내역도 함께 막는다. 현금영수증 발행 내역은 늘 활성.
+- 미사용 항목을 아래로 보내지 않고 카탈로그 순서를 지킨다. 요청 기능이 꺼지면 그 기능의 발송 내역도 함께 막는다. 현금영수증 발행 내역은 아래 "현금영수증 발행 내역은 서버 상태를 따른다"로 대체됐다.
 
 ### 목록 간격·구분선 (2026-11-29, `docs/references.md` 14절)
 
@@ -278,7 +296,8 @@
 
 - 상태: `available` | `unavailable` | `suspended` | `notApplicable`(서버 설계안). 판단은 서버, 웹은 그리기만.
 - 결제 방식상 영구히 못 쓰는 기능(`notApplicable`)은 요청과 그 발송 내역을 함께 숨기고, 묶음이 비면 제목도 숨긴다.
-- `unavailable`·`suspended`는 흐리게 + 배지 + 영업담당자 안내. 둘이 겹치면 숨김(`notApplicable`)이 우선.
+- `unavailable`·`suspended`는 흐리게 + 배지("미사용"/"정지") + 영업담당자 안내. 정지 가맹점이라도 해당 없음(`notApplicable`)이 우선(숨김).
+- 서버 규칙(main bbf8563): 판단 순서 notApplicable → suspended → unavailable → available. 문자 유형 3, 카카오톡 유형 4(둘 다 sms_flg), 키인 1·2를 뺀 유형(keyin_flg, 온라인 4도 플래그로 판단), 현금영수증 6, 취소 요청 3·4·6(1·2·미정의 유형은 notApplicable).
 - 기능과 무관한 조회(거래내역·정산)는 항상 보인다. 현금영수증 발행 내역은 아래 별도 결정을 따른다. 거래내역이 거래 탭의 주인 화면.
 
 ### 여러 가맹점(MID) 계정 (2026-11-29, references 16절)
@@ -296,3 +315,11 @@
 
 - 서버 규칙: `cashReceipt`는 간편결제(payment_type 6, 자동 발행) 가맹점만 `available`, 나머지는 `notApplicable`.
 - 사용자 결정: `notApplicable`이면 발행 내역 메뉴와 묶음을 숨긴다(앞선 "항상 보임"을 대체). 그룹 계정은 한 곳이라도 `available`이면 보인다.
+
+### 가맹점 기능 상태 API 계약 (2026-11-29, 서버 main 0fd571b·bbf8563)
+
+- MID 계정 `GET /api/merchants/me/features` → `{ merchantId, merchantName, status: active|suspended, paymentType, features: { smsRequest, kakaoRequest, keyinRequest, cashReceipt, cancelRequest } }`. 다른 계정은 403 `FORBIDDEN`, 가맹점 없음은 400 `MERCHANT_NOT_FOUND`.
+- 그룹 계정 `GET /api/merchants/features/summary` → `{ totalCount, activeCount, features: { <기능>: { available, unavailable, suspended, notApplicable } } }`(상태별 가맹점 수, 합은 totalCount). MID는 403.
+- `cancelRequest`는 서버 키로 들어갔다(웹의 임시 판단은 없앰).
+- `GET /api/merchants`(가맹점 목록)는 페이지 번호 방식: `keyword(≤50), status, feature+featureState, page(0~), size(≤50)` → `{ items, page, size, totalCount }`.
+- 계정 유형은 액세스 토큰(JWT)의 `userType` 클레임(JSON number)에서 읽는다. 앱이 따로 보내는 값은 조작될 수 있어 쓰지 않는다(브리지 계약 변경 없음). 서명은 검증하지 않는다: 화면 분기용 보조 수단이고 권한은 서버가 판단하며, 어긋나면 403 폴백(반대쪽 API로 한 번)으로 맞춘다.

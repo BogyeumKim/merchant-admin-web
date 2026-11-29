@@ -36,7 +36,26 @@ npm run format
 
 WebView에서 여는 주소(개발): iOS 시뮬레이터 `http://localhost:5173`, Android 에뮬레이터 `http://10.0.2.2:5173`, 실기기 `http://<Mac IP>:5173` (dev 서버는 `host: true`). 포트 8080(서버), 8081(Expo Metro)은 쓰지 않는다.
 
-일반 브라우저로 dev 서버를 열면 **개발 전용 mock 브리지**가 `dev-token`(appVersion `1.0.0`, platform `IOS`)을 돌려줘 화면이 그려진다. 운영 빌드에는 mock이 들어가지 않으며, 앱 밖에서 열면 "앱에서 열어주세요" 화면만 보인다.
+일반 브라우저로 dev 서버를 열면 **개발 전용 mock 브리지**가 서명 없는 가짜 토큰(appVersion `1.0.0`, platform `IOS`)을 돌려줘 화면이 그려진다. 운영 빌드에는 mock이 들어가지 않으며, 앱 밖에서 열면 "앱에서 열어주세요" 화면만 보인다.
+
+### 개발용 계정 시나리오 (`?devScenario=`)
+
+가맹점 기능 상태(메뉴 숨김·흐림, 거래 탭 첫 화면)를 결제 유형별로 보려면 개발 서버 주소에 `?devScenario=<이름>`을 붙인다. 예: `http://localhost:5173/transactions?devScenario=terminal`.
+
+| 이름           | 계정 | 구성                                         | 거래 탭에 보이는 메뉴                                                    |
+| -------------- | ---- | -------------------------------------------- | ------------------------------------------------------------------------ |
+| `terminal`     | MID  | 단말기(payment_type 1)                       | 거래 실패 내역만(거래 요청·현금영수증 묶음 숨김)                         |
+| `kiosk`        | MID  | 키오스크(2)                                  | `terminal`과 같음                                                        |
+| `keyin`        | MID  | 키인(3), 문자·키인 사용                      | 취소 요청, 문자 요청·내역, 카드번호 결제                                 |
+| `online`       | MID  | 온라인 인증결제(4), 카카오톡 사용, 키인 꺼짐 | 취소 요청, 카카오톡 요청·내역, 카드번호 결제(미사용)                     |
+| `simple`       | MID  | 간편결제(6), 키인 꺼짐                       | 취소 요청, 카드번호 결제(미사용), 현금영수증                             |
+| `suspended`    | MID  | 키인(3), 가맹점 정지                         | 취소 요청·문자·카드번호 결제 모두 "정지"                                 |
+| `group` (기본) | GID  | 5곳: 1·3·4·6 유형 섞음, 1곳 정지             | 범위 표시줄 "전체 가맹점 · 5곳", "N곳에서 쓸 수 있어요", 카카오톡 미사용 |
+
+- 시작할 때 한 번 읽고 주소에서 지운다(`shared/config/dev-scenario.ts`, `initial-prefs.ts`와 같은 방식). 저장소에 남기지 않으므로 새로고침하면 기본값(`group`)으로 돌아간다. 다시 보려면 쿼리를 다시 붙인다.
+- 시나리오는 가맹점 더미(`entities/merchant/api/merchant-dummy.ts`, 서버 규칙 재현)와 거래 더미의 가맹점 구성, mock 브리지 가짜 토큰의 `userType` 클레임(단일 1, 그룹 2)을 함께 바꾼다.
+- **개발 서버에서만** 동작한다. 운영 빌드에서는 이 코드가 빠지고 쿼리를 무시한다(더미는 늘 `group`).
+- 앱 안(실제 토큰)에서는 가맹점 기능 상태를 실제 서버 API로 부른다(`entities/merchant/api/transport.ts`). 시나리오는 mock 브리지·앱 밖에서만 쓰인다.
 
 ## 구조
 
@@ -58,7 +77,7 @@ src/
     menu/pages/             #   전체메뉴(설정 → nav.openNative, 로그아웃 → auth.signOutRequest)
   entities/                 # 여러 탭이 쓰는 도메인
     menu/                   #   MENU_CATALOG(정적 메뉴 정의), 사용 여부 정렬, 미사용 시트, 메뉴 행/목록
-    merchant/               #   가맹점 기능 사용 여부(available | notSubscribed | suspended), 판단 함수
+    merchant/               #   가맹점 기능 상태(available | unavailable | suspended | notApplicable), 계정 단위 판단, 범위 표시줄
   shared/                   # 도메인 무관
     bridge/                 #   앱 ↔ 웹 메시지(zod), 전송, dev mock, useAppMessage
     auth/                   #   토큰 클로저 + 인증 상태 store
@@ -111,9 +130,13 @@ src/
 
 ## 메뉴와 기능 사용 여부
 
-- 메뉴는 `entities/menu/model/catalog.ts`의 정적 정의(`MENU_CATALOG`)다. 항목마다 `id`(URL 조각), 제목 키, 아이콘, 필요한 기능(`requires`). 바꾸면 웹을 다시 배포한다.
-- 기능 상태는 `available | notSubscribed | suspended`. 계정 단위 판단은 `resolveFeatureStatus` 한 곳: 가맹점 중 하나라도 쓰면 `available`(그룹 계정 0,2,3,4,5,9), 아니면 하나라도 중지면 `suspended`, 그 외 `notSubscribed`. 지금 값은 더미(`entities/merchant/api`), 서버 계약이 정해지면 `apiJson`으로 바꾼다.
-- 쓸 수 없는 메뉴: 숨기지 않고 흐리게 + "미사용" 배지, 누를 수 있음(disabled 아님), 누르면 바텀시트로 이유와 영업담당자 문의 안내(사용 여부는 영업담당자만 바꿀 수 있어 신청 버튼 없이 닫기 하나), 스크린리더 라벨 "제목, 미사용". 순서는 카탈로그 그대로 둔다(미사용 항목을 아래로 보내지 않음). 요청 기능이 꺼지면 그 기능의 발송 **내역**도 함께 막는다(`sms-history`→`sms`, `kakao-history`→`kakao`). 기능 플래그가 없는 현금영수증 발행 내역은 늘 활성.
+- 메뉴는 `entities/menu/model/catalog.ts`의 정적 정의(`MENU_CATALOG`)다. 항목마다 `id`(URL 조각), 제목 키, 아이콘, 따르는 기능(`requires`), 대시보드 표시(`placement: 'dashboard'`: 목록에서 빼고 탭 첫 화면 카드가 대신 그림, 경로는 그대로). 바꾸면 웹을 다시 배포한다.
+- 기능 키: `smsRequest`, `kakaoRequest`, `keyinRequest`, `cashReceipt`, `cancelRequest`. 상태: `available | unavailable | suspended | notApplicable`. **판단은 서버가 하고 웹은 그리기만 한다**(서버 규칙: notApplicable → suspended → unavailable → available 순, 문자 유형 3·카카오톡 유형 4(sms_flg), 키인 1·2 제외(keyin_flg), 현금영수증 6, 취소 요청 3·4·6).
+- API: MID 계정 `GET /api/merchants/me/features`(가맹점 하나의 상태), 그룹 계정 `GET /api/merchants/features/summary`(기능별 상태별 가맹점 수). 어느 쪽을 부를지는 `fetchAccountFeatureSource` 한 곳에서 정한다. **사용자 유형은 액세스 토큰(JWT)의 `userType` 클레임에서 읽는다**(`shared/auth/user-type.ts`, 서명 미검증, 화면 분기용일 뿐 권한은 서버가 판단). 1이면 me/features, 다른 값이면 summary, 클레임이 없으면 me/features부터. 고른 쪽이 403 `FORBIDDEN`이면 반대쪽으로 한 번만 넘어간다(정상 분기, 오류 보고 없음).
+- 계정 단위 상태는 `resolveAccountFeature` 한 곳: 단일 가맹점은 서버 값 그대로, 그룹은 available ≥ 1이면 available(+ "N곳에서 쓸 수 있어요"), 전부 notApplicable이면 notApplicable, 미사용 없이 정지만 있으면 suspended, 그 밖은 unavailable.
+- 노출: **notApplicable은 숨긴다**(요청 메뉴에 딸린 발송 내역도 같은 `requires`라 함께 숨고, 묶음이 비면 묶음 제목도 숨긴다). **unavailable·suspended는 흐리게** + 배지("미사용"/"정지") + 안내 시트(영업담당자 문의, 신청 버튼 없이 닫기 하나). 누를 수 있다(disabled 아님), 스크린리더 라벨 "제목, 미사용". 순서는 카탈로그 그대로. 기능과 무관한 조회(거래내역·실패 내역·정산)는 늘 보인다.
+- URL로 직접 연 화면은 `MenuItemGate`/`FeatureGate`가 같은 상태로 막는다. notApplicable이면 "이 가맹점에서는 쓰지 않는 메뉴예요".
+- 거래 탭 첫 화면은 대시보드형이다: (그룹 계정) 범위 표시줄 "전체 가맹점 · N곳" → 오늘 거래(순매출·승인/취소 건수·어제 대비, 누르면 거래내역 오늘) → 최근 거래 5건 + [전체 거래내역 보기] → 메뉴 묶음.
 - 클라이언트 판단은 표시용이다. 실제 허용은 서버가 토큰으로 판단한다.
 
 ## 화면 이동 (배민 기술블로그 글과 Stackflow 검토)

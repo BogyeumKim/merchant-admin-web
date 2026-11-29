@@ -14,8 +14,11 @@ export type Transport = { post: (raw: string) => void }
 
 const listeners = new Set<Listener>()
 let transport: Transport | null = null
-type BridgeMode = 'app' | 'dev-mock' | 'none'
+export type BridgeMode = 'app' | 'dev-mock' | 'none'
 let startedMode: BridgeMode | null = null
+
+/** 브리지를 시작한 방식. 시작 전이면 `null`. 실제 API와 더미 중 무엇을 쓸지 고를 때 쓴다. */
+export const getBridgeMode = (): BridgeMode | null => startedMode
 
 /** 앱(react-native-webview) 안에서 열렸는가. 주입 객체는 문서 시작 전에 생긴다. */
 export const isInApp = (): boolean => typeof window.ReactNativeWebView?.postMessage === 'function'

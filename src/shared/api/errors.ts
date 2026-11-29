@@ -15,6 +15,9 @@ export const ERROR_CODES = [
   'NETWORK_ERROR',
   'TIMEOUT',
   'INVALID_RESPONSE',
+  // 가맹점 기능 상태 API(서버 main 0fd571b): 계정에 가맹점이 없음(400), 쓸 수 없는 기능을 요청함.
+  'MERCHANT_NOT_FOUND',
+  'MERCHANT_FEATURE_UNAVAILABLE',
 ] as const
 
 export type ErrorCode = (typeof ERROR_CODES)[number]

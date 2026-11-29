@@ -20,7 +20,7 @@ npm run format     # prettier
 
 - `app/`: 진입, 부트스트랩(브리지 구독), QueryClient, 라우터, 루트 레이아웃(화면 전환, 앱 뒤로가기/탭 재선택)
 - `features/<탭>/pages`: 탭 루트·상세 화면. 다른 레이어는 feature의 `index.ts`만 쓴다(라우터의 lazy import).
-- `entities/`: 여러 탭이 같이 쓰는 도메인. `menu`(정적 메뉴 정의 `MENU_CATALOG`, 미사용 시트), `merchant`(가맹점 기능 사용 여부)
+- `entities/`: 여러 탭이 같이 쓰는 도메인. `menu`(정적 메뉴 정의 `MENU_CATALOG`, 미사용 시트, 기능 게이트), `merchant`(가맹점 기능 상태, 가맹점 목록 API, 범위 표시줄)
 - `shared/`: 도메인 무관. `bridge`(앱 메시지), `auth`(토큰), `api`(fetch 래퍼), `i18n`, `ui`(shadcn), `lib`, `model`, `config`
 - 경계는 ESLint `no-restricted-imports`가 강제한다. entity·feature 내부 파일을 직접 import하지 않는다.
 
@@ -35,7 +35,7 @@ npm run format     # prettier
 - **목록 API 규칙**: 커서 페이지네이션. 시그니처 `fetchX(filters: XFilters, page: CursorPageParams, signal?)`, 응답 `cursorPageSchema(itemSchema)` = `{ items, nextCursor: string | null }`. 날짜 필터는 한국 날짜 키 `from`/`to`(`YYYY-MM-DD`, 양 끝 포함, `shared/lib/date`의 `periodRange`). 쿼리는 `useInfiniteQuery({ queryKey: [...KEYS.list, filters], initialPageParam: null, getNextPageParam: (last) => last.nextCursor })`.
 - **공용 UI**(`shared/ui`): `Page`/`PageHeader`/`PageContent`/`BottomActionBar`, `Card`/`Section`, `RowList`+`ListRow`, `Amount`, `Badge`(tone), `ChipGroup`, `DateGroupHeader`, `EmptyState`/`ErrorState`/`ListSkeleton`, `Notice`, `TextField`/`AmountField`, `Sheet`. 포맷은 `shared/lib/format`(Intl, 한국 시간)만 쓴다. 글자 크기는 `text-3xl`(28)·`2xl`(24)·`lg`(17)·`base`·`sm`·`xs`만(`index.css`에서 앱 단계로 덮어씀. 줄바꿈하지 않는 큰 금액은 토큰 기준 화면 폭 상한을 둘 수 있다: `text-3xl text-[length:min(var(--text-3xl),9vw)]`), 빨간 글자는 `text-action-text`(`text-primary`는 다크 대비 미달).
 - UI 상태는 zustand: `combine(initial, set => ({ actions }))`, store는 export하지 않고 선택자 훅만 export, 상태는 판별 가능한 모양으로.
-- 메뉴는 `entities/menu/model/catalog.ts` 한 곳에서 정의한다(서버로 받지 않음). 기능 사용 판단은 `resolveFeatureStatus` 한 곳. 쓸 수 없는 메뉴는 숨기거나 disabled 하지 않고 흐리게 + "미사용" 배지 + 안내 시트(영업담당자 문의 안내, 신청 버튼 없음). 순서는 카탈로그 그대로(아래로 보내지 않음). 요청 기능이 꺼지면 그 기능의 발송 내역도 함께 막는다(`requires`). 기능 플래그가 없는 항목(현금영수증 발행 내역)은 늘 활성.
+- 메뉴는 `entities/menu/model/catalog.ts` 한 곳에서 정의한다(서버로 받지 않음). 기능 상태(`available | unavailable | suspended | notApplicable`)는 서버가 판단하고, 계정 단위 계산은 `resolveAccountFeature` 한 곳, API 선택(JWT `userType` 클레임 → me/features 또는 summary, 403이면 반대쪽 한 번)은 `fetchAccountFeatureSource` 한 곳. `notApplicable`은 숨기고 묶음이 비면 제목도 숨긴다. `unavailable`·`suspended`는 disabled 하지 않고 흐리게 + 배지("미사용"/"정지") + 안내 시트(영업담당자 문의, 신청 버튼 없음). 순서는 카탈로그 그대로. 요청 메뉴의 발송 내역도 같은 `requires`를 둔다. 탭 첫 화면 카드가 대신 그리는 항목은 `placement: 'dashboard'`(거래내역). 직접 URL로 연 화면은 `MenuItemGate`/`FeatureGate`. 개발 중 시나리오 전환은 `?devScenario=`(README).
 - 화면 문자열은 `useT()`로만. 새 키는 `en.ts`(기준)와 `ko.ts`에 함께 추가한다(빠지면 컴파일 에러).
 - 크기는 rem, 높이 고정 금지(큰 글씨), 색·간격·반경은 `src/index.css`의 CSS 변수 토큰. 다크 모드는 `dark:` variant(시스템 + `data-theme`).
 - 새 링크/버튼이 이동·앱 메시지를 시작하면 `tryAcquireNavigation()`으로 연타를 막는다.

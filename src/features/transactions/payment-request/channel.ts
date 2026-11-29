@@ -1,15 +1,15 @@
-import type { MerchantFeature } from '@/entities/merchant'
+import type { FeatureKey } from '@/entities/merchant'
 import type { PaymentRequestChannel } from '@/entities/payment-request'
 import type { MessageKey } from '@/shared/i18n'
 
 /**
  * 결제 요청 채널별 차이를 한곳에 모은다. 문자·카카오톡 화면은 같은 컴포넌트를 쓰고 이 값만 다르다.
- * 기능 키가 바뀌면(예: smsRequest) `feature`만 고친다.
+ * `feature`는 서버 기능 키(문자 `smsRequest`, 카카오톡 `kakaoRequest`).
  */
 export const CHANNEL_CONFIG: Record<
   PaymentRequestChannel,
   {
-    feature: MerchantFeature
+    feature: FeatureKey
     requestTitleKey: MessageKey
     historyTitleKey: MessageKey
     sendKey: MessageKey
@@ -17,14 +17,14 @@ export const CHANNEL_CONFIG: Record<
   }
 > = {
   sms: {
-    feature: 'sms',
+    feature: 'smsRequest',
     requestTitleKey: 'menu.smsRequest',
     historyTitleKey: 'menu.smsHistory',
     sendKey: 'paylink.form.send.sms',
     channelLabelKey: 'paylink.channel.sms',
   },
   kakao: {
-    feature: 'kakao',
+    feature: 'kakaoRequest',
     requestTitleKey: 'menu.kakaoRequest',
     historyTitleKey: 'menu.kakaoHistory',
     sendKey: 'paylink.form.send.kakao',

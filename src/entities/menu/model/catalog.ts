@@ -3,6 +3,7 @@ import {
   CalendarClock,
   CircleHelp,
   CircleX,
+  CreditCard,
   FileText,
   HandCoins,
   History,
@@ -19,7 +20,7 @@ import {
   Wallet,
 } from 'lucide-react'
 
-import type { MerchantFeature } from '@/entities/merchant'
+import type { FeatureKey } from '@/entities/merchant'
 import type { MessageKey } from '@/shared/i18n'
 
 /**
@@ -39,10 +40,18 @@ type MenuItemBase = {
 export type PageMenuItem = MenuItemBase & {
   kind: 'page'
   /**
-   * 이 기능이 꺼진 계정은 흐리게 + "미사용" 배지 + 안내 시트. 요청 기능이 꺼지면 그 기능의 발송 내역도 함께 막는다
-   * (문자·카카오톡 내역에도 둔다). 연결된 기능 플래그가 없는 항목(현금영수증 발행 내역 등)은 늘 활성.
+   * 이 항목이 따르는 가맹점 기능 상태(서버 값, `resolveAccountFeature`).
+   * - notApplicable: 숨김(묶음이 비면 묶음 제목도 숨김)
+   * - unavailable·suspended: 흐리게 + 배지("미사용"/"정지") + 안내 시트
+   * 요청 기능에 딸린 발송 내역에도 같은 키를 둔다(요청이 숨으면 내역도 숨고, 막히면 함께 막힌다).
+   * 없으면 늘 활성(거래내역·실패 내역처럼 기능과 무관한 조회).
    */
-  requires?: MerchantFeature
+  requires?: FeatureKey
+  /**
+   * 메뉴 목록 대신 탭 첫 화면의 대시보드 카드가 이 항목을 대신 그린다(`'dashboard'`). 목록에서는 빠지고 경로는 그대로 쓴다.
+   * 예: 거래내역은 "오늘 거래" 요약·최근 거래 카드가 입구다.
+   */
+  placement?: 'dashboard'
 }
 
 export type ActionMenuItem = MenuItemBase & {
@@ -71,32 +80,69 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
       {
         id: 'general',
         items: [
-          { kind: 'page', id: 'history', titleKey: 'menu.transactionHistory', icon: ReceiptText },
+          // 거래 탭 첫 화면의 대시보드 카드(오늘 거래·최근 거래)가 입구다. 목록에는 그리지 않는다.
+          {
+            kind: 'page',
+            id: 'history',
+            titleKey: 'menu.transactionHistory',
+            icon: ReceiptText,
+            placement: 'dashboard',
+          },
           // 거래내역의 필터로 합치지 않고 별도 메뉴로 둔다(결정됨, docs/pending-decisions.md).
           { kind: 'page', id: 'failed', titleKey: 'menu.failedTransactions', icon: CircleX },
-          { kind: 'page', id: 'cancel-requests', titleKey: 'menu.cancelRequests', icon: Undo2 },
+          {
+            kind: 'page',
+            id: 'cancel-requests',
+            titleKey: 'menu.cancelRequests',
+            icon: Undo2,
+            requires: 'cancelRequest',
+          },
         ],
       },
       {
-        id: 'sms',
-        titleKey: 'section.sms',
+        // 단말기·키오스크 가맹점은 모두 notApplicable이라 묶음째 사라진다(정상 동작, references 15-3).
+        id: 'payment-request',
+        titleKey: 'section.paymentRequest',
         items: [
-          { kind: 'page', id: 'sms-request', titleKey: 'menu.smsRequest', icon: MessageSquareText, requires: 'sms' },
-          { kind: 'page', id: 'sms-history', titleKey: 'menu.smsHistory', icon: History, requires: 'sms' },
-        ],
-      },
-      {
-        id: 'kakao',
-        titleKey: 'section.kakao',
-        items: [
-          { kind: 'page', id: 'kakao-request', titleKey: 'menu.kakaoRequest', icon: MessageCircle, requires: 'kakao' },
-          { kind: 'page', id: 'kakao-history', titleKey: 'menu.kakaoHistory', icon: Send, requires: 'kakao' },
+          {
+            kind: 'page',
+            id: 'sms-request',
+            titleKey: 'menu.smsRequest',
+            icon: MessageSquareText,
+            requires: 'smsRequest',
+          },
+          { kind: 'page', id: 'sms-history', titleKey: 'menu.smsHistory', icon: History, requires: 'smsRequest' },
+          {
+            kind: 'page',
+            id: 'kakao-request',
+            titleKey: 'menu.kakaoRequest',
+            icon: MessageCircle,
+            requires: 'kakaoRequest',
+          },
+          { kind: 'page', id: 'kakao-history', titleKey: 'menu.kakaoHistory', icon: Send, requires: 'kakaoRequest' },
+          // 키인 결제는 보류(결정됨): 화면은 준비 중 화면이고 메뉴 상태만 보여 준다.
+          {
+            kind: 'page',
+            id: 'keyin-request',
+            titleKey: 'menu.keyinRequest',
+            icon: CreditCard,
+            requires: 'keyinRequest',
+          },
         ],
       },
       {
         id: 'cash-receipt',
         titleKey: 'section.cashReceipt',
-        items: [{ kind: 'page', id: 'cash-receipts', titleKey: 'menu.cashReceiptHistory', icon: FileText }],
+        // 서버 상태를 따른다(결정됨): 간편결제(payment_type 6)만 available, 나머지는 숨김.
+        items: [
+          {
+            kind: 'page',
+            id: 'cash-receipts',
+            titleKey: 'menu.cashReceiptHistory',
+            icon: FileText,
+            requires: 'cashReceipt',
+          },
+        ],
       },
     ],
   },

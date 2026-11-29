@@ -3,6 +3,7 @@ import { FileQuestion, ReceiptText } from 'lucide-react'
 import { useParams } from 'react-router'
 
 import { useCashReceiptDetailData, type CashReceiptDetail } from '@/entities/cash-receipt'
+import { MenuItemGate } from '@/entities/menu'
 import { useT } from '@/shared/i18n'
 import { formatDateTime } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
@@ -23,6 +24,15 @@ const LIST_PATH = '/transactions/cash-receipts'
 
 /** `/transactions/cash-receipts/:receiptId`: 조회 전용. 다시 발행·취소 버튼은 두지 않는다. */
 export function CashReceiptDetailPage() {
+  // 발행 내역 메뉴와 같은 기능 상태(cashReceipt)를 따른다. URL로 직접 열어도 숨김·막힘 안내가 나온다.
+  return (
+    <MenuItemGate tab="transactions" menuId="cash-receipts">
+      <CashReceiptDetailBody />
+    </MenuItemGate>
+  )
+}
+
+function CashReceiptDetailBody() {
   const t = useT()
   const { receiptId = '' } = useParams()
   const query = useCashReceiptDetailData(receiptId)

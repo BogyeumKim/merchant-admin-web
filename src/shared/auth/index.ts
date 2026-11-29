@@ -5,6 +5,8 @@ export {
   getAppVersionHeaders,
   getGeneration,
   getToken,
+  getUserType,
   onSessionEnd,
   reportUnauthorized,
 } from './session'
+export { USER_TYPES, type UserType } from './user-type'

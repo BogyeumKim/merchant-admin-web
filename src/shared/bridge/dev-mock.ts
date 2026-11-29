@@ -1,3 +1,4 @@
+import { DEV_SCENARIO_USER_TYPE, getDevScenario } from '@/shared/config/dev-scenario'
 import { getLocale } from '@/shared/model/prefs-store'
 
 import { BRIDGE_VERSION, type InboundMessage, type OutboundMessage } from './messages'
@@ -8,12 +9,23 @@ import type { Transport } from './bridge'
  * 실제 앱과 같은 문자열 경로(`receive`)로 응답해 검증 로직도 함께 거친다.
  * locale은 지금 prefs 값(URL 쿼리 `lang` 초기값 포함)을 그대로 보낸다: 실제 앱도 쿼리와 같은 값을 보내므로
  * 브라우저에서 `?lang=en`으로 영어 화면을 확인할 수 있다.
+ * 토큰은 서명 없는 가짜 JWT다(`devToken`): 실제 앱처럼 userType 클레임으로 기능 상태 API 분기를 거치게 한다.
  */
+const base64Url = (value: object) =>
+  btoa(JSON.stringify(value)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+
+/**
+ * 개발 시나리오(`?devScenario=`)에 맞는 userType 클레임만 든 **서명 없는** 가짜 JWT. 더미 값만 넣는다(sub 등 식별자 없음).
+ * 서버에 보내면 401이다: dev-mock에서는 가맹점 API가 더미로 답한다(`entities/merchant/api/transport.ts`).
+ */
+const devToken = () =>
+  `${base64Url({ alg: 'none', typ: 'JWT' })}.${base64Url({ userType: DEV_SCENARIO_USER_TYPE[getDevScenario()] })}.dev-mock-unsigned`
+
 const devTokenMessage = (): InboundMessage => ({
   type: 'auth.token',
   version: BRIDGE_VERSION,
   payload: {
-    token: 'dev-token',
+    token: devToken(),
     gen: 1,
     reason: 'initial',
     locale: getLocale(),

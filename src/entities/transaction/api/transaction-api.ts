@@ -53,6 +53,11 @@ export const transactionSummarySchema = z.object({
   canceledAmount: z.number().int(),
   /** 승인 합계 - 취소 합계 */
   netAmount: z.number().int(),
+  /**
+   * 직전 같은 길이 기간의 순매출(오늘이면 어제 같은 시각까지). 거래 탭 "어제보다 +12%"에 쓴다. 비교할 수 없으면 `null`.
+   * 서버에 요청할 필드다(docs/pending-decisions.md "어제 대비 기준").
+   */
+  previousNetAmount: z.number().int().nullable(),
   days: z.array(z.object({ date: z.string(), count: z.number().int(), netAmount: z.number().int() })),
 })
 export type TransactionSummary = z.infer<typeof transactionSummarySchema>

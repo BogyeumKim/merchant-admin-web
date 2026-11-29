@@ -3,7 +3,8 @@ import { combine } from 'zustand/middleware'
 
 import type { MessageKey } from '@/shared/i18n'
 
-type UnavailableReason = 'notSubscribed' | 'suspended'
+/** 목록에서 누를 수 있는 막힌 상태(notApplicable은 목록에서 숨는다). */
+type UnavailableReason = 'unavailable' | 'suspended'
 
 type SheetContent = { titleKey: MessageKey; reason: UnavailableReason }
 

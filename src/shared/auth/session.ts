@@ -1,6 +1,7 @@
 import { postToApp, type AppPlatform } from '@/shared/bridge'
 
 import { setAuthStatus } from './auth-status-store'
+import { decodeUserType, type UserType } from './user-type'
 
 /**
  * 액세스 토큰은 이 모듈의 클로저 변수에만 있다.
@@ -78,6 +79,12 @@ export function getToken(signal?: AbortSignal): Promise<string> {
 }
 
 export const getGeneration = (): number => generation
+
+/**
+ * 계정 유형(액세스 토큰 클레임, 화면 분기용). 값을 따로 캐시하지 않고 지금 토큰에서 그때그때 꺼낸다:
+ * 토큰이 교체(rotated)되면 자연히 새 토큰 기준이 된다. 토큰 전·세션 종료 후·읽을 수 없으면 `null`.
+ */
+export const getUserType = (): UserType | null => (token === null ? null : decodeUserType(token))
 
 /** 서버 버전 차단 헤더. 앱이 준 값이 없으면 둘 다 생략한다(한쪽만 보내면 400). */
 export function getAppVersionHeaders(): Record<string, string> {

@@ -5,11 +5,8 @@ import {
   InfiniteDayList,
   ListEmpty,
   ListFilterBar,
-  PAYMENT_METHOD_ICON,
   PAYMENT_METHOD_LABEL,
   PAYMENT_METHODS,
-  paymentSummary,
-  TRANSACTION_STATUS_BADGE,
   TRANSACTION_STATUS_FILTERS,
   useListFilters,
   useMerchantOptionsData,
@@ -21,10 +18,9 @@ import {
 import { useT } from '@/shared/i18n'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
-import { Badge } from '@/shared/ui/badge'
-import { ListRow } from '@/shared/ui/list-row'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 
+import { TransactionRow } from '../ui/transaction-row'
 import { TransactionSummaryCard } from '../ui/transaction-summary-card'
 
 const FIELDS = { method: PAYMENT_METHODS, status: TRANSACTION_STATUS_FILTERS }
@@ -48,22 +44,7 @@ export function TransactionHistoryPage() {
   // 전체 가맹점을 볼 때만 어느 가맹점 거래인지 셋째 줄에 붙인다.
   const showMerchant = multiMerchant && filterState.merchantId === undefined
 
-  const renderRow = (tx: Transaction) => {
-    const badge = TRANSACTION_STATUS_BADGE[tx.status]
-    return (
-      <ListRow
-        to={`/transactions/history/${encodeURIComponent(tx.id)}`}
-        icon={PAYMENT_METHOD_ICON[tx.method]}
-        iconLabel={t(PAYMENT_METHOD_LABEL[tx.method])}
-        title={tx.issuer ?? t(PAYMENT_METHOD_LABEL[tx.method])}
-        description={paymentSummary(t, locale, { time: tx.approvedAt, ...tx })}
-        caption={showMerchant ? tx.merchantName : undefined}
-        value={<Amount value={tx.amount} canceled={tx.status === 'canceled'} />}
-        // 승인은 평소 상태라 배지를 달지 않는다(행마다 "승인"이 붙으면 소음). 취소·부분취소만 표시.
-        valueDescription={tx.status === 'approved' ? undefined : <Badge tone={badge.tone}>{t(badge.label)}</Badge>}
-      />
-    )
-  }
+  const renderRow = (tx: Transaction) => <TransactionRow tx={tx} showMerchant={showMerchant} />
 
   return (
     <Page>

@@ -1,6 +1,6 @@
 import { useParams } from 'react-router'
 
-import { MenuPlaceholderPage } from '@/entities/menu'
+import { MenuItemGate, MenuPlaceholderPage } from '@/entities/menu'
 
 import { CancelRequestPage } from './cancel-request-page'
 import { FailedTransactionPage } from './failed-transaction-page'
@@ -12,6 +12,15 @@ import { TransactionHistoryItemPage } from './transaction-history-item-page'
  */
 export function TransactionItemPage() {
   const { menuId, itemId = '' } = useParams()
+  // 상위 메뉴의 기능 상태를 따른다(예: 취소 요청 상세는 cancelRequest).
+  return (
+    <MenuItemGate tab="transactions" menuId={menuId}>
+      <ItemScreen menuId={menuId} itemId={itemId} />
+    </MenuItemGate>
+  )
+}
+
+function ItemScreen({ menuId, itemId }: { menuId: string | undefined; itemId: string }) {
   if (menuId === 'history') return <TransactionHistoryItemPage key={itemId} id={itemId} />
   if (menuId === 'failed') return <FailedTransactionPage key={itemId} id={itemId} />
   if (menuId === 'cancel-requests') return <CancelRequestPage key={itemId} id={itemId} />

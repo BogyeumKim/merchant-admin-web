@@ -1,37 +1,104 @@
 import { z } from 'zod'
 
-import { dummyResponse } from '@/shared/api'
+import { apiJson, dummyResponse, isApiError } from '@/shared/api'
+import { getToken, getUserType } from '@/shared/auth'
 
-import { FEATURE_STATUSES, type MerchantFeatureAccess } from '../model/feature-access'
+import {
+  FEATURE_STATUSES,
+  MERCHANT_STATUSES,
+  type AccountFeatureSource,
+  type FeatureSummary,
+  type MyFeatures,
+} from '../model/feature-status'
 
-const featureStatusSchema = z.enum(FEATURE_STATUSES)
-
-export const merchantFeatureAccessSchema = z.object({
-  merchants: z.array(
-    z.object({
-      sms: featureStatusSchema,
-      kakao: featureStatusSchema,
-    }),
-  ),
-}) satisfies z.ZodType<MerchantFeatureAccess>
+import { buildFeatureSummary, buildMyFeatures } from './merchant-dummy'
+import { isRealMerchantApi } from './transport'
 
 /**
- * 더미 값: 가맹점 두 곳인 그룹 계정으로 `resolveFeatureStatus`의 우선순위가 화면에 드러나게 골랐다.
- * - sms: available + suspended → `available`(하나라도 쓰면 사용 가능)
- * - kakao: notSubscribed + suspended → `suspended`(중지가 미신청보다 우선)
- * 기능이 두 개라 화면에는 상태가 두 가지까지만 보인다. `notSubscribed` 안내 시트를 보려면 kakao를 둘 다 `notSubscribed`로 바꾼다.
+ * 모르는 상태 값(서버에 새 상태가 생긴 경우)은 화면 전체를 실패시키지 않고 `unavailable`(흐리게 + 문의 안내)로 받는다.
+ * 키가 빠진 경우도 같다(서버는 빈 필드를 생략한다).
  */
-const DUMMY_ACCESS: MerchantFeatureAccess = {
-  merchants: [
-    { sms: 'available', kakao: 'notSubscribed' },
-    { sms: 'suspended', kakao: 'suspended' },
-  ],
+export const featureStatusSchema = z.enum(FEATURE_STATUSES).catch('unavailable')
+
+export const serverFeaturesSchema = z.object({
+  smsRequest: featureStatusSchema,
+  kakaoRequest: featureStatusSchema,
+  keyinRequest: featureStatusSchema,
+  cashReceipt: featureStatusSchema,
+  cancelRequest: featureStatusSchema,
+})
+
+export const myFeaturesSchema = z.object({
+  merchantId: z.string(),
+  merchantName: z.string().optional(),
+  status: z.enum(MERCHANT_STATUSES),
+  /** 계약은 1|2|3|4|6. 새 유형이 와도 화면이 깨지지 않게 정수로 받는다(판단은 서버 몫). */
+  paymentType: z.number().int(),
+  features: serverFeaturesSchema,
+}) satisfies z.ZodType<MyFeatures>
+
+const count = z.number().int().min(0).default(0)
+/** 상태별 가맹점 수. 네 값의 합은 최상위 totalCount. */
+const countsSchema = z.object({ available: count, unavailable: count, suspended: count, notApplicable: count })
+
+export const featureSummarySchema = z.object({
+  totalCount: count,
+  activeCount: count,
+  features: z.object({
+    smsRequest: countsSchema,
+    kakaoRequest: countsSchema,
+    keyinRequest: countsSchema,
+    cashReceipt: countsSchema,
+    cancelRequest: countsSchema,
+  }),
+}) satisfies z.ZodType<FeatureSummary>
+
+/**
+ * `GET /api/merchants/me/features`: MID 계정 전용(다른 계정은 403 FORBIDDEN, 가맹점 없음은 400 MERCHANT_NOT_FOUND).
+ * 더미는 지연 0: 메뉴 목록은 이 값 없이 그리지 않으므로(흐림·숨김이 바뀌어 보임) 빈 화면을 만들지 않는다.
+ */
+export function fetchMyFeatures(signal?: AbortSignal): Promise<MyFeatures> {
+  return isRealMerchantApi()
+    ? apiJson('/api/merchants/me/features', myFeaturesSchema, { signal })
+    : dummyResponse(myFeaturesSchema, buildMyFeatures, { signal, delayMs: 0 })
 }
 
+/** `GET /api/merchants/features/summary`: 그룹 계정 전용(MID는 403). 기능별 상태별 가맹점 수, 범위가 없는 계정은 모든 값이 0. */
+export function fetchFeatureSummary(signal?: AbortSignal): Promise<FeatureSummary> {
+  return isRealMerchantApi()
+    ? apiJson('/api/merchants/features/summary', featureSummarySchema, { signal })
+    : dummyResponse(featureSummarySchema, buildFeatureSummary, { signal, delayMs: 0 })
+}
+
+const isForbidden = (error: unknown) => isApiError(error) && error.status === 403 && error.code === 'FORBIDDEN'
+
+const single = async (signal?: AbortSignal): Promise<AccountFeatureSource> => ({
+  kind: 'single',
+  data: await fetchMyFeatures(signal),
+})
+const group = async (signal?: AbortSignal): Promise<AccountFeatureSource> => ({
+  kind: 'group',
+  data: await fetchFeatureSummary(signal),
+})
+
 /**
- * 서버 계약이 정해지면 `apiJson('/api/...', merchantFeatureAccessSchema, { signal })`로 바꾼다.
- * 지연 0: 메뉴 목록은 이 값 없이 그리지 않으므로(흐림 여부가 바뀌어 보임) 더미에서 빈 화면을 만들지 않는다.
+ * 계정 유형에 맞는 기능 상태 API를 고르는 **유일한** 함수. 근거는 액세스 토큰의 userType 클레임(`getUserType`)이다.
+ * 서버 의견: "액세스 토큰은 관례상 클라이언트에게 불투명한 값이라 이 클레임은 화면 분기용 보조 수단이다.
+ * 권한은 서버가 판단하고, 어긋나면 403 폴백으로 맞춘다."
+ * - 클레임 1(MID) → me/features, 그 밖의 유효한 값 → summary. 클레임이 없거나 읽을 수 없으면 me/features부터.
+ * - 고른 API가 403 FORBIDDEN이면 반대쪽으로 **한 번만** 넘어간다(양방향). 두 번째 실패는 그대로 오류 상태.
+ * - 이 403은 정상 분기라 오류 보고가 나가지 않는다(`apiJson`이 앱에 넘기는 403은 UPDATE_REQUIRED뿐이고,
+ *   여기서 잡은 오류는 쿼리 오류가 되지 않는다).
  */
-export function fetchMerchantFeatureAccess({ signal }: { signal?: AbortSignal } = {}): Promise<MerchantFeatureAccess> {
-  return dummyResponse(merchantFeatureAccessSchema, () => DUMMY_ACCESS, { signal, delayMs: 0 })
+export async function fetchAccountFeatureSource(signal?: AbortSignal): Promise<AccountFeatureSource> {
+  // 클레임은 토큰에서 읽는다. 토큰 전에 읽으면 늘 null이다.
+  await getToken(signal)
+  const userType = getUserType()
+  const [first, fallback] = userType === null || userType === 1 ? [single, group] : [group, single]
+  try {
+    return await first(signal)
+  } catch (error) {
+    if (!isForbidden(error)) throw error
+    return fallback(signal)
+  }
 }
