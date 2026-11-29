@@ -30,9 +30,17 @@ const routes: RouteObject[] = [
             lazy: async () => ({ Component: (await import('@/features/transactions')).CashReceiptDetailPage }),
           },
           {
-            // 고정 경로(cash-receipts/:receiptId)가 동적 경로보다 우선한다(React Router 순위 규칙).
+            // 고정 경로(cash-receipts/:receiptId, sms-history/:requestId 등)가 동적 경로보다 우선한다(React Router 순위 규칙).
             path: ':menuId/:itemId',
             lazy: async () => ({ Component: (await import('@/features/transactions')).TransactionItemPage }),
+          },
+          {
+            path: 'sms-history/:requestId',
+            lazy: async () => ({ Component: (await import('@/features/transactions')).SmsRequestDetailPage }),
+          },
+          {
+            path: 'kakao-history/:requestId',
+            lazy: async () => ({ Component: (await import('@/features/transactions')).KakaoRequestDetailPage }),
           },
         ],
       },

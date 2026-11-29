@@ -214,6 +214,48 @@
 - **현재 임시 결정**: 거래 탭 목록 세 개가 필터 값 `merchantId?: string`(없으면 전체, URL 쿼리 `merchant`) 하나만 주고받는다. 선택 UI는 필터 시트 맨 위 섹션 `entities/transaction/ui/merchant-picker.tsx`(칩, 가맹점 1곳이면 숨김)이고, 같은 props의 검색 선택기나 상단 범위 표시줄로 바꿔 끼울 수 있다. 고른 가맹점은 필터 줄 아래 요약 글자에 보인다. 가맹점 목록 API는 우선 transaction entity에 두었고, 다른 탭도 쓰면 `entities/merchant`로 옮긴다.
 - **영향 범위**: `MerchantPicker`, `useListFilters`(`merchant` 쿼리), 정산 탭 목록.
 
+### 32. 결제 요청 폼의 서버 검증 기준
+
+- **결정할 내용**: 결제 서버가 검증하는 기준(최소·최대 금액, 상품명·고객 성명 최대 길이, 허용 번호 형식). 폼은 같은 기준으로 기본 검증만 한다.
+- **현재 임시 결정**: 입력은 금액 → 상품명 → 고객 성명 → 고객 휴대폰 번호 네 칸뿐(사용자 결정). 기준값은 상수 `PAYMENT_REQUEST_LIMITS`: 최소 금액 1,000원, 상품명 40자, 고객 성명 20자(앞뒤 공백 제거), 번호는 010 11자리·011/016~019 10~11자리. 최대 금액 검증 없음. 할부·유효기간·메모·대체 발송·한도 표시는 두지 않는다.
+- **영향 범위**: `entities/payment-request/api/payment-request-api.ts`(`PAYMENT_REQUEST_LIMITS`), `entities/payment-request/model/phone.ts`, `features/transactions/payment-request/payment-request-form.tsx`.
+
+### 33. 결제 요청 검증 시점
+
+- **결정할 내용**: 입력 검증을 언제 보여 줄지.
+- **현재 임시 결정**: blur 때 검증하고 고치면 바로 지운다. [보내기]는 비활성으로 두지 않고, 누르면 모든 칸을 검증한 뒤 빠진 첫 칸으로 포커스를 옮긴다.
+- **영향 범위**: `payment-request-form.tsx`.
+
+### 34. 발송 내역의 "다시 보내기"·"요청 취소"·거래 상세 연결
+
+- **결정할 내용**: 서버 계약(재발송·취소 API, 취소 확인 시트 문구), 결제완료 건에서 거래내역 상세로 이동할 경로, 결제완료 뒤 결제 취소 시 링크 상태를 따로 둘지.
+- **현재 임시 결정**: 버튼을 만들지 않았다. 상세에는 연결된 거래 정보(결제 시각·승인번호·마스킹 카드)만 보여 주고 거래 상세로 이동하지 않는다. 링크 상태는 발송됨/결제완료/만료/취소 네 가지.
+- **영향 범위**: `features/transactions/pages/payment-request-detail-page.tsx`, `entities/payment-request`.
+
+### 35. 카카오톡 메시지 미리보기·전달 실패 사유
+
+- **결정할 내용**: 결제 서버·카카오 템플릿의 실제 문구, 발신 프로필(가맹점명/공용 채널), 전달 실패 사유 코드 목록.
+- **현재 임시 결정**: 미리보기는 "{고객 성명} 고객님, 결제 요청이 도착했어요" + 상품명·금액 + 누를 수 없는 "결제하기" 예시. 실패 사유는 `invalidNumber | blocked | notKakaoUser | unknown`(모르는 값은 unknown으로 받는다고 가정).
+- **영향 범위**: `features/transactions/payment-request/kakao-preview.tsx`, i18n `paylink.preview.*`, `paylink.failure.*`.
+
+### 36. 발송 내역 필터·요약
+
+- **결정할 내용**: 기본 기간, 상태 필터에 건수를 붙일지, 상단 요약 카드(보낸 건수·결제완료 건수·금액) 여부, 전달 실패만 보는 필터 필요 여부.
+- **현재 임시 결정**: 기본 1개월. 필터는 한 줄(기간 칩 + 오른쪽 상태 버튼 → 라디오 시트, 전체가 아니면 강조). 건수·요약 카드 없음. URL 쿼리 `period`, `status`(기본값이면 생략).
+- **영향 범위**: `payment-request-history-page.tsx`, `status-filter-button.tsx`, 목록 API.
+
+### 37. 결제 서버 API 계약(주소, 인증, 필드, 오류 코드)
+
+- **결정할 내용**: 사용자가 만든 별도 결제 서버의 계약.
+  - 주소: 운영·개발 출처(`VITE_PAYMENT_API_BASE_URL`).
+  - 인증: 앱 토큰(Bearer)을 그대로 받는지, 별도 키·서명인지.
+  - 요청 필드 이름과 형식(번호 하이픈 여부 등), 응답 필드(요청 id, 발송 시각, 링크 만료 시각을 주는지).
+  - 오류 코드와 화면 문구 대응(중복 요청, 번호 오류, 한도 등).
+  - 발송 내역·상세를 결제 서버가 줄지, 기존 `/api`가 줄지. 목록의 고객 성명·번호를 서버가 가려서 줄지.
+- **현재 임시 결정**: 더미. `sendPaymentRequest({ channel, productName, amount, customerName, customerPhone })` → `{ id, sentAt }`. 만료 시각은 응답에 넣지 않았고, 상세는 `expiresAt`이 있을 때만 표시한다. 목록·상세는 가린 성명(홍*동)·번호(010-****-1234)만 받는다고 가정.
+- **실제 호출로 바꿀 때**: 다른 출처이므로 CSP `connect-src`에 그 출처를 더하고(`vite.config.ts` `cspPlugin`은 지금 `VITE_API_BASE_URL`만 더함), 결제 서버에 CORS(preflight) 설정이 필요하다. `apiJson`은 `/api` 서버 전용이라 결제 서버용 요청 함수를 둘지 함께 정한다.
+- **영향 범위**: `src/shared/config/env.ts`, `.env.example`, `vite.config.ts`, `entities/payment-request/api`, 결제 서버.
+
 ## 결정됨
 
 ### 거래 실패 내역은 거래 탭의 별도 메뉴 (2026-11-29)

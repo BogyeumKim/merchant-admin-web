@@ -6,6 +6,8 @@ declare const __WEB_VERSION__: string
 interface ImportMetaEnv {
   /** API 기준 주소. 비우면 같은 출처(`/api`). 다른 주소로 서빙할 때만 `https://api.example.com` 형태로 넣는다. */
   readonly VITE_API_BASE_URL?: string
+  /** 결제 요청을 받는 별도 결제 서버 주소(`https://pay.example.com`). 비우면 더미 응답. */
+  readonly VITE_PAYMENT_API_BASE_URL?: string
 }
 
 interface ImportMeta {

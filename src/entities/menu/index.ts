@@ -1,4 +1,5 @@
 export { MENU_CATALOG, TABS, findPageMenuItem, tabOfPath, tabRootPath, type TabId } from './model/catalog'
+export { FeatureGate, FeatureUnavailableNotice } from './ui/feature-gate'
 export { MenuPlaceholderPage } from './ui/menu-placeholder-page'
 export { TabMenuList } from './ui/tab-menu-list'
 export { UnavailableSheetHost } from './ui/unavailable-sheet-host'

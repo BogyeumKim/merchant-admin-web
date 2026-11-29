@@ -1,0 +1,92 @@
+import type { ReactNode } from 'react'
+
+import type { PaymentRequestChannel } from '@/entities/payment-request'
+import type { ApiError } from '@/shared/api'
+import { useT } from '@/shared/i18n'
+import { Amount } from '@/shared/ui/amount'
+import { Button } from '@/shared/ui/button'
+import { Notice } from '@/shared/ui/notice'
+import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/shared/ui/sheet'
+
+import { CHANNEL_CONFIG } from './channel'
+
+type ConfirmSendSheetProps = {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  channel: PaymentRequestChannel
+  amount: number
+  productName: string
+  /** 잘못 보내는 일을 막으려고 확인 단계에서는 성명·번호를 가리지 않는다(화면에만, 저장하지 않음). */
+  customerName: string
+  /** 하이픈 포함 전체 번호 */
+  customerPhone: string
+  isSending: boolean
+  error: ApiError | null
+  onConfirm: () => void
+}
+
+/** 보내기 전 확인. 입력한 네 항목을 다시 보여 준 뒤 보낸다. 실패하면 시트 안에 안내하고 다시 보낼 수 있다. */
+export function ConfirmSendSheet({
+  open,
+  onOpenChange,
+  channel,
+  amount,
+  productName,
+  customerName,
+  customerPhone,
+  isSending,
+  error,
+  onConfirm,
+}: ConfirmSendSheetProps) {
+  const t = useT()
+  const config = CHANNEL_CONFIG[channel]
+
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent>
+        <SheetHeader>
+          <SheetTitle>{t('paylink.confirm.title')}</SheetTitle>
+          <SheetDescription>{t('paylink.confirm.description')}</SheetDescription>
+        </SheetHeader>
+
+        <dl className="mx-6 mt-2 flex flex-col gap-3 rounded-lg bg-muted p-4">
+          <Row label={t('paylink.form.amount')}>
+            {/* 사용자가 방금 입력한 값이라 금액 숨김을 따르지 않는다(확인이 목적). */}
+            <Amount value={amount} hideable={false} className="text-lg font-bold" />
+          </Row>
+          <Row label={t('paylink.form.productName')}>{productName}</Row>
+          <Row label={t('paylink.form.customerName')}>{customerName}</Row>
+          <Row label={t('paylink.form.customerPhone')}>
+            <span className="text-lg font-bold tracking-wide tabular-nums">{customerPhone}</span>
+          </Row>
+        </dl>
+
+        {error && (
+          <div className="mx-6 mt-4">
+            <Notice tone="danger" role="alert" title={t('paylink.sendError.title')}>
+              {t('paylink.sendError.body')}
+            </Notice>
+          </div>
+        )}
+
+        <SheetFooter>
+          <Button size="lg" className="w-full" onClick={onConfirm} disabled={isSending} aria-busy={isSending}>
+            {isSending ? t('paylink.confirm.sending') : t(config.sendKey)}
+          </Button>
+          <Button size="lg" variant="ghost" className="w-full" onClick={() => onOpenChange(false)} disabled={isSending}>
+            {t('paylink.confirm.edit')}
+          </Button>
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
+  )
+}
+
+function Row({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-0.5">
+      <dt className="text-sm text-muted-foreground">{label}</dt>
+      <dd className="text-base font-medium break-words">{children}</dd>
+    </div>
+  )
+}
