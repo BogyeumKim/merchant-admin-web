@@ -2,8 +2,14 @@ import type { ReactNode } from 'react'
 
 import { useKeyboardInset } from '@/shared/lib/use-keyboard-inset'
 
-const BAR_CLASS =
-  'sticky bottom-0 z-10 mt-auto flex flex-col gap-2 bg-background px-gutter pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]'
+const BAR_BASE_CLASS = 'sticky bottom-0 z-10 mt-auto flex flex-col gap-2 bg-background px-gutter pt-3'
+/** 평소: 홈 인디케이터만큼 아래 여백을 더한다. */
+const BAR_CLASS = `${BAR_BASE_CLASS} pb-[max(1rem,env(safe-area-inset-bottom))]`
+/**
+ * 키보드가 떠 있을 때: 홈 인디케이터는 키보드 뒤에 있으므로 safe-area를 더하지 않고 위 여백(pt-3)과 맞춘다.
+ * 더하면 버튼과 키보드 사이가 safe-area만큼 벌어진다(iOS 실기기에서 확인).
+ */
+const BAR_ON_KEYBOARD_CLASS = `${BAR_BASE_CLASS} pb-3`
 
 type BottomActionBarProps = {
   children: ReactNode
@@ -30,9 +36,11 @@ export function BottomActionBar({ children, liftAboveKeyboard = false }: BottomA
 /** 키보드를 지켜보는 쪽만 visualViewport를 구독한다(폼이 아닌 화면은 구독하지 않게 컴포넌트를 나눴다). */
 function KeyboardAwareBar({ children }: { children: ReactNode }) {
   const inset = useKeyboardInset()
-  return (
-    <div className={BAR_CLASS} style={inset > 0 ? { bottom: inset } : undefined}>
+  return inset > 0 ? (
+    <div className={BAR_ON_KEYBOARD_CLASS} style={{ bottom: inset }}>
       {children}
     </div>
+  ) : (
+    <div className={BAR_CLASS}>{children}</div>
   )
 }
