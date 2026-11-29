@@ -1,0 +1,40 @@
+# korpay-merchant-web
+
+가맹점 관리자 앱(`korpay-merchant-admin`, Expo)의 **거래 / 정산 / 전체메뉴 탭 안에서 WebView로 열리는** React SPA.
+탭마다 WebView 하나가 자기 탭 루트(`/transactions`, `/settlement`, `/menu`)를 열고, 상세 화면은 웹 라우트로 이동한다.
+상세 설명은 `README.md`.
+
+## 명령어
+
+```bash
+npm run dev        # http://localhost:5173 (host 열림: 에뮬레이터 10.0.2.2, 실기기 <Mac IP>)
+npm run typecheck  # tsc -b
+npm run lint       # eslint (type-aware)
+npm run build      # tsc -b && vite build
+npm run format     # prettier
+```
+
+작업 완료 전에 **typecheck + lint + build**를 실행한다.
+
+## 구조 (app → features → entities → shared, 아래로만 import)
+
+- `app/`: 진입, 부트스트랩(브리지 구독), QueryClient, 라우터, 루트 레이아웃(화면 전환, 앱 뒤로가기/탭 재선택)
+- `features/<탭>/pages`: 탭 루트·상세 화면. 다른 레이어는 feature의 `index.ts`만 쓴다(라우터의 lazy import).
+- `entities/`: 여러 탭이 같이 쓰는 도메인. `menu`(정적 메뉴 정의 `MENU_CATALOG`, 미사용 시트), `merchant`(가맹점 기능 사용 여부)
+- `shared/`: 도메인 무관. `bridge`(앱 메시지), `auth`(토큰), `api`(fetch 래퍼), `i18n`, `ui`(shadcn), `lib`, `model`, `config`
+- 경계는 ESLint `no-restricted-imports`가 강제한다. entity·feature 내부 파일을 직접 import하지 않는다.
+
+## 규칙
+
+- **토큰은 `shared/auth/session.ts` 클로저 변수에만** 둔다. localStorage/sessionStorage/IndexedDB/쿠키/window/URL/zustand/로그 금지(ESLint로 저장소 접근 차단). 개인정보·토큰을 `postToApp`·`console`에 싣지 않는다.
+- 네트워크는 `shared/api/client.ts`의 `apiJson(path, schema)`만 쓴다. 성공 본문은 zod로 검증한다. 401은 재시도 없이 앱에 알리고, 403 `FORBIDDEN`은 화면 오류, 503 `MAINTENANCE`·403 `UPDATE_REQUIRED`는 앱으로 넘긴다(`api.blocking`).
+- 앱 → 웹 메시지는 `shared/bridge/messages.ts` 스키마로 검증된 것만 처리한다. 메시지를 추가·변경하면 앱의 `shared/ui/web-screen`과 README의 계약 표를 같이 고친다.
+- 서버 상태는 TanStack Query(onebite-log 패턴): `api/`(요청 함수) → `queries/`(query-keys 객체, `use-<name>-data`) → `mutations/`(`use-<verb>-<noun>(callbacks?: UseMutationCallback)`). `staleTime`은 쿼리마다 정한다. 캐시를 persist하지 않는다.
+- UI 상태는 zustand: `combine(initial, set => ({ actions }))`, store는 export하지 않고 선택자 훅만 export, 상태는 판별 가능한 모양으로.
+- 메뉴는 `entities/menu/model/catalog.ts` 한 곳에서 정의한다(서버로 받지 않음). 기능 사용 판단은 `resolveFeatureStatus` 한 곳. 쓸 수 없는 메뉴는 숨기거나 disabled 하지 않고 흐리게 + "미사용" 배지 + 안내 시트, 묶음 안에서 아래로 보낸다. 발송·발행 "내역"은 기능이 꺼져도 활성.
+- 화면 문자열은 `useT()`로만. 새 키는 `en.ts`(기준)와 `ko.ts`에 함께 추가한다(빠지면 컴파일 에러).
+- 크기는 rem, 높이 고정 금지(큰 글씨), 색·간격·반경은 `src/index.css`의 CSS 변수 토큰. 다크 모드는 `dark:` variant(시스템 + `data-theme`).
+- 새 링크/버튼이 이동·앱 메시지를 시작하면 `tryAcquireNavigation()`으로 연타를 막는다.
+- `any`, non-null 단언, 인라인 `eslint-disable`/`@ts-ignore` 금지. 주석은 한글로 "왜"를 쓴다. 파일명 kebab-case.
+- 외부 스크립트·폰트·분석/오류 리포팅 SDK를 넣지 않는다(CSP `'self'`). 오류는 코드만 `error.report`로 앱에 보낸다.
+- 예제 데이터는 명백한 더미만. 실명·전화번호·이메일·계정 ID 등 개인정보 금지.

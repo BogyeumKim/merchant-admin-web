@@ -1,0 +1,59 @@
+/**
+ * 웹이 다루는 오류 코드. 앱(`korpay-merchant-admin/src/shared/api/errors.ts`)과 같은 이름을 쓴다.
+ * 로그인 전용 코드(OTP, 잠김 등)는 웹 API에서 오지 않아 뺐다.
+ */
+export const ERROR_CODES = [
+  'UNKNOWN',
+  'MAINTENANCE',
+  'UPDATE_REQUIRED',
+  'TOO_MANY_REQUESTS',
+  'TOKEN_EXPIRED',
+  'SESSION_REPLACED',
+  'SESSION_EXPIRED',
+  'SESSION_STORE_UNAVAILABLE',
+  'FORBIDDEN',
+  'NETWORK_ERROR',
+  'TIMEOUT',
+  'INVALID_RESPONSE',
+] as const
+
+export type ErrorCode = (typeof ERROR_CODES)[number]
+
+const isErrorCode = (value: unknown): value is ErrorCode => ERROR_CODES.some((code) => code === value)
+
+/** 우리 코드 중 하나와 의미가 같은 서버 코드(토큰 없는 401은 만료된 세션). */
+const SERVER_CODE_ALIASES: Record<string, ErrorCode> = {
+  UNAUTHORIZED: 'TOKEN_EXPIRED',
+  BAD_REQUEST: 'UNKNOWN',
+  INTERNAL_ERROR: 'UNKNOWN',
+}
+
+/** 모르는 서버 코드는 원문이 UI에 노출되지 않게 `UNKNOWN`으로 낮춘다. */
+export function toErrorCode(value: unknown): ErrorCode {
+  if (isErrorCode(value)) return value
+  return (typeof value === 'string' ? SERVER_CODE_ALIASES[value] : undefined) ?? 'UNKNOWN'
+}
+
+export class ApiError extends Error {
+  readonly status: number
+  readonly code: ErrorCode
+  /** 오류 envelope의 `data`(예: 점검 `startedAt`/`endsAt`, `minAppVersion`). */
+  readonly extras: Readonly<Record<string, unknown>>
+
+  constructor(init: { status: number; code: ErrorCode; message?: string; extras?: Record<string, unknown> }) {
+    super(init.message ?? init.code)
+    this.name = 'ApiError'
+    this.status = init.status
+    this.code = init.code
+    this.extras = init.extras ?? {}
+  }
+}
+
+export const isApiError = (error: unknown): error is ApiError => error instanceof ApiError
+
+/** `ApiError`가 아닌 throw는 모두 `UNKNOWN`으로 바꿔 UI는 오류 타입 하나만 다룬다. */
+export const asApiError = (error: unknown): ApiError =>
+  isApiError(error) ? error : new ApiError({ status: 0, code: 'UNKNOWN' })
+
+/** 4xx는 다시 보내도 결과가 같다(429 제외). 401은 세션 종료, 403은 권한·업데이트. */
+export const isClientError = (error: ApiError) => error.status >= 400 && error.status < 500

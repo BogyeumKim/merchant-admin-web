@@ -1,0 +1,47 @@
+import { BRIDGE_VERSION, type InboundMessage, type OutboundMessage } from './messages'
+import type { Transport } from './bridge'
+
+/**
+ * 개발 브라우저 전용 가짜 앱. `import.meta.env.DEV`일 때만 동적 import된다.
+ * 실제 앱과 같은 문자열 경로(`receive`)로 응답해 검증 로직도 함께 거친다.
+ */
+const DEV_TOKEN_MESSAGE: InboundMessage = {
+  type: 'auth.token',
+  version: BRIDGE_VERSION,
+  payload: {
+    token: 'dev-token',
+    gen: 1,
+    reason: 'initial',
+    locale: 'ko',
+    appVersion: '1.0.0',
+    appPlatform: 'IOS',
+  },
+}
+
+export function createDevMockTransport(receive: (raw: string) => void): Transport {
+  const reply = (message: InboundMessage) => setTimeout(() => receive(JSON.stringify(message)), 0)
+
+  return {
+    post: (raw) => {
+      const message = JSON.parse(raw) as OutboundMessage
+      console.debug('[bridge:dev-mock] web → app', message.type, message.payload)
+
+      switch (message.type) {
+        case 'auth.request':
+          reply(DEV_TOKEN_MESSAGE)
+          break
+        case 'auth.signOutRequest':
+          // 실제 앱은 확인 대화상자 뒤 로그아웃하고 `auth.cleared`를 보낸다.
+          if (window.confirm('[dev-mock] 로그아웃할까요?')) {
+            reply({ type: 'auth.cleared', version: BRIDGE_VERSION, payload: {} })
+          }
+          break
+        case 'nav.state':
+          // 앱은 canGoBack=false 응답을 받으면 네이티브 뒤로가기를 한다. 브라우저에서는 할 일이 없다.
+          break
+        default:
+          break
+      }
+    },
+  }
+}
