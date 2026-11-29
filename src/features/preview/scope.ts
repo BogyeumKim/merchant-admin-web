@@ -92,7 +92,7 @@ export function stepItems(scenario: Scenario, path: ScopePath, levelIndex: numbe
     .map(([key, count]) => ({ id: key, name: nodeName(level, key.split('-')), sub: `${count}곳`, count }))
 }
 
-/** 범위 표시줄·홈 제목 글자: 고른 항목 → 1곳이면 그 가맹점 → 아니면 "전체 가맹점". 여러 곳이면 " · N곳". */
+/** 홈 상단 바 제목 글자: 고른 항목 → 1곳이면 그 가맹점 → 아니면 "전체 가맹점". 여러 곳이면 " · N곳". */
 export function scopeLabel(scope: ScopeData) {
   const name =
     scope.selected?.name ?? (scope.merchants.length === 1 ? scope.merchants[0]?.name : undefined) ?? '전체 가맹점'
@@ -109,10 +109,6 @@ export function scopedFeature(scenario: Scenario, scope: ScopeData, feature: Pre
 /** 이 기능을 쓸 수 있는 범위 안 가맹점(결제 요청 고르기 목록). */
 export const usableMerchants = (scenario: Scenario, scope: ScopeData, feature: PreviewFeature) =>
   scope.merchants.filter((merchant) => merchant.index < scenario.features[feature].available)
-
-/** "N곳에서 쓸 수 있어요"는 범위가 여러 곳이고 쓸 수 있는 곳이 2곳 이상일 때만(규칙 하나). */
-export const whereText = (scope: ScopeData, feature: ScopedFeature) =>
-  feature.count > 1 && scope.merchants.length > 1 ? `${feature.count}곳에서 쓸 수 있어요` : undefined
 
 /** 작은 숫자를 범위 비율로 줄인다(더미). */
 export const scaled = (value: number, scope: ScopeData) => Math.round(value * scope.ratio)

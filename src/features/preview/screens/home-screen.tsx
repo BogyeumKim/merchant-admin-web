@@ -179,7 +179,7 @@ function TopMerchants({ scenario, scope, todayAmount }: ScreenProps & { todayAmo
               title={merchant.name}
               description={merchant.mid}
               value={<Amount value={Math.round(todayAmount / (6 + index * 3))} />}
-              to={previewPath('transactions', scenario.id, { mid: merchant.mid })}
+              to={previewPath('list', scenario.id, { kind: 'sales', mid: merchant.mid })}
             />
           </li>
         ))}

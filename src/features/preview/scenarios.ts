@@ -215,12 +215,13 @@ export function findScenario(id: string | null): Scenario {
   )
 }
 
-export const PREVIEW_SCREENS = ['home', 'transactions', 'picker', 'menu', 'merchant'] as const
+export const PREVIEW_SCREENS = ['home', 'transactions', 'list', 'picker', 'menu', 'merchant'] as const
 export type PreviewScreen = (typeof PREVIEW_SCREENS)[number]
 
 export const SCREEN_LABELS: Record<PreviewScreen, string> = {
   home: '홈(앱 네이티브 예시)',
   transactions: '거래 탭',
+  list: '거래 목록(칩 줄)',
   picker: '결제 요청 가맹점 고르기',
   menu: '전체메뉴',
   merchant: '가맹점 정보',

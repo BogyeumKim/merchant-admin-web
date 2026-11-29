@@ -4,14 +4,13 @@ import { Check, ChevronRight } from 'lucide-react'
 import { cn } from '@/shared/lib/utils'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
-import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/shared/ui/sheet'
 import { TextField } from '@/shared/ui/text-field'
 
 import { usePreviewActions, useScopePath } from '../model/preview-store'
 import { LEVEL_LABELS, type Scenario } from '../scenarios'
 import { allMerchants, resolveScope, stepItems, type ScopePath } from '../scope'
 
-import { NEUTRAL_RING } from './neutral-ring'
+import { PreviewSheet, PreviewSheetFooter, PreviewSheetHeader, PreviewSheetScroll } from './preview-sheet'
 
 /** 한 번에 그리는 목록 수. 그 이상은 검색으로 찾는다(Shopify도 많으면 검색으로 넘긴다). */
 const LIST_LIMIT = 30
@@ -26,20 +25,18 @@ type ScopeSheetProps = { scenario: Scenario; open: boolean; onOpenChange: (open:
 export function ScopeSheet({ scenario, open, onOpenChange }: ScopeSheetProps) {
   const titleRef = useRef<HTMLHeadingElement>(null)
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        className="overflow-hidden"
-        style={NEUTRAL_RING}
-        // 검색칸이 자동 포커스되면 키보드가 올라와 목록과 버튼을 가린다(Fold). 제목에 포커스를 두고, 키보드는 검색칸을 눌렀을 때만.
-        onOpenAutoFocus={(event) => {
-          event.preventDefault()
-          titleRef.current?.focus()
-        }}
-      >
-        {/* 시트가 열릴 때마다 지금 범위에서 새로 시작한다(닫으면 안쪽 상태가 사라짐). */}
-        <ScopeSheetBody scenario={scenario} titleRef={titleRef} onDone={() => onOpenChange(false)} />
-      </SheetContent>
-    </Sheet>
+    <PreviewSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      // 검색칸이 자동 포커스되면 키보드가 올라와 목록과 버튼을 가린다(Fold). 제목에 포커스를 두고, 키보드는 검색칸을 눌렀을 때만.
+      onOpenAutoFocus={(event) => {
+        event.preventDefault()
+        titleRef.current?.focus()
+      }}
+    >
+      {/* 시트가 열릴 때마다 지금 범위에서 새로 시작한다(닫으면 안쪽 상태가 사라짐). */}
+      <ScopeSheetBody scenario={scenario} titleRef={titleRef} onDone={() => onOpenChange(false)} />
+    </PreviewSheet>
   )
 }
 
@@ -99,15 +96,12 @@ function ScopeSheetBody({ scenario, titleRef, onDone }: BodyProps) {
 
   return (
     <>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-        <SheetHeader>
-          <SheetTitle ref={titleRef} tabIndex={-1} className="outline-none">
-            조회 범위
-          </SheetTitle>
-          <SheetDescription className="text-sm tabular-nums">
-            {[...crumbs, `${scope.merchants.length}곳`].filter(Boolean).join(' › ')}
-          </SheetDescription>
-        </SheetHeader>
+      <PreviewSheetScroll>
+        <PreviewSheetHeader
+          title="가맹점"
+          titleRef={titleRef}
+          description={[...crumbs, `${scope.merchants.length}곳`].filter(Boolean).join(' › ')}
+        />
 
         <div className="flex flex-col gap-3 px-6 pt-2">
           <TextField
@@ -182,14 +176,14 @@ function ScopeSheetBody({ scenario, titleRef, onDone }: BodyProps) {
             </li>
           )}
         </ul>
-      </div>
+      </PreviewSheetScroll>
 
-      <SheetFooter className="shrink-0 border-t border-border pt-3">
+      <PreviewSheetFooter>
         {/* 버튼 글자는 늘 같다. 수는 위 경로 줄에 있으므로 버튼에 넣지 않는다(큰 글씨에서도 한 줄). */}
         <Button size="lg" className="w-full" onClick={() => apply(draft)}>
           이 범위로 보기
         </Button>
-      </SheetFooter>
+      </PreviewSheetFooter>
     </>
   )
 }

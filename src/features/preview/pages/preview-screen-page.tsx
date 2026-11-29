@@ -5,6 +5,7 @@ import { useScopePath } from '../model/preview-store'
 import { PREVIEW_SCREENS, findScenario, type PreviewScreen, type Scenario } from '../scenarios'
 import { resolveScope, type ScopeData } from '../scope'
 import { HomeScreen } from '../screens/home-screen'
+import { ListScreen } from '../screens/list-screen'
 import { MenuScreen } from '../screens/menu-screen'
 import { MerchantScreen } from '../screens/merchant-screen'
 import { PickerScreen } from '../screens/picker-screen'
@@ -15,6 +16,7 @@ import { PreviewFrame } from '../ui/preview-frame'
 const SCREENS: Record<PreviewScreen, (props: { scenario: Scenario; scope: ScopeData }) => ReactNode> = {
   home: HomeScreen,
   transactions: TransactionsScreen,
+  list: ListScreen,
   picker: PickerScreen,
   menu: MenuScreen,
   merchant: MerchantScreen,

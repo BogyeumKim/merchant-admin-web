@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import {
   CircleX,
   CreditCard,
@@ -15,26 +15,15 @@ import {
 import { useSearchParams } from 'react-router'
 
 import { Badge } from '@/shared/ui/badge'
-import { Button } from '@/shared/ui/button'
 import { Section } from '@/shared/ui/card'
 import { IconBadge } from '@/shared/ui/icon-badge'
 import { ListRow, RowList } from '@/shared/ui/list-row'
 import { PageContent, PageHeader } from '@/shared/ui/page'
-import {
-  Sheet,
-  SheetClose,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-} from '@/shared/ui/sheet'
 
-import { useBlockedHint, usePreviewActions } from '../model/preview-store'
+import { useBlockedHint } from '../model/preview-store'
 import { previewPath, type BlockedStatus, type PreviewFeature, type Scenario } from '../scenarios'
-import { scaled, scopedFeature, whereText, type ScopeData, type ScopedFeature } from '../scope'
-import { NEUTRAL_RING } from '../ui/neutral-ring'
-import { ScopeBar } from '../ui/scope-bar'
+import { EMPTY_PATH, resolveScope, scopedFeature, type ScopeData, type ScopedFeature } from '../scope'
+import { PreviewSheet, PreviewSheetHeader } from '../ui/preview-sheet'
 
 type ScreenProps = { scenario: Scenario; scope: ScopeData }
 
@@ -44,40 +33,32 @@ type RowDef = {
   title: string
   icon: LucideIcon
   feature?: PreviewFeature
-  /** 쓸 수 있을 때 오른쪽 작은 숫자(0이면 숨김). */
-  counter?: { label: string; value: (counters: Scenario['counters']) => number }
   /** 쓸 수 있을 때 가는 곳. */
   to: (scenario: Scenario) => string
 }
 
+const listTo =
+  (kind: string, extra: Record<string, string> = {}) =>
+  (scenario: Scenario) =>
+    previewPath('list', scenario.id, { kind, ...extra })
 const pickerTo = (feature: string) => (scenario: Scenario) => previewPath('picker', scenario.id, { feature })
 
-/** 거래 탭 세 묶음. 순서 고정(카탈로그와 같음). */
+/**
+ * 거래 탭 세 묶음. 순서 고정(카탈로그와 같음).
+ * 메뉴 리스트는 데이터를 조회하지 않는다(행 숫자·"N곳" 없음, references 19-4). 범위는 목록 화면의 가맹점 칩에서 고른다(19-1).
+ */
 const SECTIONS: { title: string; rows: RowDef[] }[] = [
   {
     title: '조회',
     rows: [
-      {
-        id: 'history',
-        title: '거래내역',
-        icon: ReceiptText,
-        counter: { label: '오늘', value: (c) => c.today },
-        to: () => '/transactions/history',
-      },
-      {
-        id: 'failed',
-        title: '거래 실패 내역',
-        icon: CircleX,
-        counter: { label: '오늘', value: (c) => c.failedToday },
-        to: () => '/transactions/failed',
-      },
+      { id: 'history', title: '거래내역', icon: ReceiptText, to: listTo('sales') },
+      { id: 'failed', title: '거래 실패 내역', icon: CircleX, to: listTo('failed') },
       {
         id: 'cancel-requests',
         title: '거래 취소 요청 내역',
         icon: Undo2,
         feature: 'cancelRequest',
-        counter: { label: '처리 중', value: (c) => c.cancelPending },
-        to: () => '/transactions/cancel-requests',
+        to: listTo('cancelRequests'),
       },
     ],
   },
@@ -103,14 +84,14 @@ const SECTIONS: { title: string; rows: RowDef[] }[] = [
         title: '문자 발송 내역',
         icon: History,
         feature: 'smsRequest',
-        to: () => '/transactions/sms-history',
+        to: listTo('payRequests', { channel: 'sms' }),
       },
       {
         id: 'kakao-history',
         title: '카카오톡 발송 내역',
         icon: Send,
         feature: 'kakaoRequest',
-        to: () => '/transactions/kakao-history',
+        to: listTo('payRequests', { channel: 'kakao' }),
       },
       {
         id: 'cash-receipts',
@@ -156,27 +137,24 @@ const BLOCKED: Record<
   },
 }
 
-/** 조회 메뉴(기능 무관)는 범위 안 가맹점 수만큼 늘 쓸 수 있다. 기능이 없는 행이라 "N곳" 문구는 붙이지 않는다. */
+/** 조회 메뉴(기능 무관)는 늘 쓸 수 있다. 메뉴 상태는 계정 전체 기준(범위는 목록 화면에서 고른다). */
 const rowFeature = (row: RowDef, scenario: Scenario, scope: ScopeData): ScopedFeature =>
   row.feature ? scopedFeature(scenario, scope, row.feature) : { status: 'available', count: scope.merchants.length }
 
-export function TransactionsScreen({ scenario, scope }: ScreenProps) {
+function BlockedBadge({ status }: { status: BlockedStatus }) {
+  const blocked = BLOCKED[status]
+  return (
+    <Badge tone={blocked.tone}>
+      {blocked.lock && <Lock aria-hidden />}
+      {blocked.badge}
+    </Badge>
+  )
+}
+
+export function TransactionsScreen({ scenario }: ScreenProps) {
+  // 메뉴 상태는 계정 전체 기준이다(범위는 목록 화면의 가맹점 칩에서 고른다).
+  const scope = resolveScope(scenario, EMPTY_PATH)
   const [params, setParams] = useSearchParams()
-  const { setPath } = usePreviewActions()
-  // 홈의 "매출 상위 가맹점"에서 `mid`를 달고 들어오면 그 가맹점 범위로 바꾸고 주소에서는 지운다(이후 범위는 표시줄로 바꾼다).
-  const linkedMid = params.get('mid')
-  useEffect(() => {
-    if (!linkedMid) return
-    setPath(scenario.id, { nodes: [], mid: linkedMid })
-    setParams(
-      (prev) => {
-        const next = new URLSearchParams(prev)
-        next.delete('mid')
-        return next
-      },
-      { replace: true },
-    )
-  }, [linkedMid, scenario.id, setPath, setParams])
   // 시트는 주소(`sheet=행 id`)로 연다: 캡처·공유할 때 바로 열린 모습을 볼 수 있게.
   const openRow = SECTIONS.flatMap((section) => section.rows).find((row) => row.id === params.get('sheet'))
   const openFeature = openRow && rowFeature(openRow, scenario, scope)
@@ -194,9 +172,6 @@ export function TransactionsScreen({ scenario, scope }: ScreenProps) {
 
   return (
     <>
-      <div className="px-gutter pt-4">
-        <ScopeBar scenario={scenario} scope={scope} />
-      </div>
       <PageHeader title="거래" />
       <PageContent className="gap-8">
         {SECTIONS.map((section) => (
@@ -208,7 +183,6 @@ export function TransactionsScreen({ scenario, scope }: ScreenProps) {
                     row={row}
                     feature={rowFeature(row, scenario, scope)}
                     scenario={scenario}
-                    scope={scope}
                     onBlockedPress={() => setSheet(row.id)}
                   />
                 </li>
@@ -227,41 +201,16 @@ export function TransactionsScreen({ scenario, scope }: ScreenProps) {
   )
 }
 
-type FeatureRowProps = {
-  row: RowDef
-  feature: ScopedFeature
-  scenario: Scenario
-  scope: ScopeData
-  onBlockedPress: () => void
-}
+type FeatureRowProps = { row: RowDef; feature: ScopedFeature; scenario: Scenario; onBlockedPress: () => void }
 
 /**
- * 행 하나. 쓸 수 있으면 화면 이동 + 작은 숫자 + (여러 곳이면) "N곳에서 쓸 수 있어요".
- * 막혔으면 아이콘만 흐리게 + 배지 + (있으면) 이유 줄 + 시트. 글자는 늘 보통 색(대비 4.5 이상).
- * 막힌 행도 누를 수 있는 버튼이라 aria-disabled를 쓰지 않는다. 계정 종류를 보지 않는다.
+ * 행 하나. 기능 상태만으로 그린다: 쓸 수 있으면 화면 이동, 막혔으면 아이콘만 흐리게 + 부제 줄에 배지(+이유) + 시트.
+ * 글자는 늘 보통 색(대비 4.5 이상). 막힌 행도 누를 수 있는 버튼이라 aria-disabled를 쓰지 않는다. 계정 종류를 보지 않는다.
  */
-function FeatureRow({ row, feature, scenario, scope, onBlockedPress }: FeatureRowProps) {
+function FeatureRow({ row, feature, scenario, onBlockedPress }: FeatureRowProps) {
   const blockedHint = useBlockedHint()
 
-  if (feature.status === 'available') {
-    const count = row.counter ? scaled(row.counter.value(scenario.counters), scope) : 0
-    return (
-      <ListRow
-        icon={row.icon}
-        title={row.title}
-        description={row.feature && whereText(scope, feature)}
-        valueDescription={
-          row.counter &&
-          count > 0 && (
-            <span className="text-sm whitespace-nowrap text-muted-foreground tabular-nums">
-              {row.counter.label} {count.toLocaleString('ko-KR')}건
-            </span>
-          )
-        }
-        to={row.to(scenario)}
-      />
-    )
-  }
+  if (feature.status === 'available') return <ListRow icon={row.icon} title={row.title} to={row.to(scenario)} />
 
   const blocked = BLOCKED[feature.status]
   return (
@@ -271,10 +220,7 @@ function FeatureRow({ row, feature, scenario, scope, onBlockedPress }: FeatureRo
       // 배지는 늘 제목 아래 줄(부제 자리)에 둔다: 제목 길이에 따라 배지 위치가 행마다 달라지지 않게.
       description={
         <span className="flex flex-col items-start gap-1">
-          <Badge tone={blocked.tone}>
-            {blocked.lock && <Lock aria-hidden />}
-            {blocked.badge}
-          </Badge>
+          <BlockedBadge status={feature.status} />
           {blocked.reason}
         </span>
       }
@@ -293,7 +239,10 @@ type BlockedSheetProps = {
   onOpenChange: (open: boolean) => void
 }
 
-/** 막힌 행 안내 시트(하나). 버튼은 닫기 하나뿐. 이용 불가는 사실만 쓰고 약속·문의 문구를 넣지 않는다. */
+/**
+ * 막힌 행 안내 시트(하나). 주 동작이 없어 하단 버튼을 두지 않는다: 닫기는 오른쪽 위 X·바깥 탭·뒤로가기.
+ * 이용 불가는 사실만 쓰고 약속·문의 문구를 넣지 않는다.
+ */
 function BlockedSheet({ title, status, scope, onOpenChange }: BlockedSheetProps) {
   const current = title !== undefined && status ? { title, status } : null
   // 닫히는 동안에도 내용이 남아 있게 마지막 값을 쓴다(닫힘 애니메이션 중 빈 시트 방지).
@@ -302,28 +251,16 @@ function BlockedSheet({ title, status, scope, onOpenChange }: BlockedSheetProps)
   const shown = current ?? last
 
   return (
-    <Sheet open={current !== null} onOpenChange={onOpenChange}>
-      <SheetContent style={NEUTRAL_RING}>
-        {shown && (
-          <>
-            <SheetHeader>
-              <Badge tone={BLOCKED[shown.status].tone}>
-                {BLOCKED[shown.status].lock && <Lock aria-hidden />}
-                {BLOCKED[shown.status].badge}
-              </Badge>
-              <SheetTitle>{shown.title}</SheetTitle>
-              <SheetDescription>{BLOCKED[shown.status].sheetBody(scope)}</SheetDescription>
-            </SheetHeader>
-            <SheetFooter>
-              <SheetClose asChild>
-                <Button size="lg" variant="secondary" className="w-full">
-                  닫기
-                </Button>
-              </SheetClose>
-            </SheetFooter>
-          </>
-        )}
-      </SheetContent>
-    </Sheet>
+    <PreviewSheet open={current !== null} onOpenChange={onOpenChange}>
+      {shown && (
+        <div className="pb-4">
+          <PreviewSheetHeader
+            eyebrow={<BlockedBadge status={shown.status} />}
+            title={shown.title}
+            description={<span className="text-base">{BLOCKED[shown.status].sheetBody(scope)}</span>}
+          />
+        </div>
+      )}
+    </PreviewSheet>
   )
 }

@@ -33,6 +33,7 @@ const TABS: { key: TabKey; label: string; icon: LucideIcon }[] = [
 const TAB_OF_SCREEN: Record<PreviewScreen, TabKey> = {
   home: 'home',
   transactions: 'transactions',
+  list: 'transactions',
   picker: 'transactions',
   menu: 'menu',
   merchant: 'menu',
