@@ -13,11 +13,10 @@ import { Amount } from '@/shared/ui/amount'
 import { Badge } from '@/shared/ui/badge'
 import { Card, CardTitle, Section } from '@/shared/ui/card'
 import { ListRow, RowList } from '@/shared/ui/list-row'
-import { PageContent, PageHeader } from '@/shared/ui/page'
+import { PageContent } from '@/shared/ui/page'
 
 import { previewPath, type HomeListKind, type Scenario } from '../scenarios'
-import { scaled, type ScopeData } from '../scope'
-import { ScopeBar } from '../ui/scope-bar'
+import { EMPTY_PATH, resolveScope, scaled, scopeLabel, type ScopeData } from '../scope'
 
 /** 금액은 건수에 고정 단가를 곱한 더미(누가 봐도 가짜인 값). */
 const UNIT = 31_200
@@ -34,9 +33,12 @@ const HOME_LISTS: Record<HomeListKind, (props: ScreenProps & { todayAmount: numb
 
 /**
  * 앱 홈 예시 하나. 실제로는 앱(네이티브)이 그리는 화면이라 맨 위에 그 표시를 둔다.
- * 순서: 범위 표시줄 → 오늘 매출 → 타일 2개 → 오늘 결제 실패(0이 아닐 때) → (선지급 배너) → 최근 7일 → 목록(kind) → 고객지원.
+ * 순서: 상단 바(범위 이름) → 오늘 매출 → 타일 2개 → 오늘 결제 실패(0이 아닐 때) → (선지급 배너) → 최근 7일 → 목록(kind) → 고객지원.
  */
-export function HomeScreen({ scenario, scope }: ScreenProps) {
+export function HomeScreen({ scenario }: ScreenProps) {
+  // 홈은 늘 계정 전체를 본다(거래 탭에서 고른 범위와 무관). 그래서 제목 자리 표시도 누를 수 없는 정적 글자다.
+  const scope = resolveScope(scenario, EMPTY_PATH)
+  const { name, count } = scopeLabel(scope)
   const today = scaled(scenario.counters.today, scope)
   const failedToday = scaled(scenario.counters.failedToday, scope)
   const canceled = Math.round(today / 15)
@@ -48,10 +50,14 @@ export function HomeScreen({ scenario, scope }: ScreenProps) {
       <p className="mx-gutter mt-3 rounded-md border border-dashed border-input px-3 py-2 text-center text-sm font-semibold text-muted-foreground">
         앱 네이티브 화면 예시(웹이 그리지 않아요)
       </p>
-      <div className="px-gutter pt-4">
-        <ScopeBar scenario={scenario} scope={scope} />
-      </div>
-      <PageHeader title="홈" />
+      {/* 상단 바 제목 자리에 범위 이름(1곳이면 가맹점 이름, 여러 곳이면 "전체 가맹점 · N곳"). */}
+      <header className="flex min-h-14 items-center gap-2 px-gutter pt-4 pb-2">
+        <Store className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+        <h1 className="min-w-0 text-lg font-semibold tabular-nums">
+          {name}
+          {count}
+        </h1>
+      </header>
       <PageContent>
         <Card>
           <div className="flex flex-col gap-1">
@@ -167,9 +173,16 @@ function TopMerchants({ scenario, scope, todayAmount }: ScreenProps & { todayAmo
           <li key={merchant.mid}>
             <ListRow
               icon={Store}
-              title={merchant.name}
+              // 이름은 한 줄 말줄임. 1열 grid(minmax(0,1fr))로 감싸 최소 폭을 0으로 만들어야 금액 칸에 밀릴 때 줄어든다
+              // (공용 ListRow는 그대로 두고, 금액은 Amount가 nowrap).
+              title={
+                <span className="grid grid-cols-[minmax(0,1fr)]">
+                  <span className="truncate">{merchant.name}</span>
+                </span>
+              }
               description={merchant.mid}
               value={<Amount value={Math.round(todayAmount / (6 + index * 3))} />}
+              to={previewPath('transactions', scenario.id, { mid: merchant.mid })}
             />
           </li>
         ))}

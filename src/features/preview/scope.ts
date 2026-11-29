@@ -72,18 +72,31 @@ export function resolveScope(scenario: Scenario, path: ScopePath): ScopeData {
   }
 }
 
-/** 시트의 한 단계 목록: 상위 단계면 고른 상위 아래 항목들, 가맹점 단계면 고른 상위 아래 가맹점들. */
+/**
+ * 시트의 한 단계 목록. 위 단계를 고르지 않았으면 그 단계 항목을 평평하게 모두 보여 준다(단계 탭을 잠그지 않음).
+ * 상위 단계 항목 id는 위에서부터의 경로("1-2")라 고르면 그대로 경로가 된다.
+ */
 export function stepItems(scenario: Scenario, path: ScopePath, levelIndex: number) {
   const level = scenario.levels[levelIndex] ?? 'mid'
   const base = underNodes(allMerchants(scenario), path.nodes.slice(0, levelIndex))
   if (level === 'mid') {
     return base.map((merchant) => ({ id: merchant.mid, name: merchant.name, sub: merchant.mid, count: 1 }))
   }
-  const prefix = path.nodes.slice(0, levelIndex)
-  return ['1', '2']
-    .map((seg) => ({ seg, count: base.filter((merchant) => segmentOf(merchant, levelIndex) === seg).length }))
-    .filter((item) => item.count > 0)
-    .map(({ seg, count }) => ({ id: seg, name: nodeName(level, [...prefix, seg]), sub: `${count}곳`, count }))
+  const groups = new Map<string, number>()
+  for (const merchant of base) {
+    const key = Array.from({ length: levelIndex + 1 }, (_, depth) => segmentOf(merchant, depth)).join('-')
+    groups.set(key, (groups.get(key) ?? 0) + 1)
+  }
+  return [...groups]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([key, count]) => ({ id: key, name: nodeName(level, key.split('-')), sub: `${count}곳`, count }))
+}
+
+/** 범위 표시줄·홈 제목 글자: 고른 항목 → 1곳이면 그 가맹점 → 아니면 "전체 가맹점". 여러 곳이면 " · N곳". */
+export function scopeLabel(scope: ScopeData) {
+  const name =
+    scope.selected?.name ?? (scope.merchants.length === 1 ? scope.merchants[0]?.name : undefined) ?? '전체 가맹점'
+  return { name, count: scope.merchants.length > 1 ? ` · ${scope.merchants.length}곳` : '' }
 }
 
 /** 범위 안에서 이 기능을 쓸 수 있는 가맹점 수와 상태. 한 곳도 없으면 표의 막힘 상태. */

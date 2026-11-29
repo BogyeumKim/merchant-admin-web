@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   CircleX,
   CreditCard,
@@ -30,9 +30,10 @@ import {
   SheetTitle,
 } from '@/shared/ui/sheet'
 
-import { useBlockedHint } from '../model/preview-store'
+import { useBlockedHint, usePreviewActions } from '../model/preview-store'
 import { previewPath, type BlockedStatus, type PreviewFeature, type Scenario } from '../scenarios'
 import { scaled, scopedFeature, whereText, type ScopeData, type ScopedFeature } from '../scope'
+import { NEUTRAL_RING } from '../ui/neutral-ring'
 import { ScopeBar } from '../ui/scope-bar'
 
 type ScreenProps = { scenario: Scenario; scope: ScopeData }
@@ -161,6 +162,21 @@ const rowFeature = (row: RowDef, scenario: Scenario, scope: ScopeData): ScopedFe
 
 export function TransactionsScreen({ scenario, scope }: ScreenProps) {
   const [params, setParams] = useSearchParams()
+  const { setPath } = usePreviewActions()
+  // 홈의 "매출 상위 가맹점"에서 `mid`를 달고 들어오면 그 가맹점 범위로 바꾸고 주소에서는 지운다(이후 범위는 표시줄로 바꾼다).
+  const linkedMid = params.get('mid')
+  useEffect(() => {
+    if (!linkedMid) return
+    setPath(scenario.id, { nodes: [], mid: linkedMid })
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        next.delete('mid')
+        return next
+      },
+      { replace: true },
+    )
+  }, [linkedMid, scenario.id, setPath, setParams])
   // 시트는 주소(`sheet=행 id`)로 연다: 캡처·공유할 때 바로 열린 모습을 볼 수 있게.
   const openRow = SECTIONS.flatMap((section) => section.rows).find((row) => row.id === params.get('sheet'))
   const openFeature = openRow && rowFeature(openRow, scenario, scope)
@@ -252,13 +268,16 @@ function FeatureRow({ row, feature, scenario, scope, onBlockedPress }: FeatureRo
     <ListRow
       leading={<IconBadge icon={row.icon} muted />}
       title={row.title}
-      badge={
-        <Badge tone={blocked.tone}>
-          {blocked.lock && <Lock aria-hidden />}
-          {blocked.badge}
-        </Badge>
+      // 배지는 늘 제목 아래 줄(부제 자리)에 둔다: 제목 길이에 따라 배지 위치가 행마다 달라지지 않게.
+      description={
+        <span className="flex flex-col items-start gap-1">
+          <Badge tone={blocked.tone}>
+            {blocked.lock && <Lock aria-hidden />}
+            {blocked.badge}
+          </Badge>
+          {blocked.reason}
+        </span>
       }
-      description={blocked.reason}
       chevron={blockedHint === 'chevron'}
       onClick={onBlockedPress}
       aria-haspopup="dialog"
@@ -284,7 +303,7 @@ function BlockedSheet({ title, status, scope, onOpenChange }: BlockedSheetProps)
 
   return (
     <Sheet open={current !== null} onOpenChange={onOpenChange}>
-      <SheetContent>
+      <SheetContent style={NEUTRAL_RING}>
         {shown && (
           <>
             <SheetHeader>

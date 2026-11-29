@@ -15,7 +15,7 @@ type PreviewState = {
   paths: Record<string, ScopePath>
 }
 
-const initialState: PreviewState = { theme: 'light', text: '100', blockedHint: 'none', paths: {} }
+const initialState: PreviewState = { theme: 'light', text: '100', blockedHint: 'chevron', paths: {} }
 
 const usePreviewStore = create(
   combine(initialState, (set) => ({

@@ -16,9 +16,10 @@ const FEATURE_SHORT: Record<PreviewFeature, string> = {
   cancelRequest: '취소 요청',
 }
 
-/** 규칙 네 줄. 화면 코드에는 이 규칙만 있고 계정 종류 분기는 없다. */
+/** 규칙 다섯 줄. 화면 코드에는 이 규칙만 있고 계정 종류 분기는 없다. */
 const RULES: { rule: string; where: string }[] = [
   { rule: '가맹점이 2곳 이상이면 범위를 고를 수 있다(selectable)', where: '범위 표시줄: 버튼 / 정적 이름표' },
+  { rule: '범위 표시줄은 탭 첫 화면에만 둔다(홈은 상단 바 제목 자리, 늘 계정 전체)', where: '거래 탭 루트, 홈' },
   { rule: '쓸 수 있는 곳이 2곳 이상이고 범위가 여러 곳일 때만 "N곳에서 쓸 수 있어요"', where: '거래 탭 행' },
   { rule: '쓸 수 있는 가맹점이 1곳이면 고르기를 건너뛴다', where: '결제 요청, 가맹점 정보' },
   { rule: '홈 아래 목록은 서버가 주는 kind로 고른다', where: '홈(최근 거래 / 매출 상위 가맹점)' },

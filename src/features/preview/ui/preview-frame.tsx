@@ -7,6 +7,7 @@ import { getPrefs } from '@/shared/model/prefs-store'
 import { ChipGroup } from '@/shared/ui/chip-group'
 
 import { useBlockedHint, usePreviewActions, usePreviewText, usePreviewTheme } from '../model/preview-store'
+import { NEUTRAL_RING } from './neutral-ring'
 import { SCENARIOS, previewPath, type PreviewScreen, type Scenario } from '../scenarios'
 
 const THEME_OPTIONS = [
@@ -14,8 +15,8 @@ const THEME_OPTIONS = [
   { value: 'dark', label: '다크' },
 ] as const
 const HINT_OPTIONS = [
-  { value: 'none', label: '막힌 행: 신호 없음' },
   { value: 'chevron', label: '막힌 행: 화살표' },
+  { value: 'none', label: '막힌 행: 신호 없음' },
 ] as const
 const TEXT_OPTIONS = [
   { value: '100', label: '글자 100%' },
@@ -63,7 +64,7 @@ export function PreviewFrame({ screen, scenario, children }: PreviewFrameProps) 
   const activeTab = TAB_OF_SCREEN[screen]
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col">
+    <div className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col" style={NEUTRAL_RING}>
       <div className="flex flex-col gap-3 border-b-2 border-dashed border-input bg-card px-gutter py-3">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <Link

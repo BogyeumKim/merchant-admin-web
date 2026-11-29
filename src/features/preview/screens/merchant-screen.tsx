@@ -11,7 +11,6 @@ import { TextField } from '@/shared/ui/text-field'
 
 import { previewPath, type PreviewFeature, type PreviewStatus, type Scenario } from '../scenarios'
 import { resolveScope, scopedFeature, type DummyMerchant, type ScopeData } from '../scope'
-import { ScopeBar } from '../ui/scope-bar'
 
 const FEATURE_LABELS: Record<PreviewFeature, string> = {
   smsRequest: '문자로 결제 요청',
@@ -43,7 +42,6 @@ export function MerchantScreen({ scenario, scope }: ScreenProps) {
   return merchant ? (
     <MerchantDetail
       scenario={scenario}
-      scope={scope}
       merchant={merchant}
       backTo={previewPath(scope.merchants.length > 1 ? 'merchant' : 'menu', scenario.id)}
     />
@@ -52,9 +50,9 @@ export function MerchantScreen({ scenario, scope }: ScreenProps) {
   )
 }
 
-type DetailProps = ScreenProps & { merchant: DummyMerchant; backTo: string }
+type DetailProps = { scenario: Scenario; merchant: DummyMerchant; backTo: string }
 
-function MerchantDetail({ scenario, scope, merchant, backTo }: DetailProps) {
+function MerchantDetail({ scenario, merchant, backTo }: DetailProps) {
   // 가맹점 한 곳만의 범위로 기능 상태를 계산한다(거래 탭과 같은 함수).
   const own = resolveScope(scenario, { nodes: [], mid: merchant.mid })
 
@@ -62,7 +60,6 @@ function MerchantDetail({ scenario, scope, merchant, backTo }: DetailProps) {
     <>
       <PageHeader title="가맹점 정보" backTo={backTo} />
       <PageContent>
-        <ScopeBar scenario={scenario} scope={scope} />
         <Card>
           <div className="flex flex-col gap-1">
             <p className="text-2xl font-bold">{merchant.name}</p>
@@ -114,7 +111,6 @@ function MerchantList({ scenario, scope }: ScreenProps) {
     <>
       <PageHeader title="가맹점 정보" backTo={previewPath('menu', scenario.id)} />
       <PageContent>
-        <ScopeBar scenario={scenario} scope={scope} />
         <TextField
           label="가맹점 검색"
           type="search"
