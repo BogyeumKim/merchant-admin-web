@@ -1,0 +1,198 @@
+import {
+  CircleHelp,
+  CircleX,
+  ExternalLink,
+  HandCoins,
+  Megaphone,
+  MessageCircle,
+  ReceiptText,
+  Store,
+} from 'lucide-react'
+
+import { Amount } from '@/shared/ui/amount'
+import { Badge } from '@/shared/ui/badge'
+import { Card, CardTitle, Section } from '@/shared/ui/card'
+import { ListRow, RowList } from '@/shared/ui/list-row'
+import { PageContent, PageHeader } from '@/shared/ui/page'
+
+import { dummyMerchants, previewPath, type Scenario } from '../scenarios'
+import { ScopeChip } from '../ui/scope-chip'
+
+/** 금액은 건수에 고정 단가를 곱한 더미(누가 봐도 가짜인 둥근 값). */
+const UNIT = 31_200
+const WEEK = [0.62, 0.8, 0.71, 0.95, 1, 0.58, 0.77] as const
+const WEEK_LABELS = ['월', '화', '수', '목', '금', '토', '일'] as const
+
+/**
+ * 앱 홈 예시. 실제로는 앱(네이티브)이 그리는 화면이라 맨 위에 그 표시를 둔다.
+ * 순서: (범위 칩) → 오늘 매출 → 타일 2개 → 오늘 결제 실패(0이 아닐 때) → 최근 7일 → 최근 거래 3건(대리점은 상위 가맹점) → 고객지원.
+ */
+export function HomeScreen({ scenario }: { scenario: Scenario }) {
+  const { today, failedToday } = scenario.counters
+  const canceled = Math.round(today / 15)
+  const todayAmount = (today - canceled) * UNIT
+  const showPrepay = scenario.account === 'single' && scenario.settlement === 'D+1'
+  const txPath = previewPath('transactions', scenario.id)
+
+  return (
+    <>
+      <p className="mx-gutter mt-3 rounded-md border border-dashed border-input px-3 py-2 text-center text-sm font-semibold text-muted-foreground">
+        앱 네이티브 화면 예시(웹이 그리지 않아요)
+      </p>
+      <PageHeader title="홈" />
+      <PageContent>
+        {scenario.merchantCount > 1 && <ScopeChip scenario={scenario} />}
+
+        <Card>
+          <div className="flex flex-col gap-1">
+            <p className="text-sm text-muted-foreground">오늘 매출</p>
+            <Amount value={todayAmount} size="hero" />
+            <p className="text-sm text-muted-foreground tabular-nums">
+              승인 {(today - canceled).toLocaleString('ko-KR')}건 · 취소 {canceled}건 · 오후 2:30 기준
+            </p>
+          </div>
+        </Card>
+
+        {/* 큰 글씨로 타일이 좁아지면 한 줄에 하나씩 쌓는다(금액을 줄바꿈하지 않게). */}
+        <div className="@container">
+          <div className="grid grid-cols-2 gap-3 @max-[18rem]:grid-cols-1">
+            <Tile label="입금 예정" sub={`내일 · ${scenario.settlement}`} value={Math.round(todayAmount * 0.97)} />
+            <Tile label="이번 달 매출" sub="11월 1일부터" value={todayAmount * 23} />
+          </div>
+        </div>
+
+        {failedToday > 0 && (
+          <Section padding="list">
+            <RowList>
+              <li>
+                <ListRow
+                  icon={CircleX}
+                  title="오늘 결제 실패"
+                  value={`${failedToday}건`}
+                  to={previewPath('transactions', scenario.id)}
+                />
+              </li>
+            </RowList>
+          </Section>
+        )}
+
+        {showPrepay && (
+          <Card className="flex-row items-center gap-4">
+            <HandCoins className="size-6 shrink-0 text-ink" aria-hidden />
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <p className="flex flex-wrap items-center gap-2 text-base font-semibold">
+                정산 전에 먼저 받아 보세요
+                {/* 조건(단일 + 정산 D+1)은 기존 앱에서 온 참고안이라 표시해 둔다. */}
+                <Badge>참고안</Badge>
+              </p>
+              <p className="text-sm text-muted-foreground">선지급 신청 가능 금액을 확인해요</p>
+            </div>
+          </Card>
+        )}
+
+        <Card>
+          <CardTitle>최근 7일 매출</CardTitle>
+          <WeekBars base={todayAmount} />
+        </Card>
+
+        {scenario.account === 'agency' ? (
+          <Section title="오늘 매출 상위 가맹점" padding="list">
+            <RowList>
+              {dummyMerchants(3).map((merchant, index) => (
+                <li key={merchant.mid}>
+                  <ListRow
+                    icon={Store}
+                    title={merchant.name}
+                    description={merchant.mid}
+                    value={<Amount value={Math.round(todayAmount / (6 + index * 3))} />}
+                  />
+                </li>
+              ))}
+              <li>
+                <ListRow
+                  icon={Store}
+                  title="오늘 거래 없는 가맹점"
+                  value={`${Math.round(scenario.merchantCount / 4)}곳`}
+                  to={txPath}
+                />
+              </li>
+            </RowList>
+          </Section>
+        ) : (
+          <Section title="최근 거래" padding="list">
+            <RowList>
+              {[
+                { time: '14:07', amount: 45_000 },
+                { time: '13:52', amount: 12_500 },
+                { time: '13:30', amount: 128_000 },
+              ].map((row, index) => (
+                <li key={row.time}>
+                  <ListRow
+                    icon={ReceiptText}
+                    title={`샘플 상품 ${String.fromCharCode(65 + index)}`}
+                    description={`${row.time} · 승인${scenario.merchantCount > 1 ? ` · 테스트상점 ${index + 1}호점` : ''}`}
+                    value={<Amount value={row.amount} />}
+                  />
+                </li>
+              ))}
+            </RowList>
+          </Section>
+        )}
+
+        <Section title="고객지원" padding="list">
+          <RowList>
+            <li>
+              <ListRow icon={Megaphone} title="공지사항" chevron />
+            </li>
+            <li>
+              <ListRow icon={CircleHelp} title="자주 묻는 질문" chevron />
+            </li>
+            <li>
+              <ListRow
+                icon={MessageCircle}
+                title="카카오톡 상담"
+                trailing={<ExternalLink className="size-5 shrink-0 text-muted-foreground" aria-hidden />}
+              />
+            </li>
+          </RowList>
+        </Section>
+      </PageContent>
+    </>
+  )
+}
+
+function Tile({ label, sub, value }: { label: string; sub: string; value: number }) {
+  return (
+    <Card padding="none" className="flex min-w-0 flex-col gap-1 p-4">
+      <p className="text-sm text-muted-foreground">{label}</p>
+      <Amount value={value} className="text-lg font-bold" />
+      <p className="text-xs text-muted-foreground">{sub}</p>
+    </Card>
+  )
+}
+
+/** 라이브러리 없는 단순 막대. 스크린리더에는 요일별 금액 목록으로 읽힌다. */
+function WeekBars({ base }: { base: number }) {
+  return (
+    <ul className="flex h-36 items-end gap-2" aria-label="최근 7일 매출">
+      {WEEK.map((ratio, index) => {
+        const isToday = index === WEEK.length - 1
+        return (
+          <li key={WEEK_LABELS[index]} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
+            <span className="sr-only">
+              {WEEK_LABELS[index]}요일{isToday ? '(오늘)' : ''} <Amount value={Math.round(base * ratio)} />
+            </span>
+            <span
+              aria-hidden
+              className={isToday ? 'w-full rounded-t-md bg-ink' : 'w-full rounded-t-md bg-input'}
+              style={{ height: `${Math.round(ratio * 80)}%` }}
+            />
+            <span aria-hidden className="text-xs text-muted-foreground">
+              {WEEK_LABELS[index]}
+            </span>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
