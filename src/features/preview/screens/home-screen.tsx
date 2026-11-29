@@ -15,34 +15,44 @@ import { Card, CardTitle, Section } from '@/shared/ui/card'
 import { ListRow, RowList } from '@/shared/ui/list-row'
 import { PageContent, PageHeader } from '@/shared/ui/page'
 
-import { dummyMerchants, previewPath, type Scenario } from '../scenarios'
-import { ScopeChip } from '../ui/scope-chip'
+import { previewPath, type HomeListKind, type Scenario } from '../scenarios'
+import { scaled, type ScopeData } from '../scope'
+import { ScopeBar } from '../ui/scope-bar'
 
-/** 금액은 건수에 고정 단가를 곱한 더미(누가 봐도 가짜인 둥근 값). */
+/** 금액은 건수에 고정 단가를 곱한 더미(누가 봐도 가짜인 값). */
 const UNIT = 31_200
 const WEEK = [0.62, 0.8, 0.71, 0.95, 1, 0.58, 0.77] as const
 const WEEK_LABELS = ['월', '화', '수', '목', '금', '토', '일'] as const
 
+type ScreenProps = { scenario: Scenario; scope: ScopeData }
+
+/** 홈 아래 목록은 서버가 주는 kind로만 고른다(계정 종류를 보지 않는다). */
+const HOME_LISTS: Record<HomeListKind, (props: ScreenProps & { todayAmount: number }) => React.ReactNode> = {
+  recentTransactions: RecentTransactions,
+  topMerchants: TopMerchants,
+}
+
 /**
- * 앱 홈 예시. 실제로는 앱(네이티브)이 그리는 화면이라 맨 위에 그 표시를 둔다.
- * 순서: (범위 칩) → 오늘 매출 → 타일 2개 → 오늘 결제 실패(0이 아닐 때) → 최근 7일 → 최근 거래 3건(대리점은 상위 가맹점) → 고객지원.
+ * 앱 홈 예시 하나. 실제로는 앱(네이티브)이 그리는 화면이라 맨 위에 그 표시를 둔다.
+ * 순서: 범위 표시줄 → 오늘 매출 → 타일 2개 → 오늘 결제 실패(0이 아닐 때) → (선지급 배너) → 최근 7일 → 목록(kind) → 고객지원.
  */
-export function HomeScreen({ scenario }: { scenario: Scenario }) {
-  const { today, failedToday } = scenario.counters
+export function HomeScreen({ scenario, scope }: ScreenProps) {
+  const today = scaled(scenario.counters.today, scope)
+  const failedToday = scaled(scenario.counters.failedToday, scope)
   const canceled = Math.round(today / 15)
   const todayAmount = (today - canceled) * UNIT
-  const showPrepay = scenario.account === 'single' && scenario.settlement === 'D+1'
-  const txPath = previewPath('transactions', scenario.id)
+  const HomeList = HOME_LISTS[scenario.home.list]
 
   return (
     <>
       <p className="mx-gutter mt-3 rounded-md border border-dashed border-input px-3 py-2 text-center text-sm font-semibold text-muted-foreground">
         앱 네이티브 화면 예시(웹이 그리지 않아요)
       </p>
+      <div className="px-gutter pt-4">
+        <ScopeBar scenario={scenario} scope={scope} />
+      </div>
       <PageHeader title="홈" />
       <PageContent>
-        {scenario.merchantCount > 1 && <ScopeChip scenario={scenario} />}
-
         <Card>
           <div className="flex flex-col gap-1">
             <p className="text-sm text-muted-foreground">오늘 매출</p>
@@ -56,7 +66,7 @@ export function HomeScreen({ scenario }: { scenario: Scenario }) {
         {/* 큰 글씨로 타일이 좁아지면 한 줄에 하나씩 쌓는다(금액을 줄바꿈하지 않게). */}
         <div className="@container">
           <div className="grid grid-cols-2 gap-3 @max-[18rem]:grid-cols-1">
-            <Tile label="입금 예정" sub={`내일 · ${scenario.settlement}`} value={Math.round(todayAmount * 0.97)} />
+            <Tile label="입금 예정" sub="내일" value={Math.round(todayAmount * 0.97)} />
             <Tile label="이번 달 매출" sub="11월 1일부터" value={todayAmount * 23} />
           </div>
         </div>
@@ -76,13 +86,13 @@ export function HomeScreen({ scenario }: { scenario: Scenario }) {
           </Section>
         )}
 
-        {showPrepay && (
+        {scenario.home.prepayBanner && (
           <Card className="flex-row items-center gap-4">
             <HandCoins className="size-6 shrink-0 text-ink" aria-hidden />
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
               <p className="flex flex-wrap items-center gap-2 text-base font-semibold">
                 정산 전에 먼저 받아 보세요
-                {/* 조건(단일 + 정산 D+1)은 기존 앱에서 온 참고안이라 표시해 둔다. */}
+                {/* 보일지 말지는 서버 값 하나. 조건(단일 + 정산 D+1)은 기존 앱에서 온 참고안이다. */}
                 <Badge>참고안</Badge>
               </p>
               <p className="text-sm text-muted-foreground">선지급 신청 가능 금액을 확인해요</p>
@@ -95,49 +105,7 @@ export function HomeScreen({ scenario }: { scenario: Scenario }) {
           <WeekBars base={todayAmount} />
         </Card>
 
-        {scenario.account === 'agency' ? (
-          <Section title="오늘 매출 상위 가맹점" padding="list">
-            <RowList>
-              {dummyMerchants(3).map((merchant, index) => (
-                <li key={merchant.mid}>
-                  <ListRow
-                    icon={Store}
-                    title={merchant.name}
-                    description={merchant.mid}
-                    value={<Amount value={Math.round(todayAmount / (6 + index * 3))} />}
-                  />
-                </li>
-              ))}
-              <li>
-                <ListRow
-                  icon={Store}
-                  title="오늘 거래 없는 가맹점"
-                  value={`${Math.round(scenario.merchantCount / 4)}곳`}
-                  to={txPath}
-                />
-              </li>
-            </RowList>
-          </Section>
-        ) : (
-          <Section title="최근 거래" padding="list">
-            <RowList>
-              {[
-                { time: '14:07', amount: 45_000 },
-                { time: '13:52', amount: 12_500 },
-                { time: '13:30', amount: 128_000 },
-              ].map((row, index) => (
-                <li key={row.time}>
-                  <ListRow
-                    icon={ReceiptText}
-                    title={`샘플 상품 ${String.fromCharCode(65 + index)}`}
-                    description={`${row.time} · 승인${scenario.merchantCount > 1 ? ` · 테스트상점 ${index + 1}호점` : ''}`}
-                    value={<Amount value={row.amount} />}
-                  />
-                </li>
-              ))}
-            </RowList>
-          </Section>
-        )}
+        <HomeList scenario={scenario} scope={scope} todayAmount={todayAmount} />
 
         <Section title="고객지원" padding="list">
           <RowList>
@@ -158,6 +126,63 @@ export function HomeScreen({ scenario }: { scenario: Scenario }) {
         </Section>
       </PageContent>
     </>
+  )
+}
+
+/** 최근 거래 3건. 범위가 여러 곳이면 가맹점 이름을 덧붙인다(데이터에 있는 이름을 그대로). */
+function RecentTransactions({ scope }: ScreenProps & { todayAmount: number }) {
+  const rows = [
+    { time: '14:07', amount: 45_000 },
+    { time: '13:52', amount: 12_500 },
+    { time: '13:30', amount: 128_000 },
+  ]
+  return (
+    <Section title="최근 거래" padding="list">
+      <RowList>
+        {rows.map((row, index) => {
+          const merchant = scope.merchants[index % scope.merchants.length]
+          return (
+            <li key={row.time}>
+              <ListRow
+                icon={ReceiptText}
+                title={`샘플 상품 ${String.fromCharCode(65 + index)}`}
+                description={`${row.time} · 승인`}
+                caption={scope.merchants.length > 1 ? merchant?.name : undefined}
+                value={<Amount value={row.amount} />}
+              />
+            </li>
+          )
+        })}
+      </RowList>
+    </Section>
+  )
+}
+
+/** 오늘 매출 상위 가맹점 3곳 + 거래 없는 가맹점 수. */
+function TopMerchants({ scenario, scope, todayAmount }: ScreenProps & { todayAmount: number }) {
+  return (
+    <Section title="오늘 매출 상위 가맹점" padding="list">
+      <RowList>
+        {scope.merchants.slice(0, 3).map((merchant, index) => (
+          <li key={merchant.mid}>
+            <ListRow
+              icon={Store}
+              title={merchant.name}
+              description={merchant.mid}
+              value={<Amount value={Math.round(todayAmount / (6 + index * 3))} />}
+            />
+          </li>
+        ))}
+        <li>
+          <ListRow
+            icon={Store}
+            title="오늘 거래 없는 가맹점"
+            value={`${Math.round(scope.merchants.length / 4)}곳`}
+            to={previewPath('transactions', scenario.id)}
+          />
+        </li>
+      </RowList>
+    </Section>
   )
 }
 

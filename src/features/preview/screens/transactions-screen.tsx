@@ -30,8 +30,12 @@ import {
   SheetTitle,
 } from '@/shared/ui/sheet'
 
-import { ScopeChip } from '../ui/scope-chip'
-import { previewPath, type FeatureState, type PreviewFeature, type PreviewStatus, type Scenario } from '../scenarios'
+import { useBlockedHint } from '../model/preview-store'
+import { previewPath, type BlockedStatus, type PreviewFeature, type Scenario } from '../scenarios'
+import { scaled, scopedFeature, whereText, type ScopeData, type ScopedFeature } from '../scope'
+import { ScopeBar } from '../ui/scope-bar'
+
+type ScreenProps = { scenario: Scenario; scope: ScopeData }
 
 /** 행 하나의 정의. `feature`가 없으면 늘 쓸 수 있는 조회 메뉴. */
 type RowDef = {
@@ -39,8 +43,8 @@ type RowDef = {
   title: string
   icon: LucideIcon
   feature?: PreviewFeature
-  /** 쓸 수 있을 때 오른쪽 작은 숫자. */
-  counter?: (scenario: Scenario) => string | undefined
+  /** 쓸 수 있을 때 오른쪽 작은 숫자(0이면 숨김). */
+  counter?: { label: string; value: (counters: Scenario['counters']) => number }
   /** 쓸 수 있을 때 가는 곳. */
   to: (scenario: Scenario) => string
 }
@@ -56,14 +60,14 @@ const SECTIONS: { title: string; rows: RowDef[] }[] = [
         id: 'history',
         title: '거래내역',
         icon: ReceiptText,
-        counter: (s) => `오늘 ${s.counters.today.toLocaleString('ko-KR')}건`,
+        counter: { label: '오늘', value: (c) => c.today },
         to: () => '/transactions/history',
       },
       {
         id: 'failed',
         title: '거래 실패 내역',
         icon: CircleX,
-        counter: (s) => (s.counters.failedToday > 0 ? `오늘 ${s.counters.failedToday}건` : undefined),
+        counter: { label: '오늘', value: (c) => c.failedToday },
         to: () => '/transactions/failed',
       },
       {
@@ -71,7 +75,7 @@ const SECTIONS: { title: string; rows: RowDef[] }[] = [
         title: '거래 취소 요청 내역',
         icon: Undo2,
         feature: 'cancelRequest',
-        counter: (s) => (s.counters.cancelPending > 0 ? `처리 중 ${s.counters.cancelPending}건` : undefined),
+        counter: { label: '처리 중', value: (c) => c.cancelPending },
         to: () => '/transactions/cancel-requests',
       },
     ],
@@ -118,38 +122,48 @@ const SECTIONS: { title: string; rows: RowDef[] }[] = [
   },
 ]
 
-/** 상태별 표(사용자 결정 표 그대로). available은 표시할 것이 없다. */
+/** 상태별 표(사용자 결정 표 그대로). 배지 안 자물쇠는 큰 글씨에서 아이콘 배지가 숨어도 보이게 하려고 배지에 둔다. */
 const BLOCKED: Record<
-  Exclude<PreviewStatus, 'available'>,
-  { badge: string; tone: 'neutral' | 'warning'; reason?: string; sheetBody: (s: Scenario) => string }
+  BlockedStatus,
+  {
+    badge: string
+    tone: 'neutral' | 'warning'
+    lock: boolean
+    reason?: string
+    sheetBody: (scope: ScopeData) => string
+  }
 > = {
   unavailable: {
     badge: '미사용',
     tone: 'neutral',
+    lock: false,
     reason: '영업담당자에게 문의하면 사용할 수 있어요',
     sheetBody: () => '지금은 이 기능을 쓰지 않는 가맹점이에요. 영업담당자에게 문의하면 사용할 수 있어요.',
   },
   suspended: {
     badge: '이용 정지',
     tone: 'warning',
+    lock: false,
     reason: '가맹점 이용이 정지됐어요',
     sheetBody: () => '가맹점 이용이 정지돼 지금은 쓸 수 없어요. 자세한 내용은 영업담당자에게 문의해 주세요.',
   },
   notApplicable: {
     badge: '이용 불가',
     tone: 'neutral',
-    sheetBody: (s) => `${s.paymentType} 가맹점은 쓸 수 없어요.`,
+    lock: true,
+    sheetBody: (scope) => `${scope.paymentTypeLabel} 가맹점은 쓸 수 없어요.`,
   },
 }
 
-const ALWAYS: FeatureState = { status: 'available' }
+/** 조회 메뉴(기능 무관)는 범위 안 가맹점 수만큼 늘 쓸 수 있다. 기능이 없는 행이라 "N곳" 문구는 붙이지 않는다. */
+const rowFeature = (row: RowDef, scenario: Scenario, scope: ScopeData): ScopedFeature =>
+  row.feature ? scopedFeature(scenario, scope, row.feature) : { status: 'available', count: scope.merchants.length }
 
-export function TransactionsScreen({ scenario }: { scenario: Scenario }) {
+export function TransactionsScreen({ scenario, scope }: ScreenProps) {
   const [params, setParams] = useSearchParams()
   // 시트는 주소(`sheet=행 id`)로 연다: 캡처·공유할 때 바로 열린 모습을 볼 수 있게.
-  const openId = params.get('sheet')
-  const openRow = SECTIONS.flatMap((section) => section.rows).find((row) => row.id === openId)
-  const openState = openRow?.feature ? scenario.features[openRow.feature] : undefined
+  const openRow = SECTIONS.flatMap((section) => section.rows).find((row) => row.id === params.get('sheet'))
+  const openFeature = openRow && rowFeature(openRow, scenario, scope)
 
   const setSheet = (id: string | null) =>
     setParams(
@@ -164,9 +178,11 @@ export function TransactionsScreen({ scenario }: { scenario: Scenario }) {
 
   return (
     <>
+      <div className="px-gutter pt-4">
+        <ScopeBar scenario={scenario} scope={scope} />
+      </div>
       <PageHeader title="거래" />
       <PageContent className="gap-8">
-        {scenario.merchantCount > 1 && <ScopeChip scenario={scenario} />}
         {SECTIONS.map((section) => (
           <Section key={section.title} title={section.title} padding="list">
             <RowList>
@@ -174,8 +190,9 @@ export function TransactionsScreen({ scenario }: { scenario: Scenario }) {
                 <li key={row.id}>
                   <FeatureRow
                     row={row}
-                    state={row.feature ? scenario.features[row.feature] : ALWAYS}
+                    feature={rowFeature(row, scenario, scope)}
                     scenario={scenario}
+                    scope={scope}
                     onBlockedPress={() => setSheet(row.id)}
                   />
                 </li>
@@ -186,44 +203,63 @@ export function TransactionsScreen({ scenario }: { scenario: Scenario }) {
       </PageContent>
       <BlockedSheet
         title={openRow?.title}
-        state={openState}
-        scenario={scenario}
+        status={openFeature && openFeature.status !== 'available' ? openFeature.status : undefined}
+        scope={scope}
         onOpenChange={(open) => !open && setSheet(null)}
       />
     </>
   )
 }
 
-type FeatureRowProps = { row: RowDef; state: FeatureState; scenario: Scenario; onBlockedPress: () => void }
+type FeatureRowProps = {
+  row: RowDef
+  feature: ScopedFeature
+  scenario: Scenario
+  scope: ScopeData
+  onBlockedPress: () => void
+}
 
 /**
- * 행 하나. 쓸 수 있으면 화면 이동 + 작은 숫자, 막혔으면 아이콘만 흐리게 + 배지 + (있으면) 이유 줄 + 시트.
- * 글자는 늘 보통 색(대비 4.5 이상). 막힌 행도 누를 수 있는 버튼이라 aria-disabled를 쓰지 않는다.
+ * 행 하나. 쓸 수 있으면 화면 이동 + 작은 숫자 + (여러 곳이면) "N곳에서 쓸 수 있어요".
+ * 막혔으면 아이콘만 흐리게 + 배지 + (있으면) 이유 줄 + 시트. 글자는 늘 보통 색(대비 4.5 이상).
+ * 막힌 행도 누를 수 있는 버튼이라 aria-disabled를 쓰지 않는다. 계정 종류를 보지 않는다.
  */
-function FeatureRow({ row, state, scenario, onBlockedPress }: FeatureRowProps) {
-  if (state.status === 'available') {
-    const counter = row.counter?.(scenario)
-    const where = state.count !== undefined ? `${state.count}곳에서 쓸 수 있어요` : undefined
+function FeatureRow({ row, feature, scenario, scope, onBlockedPress }: FeatureRowProps) {
+  const blockedHint = useBlockedHint()
+
+  if (feature.status === 'available') {
+    const count = row.counter ? scaled(row.counter.value(scenario.counters), scope) : 0
     return (
       <ListRow
         icon={row.icon}
         title={row.title}
-        description={where}
+        description={row.feature && whereText(scope, feature)}
         valueDescription={
-          counter && <span className="text-sm whitespace-nowrap text-muted-foreground tabular-nums">{counter}</span>
+          row.counter &&
+          count > 0 && (
+            <span className="text-sm whitespace-nowrap text-muted-foreground tabular-nums">
+              {row.counter.label} {count.toLocaleString('ko-KR')}건
+            </span>
+          )
         }
         to={row.to(scenario)}
       />
     )
   }
 
-  const blocked = BLOCKED[state.status]
+  const blocked = BLOCKED[feature.status]
   return (
     <ListRow
-      leading={<BlockedIcon icon={row.icon} locked={state.status === 'notApplicable'} />}
+      leading={<IconBadge icon={row.icon} muted />}
       title={row.title}
-      badge={<Badge tone={blocked.tone}>{blocked.badge}</Badge>}
+      badge={
+        <Badge tone={blocked.tone}>
+          {blocked.lock && <Lock aria-hidden />}
+          {blocked.badge}
+        </Badge>
+      }
       description={blocked.reason}
+      chevron={blockedHint === 'chevron'}
       onClick={onBlockedPress}
       aria-haspopup="dialog"
       aria-label={[row.title, blocked.badge, blocked.reason].filter(Boolean).join(', ')}
@@ -231,33 +267,15 @@ function FeatureRow({ row, state, scenario, onBlockedPress }: FeatureRowProps) {
   )
 }
 
-/** 흐린 아이콘. 이용 불가면 오른쪽 아래에 작은 자물쇠를 겹친다. */
-function BlockedIcon({ icon, locked }: { icon: LucideIcon; locked: boolean }) {
-  return (
-    <span className="relative inline-flex">
-      <IconBadge icon={icon} muted />
-      {locked && (
-        <span
-          aria-hidden
-          className="absolute -right-1 -bottom-1 inline-flex size-5 items-center justify-center rounded-full bg-card"
-        >
-          <Lock className="size-3.5 text-muted-foreground" strokeWidth={2.25} />
-        </span>
-      )}
-    </span>
-  )
-}
-
 type BlockedSheetProps = {
   title: string | undefined
-  state: FeatureState | undefined
-  scenario: Scenario
+  status: BlockedStatus | undefined
+  scope: ScopeData
   onOpenChange: (open: boolean) => void
 }
 
 /** 막힌 행 안내 시트(하나). 버튼은 닫기 하나뿐. 이용 불가는 사실만 쓰고 약속·문의 문구를 넣지 않는다. */
-function BlockedSheet({ title, state, scenario, onOpenChange }: BlockedSheetProps) {
-  const status = state && state.status !== 'available' ? state.status : null
+function BlockedSheet({ title, status, scope, onOpenChange }: BlockedSheetProps) {
   const current = title !== undefined && status ? { title, status } : null
   // 닫히는 동안에도 내용이 남아 있게 마지막 값을 쓴다(닫힘 애니메이션 중 빈 시트 방지).
   const [last, setLast] = useState<typeof current>(null)
@@ -270,9 +288,12 @@ function BlockedSheet({ title, state, scenario, onOpenChange }: BlockedSheetProp
         {shown && (
           <>
             <SheetHeader>
-              <Badge tone={BLOCKED[shown.status].tone}>{BLOCKED[shown.status].badge}</Badge>
+              <Badge tone={BLOCKED[shown.status].tone}>
+                {BLOCKED[shown.status].lock && <Lock aria-hidden />}
+                {BLOCKED[shown.status].badge}
+              </Badge>
               <SheetTitle>{shown.title}</SheetTitle>
-              <SheetDescription>{BLOCKED[shown.status].sheetBody(scenario)}</SheetDescription>
+              <SheetDescription>{BLOCKED[shown.status].sheetBody(scope)}</SheetDescription>
             </SheetHeader>
             <SheetFooter>
               <SheetClose asChild>

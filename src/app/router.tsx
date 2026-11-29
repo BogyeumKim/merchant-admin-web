@@ -91,6 +91,10 @@ const routes: RouteObject[] = [
                   lazy: async () => ({ Component: (await import('@/features/preview')).PreviewIndexPage }),
                 },
                 {
+                  path: 'structure',
+                  lazy: async () => ({ Component: (await import('@/features/preview')).PreviewStructurePage }),
+                },
+                {
                   path: ':screen',
                   lazy: async () => ({ Component: (await import('@/features/preview')).PreviewScreenPage }),
                 },

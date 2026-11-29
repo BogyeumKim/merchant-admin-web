@@ -1,32 +1,21 @@
 import { useLayoutEffect, type ReactNode } from 'react'
 import { House, LayoutGrid, ReceiptText, Wallet, type LucideIcon } from 'lucide-react'
 import { Link, useNavigate } from 'react-router'
-import { create } from 'zustand'
-import { combine } from 'zustand/middleware'
 
 import { cn } from '@/shared/lib/utils'
 import { getPrefs } from '@/shared/model/prefs-store'
 import { ChipGroup } from '@/shared/ui/chip-group'
 
+import { useBlockedHint, usePreviewActions, usePreviewText, usePreviewTheme } from '../model/preview-store'
 import { SCENARIOS, previewPath, type PreviewScreen, type Scenario } from '../scenarios'
-
-/**
- * 시안 안에서만 쓰는 보기 설정(라이트·다크, 글자 크기). 앱 prefs·URL·저장소에 남기지 않는다.
- * 화면 전환마다 페이지가 다시 그려지므로 모듈 store에 둬서 시안 화면끼리 이어지게 한다.
- */
-type ViewState = { theme: 'light' | 'dark'; text: '100' | '175' }
-const INITIAL_VIEW: ViewState = { theme: 'light', text: '100' }
-
-const useViewStore = create(
-  combine(INITIAL_VIEW, (set) => ({
-    setTheme: (theme: 'light' | 'dark') => set({ theme }),
-    setText: (text: '100' | '175') => set({ text }),
-  })),
-)
 
 const THEME_OPTIONS = [
   { value: 'light', label: '라이트' },
   { value: 'dark', label: '다크' },
+] as const
+const HINT_OPTIONS = [
+  { value: 'none', label: '막힌 행: 신호 없음' },
+  { value: 'chevron', label: '막힌 행: 화살표' },
 ] as const
 const TEXT_OPTIONS = [
   { value: '100', label: '글자 100%' },
@@ -44,7 +33,6 @@ const TAB_OF_SCREEN: Record<PreviewScreen, TabKey> = {
   home: 'home',
   transactions: 'transactions',
   picker: 'transactions',
-  scope: 'transactions',
   menu: 'menu',
   merchant: 'menu',
 }
@@ -53,10 +41,10 @@ type PreviewFrameProps = { screen: PreviewScreen; scenario: Scenario; children: 
 
 /** 시안 화면 틀: 위 보기 설정 바 → 화면 → 정적 앱 하단 탭. */
 export function PreviewFrame({ screen, scenario, children }: PreviewFrameProps) {
-  const theme = useViewStore((state) => state.theme)
-  const text = useViewStore((state) => state.text)
-  const setTheme = useViewStore((state) => state.setTheme)
-  const setText = useViewStore((state) => state.setText)
+  const theme = usePreviewTheme()
+  const text = usePreviewText()
+  const blockedHint = useBlockedHint()
+  const { setTheme, setText, setBlockedHint } = usePreviewActions()
   const navigate = useNavigate()
 
   // <html>에 시안 보기 설정을 입히고, 시안을 떠나면 앱 prefs 값으로 되돌린다.
@@ -102,6 +90,13 @@ export function PreviewFrame({ screen, scenario, children }: PreviewFrameProps) 
         <div className="flex flex-wrap gap-2">
           <ChipGroup label="색 모드" size="compact" options={THEME_OPTIONS} value={theme} onValueChange={setTheme} />
           <ChipGroup label="글자 크기" size="compact" options={TEXT_OPTIONS} value={text} onValueChange={setText} />
+          <ChipGroup
+            label="막힌 행 오른쪽 신호(비교안)"
+            size="compact"
+            options={HINT_OPTIONS}
+            value={blockedHint}
+            onValueChange={setBlockedHint}
+          />
         </div>
       </div>
 
