@@ -42,6 +42,14 @@ const routes: RouteObject[] = [
             path: ':menuId',
             lazy: async () => ({ Component: (await import('@/features/settlement')).SettlementDetailPage }),
           },
+          {
+            path: 'history/:id',
+            lazy: async () => ({ Component: (await import('@/features/settlement')).SettlementHistoryDetailPage }),
+          },
+          {
+            path: 'prepayments/:id',
+            lazy: async () => ({ Component: (await import('@/features/settlement')).PrepaymentDetailPage }),
+          },
         ],
       },
       {

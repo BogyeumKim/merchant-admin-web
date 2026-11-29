@@ -1,0 +1,171 @@
+import { z } from 'zod'
+
+import { cursorPageSchema, dummyResponse, type CursorPage, type CursorPageParams } from '@/shared/api'
+
+import {
+  buildDepositReport,
+  buildSettlementDetail,
+  buildSettlementPage,
+  buildSettlementSummary,
+  buildVatReport,
+} from './settlement-dummy'
+
+/**
+ * 정산(입금) API. 서버 계약 전이라 몸통은 `dummyResponse` 한 줄이다.
+ * 서버가 생기면 각 함수의 그 줄을 `apiJson(\`/api/settlements...${toQueryString(...)}\`, schema, { signal })`로 바꾸고
+ * `settlement-dummy.ts`를 지운다. 날짜는 모두 한국 날짜 키(YYYY-MM-DD), 금액은 원 단위 정수.
+ */
+
+const dateKeySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+const monthKeySchema = z.string().regex(/^\d{4}-\d{2}$/)
+const won = z.number().int()
+
+/** 입금예정(오늘 입금 포함) / 입금완료 / 보류. 중간 상태(이체 중)는 두지 않는다(docs/references.md 7절). */
+export const SETTLEMENT_STATUSES = ['scheduled', 'paid', 'held'] as const
+export type SettlementStatus = (typeof SETTLEMENT_STATUSES)[number]
+
+/** 보류 사유(docs/references.md 6절). 서버 코드가 정해지면 맞춘다(docs/pending-decisions.md). */
+export const HOLD_REASONS = ['limitExceeded', 'insuranceExpired', 'cardReviewPending'] as const
+export type HoldReason = (typeof HOLD_REASONS)[number]
+
+export const PAYMENT_METHODS = ['card', 'easyPay', 'transfer'] as const
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number]
+
+/** 입금 계좌. 계좌번호는 끝 4자리만 받는다(전체 번호를 웹에 내리지 않는다). */
+export const depositAccountSchema = z.object({ bankName: z.string(), last4: z.string().regex(/^\d{4}$/) })
+export type DepositAccount = z.infer<typeof depositAccountSchema>
+
+// ---- 요약 ----
+
+export const settlementSummarySchema = z.object({
+  /** 가장 가까운 입금 예정. 없으면 null. */
+  nextDeposit: z.object({ id: z.string(), date: dateKeySchema, amount: won, account: depositAccountSchema }).nullable(),
+  /** 이번 달(입금일 기준) 입금 합계. 보류는 뺀다. */
+  month: monthKeySchema,
+  monthTotal: won,
+  /** 아직 안 들어온 돈: 입금예정 + 보류. */
+  unpaidTotal: won,
+  holds: z.array(z.object({ id: z.string(), depositDate: dateKeySchema, amount: won, reason: z.enum(HOLD_REASONS) })),
+})
+export type SettlementSummary = z.infer<typeof settlementSummarySchema>
+
+export function fetchSettlementSummary({ signal }: { signal?: AbortSignal } = {}): Promise<SettlementSummary> {
+  return dummyResponse(settlementSummarySchema, buildSettlementSummary, { signal })
+}
+
+// ---- 목록 ----
+
+/** 조회 기준: 입금일 또는 매출일. 매출일 기준이면 매출 기간이 [from, to]와 겹치는 입금을 돌려준다. */
+export const SETTLEMENT_BASES = ['deposit', 'sales'] as const
+export type SettlementBasis = (typeof SETTLEMENT_BASES)[number]
+
+export type SettlementFilters = { basis: SettlementBasis; from: string; to: string }
+
+export const settlementItemSchema = z.object({
+  id: z.string(),
+  depositDate: dateKeySchema,
+  salesFrom: dateKeySchema,
+  salesTo: dateKeySchema,
+  amount: won,
+  status: z.enum(SETTLEMENT_STATUSES),
+  holdReason: z.enum(HOLD_REASONS).nullable(),
+})
+export type SettlementItem = z.infer<typeof settlementItemSchema>
+
+const settlementPageSchema = cursorPageSchema(settlementItemSchema)
+
+/** 최근 입금일 순(앞으로 들어올 돈이 맨 위). */
+export function fetchSettlements(
+  filters: SettlementFilters,
+  page: CursorPageParams,
+  signal?: AbortSignal,
+): Promise<CursorPage<SettlementItem>> {
+  return dummyResponse(settlementPageSchema, () => buildSettlementPage(filters, page), { signal })
+}
+
+// ---- 상세 ----
+
+const breakdownSchema = z.object({ amount: won, count: z.number().int().nonnegative() })
+
+export const settlementDetailSchema = settlementItemSchema.extend({
+  /** 매출 합계(결제 완료 금액) */
+  grossSales: won,
+  /** 취소 금액(양수) */
+  cancelAmount: won,
+  /** PG 수수료(부가세 제외, 양수) */
+  fee: won,
+  /** 수수료 부가세(양수) */
+  feeVat: won,
+  /** 조정·상계. 차감이면 음수. 입금액 = 매출 - 취소 - 수수료 - 수수료 부가세 + 조정 */
+  adjustment: won,
+  transactionCount: z.number().int().nonnegative(),
+  byMethod: z.array(breakdownSchema.extend({ method: z.enum(PAYMENT_METHODS) })),
+  byCardIssuer: z.array(breakdownSchema.extend({ issuer: z.string() })),
+  account: depositAccountSchema,
+})
+export type SettlementDetail = z.infer<typeof settlementDetailSchema>
+
+export function fetchSettlementDetail(
+  id: string,
+  { signal }: { signal?: AbortSignal } = {},
+): Promise<SettlementDetail> {
+  return dummyResponse(settlementDetailSchema, () => buildSettlementDetail(id), { signal })
+}
+
+// ---- 입금 리포트 ----
+
+export const DEPOSIT_REPORT_KINDS = ['scheduled', 'completed'] as const
+export type DepositReportKind = (typeof DEPOSIT_REPORT_KINDS)[number]
+
+export type DepositReportParams = { month: string; kind: DepositReportKind }
+
+export const depositReportSchema = z.object({
+  month: monthKeySchema,
+  kind: z.enum(DEPOSIT_REPORT_KINDS),
+  total: won,
+  /** 예정은 가까운 날짜순, 완료는 최근순. */
+  days: z.array(
+    z.object({
+      date: dateKeySchema,
+      amount: won,
+      /** 그날 입금에 포함된 결제 건수 */
+      transactionCount: z.number().int().nonnegative(),
+      /** 예정 중 보류된 입금이 있는지 */
+      held: z.boolean(),
+      /** 그날 입금이 한 건이면 그 정산 id(상세로 이동). */
+      settlementId: z.string().nullable(),
+    }),
+  ),
+})
+export type DepositReport = z.infer<typeof depositReportSchema>
+
+/** 한 달치라 페이지를 나누지 않는다(평일 최대 23행). */
+export function fetchDepositReport(params: DepositReportParams, signal?: AbortSignal): Promise<DepositReport> {
+  return dummyResponse(depositReportSchema, () => buildDepositReport(params), { signal })
+}
+
+// ---- 부가세 신고 자료 ----
+
+/** 신고 기간: 연도 + 1기(1~6월) / 2기(7~12월). 예정·확정(분기) 단위는 docs/pending-decisions.md에서 정한다. */
+export type VatReportParams = { year: number; half: 1 | 2 }
+
+export const VAT_METHODS = ['card', 'cashReceipt', 'other'] as const
+export type VatMethod = (typeof VAT_METHODS)[number]
+
+const vatAmountSchema = z.object({ total: won, supply: won, vat: won })
+export type VatAmount = z.infer<typeof vatAmountSchema>
+
+export const vatReportSchema = z.object({
+  year: z.number().int(),
+  half: z.union([z.literal(1), z.literal(2)]),
+  /** 결제수단별 합계(카드 = 신용 + 체크, 기타 = 계좌이체·간편결제 등) */
+  byMethod: z.array(vatAmountSchema.extend({ method: z.enum(VAT_METHODS) })),
+  total: vatAmountSchema,
+  /** 지난 달과 이번 달만(앞으로 올 달은 없음). 월별 합계(부가세 포함). */
+  months: z.array(z.object({ month: monthKeySchema, total: won, supply: won, vat: won })),
+})
+export type VatReport = z.infer<typeof vatReportSchema>
+
+export function fetchVatReport(params: VatReportParams, signal?: AbortSignal): Promise<VatReport> {
+  return dummyResponse(vatReportSchema, () => buildVatReport(params), { signal })
+}

@@ -1,9 +1,25 @@
+import type { ComponentType } from 'react'
 import { useParams } from 'react-router'
 
 import { MenuPlaceholderPage } from '@/entities/menu'
 
-/** `/settlement/:menuId`. 실제 화면이 생기면 라우터에서 해당 id만 전용 페이지로 바꾼다. */
+import { DepositReportPage } from './deposit-report-page'
+import { PrepaymentsPage } from './prepayments-page'
+import { SettlementHistoryPage } from './settlement-history-page'
+import { VatReportPage } from './vat-report-page'
+
+/** 메뉴 id → 전용 화면. 화면이 생기면 한 줄씩 더한다. 없는 id는 준비 중 화면. */
+const PAGES: Partial<Record<string, ComponentType>> = {
+  history: SettlementHistoryPage,
+  prepayments: PrepaymentsPage,
+  'deposit-report': DepositReportPage,
+  'vat-report': VatReportPage,
+}
+
+/** `/settlement/:menuId`. */
 export function SettlementDetailPage() {
   const { menuId } = useParams()
+  const Screen = menuId ? PAGES[menuId] : undefined
+  if (Screen) return <Screen />
   return <MenuPlaceholderPage tab="settlement" itemId={menuId} />
 }
