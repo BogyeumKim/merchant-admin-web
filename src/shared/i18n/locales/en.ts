@@ -21,7 +21,6 @@ export const en = {
   'menu.smsHistory': 'Text request history',
   'menu.kakaoRequest': 'Request payment by KakaoTalk',
   'menu.kakaoHistory': 'KakaoTalk request history',
-  'menu.cashReceiptIssue': 'Issue a cash receipt',
   'menu.cashReceiptHistory': 'Cash receipt history',
   'menu.settlementHistory': 'Settlement history',
   'menu.depositReport': 'Deposit report',

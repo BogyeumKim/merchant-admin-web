@@ -22,7 +22,6 @@ export const ko: Messages = {
   'menu.smsHistory': '문자 거래 발송 내역',
   'menu.kakaoRequest': '카카오톡으로 거래 요청하기',
   'menu.kakaoHistory': '카카오톡 거래 발송 내역',
-  'menu.cashReceiptIssue': '현금영수증 발행하기',
   'menu.cashReceiptHistory': '현금영수증 발행 내역',
   'menu.settlementHistory': '정산 내역',
   'menu.depositReport': '입금 리포트',

@@ -2,7 +2,7 @@
  * 가맹점별 부가 기능 사용 여부(레거시 `sms_flg` 등). 지금은 더미이며 나중에 서버 데이터로 받는다.
  * 클라이언트 판단은 표시용일 뿐 보안 경계가 아니다: 실제 허용 여부는 서버가 토큰으로 판단한다.
  */
-export const MERCHANT_FEATURES = ['sms', 'kakao', 'cashReceipt'] as const
+export const MERCHANT_FEATURES = ['sms', 'kakao'] as const
 export type MerchantFeature = (typeof MERCHANT_FEATURES)[number]
 
 /** available: 사용 중 · notSubscribed: 신청 안 함 · suspended: 이용 중지 */

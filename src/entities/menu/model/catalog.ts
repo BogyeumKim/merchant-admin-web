@@ -9,7 +9,6 @@ import {
   Megaphone,
   MessageCircle,
   MessageSquareText,
-  Receipt,
   ReceiptText,
   ScrollText,
   Send,
@@ -85,16 +84,7 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
       {
         id: 'cash-receipt',
         titleKey: 'section.cashReceipt',
-        items: [
-          {
-            kind: 'page',
-            id: 'cash-receipt-issue',
-            titleKey: 'menu.cashReceiptIssue',
-            icon: Receipt,
-            requires: 'cashReceipt',
-          },
-          { kind: 'page', id: 'cash-receipts', titleKey: 'menu.cashReceiptHistory', icon: FileText },
-        ],
+        items: [{ kind: 'page', id: 'cash-receipts', titleKey: 'menu.cashReceiptHistory', icon: FileText }],
       },
     ],
   },
