@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type RefObject } from 'react'
 
 import { useT } from '@/shared/i18n'
 import { Button } from '@/shared/ui/button'
@@ -17,6 +17,11 @@ type LoadMoreFooterProps = {
   endLabel?: string
   /** 추가 로딩 스켈레톤에 아이콘 자리를 둘지(행에 아이콘 배지가 있는 목록). 기본 false. */
   skeletonIcon?: boolean
+  /**
+   * 목록이 화면이 아닌 자기 스크롤 칸(시트 본문 등) 안에 있으면 그 칸. 미리 불러오기 여백(600px)을 그 칸 기준으로 잰다.
+   * 없으면 화면(viewport) 기준. 칸 안에서 root 없이도 감시점이 보이면 불리지만, 미리 불러오기 여백이 먹지 않는다.
+   */
+  scrollRoot?: RefObject<Element | null>
 }
 
 /**
@@ -37,6 +42,7 @@ export function LoadMoreFooter({
   onLoadMore,
   endLabel,
   skeletonIcon = false,
+  scrollRoot,
 }: LoadMoreFooterProps) {
   const t = useT()
   const sentinelRef = useRef<HTMLDivElement>(null)
@@ -56,11 +62,11 @@ export function LoadMoreFooter({
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) loadMoreRef.current()
       },
-      { rootMargin: PREFETCH_ROOT_MARGIN },
+      { root: scrollRoot?.current ?? null, rootMargin: PREFETCH_ROOT_MARGIN },
     )
     observer.observe(node)
     return () => observer.disconnect()
-  }, [canAutoLoad])
+  }, [canAutoLoad, scrollRoot])
 
   if (isFetchNextPageError) {
     return (

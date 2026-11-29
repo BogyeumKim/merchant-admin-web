@@ -15,7 +15,7 @@ import {
 } from '../model/feature-status'
 import type { AccountScope, ScopeFilter, ScopeLevel } from '../model/scope'
 
-import type { MerchantListItem, MerchantListPage, MerchantListParams } from './merchant-list-api'
+import type { MerchantListItem, ServerMerchantPage, ServerMerchantQuery } from './merchant-list-api'
 import type { ScopeNode, ScopeNodePage, ScopeNodeParams } from './scope-node-api'
 
 /**
@@ -220,9 +220,35 @@ function nodeIds(item: DummyMerchant): Pick<MerchantListItem, 'gid' | 'l1Vid' | 
   return ids
 }
 
-/** `GET /api/merchants` 더미: 페이지 번호 방식. */
-export function buildMerchantPage(params: MerchantListParams): MerchantListPage {
-  const keyword = params.keyword?.trim()
+/** MID처럼 보이는 검색어(영문으로 시작하는 영문·숫자). 이때는 MID 앞부분 일치, 아니면 상호 부분 일치(서버 규칙 가정). */
+const MID_LIKE = /^[a-z][a-z0-9]*$/i
+
+/**
+ * 개발 확인용 실패 흉내(첫 페이지 `first` / 다음 페이지 `next`). 화면 코드는 부르지 않는다: 개발 서버 콘솔에서
+ * `(await import('/src/entities/merchant/api/merchant-dummy.ts')).failMerchantPagesForDev('next')`처럼 켠다.
+ * 같은 요청이 자동 재시도(최대 2번)까지 실패하고, 사용자가 [다시 시도]를 누르면 성공한다.
+ */
+let devFailure: 'first' | 'next' | null = null
+const devFailures = new Map<string, number>()
+const FAILS_BEFORE_SUCCESS = 3
+export function failMerchantPagesForDev(mode: 'first' | 'next' | null): void {
+  devFailure = mode
+  devFailures.clear()
+}
+
+/** `GET /api/merchants` 더미: 서버와 같은 페이지 번호 방식. 범위 → 상태·기능 → 검색어 순으로 거른다. 정렬은 MID 순. */
+export function buildMerchantPage(params: ServerMerchantQuery): ServerMerchantPage {
+  if (devFailure !== null && (devFailure === 'first') === (params.page === 0)) {
+    const key = JSON.stringify(params)
+    const count = devFailures.get(key) ?? 0
+    if (count < FAILS_BEFORE_SUCCESS) {
+      devFailures.set(key, count + 1)
+      throw new ApiError({ status: 0, code: 'NETWORK_ERROR' })
+    }
+  }
+
+  const keyword = params.keyword?.trim() ?? ''
+  const byMid = MID_LIKE.test(keyword)
   const rows = scenarioMerchants()
     .map((item) => ({
       merchantId: item.merchantId,
@@ -234,9 +260,14 @@ export function buildMerchantPage(params: MerchantListParams): MerchantListPage 
     }))
     .filter(
       (row) =>
-        (!keyword || row.merchantName.includes(keyword) || row.merchantId.includes(keyword)) &&
+        (keyword === '' ||
+          (byMid
+            ? row.merchantId.toUpperCase().startsWith(keyword.toUpperCase())
+            : row.merchantName.includes(keyword))) &&
         (params.status === undefined || row.status === params.status) &&
-        (params.feature === undefined || row.features[params.feature.key] === params.feature.state),
+        (params.feature === undefined ||
+          params.featureState === undefined ||
+          row.features[params.feature] === params.featureState),
     )
   const start = params.page * params.size
   return {

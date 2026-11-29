@@ -24,6 +24,8 @@ type ConfirmSendSheetProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
   channel: PaymentRequestChannel
+  /** 보내는 가맹점 상호(여러 곳 중 고른 경우 잘못 고르지 않았는지 다시 보게). */
+  merchantName: string
   amount: number
   productName: string
   /** 잘못 보내는 일을 막으려고 확인 단계에서는 성명·번호를 가리지 않는다(화면에만, 저장하지 않음). */
@@ -35,11 +37,15 @@ type ConfirmSendSheetProps = {
   onConfirm: () => void
 }
 
-/** 보내기 전 확인. 입력한 네 항목을 다시 보여 준 뒤 보낸다. 실패하면 시트 안에 안내하고 다시 보낼 수 있다. */
+/**
+ * 보내기 전 확인(공용 바텀시트: X 닫기, 하단 [보내기][수정하기]). 보내는 가맹점과 입력한 네 항목을 다시 보여 준 뒤 보낸다.
+ * 실패하면 시트 안에 안내하고 다시 보낼 수 있다. 보내는 중에는 닫지 않는다(부르는 쪽이 `onOpenChange`를 막는다).
+ */
 export function ConfirmSendSheet({
   open,
   onOpenChange,
   channel,
+  merchantName,
   amount,
   productName,
   customerName,
@@ -61,6 +67,7 @@ export function ConfirmSendSheet({
             {t('paylink.confirm.description')}
           </SheetDescription>
           <dl className="mt-4 flex flex-col gap-3 rounded-lg bg-muted p-4">
+            <Row label={t('paylink.form.merchant')}>{merchantName}</Row>
             <Row label={t('paylink.form.amount')}>
               {/* 사용자가 방금 입력한 값이라 금액 숨김을 따르지 않는다(확인이 목적). */}
               <Amount value={amount} hideable={false} className="text-lg font-bold" />

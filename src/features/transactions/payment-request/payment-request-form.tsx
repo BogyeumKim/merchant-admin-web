@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 
+import { merchantDisplayName, type MerchantListItem } from '@/entities/merchant'
 import {
   formatPhoneInput,
   isValidMobilePhone,
@@ -13,16 +14,17 @@ import type { ApiError } from '@/shared/api'
 import { useT } from '@/shared/i18n'
 import { formatWon } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
-import { AmountField } from '@/shared/ui/amount-field'
 import { BottomActionBar } from '@/shared/ui/bottom-action-bar'
 import { Button } from '@/shared/ui/button'
-import { Card, Section } from '@/shared/ui/card'
+import { Section } from '@/shared/ui/card'
 import { PageContent } from '@/shared/ui/page'
 import { TextField } from '@/shared/ui/text-field'
 
 import { CHANNEL_CONFIG } from './channel'
 import { ConfirmSendSheet } from './confirm-send-sheet'
+import { HeroAmountField } from './hero-amount-field'
 import { KakaoPreviewCard } from './kakao-preview'
+import { SendingMerchantCard } from './sending-merchant-card'
 
 type Field = 'amount' | 'productName' | 'customerName' | 'customerPhone'
 type Errors = Partial<Record<Field, string>>
@@ -31,19 +33,28 @@ const FIELD_ORDER: readonly Field[] = ['amount', 'productName', 'customerName', 
 
 type Values = Record<Exclude<Field, 'amount'>, string> & { amount: number | null }
 
+/** 보내는 가맹점(상호·MID만). */
+export type SendingMerchant = Pick<MerchantListItem, 'merchantId' | 'merchantName'>
+
 /** 완료 화면에 쓰는 값. 고객 성명·번호는 담지 않는다. */
 export type SentSummary = { result: SentPaymentRequest; amount: number; productName: string }
 
 /**
- * 문자·카카오톡 결제 요청 폼. 입력은 금액 → 상품명 → 고객 성명 → 고객 휴대폰 번호 네 칸뿐이다.
+ * 문자·카카오톡 결제 요청 폼. 보내는 가맹점(맨 위, 바꾸기) → 큰 금액 → 결제 정보(상품명) → 고객 정보(이름·휴대폰 번호)
+ * → 하단 고정 주 버튼(iOS 키보드 위로 올라감). 입력은 네 칸뿐이다.
  * 검증은 기본만 하고(서버 검증 기준은 docs/pending-decisions.md 12번), blur 때 검사하고 고치면 바로 지운다.
  * 고객 성명·번호는 개인정보라 이 컴포넌트 상태와 요청 본문에만 둔다(로그·브리지·URL·쿼리 키 금지).
  */
 export function PaymentRequestForm({
   channel,
+  merchant,
+  onChangeMerchant,
   onSent,
 }: {
   channel: PaymentRequestChannel
+  merchant: SendingMerchant
+  /** 여러 곳 중 고른 경우 [바꾸기]. 없으면 버튼을 두지 않는다. */
+  onChangeMerchant?: () => void
   onSent: (summary: SentSummary) => void
 }) {
   const t = useT()
@@ -128,6 +139,7 @@ export function PaymentRequestForm({
     send.mutate(
       {
         channel,
+        merchantId: merchant.merchantId,
         productName: productName.trim(),
         amount,
         customerName: customerName.trim(),
@@ -140,9 +152,12 @@ export function PaymentRequestForm({
 
   return (
     <>
-      <PageContent>
-        <Card>
-          <AmountField
+      {/* 포커스된 칸이 헤더·하단 버튼에 가리지 않게 스크롤 여백을 둔다. */}
+      <PageContent className="[&_input]:scroll-mt-20 [&_input]:scroll-mb-32">
+        <SendingMerchantCard merchant={merchant} onChange={onChangeMerchant} />
+
+        <Section>
+          <HeroAmountField
             ref={amountRef}
             label={t('paylink.form.amount')}
             value={amount}
@@ -153,9 +168,13 @@ export function PaymentRequestForm({
             }}
             onBlur={onBlur('amount')}
           />
+        </Section>
+
+        <Section title={t('paylink.form.section.payment')}>
           <TextField
             ref={productNameRef}
             label={t('paylink.form.productName')}
+            placeholder={t('paylink.form.productPlaceholder')}
             value={productName}
             maxLength={PAYMENT_REQUEST_LIMITS.productNameMax}
             autoComplete="off"
@@ -167,39 +186,43 @@ export function PaymentRequestForm({
             }}
             onBlur={onBlur('productName')}
           />
-        </Card>
+        </Section>
 
-        <Card>
-          <TextField
-            ref={customerNameRef}
-            label={t('paylink.form.customerName')}
-            value={customerName}
-            maxLength={PAYMENT_REQUEST_LIMITS.customerNameMax}
-            autoComplete="off"
-            enterKeyHint="next"
-            error={errors.customerName}
-            onChange={(event) => {
-              setCustomerName(event.target.value)
-              setFieldError('customerName', undefined)
-            }}
-            onBlur={onBlur('customerName')}
-          />
-          <TextField
-            ref={customerPhoneRef}
-            label={t('paylink.form.customerPhone')}
-            type="tel"
-            inputMode="tel"
-            autoComplete="off"
-            placeholder="010-0000-0000"
-            value={customerPhone}
-            error={errors.customerPhone}
-            onChange={(event) => {
-              setCustomerPhone(formatPhoneInput(event.target.value))
-              setFieldError('customerPhone', undefined)
-            }}
-            onBlur={onBlur('customerPhone')}
-          />
-        </Card>
+        <Section title={t('paylink.form.section.customer')}>
+          <div className="flex flex-col gap-5">
+            <TextField
+              ref={customerNameRef}
+              label={t('paylink.form.customerName')}
+              value={customerName}
+              maxLength={PAYMENT_REQUEST_LIMITS.customerNameMax}
+              autoComplete="off"
+              enterKeyHint="next"
+              error={errors.customerName}
+              onChange={(event) => {
+                setCustomerName(event.target.value)
+                setFieldError('customerName', undefined)
+              }}
+              onBlur={onBlur('customerName')}
+            />
+            <TextField
+              ref={customerPhoneRef}
+              label={t('paylink.form.customerPhone')}
+              type="tel"
+              inputMode="tel"
+              autoComplete="off"
+              enterKeyHint="done"
+              placeholder="010-0000-0000"
+              hint={t('paylink.form.phoneHint')}
+              value={customerPhone}
+              error={errors.customerPhone}
+              onChange={(event) => {
+                setCustomerPhone(formatPhoneInput(event.target.value))
+                setFieldError('customerPhone', undefined)
+              }}
+              onBlur={onBlur('customerPhone')}
+            />
+          </div>
+        </Section>
 
         {channel === 'kakao' && (
           <Section title={t('paylink.preview.title')}>
@@ -208,7 +231,7 @@ export function PaymentRequestForm({
         )}
       </PageContent>
 
-      <BottomActionBar>
+      <BottomActionBar liftAboveKeyboard>
         <Button size="lg" className="w-full" onClick={submit}>
           {t(config.sendKey)}
         </Button>
@@ -221,6 +244,7 @@ export function PaymentRequestForm({
           if (!send.isPending) setConfirmOpen(open)
         }}
         channel={channel}
+        merchantName={merchantDisplayName(merchant)}
         amount={amount ?? 0}
         productName={productName.trim()}
         customerName={customerName.trim()}

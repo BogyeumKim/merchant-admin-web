@@ -1,47 +1,186 @@
 import { useState } from 'react'
 import { CircleCheck } from 'lucide-react'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 
 import { FeatureGate } from '@/entities/menu'
+import {
+  MerchantSearch,
+  merchantSearchFilters,
+  useMerchantSearchData,
+  type FeatureKey,
+  type MerchantListItem,
+} from '@/entities/merchant'
 import type { PaymentRequestChannel } from '@/entities/payment-request'
+import { asApiError } from '@/shared/api'
 import { useT } from '@/shared/i18n'
 import { tryAcquireNavigation } from '@/shared/lib/navigation-lock'
 import { Amount } from '@/shared/ui/amount'
 import { BottomActionBar } from '@/shared/ui/bottom-action-bar'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
+import { ErrorState } from '@/shared/ui/error-state'
+import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
+import { ListSkeleton } from '@/shared/ui/skeleton'
 
 import { CHANNEL_CONFIG, historyPath } from '../payment-request/channel'
-import { PaymentRequestForm, type SentSummary } from '../payment-request/payment-request-form'
+import { PaymentRequestForm, type SendingMerchant, type SentSummary } from '../payment-request/payment-request-form'
 
 /** `/transactions/sms-request`, `/transactions/kakao-request`. 같은 화면이고 채널만 다르다. */
 export function PaymentRequestPage({ channel }: { channel: PaymentRequestChannel }) {
   const t = useT()
   const config = CHANNEL_CONFIG[channel]
-  const [sent, setSent] = useState<SentSummary | null>(null)
-  // "하나 더 보내기"는 폼을 새로 그려 입력을 비운다.
-  const [formKey, setFormKey] = useState(0)
 
   return (
     <Page>
       <PageHeader title={t(config.requestTitleKey)} backTo="/transactions" />
       <FeatureGate feature={config.feature} frame={(content) => <PageContent>{content}</PageContent>}>
-        {sent ? (
-          <SentView
-            channel={channel}
-            sent={sent}
-            onSendAnother={() => {
-              setSent(null)
-              setFormKey((key) => key + 1)
-            }}
-          />
-        ) : (
-          <PaymentRequestForm key={formKey} channel={channel} onSent={setSent} />
-        )}
+        <PaymentRequestFlow channel={channel} />
       </FeatureGate>
     </Page>
   )
+}
+
+/**
+ * 이 페이지 로드를 구분하는 값. 브라우저는 새로고침해도 기록 상태를 남기므로, 다른 로드에서 만든 상태는 버리고
+ * 고르기부터 보여 준다(앱을 다시 열거나 새로고침하면 처음부터).
+ */
+const PAGE_LOAD_ID = String(performance.timeOrigin)
+
+/**
+ * 고르기 → 폼으로 넘길 때 기록 상태(history state)에만 싣는 값. 상호·MID뿐이다.
+ * 범위·가맹점 ID는 주소에 두지 않는다(주소는 nav.state로 앱에 전달되고 기록·공유에 남는다).
+ */
+type PickedState = { picked: SendingMerchant; loadId: string }
+
+const readPicked = (value: unknown): SendingMerchant | undefined => {
+  if (typeof value !== 'object' || value === null || !('picked' in value) || !('loadId' in value)) return undefined
+  const { picked, loadId } = value
+  if (loadId !== PAGE_LOAD_ID || typeof picked !== 'object' || picked === null) return undefined
+  if (!('merchantId' in picked) || typeof picked.merchantId !== 'string') return undefined
+  const name = 'merchantName' in picked && typeof picked.merchantName === 'string' ? picked.merchantName : undefined
+  return { merchantId: picked.merchantId, merchantName: name }
+}
+
+/**
+ * 결제 요청 흐름: 쓸 수 있는 가맹점 고르기 → 입력 폼 → 완료.
+ * 규칙은 하나: 이 기능을 쓸 수 있는(available) 가맹점이 1곳이면 고르기를 건너뛰고, 여러 곳이면 먼저 고른다.
+ * 계정 종류로 나누지 않는다(수는 가맹점 검색 첫 페이지의 totalCount. 같은 키라 고르기 목록이 그 캐시를 그대로 쓴다).
+ *
+ * 고르면 같은 경로에 기록 상태만 다른 항목을 push한다(주소는 그대로). 그래서 뒤로가기는 고르기로 돌아오고,
+ * [바꾸기]도 뒤로가기라 기록이 쌓이지 않는다. 상태가 없으면(새로고침·직접 연 주소) 고르기부터 보여 준다.
+ * 폼 입력(고객 이름·번호 포함)은 화면 상태에만 있으므로 [바꾸기]로 고르기에 다녀오면 비워진다
+ * (루트 레이아웃이 화면 전환마다 `location.key`로 화면을 새로 그린다).
+ */
+function PaymentRequestFlow({ channel }: { channel: PaymentRequestChannel }) {
+  const config = CHANNEL_CONFIG[channel]
+  const navigate = useNavigate()
+  const location = useLocation()
+  const fromPicker = readPicked(location.state)
+
+  const [sent, setSent] = useState<SentSummary | null>(null)
+  // "하나 더 보내기"는 폼을 새로 그려 입력을 비운다.
+  const [formKey, setFormKey] = useState(0)
+
+  const usable = useMerchantSearchData(merchantSearchFilters(config.feature))
+  const total = usable.data?.pages[0]?.totalCount
+  const multiple = total !== undefined && total > 1
+
+  if (usable.isPending) {
+    return (
+      <PageContent>
+        <ListSkeleton rows={3} />
+      </PageContent>
+    )
+  }
+  if (usable.isError && !usable.data) {
+    return (
+      <PageContent>
+        <Card>
+          <ErrorState error={asApiError(usable.error)} onRetry={() => void usable.refetch()} />
+        </Card>
+      </PageContent>
+    )
+  }
+
+  const single = total === 1 ? usable.data.pages[0]?.items[0] : undefined
+  if (!multiple && !single) {
+    // 계정 전체 기준으로는 쓸 수 있다고 했지만 지금 목록에는 없다(그 사이 바뀜 등).
+    return (
+      <PageContent>
+        <NoUsableMerchant />
+      </PageContent>
+    )
+  }
+
+  const merchant: SendingMerchant | undefined = single ?? fromPicker
+
+  const select = (picked: MerchantListItem) => {
+    if (!tryAcquireNavigation()) return
+    const pickedState: PickedState = {
+      picked: { merchantId: picked.merchantId, merchantName: picked.merchantName },
+      loadId: PAGE_LOAD_ID,
+    }
+    void navigate({ pathname: location.pathname, search: location.search }, { state: pickedState })
+  }
+
+  // 폼 항목은 늘 고르기 항목 위에 push된 것이라 뒤로가기면 고르기로 돌아간다.
+  const changeMerchant = () => {
+    if (!tryAcquireNavigation()) return
+    void navigate(-1)
+  }
+
+  if (!merchant) return <MerchantStep channel={channel} feature={config.feature} onSelect={select} />
+
+  if (sent) {
+    return (
+      <SentView
+        channel={channel}
+        sent={sent}
+        onSendAnother={() => {
+          setSent(null)
+          setFormKey((key) => key + 1)
+        }}
+      />
+    )
+  }
+
+  return (
+    <PaymentRequestForm
+      key={formKey}
+      channel={channel}
+      merchant={merchant}
+      onChangeMerchant={multiple ? changeMerchant : undefined}
+      onSent={setSent}
+    />
+  )
+}
+
+/** "어느 가맹점에서 보낼까요?": 이 기능을 쓸 수 있는 가맹점만 서버 검색으로 고른다. */
+function MerchantStep({
+  channel,
+  feature,
+  onSelect,
+}: {
+  channel: PaymentRequestChannel
+  feature: FeatureKey
+  onSelect: (merchant: MerchantListItem) => void
+}) {
+  const t = useT()
+  return (
+    <PageContent className="gap-4">
+      <div className="flex flex-col gap-1 px-1 pt-2">
+        <h2 className="text-2xl font-bold tracking-tight">{t('paylink.picker.title')}</h2>
+        <p className="text-sm text-muted-foreground">{t(`paylink.picker.description.${channel}`)}</p>
+      </div>
+      <MerchantSearch feature={feature} onSelect={onSelect} stickyClassName="top-14 bg-background" />
+    </PageContent>
+  )
+}
+
+function NoUsableMerchant() {
+  const t = useT()
+  return <Notice title={t('paylink.noMerchant')} />
 }
 
 function SentView({

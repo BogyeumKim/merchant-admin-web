@@ -108,6 +108,8 @@ export const PAYMENT_REQUEST_LIMITS = {
 
 export type SendPaymentRequestInput = {
   channel: PaymentRequestChannel
+  /** 보내는 가맹점(MID). 서버가 계정 범위 안인지·이 기능을 쓸 수 있는지 다시 확인한다. */
+  merchantId: string
   productName: string
   amount: number
   /** 개인정보: 요청 본문에만 싣는다. 로그·브리지·URL·쿼리 키·캐시 목록 금지. */

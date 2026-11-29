@@ -52,7 +52,7 @@ export function MerchantInfoPage() {
 function useMerchantListTemp() {
   return useQuery({
     queryKey: [...MERCHANT_QUERY_KEYS.list, 'merchant-info-temp', TEMP_LIST_SIZE],
-    queryFn: ({ signal }) => fetchMerchants({ page: 0, size: TEMP_LIST_SIZE }, signal),
+    queryFn: ({ signal }) => fetchMerchants({}, { cursor: null, size: TEMP_LIST_SIZE }, signal),
     staleTime: 60_000,
   })
 }

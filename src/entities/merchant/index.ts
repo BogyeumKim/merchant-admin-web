@@ -26,12 +26,16 @@ export { useMerchantScope } from './model/use-merchant-scope'
 export { dummyMerchantIdsInScope, getDummyMerchants } from './api/merchant-dummy'
 export {
   fetchMerchants,
+  MERCHANT_LIST_MAX_SIZE,
+  type MerchantListFilters,
   type MerchantListItem,
   type MerchantListPage,
-  type MerchantListParams,
 } from './api/merchant-list-api'
 export { fetchMerchant, type MerchantDetail } from './api/merchant-detail-api'
 export { useMerchantDetailData } from './queries/use-merchant-detail-data'
+export { merchantDisplayName, merchantSearchFilters } from './model/merchant-search'
+export { useMerchantSearchData } from './queries/use-merchant-search-data'
+export { MerchantSearch, type MerchantSearchProps } from './ui/merchant-search'
 export { useFeatureGate, type FeatureGateState } from './model/use-feature-gate'
 export { MERCHANT_QUERY_KEYS } from './queries/query-keys'
 export { useAccountScopeData } from './queries/use-account-scope-data'
