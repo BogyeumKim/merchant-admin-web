@@ -173,13 +173,10 @@ function TopMerchants({ scenario, scope, todayAmount }: ScreenProps & { todayAmo
           <li key={merchant.mid}>
             <ListRow
               icon={Store}
-              // 이름은 한 줄 말줄임. 1열 grid(minmax(0,1fr))로 감싸 최소 폭을 0으로 만들어야 금액 칸에 밀릴 때 줄어든다
-              // (공용 ListRow는 그대로 두고, 금액은 Amount가 nowrap).
-              title={
-                <span className="grid grid-cols-[minmax(0,1fr)]">
-                  <span className="truncate">{merchant.name}</span>
-                </span>
-              }
+              // 상호는 자르지 않고 여러 줄로 감는다(의미 있는 문구에 말줄임을 쓰지 않는 앱 규칙). 금액은 오른쪽 위에 맞춘다:
+              // 행의 두 번째 칸(제목·금액 묶음)만 위 정렬. 큰 글씨에서는 공용 ListRow 컨테이너 쿼리가 금액을 이름 아래로 내린다.
+              className="[&>span:nth-child(2)]:items-start"
+              title={merchant.name}
               description={merchant.mid}
               value={<Amount value={Math.round(todayAmount / (6 + index * 3))} />}
               to={previewPath('transactions', scenario.id, { mid: merchant.mid })}
