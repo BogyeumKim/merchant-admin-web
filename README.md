@@ -75,13 +75,17 @@ src/
 
 ### 앱 → 웹
 
-| type           | payload                                                                                                                            | 웹의 동작                                                                                                               |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `auth.token`   | `{ token, gen, reason: 'initial'\|'rotated', locale: 'ko'\|'en', appVersion: 'x.y.z'\|null, appPlatform: 'IOS'\|'ANDROID'\|null }` | 토큰을 클로저에 보관, 대기 중 요청 재개. `gen`이 더 낮으면 무시. `appVersion`·`appPlatform`은 둘 다 있거나 둘 다 `null` |
-| `auth.cleared` | `{}`                                                                                                                               | 토큰 폐기, 요청 취소, QueryClient `clear()`, 빈 화면                                                                    |
-| `nav.back`     | `{}` (`id` 권장)                                                                                                                   | 열린 시트 닫기 → 웹 히스토리 뒤로. 더 갈 곳이 없으면 같은 `id`로 `nav.state { canGoBack: false }` 응답                  |
-| `tab.reselect` | `{}`                                                                                                                               | 탭 루트면 맨 위로 스크롤, 아니면 탭 루트로 되감기                                                                       |
-| `prefs`        | `{ hideAmounts, fontScale?, colorScheme?: 'light'\|'dark'\|null, locale? }`                                                        | 금액 숨김, 루트 글꼴 배율(iOS만 보낼 것, Android는 WebView `textZoom`), 테마 강제, 언어 변경                            |
+| type           | payload                                                                                                                            | 웹의 동작                                                                                                                                                                                                     |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auth.token`   | `{ token, gen, reason: 'initial'\|'rotated', locale: 'ko'\|'en', appVersion: 'x.y.z'\|null, appPlatform: 'IOS'\|'ANDROID'\|null }` | 토큰을 클로저에 보관, 대기 중 요청 재개. `gen`이 더 낮으면 무시. `appVersion`·`appPlatform`은 둘 다 있거나 둘 다 `null`                                                                                       |
+| `auth.cleared` | `{}`                                                                                                                               | 토큰 폐기, 요청 취소, QueryClient `clear()`, 빈 화면                                                                                                                                                          |
+| `nav.back`     | `{}` (`id` 권장)                                                                                                                   | 열린 시트 닫기 → 웹 히스토리 뒤로. 더 갈 곳이 없으면 같은 `id`로 `nav.state { canGoBack: false }` 응답                                                                                                        |
+| `tab.reselect` | `{}`                                                                                                                               | 탭 루트면 맨 위로 스크롤, 아니면 탭 루트로 되감기                                                                                                                                                             |
+| `prefs`        | `{ hideAmounts, fontScale?, colorScheme?: 'light'\|'dark'\|null, locale? }`                                                        | 금액 숨김, 루트 글꼴 배율(iOS만 보낼 것, Android는 WebView `textZoom`), 테마, 언어. 앱은 `auth.token` 다음 항상 한 번(`colorScheme`은 실제 적용 값), 이후 바뀔 때마다 보낸다. `null`·생략이면 시스템을 따른다 |
+
+### 초기 표시값 (URL 쿼리, 메시지 아님)
+
+앱은 WebView를 열 때 `?theme=light|dark&lang=ko|en`을 붙인다(예: `/transactions?theme=dark&lang=en`). 웹은 라우터·React보다 먼저 이 값을 prefs에 넣고(`shared/model/initial-prefs.ts`, 허용 목록 밖 값은 무시) `history.replaceState`로 주소에서 `theme`·`lang`만 지운다(경로·다른 쿼리·hash 유지). 첫 화면부터 테마·언어를 맞추기 위한 힌트일 뿐이고, 이후 `auth.token.locale`·`prefs`가 오면 그 값이 우선한다. 토큰은 URL로 받지 않는다. 브라우저 개발 시 `?lang=en`을 붙이면 mock 브리지도 그 언어로 `auth.token`을 보낸다.
 
 ### 웹 → 앱 (토큰·개인정보를 싣지 않는다)
 
@@ -140,7 +144,7 @@ src/
 
 ## 앱 쪽에서 구현할 것 (korpay-merchant-admin)
 
-1. `shared/ui/web-screen`: `react-native-webview` 호스트 하나. `originWhitelist`/`onShouldStartLoadWithRequest`로 웹 출처만 허용, `onError`/`onHttpError`는 네이티브 오류 화면 + 재시도, 탭별 URL(`/transactions`, `/settlement`, `/menu`).
+1. `shared/ui/web-screen`: `react-native-webview` 호스트 하나. `originWhitelist`/`onShouldStartLoadWithRequest`로 웹 출처만 허용, `onError`/`onHttpError`는 네이티브 오류 화면 + 재시도, 탭별 URL(`/transactions`, `/settlement`, `/menu`)에 초기 표시값 쿼리(13번)를 붙인다.
 2. `onMessage`: 문자열을 JSON 파싱 → 스키마 검증(위 웹 → 앱 표), 모르는 메시지 버림. 출처는 보장되지 않으므로 신뢰하지 않는다.
 3. 토큰 전달: `bridge.ready`/`auth.request`를 받으면 `webViewRef.postMessage(JSON.stringify({ type: 'auth.token', version: 1, payload: { token, gen, reason, locale, appVersion, appPlatform } }))`. `appVersion`/`appPlatform`은 `APP_VERSION_HEADERS`와 같은 값(없으면 둘 다 `null`). 토큰이 바뀌면 `reason: 'rotated'`와 올린 `gen`으로 다시 보낸다. 로그아웃하면 모든 WebView에 `auth.cleared`. URL·`injectedJavaScript`로 토큰을 넣지 않는다.
 4. 뒤로가기: Android 하드웨어 뒤로가기(와 iOS 필요 시)에서 `nav.back { id }`를 보내고, 같은 `id`의 `nav.state { canGoBack: false }`가 오면 네이티브 뒤로가기. 마지막 `nav.state.canGoBack`을 보관해 iOS 스와이프 허용 여부에 쓸 수 있다.
@@ -149,6 +153,8 @@ src/
 7. `auth.unauthorized { code, gen }`: 현재 세대면 `notifyUnauthorized(code)`와 같은 로그아웃 처리. 이전 세대면 무시.
 8. `auth.signOutRequest`: 기존 로그아웃 확인 대화상자 → `signOut()` → `auth.cleared`.
 9. `api.blocking`: `routeBlockingError`와 같은 차단 화면 흐름(점검/필수 업데이트).
-10. `prefs`: 금액 숨김, 테마, 언어가 바뀔 때마다 보낸다. 글꼴 배율은 iOS만 `fontScale`, Android는 `textZoom`.
+10. `prefs`: `bridge.ready`를 받으면 `auth.token` 다음에 **항상 한 번** 보낸다. `colorScheme`에는 실제 적용 중인 값(`useColorScheme()` 결과, `'light'|'dark'`)을 넣는다. 이후 금액 숨김·테마·언어·글꼴 배율이 바뀔 때마다 **열려 있는 모든 탭 WebView**에 다시 보낸다. 글꼴 배율은 iOS만 `fontScale`, Android는 `textZoom`.
 11. `error.report`: 앱의 오류 로그로 남긴다(코드만).
 12. `nav.openNative { screen }`: `settings`면 `router.push('/settings')`(비밀번호 변경, 알림 설정). 모르는 `screen`은 무시한다.
+13. 초기 표시값: WebView URL에 `?theme=<light|dark>&lang=<ko|en>`을 붙인다(예: `/transactions?theme=dark&lang=en`). 언어는 앱 안 설정 → OS 언어 → `'ko'` 순, 테마는 OS(`useColorScheme`). `auth.token.locale`도 같은 값이어야 한다.
+14. WebView `backgroundColor`를 canvas 색(라이트 `#F2F4F8`, 다크 `#0B0F19`)으로 정해 웹이 뜨기 전 흰 화면을 없앤다.

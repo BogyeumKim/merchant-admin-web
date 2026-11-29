@@ -5,7 +5,7 @@ import { useAuthStatus } from '@/shared/auth'
 import { OpenInAppScreen } from '@/shared/ui/open-in-app-screen'
 
 import { queryClient } from './query-client'
-import { router } from './router'
+import { getRouter } from './router'
 
 type AppProps = {
   /** 앱 안(또는 개발 mock)이면 true. 운영 빌드를 일반 브라우저로 열면 false. */
@@ -25,5 +25,5 @@ export function App({ bridgeAvailable }: AppProps) {
 function AuthGate() {
   const status = useAuthStatus()
   if (status !== 'ready') return null
-  return <RouterProvider router={router} />
+  return <RouterProvider router={getRouter()} />
 }

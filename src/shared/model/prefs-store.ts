@@ -3,8 +3,11 @@ import { combine } from 'zustand/middleware'
 
 import type { Locale } from '@/shared/bridge'
 
-/** 앱이 보내는 표시 설정(`prefs`, `auth.token.locale`). 영속 저장하지 않는다: 앱이 매번 다시 보낸다. */
-type Prefs = {
+/**
+ * 앱이 보내는 표시 설정(`prefs`, `auth.token.locale`, 첫 화면용 URL 쿼리 `theme`·`lang`).
+ * 영속 저장하지 않는다: 앱이 매번 다시 보낸다.
+ */
+export type Prefs = {
   locale: Locale
   hideAmounts: boolean
   /** 1 = 기본. 루트 글꼴 크기(rem 기준)에 곱한다. */
@@ -33,5 +36,9 @@ export const useHideAmounts = () => usePrefsStore((store) => store.hideAmounts)
 
 /** React 밖(브리지, API 클라이언트)에서 쓰는 접근자. */
 export const getLocale = (): Locale => usePrefsStore.getState().locale
+export const getPrefs = (): Prefs => {
+  const { locale, hideAmounts, fontScale, colorScheme } = usePrefsStore.getState()
+  return { locale, hideAmounts, fontScale, colorScheme }
+}
 export const updatePrefs = (next: Partial<Prefs>) => usePrefsStore.getState().actions.update(next)
 export const subscribePrefs = (listener: (prefs: Prefs) => void) => usePrefsStore.subscribe(listener)

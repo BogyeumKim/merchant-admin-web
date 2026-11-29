@@ -2,20 +2,24 @@ import { cancelSessionActivity } from '@/shared/api'
 import { adoptToken, clearSession, onSessionEnd } from '@/shared/auth'
 import { onAppMessage, startBridge } from '@/shared/bridge'
 import { reportError } from '@/shared/lib/report-error'
-import { subscribePrefs, updatePrefs } from '@/shared/model/prefs-store'
+import { getPrefs, type Prefs, subscribePrefs, updatePrefs } from '@/shared/model/prefs-store'
 
 import { queryClient } from './query-client'
 
 /** 표시 설정을 <html>에 반영한다. 색은 CSS가 `data-theme`/`prefers-color-scheme`으로 고른다. */
-function applyPrefsToDocument() {
+function applyToDocument(prefs: Prefs) {
   const root = document.documentElement
-  subscribePrefs((prefs) => {
-    root.lang = prefs.locale
-    if (prefs.colorScheme) root.dataset.theme = prefs.colorScheme
-    else delete root.dataset.theme
-    // rem 기준이라 루트 크기만 바꾸면 전체가 커진다. 1이면 브라우저 기본(사용자 설정)을 그대로 둔다.
-    root.style.fontSize = prefs.fontScale === 1 ? '' : `${prefs.fontScale * 100}%`
-  })
+  root.lang = prefs.locale
+  if (prefs.colorScheme) root.dataset.theme = prefs.colorScheme
+  else delete root.dataset.theme
+  // rem 기준이라 루트 크기만 바꾸면 전체가 커진다. 1이면 브라우저 기본(사용자 설정)을 그대로 둔다.
+  root.style.fontSize = prefs.fontScale === 1 ? '' : `${prefs.fontScale * 100}%`
+}
+
+/** 지금 값(URL 쿼리 초기값 포함)을 바로 한 번 반영하고, 이후 변경을 따라간다. */
+function applyPrefsToDocument() {
+  applyToDocument(getPrefs())
+  subscribePrefs(applyToDocument)
 }
 
 /**

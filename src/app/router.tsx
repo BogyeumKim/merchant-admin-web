@@ -1,4 +1,4 @@
-import { createBrowserRouter, Navigate } from 'react-router'
+import { createBrowserRouter, Navigate, type RouteObject } from 'react-router'
 
 import { RootLayout } from './layouts/root-layout'
 import { NotFoundPage, RouteErrorPage } from './route-error-page'
@@ -8,7 +8,7 @@ import { NotFoundPage, RouteErrorPage } from './route-error-page'
  * 탭(feature)별로 코드를 나눠 받는다: 거래 탭 WebView는 정산 코드를 내려받지 않는다.
  * 메뉴 항목 경로(`/<tab>/<id>`)는 `entities/menu`의 `MENU_CATALOG`가 정한다.
  */
-export const router = createBrowserRouter([
+const routes: RouteObject[] = [
   {
     element: <RootLayout />,
     errorElement: <RouteErrorPage />,
@@ -50,4 +50,16 @@ export const router = createBrowserRouter([
       { path: '*', element: <NotFoundPage /> },
     ],
   },
-])
+]
+
+let router: ReturnType<typeof createBrowserRouter> | null = null
+
+/**
+ * 라우터는 만들 때 현재 주소를 읽는다. 모듈 평가 시점에 만들면 `main.tsx`가 URL 쿼리(theme·lang)를
+ * 지우기 전 주소가 라우터 상태에 남으므로, `main.tsx`가 초기값 처리 뒤에 처음 부르게 한다.
+ * 처음 부르는 순간 현재 탭의 lazy chunk를 받기 시작한다(토큰을 기다리는 동안 미리 받기).
+ */
+export function getRouter() {
+  router ??= createBrowserRouter(routes)
+  return router
+}
