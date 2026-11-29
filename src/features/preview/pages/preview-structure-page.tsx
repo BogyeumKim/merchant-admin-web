@@ -7,6 +7,7 @@ import { Card, CardTitle, Section } from '@/shared/ui/card'
 import { PageContent, PageHeader } from '@/shared/ui/page'
 
 import { LEVEL_LABELS, SCENARIOS, previewPath, type PreviewFeature } from '../scenarios'
+import { EMPTY_PATH, resolveScope, scopedFeature } from '../scope'
 
 const FEATURE_SHORT: Record<PreviewFeature, string> = {
   smsRequest: '문자',
@@ -28,13 +29,17 @@ const RULES: { rule: string; where: string }[] = [
   },
   {
     rule: '메뉴 리스트는 데이터를 조회하지 않고 기능 상태(배지·자물쇠·화살표·이유 시트)만 그린다',
-    where: '거래 탭 메뉴 리스트(행 숫자·"N곳" 없음)',
+    where: '거래 탭·전체메뉴 리스트(행 숫자·"N곳" 없음)',
   },
   { rule: '홈은 늘 계정 전체. 상단 바 제목 자리에 범위 이름(정적)', where: '홈' },
   { rule: '쓸 수 있는 가맹점이 1곳이면 고르기를 건너뛴다', where: '결제 요청, 가맹점 정보' },
+  {
+    rule: '가맹점 고르기는 서버 검색(50개씩 커서, 검색어 300ms 디바운스, 이전 요청 취소)과 무한 스크롤. 가맹점 수는 그 화면이 받은 응답으로만',
+    where: '결제 요청 가맹점 고르기, 필터 시트 가맹점 단계',
+  },
   { rule: '홈 아래 목록은 서버가 주는 kind로 고른다', where: '홈(최근 거래 / 매출 상위 가맹점)' },
   {
-    rule: '시트는 shadcn 기본 Sheet(side="bottom") 그대로. 기본 X·바깥 탭·뒤로가기로 닫고, 시트를 겹쳐 열지 않는다',
+    rule: '시트는 shadcn 기본 Sheet(side="bottom")를 사용처 className으로 맞춘다(흰 바탕, 위 모서리 28, 최대 640px). 헤더의 [닫기](44px)·바깥 탭·뒤로가기로 닫고, 시트를 겹쳐 열지 않는다',
     where: '필터 시트, 막힌 행 시트',
   },
 ]
@@ -148,7 +153,10 @@ export function PreviewStructurePage() {
                     <Td>{scenario.home.list}</Td>
                     <Td>
                       {(Object.keys(FEATURE_SHORT) as PreviewFeature[])
-                        .map((feature) => `${FEATURE_SHORT[feature]} ${scenario.features[feature].available}`)
+                        .map(
+                          (feature) =>
+                            `${FEATURE_SHORT[feature]} ${scopedFeature(scenario, resolveScope(scenario, EMPTY_PATH), feature).count}`,
+                        )
                         .join(' · ')}
                     </Td>
                   </tr>

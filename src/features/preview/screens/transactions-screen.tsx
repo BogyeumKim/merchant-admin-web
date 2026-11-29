@@ -24,6 +24,8 @@ import { useBlockedHint } from '../model/preview-store'
 import { previewPath, type BlockedStatus, type PreviewFeature, type Scenario } from '../scenarios'
 import { EMPTY_PATH, resolveScope, scopedFeature, type ScopeData, type ScopedFeature } from '../scope'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '../ui/sheet'
+import { SheetCloseButton } from '../ui/sheet-close-button'
+import { BOTTOM_SHEET_CLASS, SHEET_HEADER_CLASS, SHEET_TITLE_CLASS } from '../ui/sheet-style'
 
 type ScreenProps = { scenario: Scenario; scope: ScopeData }
 
@@ -252,14 +254,21 @@ function BlockedSheet({ title, status, scope, onOpenChange }: BlockedSheetProps)
 
   return (
     <Sheet open={current !== null} onOpenChange={onOpenChange}>
-      {/* shadcn 기본 Sheet(side="bottom"). 닫기는 기본 X·바깥 탭·Esc·뒤로가기. 주 동작이 없어 하단 버튼을 두지 않는다. */}
-      <SheetContent side="bottom">
+      {/* shadcn 기본 Sheet(side="bottom") + 사용처 className. 닫기는 헤더 [닫기]·바깥 탭·Esc·뒤로가기. 주 동작이 없어 하단 버튼을 두지 않는다. */}
+      <SheetContent side="bottom" showCloseButton={false} className={BOTTOM_SHEET_CLASS}>
         {shown && (
-          <SheetHeader>
-            <BlockedBadge status={shown.status} />
-            <SheetTitle>{shown.title}</SheetTitle>
-            <SheetDescription>{BLOCKED[shown.status].sheetBody(scope)}</SheetDescription>
-          </SheetHeader>
+          <>
+            <SheetHeader className={SHEET_HEADER_CLASS}>
+              <SheetTitle className={SHEET_TITLE_CLASS}>{shown.title}</SheetTitle>
+              <SheetCloseButton />
+            </SheetHeader>
+            <div className="flex flex-col items-start gap-3 px-6 pb-8">
+              <BlockedBadge status={shown.status} />
+              <SheetDescription className="text-base text-foreground">
+                {BLOCKED[shown.status].sheetBody(scope)}
+              </SheetDescription>
+            </div>
+          </>
         )}
       </SheetContent>
     </Sheet>

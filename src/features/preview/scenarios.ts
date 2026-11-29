@@ -23,11 +23,22 @@ export const LEVEL_LABELS: Record<Level, string> = {
   mid: '가맹점',
 }
 
+/** 서버 결제 유형 코드(payment_type). 1 단말기, 2 키오스크, 3 키인, 4 온라인, 6 간편결제. */
+export type PaymentTypeCode = 1 | 2 | 3 | 4 | 6
+export const PAYMENT_TYPE_LABELS: Record<PaymentTypeCode, string> = {
+  1: '단말기',
+  2: '키오스크',
+  3: '키인',
+  4: '온라인',
+  6: '간편결제',
+}
+
 /**
- * 기능 하나: 이 기능을 쓸 수 있는 가맹점 수(앞에서부터 N곳)와, 범위 안에 한 곳도 없을 때의 상태.
- * 단일 가맹점도 같은 모양이다(available 1 또는 0).
+ * 가맹점별 사용 플래그가 꺼진 비율(0 모두 사용, 1 모두 미사용). 레거시 플래그와 같은 두 개뿐이다:
+ * sms(문자·카카오톡 공용 sms_flg), keyin(keyin_flg). 어느 가맹점이 꺼질지는 고정 시드 난수로 정한다.
+ * 기능 상태는 이 값과 결제 유형·정지 여부로 계산한다(`scope.ts`의 `merchantFeatureStatus`, 서버 규칙과 같음).
  */
-export type FeatureSpec = { available: number; otherwise: BlockedStatus }
+export type FlagsOff = { sms: number; keyin: number }
 
 /** 홈 아래 목록 종류. 서버가 주는 값으로만 바뀐다(대리점이라서가 아니라 kind가 달라서). */
 export type HomeListKind = 'recentTransactions' | 'topMerchants'
@@ -39,12 +50,12 @@ export type Scenario = {
   userType: number
   levels: readonly [Level, ...Level[]]
   merchantCount: number
-  /** 가맹점 결제 유형(가맹점마다 차례로 돌려 쓴다). 이용 불가 시트 문구에도 쓴다. */
-  paymentTypes: readonly [string, ...string[]]
+  /** 가맹점 결제 유형 코드(가맹점마다 차례로 돌려 쓴다). 이용 불가 시트 문구에도 쓴다. */
+  paymentTypes: readonly [PaymentTypeCode, ...PaymentTypeCode[]]
   merchantSuspended: boolean
+  flagsOff: FlagsOff
   /** 거래 탭·홈 작은 숫자(계정 전체 기준. 범위가 좁아지면 비율로 줄인다). */
   counters: { today: number; failedToday: number; cancelPending: number }
-  features: Record<PreviewFeature, FeatureSpec>
   home: {
     list: HomeListKind
     /** 참고안(기존 앱의 "단일 + 정산 D+1" 조건을 서버 판단 값 하나로 바꿈). */
@@ -52,10 +63,9 @@ export type Scenario = {
   }
 }
 
-const on = (available: number): FeatureSpec => ({ available, otherwise: 'unavailable' })
-const off = (otherwise: BlockedStatus): FeatureSpec => ({ available: 0, otherwise })
 const MID: readonly ['mid'] = ['mid']
-const MIXED: readonly [string, ...string[]] = ['단말기', '키인', '온라인', '간편결제']
+const MIXED: readonly [PaymentTypeCode, ...PaymentTypeCode[]] = [1, 2, 3, 4, 6]
+const ALL_ON: FlagsOff = { sms: 0, keyin: 0 }
 
 export const SCENARIOS: readonly [Scenario, ...Scenario[]] = [
   {
@@ -64,16 +74,10 @@ export const SCENARIOS: readonly [Scenario, ...Scenario[]] = [
     userType: 1,
     levels: MID,
     merchantCount: 1,
-    paymentTypes: ['단말기'],
+    paymentTypes: [1],
     merchantSuspended: false,
+    flagsOff: ALL_ON,
     counters: { today: 38, failedToday: 2, cancelPending: 0 },
-    features: {
-      smsRequest: off('notApplicable'),
-      kakaoRequest: off('notApplicable'),
-      keyinRequest: off('notApplicable'),
-      cashReceipt: off('notApplicable'),
-      cancelRequest: off('notApplicable'),
-    },
     home: { list: 'recentTransactions', prepayBanner: false },
   },
   {
@@ -82,16 +86,10 @@ export const SCENARIOS: readonly [Scenario, ...Scenario[]] = [
     userType: 1,
     levels: MID,
     merchantCount: 1,
-    paymentTypes: ['키인'],
+    paymentTypes: [3],
     merchantSuspended: false,
+    flagsOff: ALL_ON,
     counters: { today: 38, failedToday: 2, cancelPending: 1 },
-    features: {
-      smsRequest: on(1),
-      kakaoRequest: off('notApplicable'),
-      keyinRequest: on(1),
-      cashReceipt: off('notApplicable'),
-      cancelRequest: on(1),
-    },
     home: { list: 'recentTransactions', prepayBanner: true },
   },
   {
@@ -100,16 +98,10 @@ export const SCENARIOS: readonly [Scenario, ...Scenario[]] = [
     userType: 1,
     levels: MID,
     merchantCount: 1,
-    paymentTypes: ['온라인'],
+    paymentTypes: [4],
     merchantSuspended: false,
+    flagsOff: { sms: 0, keyin: 1 },
     counters: { today: 12, failedToday: 0, cancelPending: 1 },
-    features: {
-      smsRequest: off('notApplicable'),
-      kakaoRequest: on(1),
-      keyinRequest: off('unavailable'),
-      cashReceipt: off('notApplicable'),
-      cancelRequest: on(1),
-    },
     home: { list: 'recentTransactions', prepayBanner: false },
   },
   {
@@ -118,16 +110,10 @@ export const SCENARIOS: readonly [Scenario, ...Scenario[]] = [
     userType: 1,
     levels: MID,
     merchantCount: 1,
-    paymentTypes: ['간편결제'],
+    paymentTypes: [6],
     merchantSuspended: false,
+    flagsOff: { sms: 0, keyin: 1 },
     counters: { today: 54, failedToday: 1, cancelPending: 0 },
-    features: {
-      smsRequest: off('notApplicable'),
-      kakaoRequest: off('notApplicable'),
-      keyinRequest: off('unavailable'),
-      cashReceipt: on(1),
-      cancelRequest: on(1),
-    },
     home: { list: 'recentTransactions', prepayBanner: false },
   },
   {
@@ -136,16 +122,10 @@ export const SCENARIOS: readonly [Scenario, ...Scenario[]] = [
     userType: 1,
     levels: MID,
     merchantCount: 1,
-    paymentTypes: ['키인'],
+    paymentTypes: [3],
     merchantSuspended: false,
+    flagsOff: { sms: 1, keyin: 0 },
     counters: { today: 21, failedToday: 0, cancelPending: 0 },
-    features: {
-      smsRequest: off('unavailable'),
-      kakaoRequest: off('notApplicable'),
-      keyinRequest: on(1),
-      cashReceipt: off('notApplicable'),
-      cancelRequest: on(1),
-    },
     home: { list: 'recentTransactions', prepayBanner: false },
   },
   {
@@ -154,16 +134,10 @@ export const SCENARIOS: readonly [Scenario, ...Scenario[]] = [
     userType: 1,
     levels: MID,
     merchantCount: 1,
-    paymentTypes: ['키인'],
+    paymentTypes: [3],
     merchantSuspended: true,
+    flagsOff: ALL_ON,
     counters: { today: 0, failedToday: 0, cancelPending: 0 },
-    features: {
-      smsRequest: off('suspended'),
-      kakaoRequest: off('notApplicable'),
-      keyinRequest: off('suspended'),
-      cashReceipt: off('notApplicable'),
-      cancelRequest: off('suspended'),
-    },
     home: { list: 'recentTransactions', prepayBanner: false },
   },
   {
@@ -174,32 +148,20 @@ export const SCENARIOS: readonly [Scenario, ...Scenario[]] = [
     merchantCount: 22,
     paymentTypes: MIXED,
     merchantSuspended: false,
+    flagsOff: { sms: 0.2, keyin: 0.3 },
     counters: { today: 214, failedToday: 6, cancelPending: 3 },
-    features: {
-      smsRequest: on(9),
-      kakaoRequest: on(6),
-      keyinRequest: on(12),
-      cashReceipt: on(3),
-      cancelRequest: on(18),
-    },
     home: { list: 'recentTransactions', prepayBanner: false },
   },
   {
     id: 'agency',
-    label: '대리점 128곳',
+    label: '대리점 1,284곳',
     userType: 5,
     levels: ['l1', 'l2', 'l3', 'mid'],
-    merchantCount: 128,
+    merchantCount: 1284,
     paymentTypes: MIXED,
     merchantSuspended: false,
+    flagsOff: { sms: 0.2, keyin: 0.3 },
     counters: { today: 1342, failedToday: 17, cancelPending: 8 },
-    features: {
-      smsRequest: on(40),
-      kakaoRequest: on(25),
-      keyinRequest: on(70),
-      cashReceipt: on(10),
-      cancelRequest: on(100),
-    },
     home: { list: 'topMerchants', prepayBanner: false },
   },
 ]

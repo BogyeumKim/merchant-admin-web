@@ -11,9 +11,10 @@ import type { ScopeData } from '../scope'
 
 /**
  * 전체메뉴 시안: 지금 메뉴에 "가맹점 정보"(맨 위 묶음)와 고객지원의 "카카오톡 상담"(외부 링크)을 더한 모습.
+ * 메뉴 리스트는 정적 카탈로그만 그리고 데이터를 조회하지 않는다(가맹점 수·이름 같은 부제를 두지 않음: 그러려면 또 fetch해야 한다).
  * 다른 행은 지금 화면과 같은 자리만 보여 준다(누르면 아무것도 하지 않음).
  */
-export function MenuScreen({ scenario, scope }: { scenario: Scenario; scope: ScopeData }) {
+export function MenuScreen({ scenario }: { scenario: Scenario; scope: ScopeData }) {
   const [kakaoTried, setKakaoTried] = useState(false)
 
   return (
@@ -23,12 +24,7 @@ export function MenuScreen({ scenario, scope }: { scenario: Scenario; scope: Sco
         <Section title="가맹점" padding="list">
           <RowList>
             <li>
-              <ListRow
-                icon={Store}
-                title="가맹점 정보"
-                description={scope.merchants.length > 1 ? `${scope.merchants.length}곳` : scope.merchants[0]?.name}
-                to={previewPath('merchant', scenario.id)}
-              />
+              <ListRow icon={Store} title="가맹점 정보" to={previewPath('merchant', scenario.id)} />
             </li>
           </RowList>
         </Section>

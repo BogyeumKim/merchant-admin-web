@@ -1,16 +1,14 @@
 import { useState } from 'react'
-import { Store } from 'lucide-react'
 import { useSearchParams } from 'react-router'
 
 import { Badge, type BadgeTone } from '@/shared/ui/badge'
 import { Card, CardTitle, Section } from '@/shared/ui/card'
-import { EmptyState } from '@/shared/ui/empty-state'
 import { ListRow, RowList } from '@/shared/ui/list-row'
 import { PageContent, PageHeader } from '@/shared/ui/page'
-import { TextField } from '@/shared/ui/text-field'
 
 import { previewPath, type PreviewFeature, type PreviewStatus, type Scenario } from '../scenarios'
-import { resolveScope, scopedFeature, type DummyMerchant, type ScopeData } from '../scope'
+import { allMerchants, resolveScope, scopedFeature, type DummyMerchant, type ScopeData } from '../scope'
+import { MerchantResults, MerchantSearchField } from '../ui/merchant-search'
 
 const FEATURE_LABELS: Record<PreviewFeature, string> = {
   smsRequest: '문자로 결제 요청',
@@ -35,15 +33,16 @@ type ScreenProps = { scenario: Scenario; scope: ScopeData }
  */
 export function MerchantScreen({ scenario, scope }: ScreenProps) {
   const [params] = useSearchParams()
+  // 상세 데이터(시안: 더미 전체에서 찾는다. 실제는 상세 API).
   const merchant =
-    scope.merchants.find((item) => item.mid === params.get('mid')) ??
-    (scope.merchants.length === 1 ? scope.merchants[0] : undefined)
+    allMerchants(scenario).find((item) => item.mid === params.get('mid')) ??
+    (scope.totalCount === 1 ? scope.merchants[0] : undefined)
 
   return merchant ? (
     <MerchantDetail
       scenario={scenario}
       merchant={merchant}
-      backTo={previewPath(scope.merchants.length > 1 ? 'merchant' : 'menu', scenario.id)}
+      backTo={previewPath(scope.totalCount > 1 ? 'merchant' : 'menu', scenario.id)}
     />
   ) : (
     <MerchantList scenario={scenario} scope={scope} />
@@ -65,11 +64,7 @@ function MerchantDetail({ scenario, merchant, backTo }: DetailProps) {
             <p className="text-2xl font-bold">{merchant.name}</p>
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-sm text-muted-foreground">{merchant.mid}</span>
-              {scenario.merchantSuspended ? (
-                <Badge tone="warning">이용 정지</Badge>
-              ) : (
-                <Badge tone="success">정상</Badge>
-              )}
+              {merchant.suspended ? <Badge tone="warning">이용 정지</Badge> : <Badge tone="success">정상</Badge>}
             </div>
           </div>
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-base">
@@ -100,42 +95,22 @@ function MerchantDetail({ scenario, merchant, backTo }: DetailProps) {
   )
 }
 
-function MerchantList({ scenario, scope }: ScreenProps) {
+/** 가맹점 정보 목록: 결제 요청 고르기와 같은 서버 검색 + 무한 스크롤(기능 조건 없이 범위 안 전체). 수는 이 화면이 받은 응답으로만. */
+function MerchantList({ scenario }: ScreenProps) {
   const [keyword, setKeyword] = useState('')
-  const query = keyword.trim().toLowerCase()
-  const found = scope.merchants.filter(
-    (merchant) => query === '' || merchant.name.includes(query) || merchant.mid.toLowerCase().includes(query),
-  )
 
   return (
     <>
       <PageHeader title="가맹점 정보" backTo={previewPath('menu', scenario.id)} />
-      <PageContent>
-        <TextField
-          label="가맹점 검색"
-          type="search"
-          placeholder="가맹점명 또는 MID"
-          value={keyword}
-          onChange={(event) => setKeyword(event.target.value)}
+      <PageContent className="gap-4">
+        <div className="sticky top-14 z-[5] -mx-gutter bg-background px-gutter pt-1 pb-2">
+          <MerchantSearchField value={keyword} onChange={setKeyword} />
+        </div>
+        <MerchantResults
+          filters={{ scenarioId: scenario.id, nodes: [] }}
+          keyword={keyword}
+          action={{ kind: 'link', to: (merchant) => previewPath('merchant', scenario.id, { mid: merchant.mid }) }}
         />
-        {found.length === 0 ? (
-          <EmptyState title="찾는 가맹점이 없어요" description="가맹점명이나 MID를 다시 확인해 주세요." />
-        ) : (
-          <Section title={`${found.length}곳`} padding="list">
-            <RowList>
-              {found.slice(0, 30).map((merchant) => (
-                <li key={merchant.mid}>
-                  <ListRow
-                    icon={Store}
-                    title={merchant.name}
-                    description={`${merchant.mid} · ${merchant.paymentType}`}
-                    to={previewPath('merchant', scenario.id, { mid: merchant.mid })}
-                  />
-                </li>
-              ))}
-            </RowList>
-          </Section>
-        )}
       </PageContent>
     </>
   )

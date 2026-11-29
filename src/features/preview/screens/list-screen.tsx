@@ -9,6 +9,7 @@ import { Amount } from '@/shared/ui/amount'
 import { AmountField } from '@/shared/ui/amount-field'
 import { Badge, type BadgeTone } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
+import { Card } from '@/shared/ui/card'
 import { DayGroupedList } from '@/shared/ui/day-grouped-list'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { ListRow } from '@/shared/ui/list-row'
@@ -20,6 +21,8 @@ import { previewPath, type Scenario } from '../scenarios'
 import { EMPTY_PATH, resolveScope, type ScopeData, type ScopePath } from '../scope'
 import { ScopePicker } from '../ui/scope-picker'
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '../ui/sheet'
+import { SheetCloseButton } from '../ui/sheet-close-button'
+import { BOTTOM_SHEET_CLASS, SHEET_HEADER_CLASS, SHEET_TITLE_CLASS, SHEET_TOGGLE_ITEM_CLASS } from '../ui/sheet-style'
 import { ToggleGroup, ToggleGroupItem } from '../ui/toggle-group'
 
 type ScreenProps = { scenario: Scenario; scope: ScopeData }
@@ -194,6 +197,7 @@ export function ListScreen({ scenario, scope }: ScreenProps) {
     )
   })
   const total = matched.reduce((sum, row) => sum + (NEGATIVE.has(row.status) ? -row.amount : row.amount), 0)
+  const canceledCount = matched.filter((row) => NEGATIVE.has(row.status)).length
 
   // 요약: 기간 · 가맹점(여러 곳일 때) · 상태 · 결제수단 · 금액. 기본값인 상태·결제수단·금액은 뺀다.
   const summary = [
@@ -203,29 +207,53 @@ export function ListScreen({ scenario, scope }: ScreenProps) {
     filters.method !== defaults.filters.method ? filters.method : null,
     amountSummary(filters),
   ].filter((part): part is string => part !== null)
+  // [필터] 옆 숫자: 기본값에서 바꾼 조건 수(기간은 늘 있으므로 세지 않는다).
+  const changedCount = [
+    scope.selectable && scope.selected,
+    filters.status !== defaults.filters.status,
+    filters.method !== defaults.filters.method,
+    amountSummary(filters),
+  ].filter(Boolean).length
 
   return (
     <>
       <PageHeader title={channel?.title ?? def.title} backTo={previewPath('transactions', scenario.id)} />
       <PageContent>
-        {/* 줄 전체가 버튼 하나(44px 이상). 오른쪽 [필터]는 같은 버튼 안의 표시라 탭 정지점이 하나뿐이다. */}
+        {/* 조회 조건 줄: 카드가 아닌 바탕 위 한 줄(아래 합계 카드와 위계를 나눔). 줄 전체가 버튼 하나(44px 이상). */}
         <button
           type="button"
           onClick={() => setOpen(true)}
           aria-haspopup="dialog"
-          aria-label={`조회 조건 변경. 현재 ${summary.join(', ')}`}
-          className="flex min-h-12 w-full items-center gap-3 rounded-2xl bg-card py-2 pr-2 pl-4 text-left outline-none hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50 active:bg-muted"
+          aria-label={`조회 조건 변경. 현재 ${summary.join(', ')}${changedCount > 0 ? `, 바꾼 조건 ${changedCount}개` : ''}`}
+          className="-mx-1 flex min-h-12 items-center gap-3 rounded-2xl py-1 pr-1 pl-2 text-left outline-none hover:bg-card/60 active:bg-card"
         >
-          <span className="min-w-0 flex-1 text-base font-medium tabular-nums">{summary.join(' · ')}</span>
-          <span className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-border px-3 text-sm font-semibold">
+          <span className="min-w-0 flex-1 text-base font-semibold tabular-nums">{summary.join(' · ')}</span>
+          <span className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full bg-card px-4 text-sm font-semibold shadow-[0_1px_2px_rgb(25_30_40/0.08)]">
             <SlidersHorizontal className="size-4" aria-hidden />
             필터
+            {changedCount > 0 && (
+              <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-ink px-1.5 text-xs text-card tabular-nums">
+                {changedCount}
+              </span>
+            )}
           </span>
         </button>
 
-        <p className="px-1 text-sm text-muted-foreground tabular-nums" aria-live="polite">
-          총 {matched.length.toLocaleString('ko-KR')}건 · <Amount value={total} />
-        </p>
+        {/* 합계 카드: 금액이 주인공(28 굵게), 건수는 그 아래 보통 크기, 계산 기준은 가장 작게. 목록 응답 total 가정. */}
+        <Card className="-mt-2 gap-1" aria-live="polite" aria-atomic>
+          <p className="text-sm font-medium text-muted-foreground">조회 합계</p>
+          <Amount value={total} size="hero" />
+          <p className="text-base font-semibold tabular-nums">
+            {matched.length.toLocaleString('ko-KR')}건
+            {canceledCount > 0 && (
+              <span className="font-normal text-muted-foreground">
+                {' '}
+                · 취소 {canceledCount.toLocaleString('ko-KR')}건 포함
+              </span>
+            )}
+          </p>
+          {canceledCount > 0 && <p className="pt-2 text-xs text-muted-foreground">취소 금액은 빼고 더했어요</p>}
+        </Card>
 
         {matched.length === 0 ? (
           <EmptyState title="조건에 맞는 내역이 없어요" description="필터에서 조건을 바꿔 보세요." />
@@ -297,7 +325,8 @@ function FilterSheet({ open, onOpenChange, scenario, kind, applied, defaults, on
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="bottom"
-        className="max-h-[85dvh]"
+        showCloseButton={false}
+        className={BOTTOM_SHEET_CLASS}
         // 입력칸이 자동 포커스되면 키보드가 올라와 내용을 가린다. 제목에 포커스를 둔다.
         onOpenAutoFocus={(event) => {
           event.preventDefault()
@@ -327,10 +356,10 @@ const PERIOD_OPTIONS: { value: string; label: string }[] = [
 ]
 
 /**
- * 토글 묶음 사용 방식: 칩처럼 떨어뜨려(spacing) 줄바꿈하고 항목 높이는 44.
- * 선택 표시: 이 저장소 토큰에서 shadcn 기본 `accent`가 시트 바탕과 거의 같아 구분되지 않으므로 ink 채움을 쓴다(사용처 className).
+ * 토글 묶음 사용 방식: 칩처럼 떨어뜨려(spacing) 줄바꿈한다. 모양은 `SHEET_TOGGLE_ITEM_CLASS`(회색 알약 → 고르면 ink 채움).
+ * shadcn 기본 `accent` 선택색은 이 저장소 토큰에서 바탕과 거의 같아 구분되지 않으므로 사용처 className으로 바꾼다.
  */
-const TOGGLE_ITEM_CLASS = 'min-h-11 px-4 data-[state=on]:bg-ink data-[state=on]:text-card'
+const TOGGLE_ITEM_CLASS = SHEET_TOGGLE_ITEM_CLASS
 
 function FilterBody({ scenario, kind, applied, defaults, titleRef, onApply }: FilterBodyProps) {
   const [draft, setDraft] = useState<Conditions>(applied)
@@ -371,13 +400,20 @@ function FilterBody({ scenario, kind, applied, defaults, titleRef, onApply }: Fi
   if (step === 'scope') {
     return (
       <>
-        <SheetHeader className="flex-row items-center gap-1 pr-12">
-          <Button variant="ghost" size="icon" aria-label="조회 조건으로 돌아가기" onClick={() => setStep('conditions')}>
-            <ChevronLeft aria-hidden />
+        <SheetHeader className={SHEET_HEADER_CLASS}>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="-ml-3"
+            aria-label="조회 조건으로 돌아가기"
+            onClick={() => setStep('conditions')}
+          >
+            <ChevronLeft className="size-6" aria-hidden />
           </Button>
-          <SheetTitle ref={titleRef} tabIndex={-1} className="outline-none">
+          <SheetTitle ref={titleRef} tabIndex={-1} className={SHEET_TITLE_CLASS}>
             가맹점
           </SheetTitle>
+          <SheetCloseButton />
           <SheetDescription className="sr-only">가맹점을 고르면 조회 조건으로 돌아가요</SheetDescription>
         </SheetHeader>
         <ScopePicker
@@ -394,29 +430,34 @@ function FilterBody({ scenario, kind, applied, defaults, titleRef, onApply }: Fi
 
   return (
     <>
-      <SheetHeader>
-        <SheetTitle ref={titleRef} tabIndex={-1} className="outline-none">
+      <SheetHeader className={SHEET_HEADER_CLASS}>
+        <SheetTitle ref={titleRef} tabIndex={-1} className={SHEET_TITLE_CLASS}>
           조회 조건
         </SheetTitle>
+        <SheetCloseButton />
         <SheetDescription className="sr-only">조건을 고르고 적용을 눌러 주세요</SheetDescription>
       </SheetHeader>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4">
+      <div className="flex min-h-0 flex-1 flex-col gap-7 overflow-y-auto overscroll-contain px-6 pt-1 pb-6">
         {draftScope.selectable && (
           <section className="flex flex-col gap-2">
-            <h3 className="text-sm font-semibold">가맹점</h3>
-            <Button variant="outline" className="w-full justify-between" onClick={() => setStep('scope')}>
-              <span className="min-w-0 text-left">{draftScope.selected?.name ?? '전체 가맹점'}</span>
-              <ChevronRight aria-hidden />
+            <h3 className="text-base font-bold">가맹점</h3>
+            <Button
+              variant="secondary"
+              className="min-h-14 w-full justify-between rounded-2xl px-4 text-left"
+              onClick={() => setStep('scope')}
+              aria-label={`가맹점 고르기, 지금 ${draftScope.selected?.name ?? '전체 가맹점'}`}
+            >
+              <span className="min-w-0">{draftScope.selected?.name ?? '전체 가맹점'}</span>
+              <ChevronRight className="text-muted-foreground" aria-hidden />
             </Button>
           </section>
         )}
 
         <section className="flex flex-col gap-2">
-          <h3 className="text-sm font-semibold">기간</h3>
+          <h3 className="text-base font-bold">기간</h3>
           <ToggleGroup
             type="single"
-            variant="outline"
             spacing={2}
             aria-label="기간"
             className="flex-wrap"
@@ -463,10 +504,9 @@ function FilterBody({ scenario, kind, applied, defaults, titleRef, onApply }: Fi
         </section>
 
         <section className="flex flex-col gap-2">
-          <h3 className="text-sm font-semibold">상태</h3>
+          <h3 className="text-base font-bold">상태</h3>
           <ToggleGroup
             type="single"
-            variant="outline"
             spacing={2}
             aria-label="상태"
             className="flex-wrap"
@@ -484,10 +524,9 @@ function FilterBody({ scenario, kind, applied, defaults, titleRef, onApply }: Fi
         </section>
 
         <section className="flex flex-col gap-2">
-          <h3 className="text-sm font-semibold">결제수단</h3>
+          <h3 className="text-base font-bold">결제수단</h3>
           <ToggleGroup
             type="single"
-            variant="outline"
             spacing={2}
             aria-label="결제수단"
             className="flex-wrap"
@@ -505,7 +544,7 @@ function FilterBody({ scenario, kind, applied, defaults, titleRef, onApply }: Fi
         </section>
 
         <section className="flex flex-col gap-3 pb-2">
-          <h3 className="text-sm font-semibold">금액</h3>
+          <h3 className="text-base font-bold">금액</h3>
           <AmountField label="최소 금액" value={draft.filters.min} onValueChange={(min) => setFilters({ min })} />
           <AmountField
             label="최대 금액"
@@ -519,9 +558,9 @@ function FilterBody({ scenario, kind, applied, defaults, titleRef, onApply }: Fi
         </section>
       </div>
 
-      <SheetFooter className="flex-row border-t">
+      <SheetFooter className="flex-row border-t px-6">
         {/* 초기화는 기본값으로만 되돌리고 시트는 닫지 않는다. */}
-        <Button variant="outline" size="lg" className="flex-1" onClick={() => setDraft(defaults)}>
+        <Button variant="secondary" size="lg" className="flex-1" onClick={() => setDraft(defaults)}>
           초기화
         </Button>
         <Button

@@ -1,18 +1,17 @@
 import { useRef, useState, type KeyboardEvent } from 'react'
-import { Check, ChevronRight } from 'lucide-react'
+import { Check } from 'lucide-react'
 
 import { cn } from '@/shared/lib/utils'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
-import { TextField } from '@/shared/ui/text-field'
+import { Card } from '@/shared/ui/card'
+import { ListRow, RowList } from '@/shared/ui/list-row'
 
 import { LEVEL_LABELS, type Scenario } from '../scenarios'
-import { allMerchants, resolveScope, stepItems, type ScopePath } from '../scope'
+import { resolveScope, stepItems, type ScopePath } from '../scope'
 
+import { MerchantResults, MerchantSearchField } from './merchant-search'
 import { SheetFooter } from './sheet'
-
-/** 한 번에 그리는 목록 수. 그 이상은 검색으로 찾는다(Shopify도 많으면 검색으로 넘긴다). */
-const LIST_LIMIT = 30
 
 type ScopePickerProps = {
   scenario: Scenario
@@ -35,25 +34,18 @@ export function ScopePicker({ scenario, value, onDone }: ScopePickerProps) {
   const scope = resolveScope(scenario, draft)
   const level = scenario.levels[tab] ?? 'mid'
   const isLeaf = tab === scenario.levels.length - 1
-  const query = keyword.trim().toLowerCase()
-  const searching = query !== ''
-  const stepList = stepItems(scenario, draft, tab)
-  const items = searching
-    ? allMerchants(scenario)
-        .filter((merchant) => merchant.name.includes(query) || merchant.mid.toLowerCase().includes(query))
-        .map((merchant) => ({ id: merchant.mid, name: merchant.name, sub: merchant.mid, count: 1 }))
-    : stepList
+  const searching = keyword.trim() !== ''
+  // 위 단계(총판·대리점·딜러)는 몇 개뿐이라 경로 데이터로 그리고, 가맹점(맨 아래 단계·검색)은 서버 검색 + 무한 스크롤.
+  const stepList = isLeaf || searching ? [] : stepItems(scenario, draft, tab)
   const nodeSelected = draft.nodes.length > tab ? draft.nodes.slice(0, tab + 1).join('-') : null
-  const selectedId = isLeaf || searching ? draft.mid : nodeSelected
   const crumbs = draft.nodes.map(
     (_, depth) => resolveScope(scenario, { nodes: draft.nodes.slice(0, depth + 1), mid: null }).selected?.name,
   )
 
   const apply = (path: ScopePath) => onDone(path)
   // 가맹점(맨 아래 단계·검색 결과)을 고르면 바로 적용하고, 상위 단계를 고르면 다음 단계로 넘어간다.
-  const choose = (id: string) => {
-    if (searching) return apply({ nodes: [], mid: id })
-    if (isLeaf) return apply({ nodes: draft.nodes, mid: id })
+  const chooseMerchant = (mid: string) => apply(searching ? { nodes: [], mid } : { nodes: draft.nodes, mid })
+  const chooseNode = (id: string) => {
     setDraft({ nodes: id.split('-'), mid: null })
     moveTab(tab + 1)
   }
@@ -75,20 +67,15 @@ export function ScopePicker({ scenario, value, onDone }: ScopePickerProps) {
 
   return (
     <>
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="flex flex-col gap-3 px-4">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        {/* 검색칸·단계 탭은 목록을 내려도 시트 위에 붙어 있다. */}
+        <div className="sticky top-0 z-[5] flex flex-col gap-3 bg-card px-6 pb-3">
           <p className="text-sm text-muted-foreground tabular-nums">
-            {[...crumbs, `${scope.merchants.length}곳`].filter(Boolean).join(' › ')}
+            {[...crumbs, `${scope.merchants.length.toLocaleString('ko-KR')}곳`].filter(Boolean).join(' › ')}
           </p>
-          <TextField
-            label="가맹점 검색"
-            type="search"
-            placeholder="가맹점명 또는 MID"
-            value={keyword}
-            onChange={(event) => setKeyword(event.target.value)}
-          />
+          <MerchantSearchField value={keyword} onChange={setKeyword} />
           {scenario.levels.length > 1 && !searching && (
-            <div className="flex flex-col gap-1">
+            <div className="flex flex-col gap-1.5">
               {/* 탭은 줄바꿈하지 않고 탭 줄 안에서만 가로로 넘어간다(페이지 가로 스크롤 없음). 방향키로 옮긴다. */}
               <div
                 role="tablist"
@@ -108,9 +95,9 @@ export function ScopePicker({ scenario, value, onDone }: ScopePickerProps) {
                     onClick={() => moveTab(index)}
                     onKeyDown={onTabKey}
                     className={cn(
-                      'min-h-11 flex-1 shrink-0 rounded-full px-4 text-sm font-semibold whitespace-nowrap outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+                      'min-h-11 flex-1 shrink-0 rounded-full px-4 text-sm font-semibold whitespace-nowrap transition-colors outline-none',
                       // 선택 탭은 칩과 같은 중립 강조(ink 채움): 라이트·다크 모두 바탕(secondary)과 3:1 이상.
-                      index === tab ? 'bg-ink text-card' : 'text-muted-foreground',
+                      index === tab ? 'bg-ink text-card' : 'text-muted-foreground hover:text-foreground',
                     )}
                   >
                     {LEVEL_LABELS[item]}
@@ -124,37 +111,47 @@ export function ScopePicker({ scenario, value, onDone }: ScopePickerProps) {
           )}
         </div>
 
-        <ul className="mt-2 px-0 pb-2" aria-label={searching ? '검색 결과' : `${LEVEL_LABELS[level]} 목록`}>
-          {!searching && (
-            <ScopeOption
-              name={`전체 ${LEVEL_LABELS[level]}`}
-              sub={`${stepList.reduce((sum, item) => sum + item.count, 0)}곳`}
-              selected={selectedId === null}
-              onPress={chooseAll}
+        <div className="px-4 pt-1 pb-4">
+          {isLeaf || searching ? (
+            <MerchantResults
+              filters={{ scenarioId: scenario.id, nodes: searching ? [] : draft.nodes }}
+              keyword={keyword}
+              action={{ kind: 'select', selectedMid: draft.mid, onSelect: (merchant) => chooseMerchant(merchant.mid) }}
+              leadingRow={
+                <li>
+                  <ScopeOption name="전체 가맹점" selected={draft.mid === null} onPress={chooseAll} />
+                </li>
+              }
             />
+          ) : (
+            <Card padding="list" role="group" aria-label={`${LEVEL_LABELS[level]} 목록`}>
+              <RowList inset="none">
+                <li>
+                  <ScopeOption
+                    name={`전체 ${LEVEL_LABELS[level]}`}
+                    sub={`${stepList.reduce((sum, item) => sum + item.count, 0).toLocaleString('ko-KR')}곳`}
+                    selected={nodeSelected === null}
+                    onPress={chooseAll}
+                  />
+                </li>
+                {stepList.map((item) => (
+                  <li key={item.id}>
+                    <ScopeOption
+                      name={item.name}
+                      sub={`${item.count.toLocaleString('ko-KR')}곳`}
+                      selected={item.id === nodeSelected}
+                      drill
+                      onPress={() => chooseNode(item.id)}
+                    />
+                  </li>
+                ))}
+              </RowList>
+            </Card>
           )}
-          {items.slice(0, LIST_LIMIT).map((item) => (
-            <ScopeOption
-              key={item.id}
-              name={item.name}
-              sub={item.sub}
-              selected={item.id === selectedId}
-              drill={!isLeaf && !searching}
-              onPress={() => choose(item.id)}
-            />
-          ))}
-          {items.length === 0 && (
-            <li className="px-4 py-6 text-center text-sm text-muted-foreground">찾는 가맹점이 없어요</li>
-          )}
-          {items.length > LIST_LIMIT && (
-            <li className="px-4 py-3 text-sm text-muted-foreground">
-              {items.length - LIST_LIMIT}곳 더 있어요. 검색으로 찾아 주세요.
-            </li>
-          )}
-        </ul>
+        </div>
       </div>
 
-      <SheetFooter className="border-t">
+      <SheetFooter className="border-t px-6">
         {/* 버튼 글자는 늘 같다. 수는 위 경로 줄에 있으므로 버튼에 넣지 않는다(큰 글씨에서도 한 줄). */}
         <Button size="lg" className="w-full" onClick={() => apply(draft)}>
           이 범위로 고르기
@@ -164,25 +161,20 @@ export function ScopePicker({ scenario, value, onDone }: ScopePickerProps) {
   )
 }
 
-type ScopeOptionProps = { name: string; sub: string; selected: boolean; drill?: boolean; onPress: () => void }
+type ScopeOptionProps = { name: string; sub?: string; selected: boolean; drill?: boolean; onPress: () => void }
 
-/** 목록 한 줄. 선택은 체크 아이콘 + 굵은 글자 + aria-pressed(색만으로 알리지 않음). */
+/** 목록 한 줄. 선택은 체크 아이콘 + 굵은 글자 + 이름(색만으로 알리지 않음). */
 function ScopeOption({ name, sub, selected, drill = false, onPress }: ScopeOptionProps) {
   return (
-    <li>
-      <button
-        type="button"
-        aria-pressed={selected}
-        onClick={onPress}
-        className="flex min-h-14 w-full items-center gap-3 rounded-lg px-4 py-2 text-left outline-none hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50 active:bg-muted"
-      >
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className={cn('text-base', selected ? 'font-bold' : 'font-medium')}>{name}</span>
-          <span className="text-sm text-muted-foreground tabular-nums">{sub}</span>
-        </span>
-        {selected && <Check className="size-5 shrink-0 text-foreground" aria-hidden />}
-        {drill && <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />}
-      </button>
-    </li>
+    <ListRow
+      title={<span className={selected ? 'font-bold' : undefined}>{name}</span>}
+      description={sub}
+      onClick={onPress}
+      aria-label={[name, sub, selected ? '선택됨' : undefined].filter(Boolean).join(', ')}
+      chevron={drill}
+      trailing={
+        selected ? <Check className="size-5 shrink-0 text-foreground" strokeWidth={2.5} aria-hidden /> : undefined
+      }
+    />
   )
 }

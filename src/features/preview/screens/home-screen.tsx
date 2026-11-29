@@ -59,14 +59,26 @@ export function HomeScreen({ scenario }: ScreenProps) {
         </h1>
       </header>
       <PageContent>
-        <Card>
-          <div className="flex flex-col gap-1">
-            <p className="text-sm text-muted-foreground">오늘 매출</p>
+        {/* 오늘 매출: 금액이 주인공. 실패 건수는 같은 카드 아래 한 줄(따로 떨어진 카드를 만들지 않음). */}
+        <Card padding="none" className="flex flex-col">
+          <div className="flex flex-col gap-1 p-6">
+            <p className="text-sm font-medium text-muted-foreground">오늘 매출</p>
             <Amount value={todayAmount} size="hero" />
             <p className="text-sm text-muted-foreground tabular-nums">
-              승인 {(today - canceled).toLocaleString('ko-KR')}건 · 취소 {canceled}건 · 오후 2:30 기준
+              승인 {(today - canceled).toLocaleString('ko-KR')}건 · 취소 {canceled.toLocaleString('ko-KR')}건 · 오후
+              2:30 기준
             </p>
           </div>
+          {failedToday > 0 && (
+            <div className="border-t border-border">
+              <ListRow
+                icon={CircleX}
+                title="오늘 결제 실패"
+                value={`${failedToday.toLocaleString('ko-KR')}건`}
+                to={previewPath('transactions', scenario.id)}
+              />
+            </div>
+          )}
         </Card>
 
         {/* 큰 글씨로 타일이 좁아지면 한 줄에 하나씩 쌓는다(금액을 줄바꿈하지 않게). */}
@@ -76,21 +88,6 @@ export function HomeScreen({ scenario }: ScreenProps) {
             <Tile label="이번 달 매출" sub="11월 1일부터" value={todayAmount * 23} />
           </div>
         </div>
-
-        {failedToday > 0 && (
-          <Section padding="list">
-            <RowList>
-              <li>
-                <ListRow
-                  icon={CircleX}
-                  title="오늘 결제 실패"
-                  value={`${failedToday}건`}
-                  to={previewPath('transactions', scenario.id)}
-                />
-              </li>
-            </RowList>
-          </Section>
-        )}
 
         {scenario.home.prepayBanner && (
           <Card className="flex-row items-center gap-4">
@@ -168,11 +165,16 @@ function RecentTransactions({ scope }: ScreenProps & { todayAmount: number }) {
 function TopMerchants({ scenario, scope, todayAmount }: ScreenProps & { todayAmount: number }) {
   return (
     <Section title="오늘 매출 상위 가맹점" padding="list">
-      <RowList>
+      <RowList inset="none">
         {scope.merchants.slice(0, 3).map((merchant, index) => (
           <li key={merchant.mid}>
             <ListRow
-              icon={Store}
+              leading={
+                <span className="inline-flex w-6 justify-center text-lg font-bold text-ink tabular-nums">
+                  {index + 1}
+                </span>
+              }
+              iconLabel={`${index + 1}위`}
               // 상호는 자르지 않고 여러 줄로 감는다(의미 있는 문구에 말줄임을 쓰지 않는 앱 규칙). 금액은 오른쪽 위에 맞춘다:
               // 행의 두 번째 칸(제목·금액 묶음)만 위 정렬. 큰 글씨에서는 공용 ListRow 컨테이너 쿼리가 금액을 이름 아래로 내린다.
               className="[&>span:nth-child(2)]:items-start"
@@ -185,9 +187,8 @@ function TopMerchants({ scenario, scope, todayAmount }: ScreenProps & { todayAmo
         ))}
         <li>
           <ListRow
-            icon={Store}
             title="오늘 거래 없는 가맹점"
-            value={`${Math.round(scope.merchants.length / 4)}곳`}
+            value={`${Math.round(scope.merchants.length / 4).toLocaleString('ko-KR')}곳`}
             to={previewPath('transactions', scenario.id)}
           />
         </li>
@@ -219,11 +220,14 @@ function WeekBars({ base }: { base: number }) {
             </span>
             <span
               aria-hidden
-              className={isToday ? 'w-full rounded-t-md bg-ink' : 'w-full rounded-t-md bg-input'}
+              className={isToday ? 'w-full rounded-t-lg bg-ink' : 'w-full rounded-t-lg bg-separator'}
               style={{ height: `${Math.round(ratio * 80)}%` }}
             />
-            <span aria-hidden className="text-xs text-muted-foreground">
-              {WEEK_LABELS[index]}
+            <span
+              aria-hidden
+              className={isToday ? 'text-xs font-bold text-foreground' : 'text-xs text-muted-foreground'}
+            >
+              {isToday ? '오늘' : WEEK_LABELS[index]}
             </span>
           </li>
         )

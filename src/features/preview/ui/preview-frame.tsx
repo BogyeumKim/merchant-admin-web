@@ -1,13 +1,11 @@
 import { useLayoutEffect, type ReactNode } from 'react'
-import { House, LayoutGrid, ReceiptText, Wallet, type LucideIcon } from 'lucide-react'
 import { Link, useNavigate } from 'react-router'
 
-import { cn } from '@/shared/lib/utils'
 import { getPrefs } from '@/shared/model/prefs-store'
 import { ChipGroup } from '@/shared/ui/chip-group'
 
 import { useBlockedHint, usePreviewActions, usePreviewText, usePreviewTheme } from '../model/preview-store'
-import { NEUTRAL_RING } from './neutral-ring'
+import { PREVIEW_THEME_CSS } from './preview-theme'
 import { SCENARIOS, previewPath, type PreviewScreen, type Scenario } from '../scenarios'
 
 const THEME_OPTIONS = [
@@ -23,25 +21,12 @@ const TEXT_OPTIONS = [
   { value: '175', label: '글자 175%' },
 ] as const
 
-type TabKey = 'home' | 'transactions' | 'settlement' | 'menu'
-const TABS: { key: TabKey; label: string; icon: LucideIcon }[] = [
-  { key: 'home', label: '홈', icon: House },
-  { key: 'transactions', label: '거래', icon: ReceiptText },
-  { key: 'settlement', label: '정산', icon: Wallet },
-  { key: 'menu', label: '전체', icon: LayoutGrid },
-]
-const TAB_OF_SCREEN: Record<PreviewScreen, TabKey> = {
-  home: 'home',
-  transactions: 'transactions',
-  list: 'transactions',
-  picker: 'transactions',
-  menu: 'menu',
-  merchant: 'menu',
-}
-
 type PreviewFrameProps = { screen: PreviewScreen; scenario: Scenario; children: ReactNode }
 
-/** 시안 화면 틀: 위 보기 설정 바 → 화면 → 정적 앱 하단 탭. */
+/**
+ * 시안 화면 틀: 위 보기 설정 바 → 화면. 하단 탭 바는 그리지 않는다: 실제 앱에서는 네이티브가 그리고 웹은 그리지 않으므로,
+ * 시안이 그리면 웹 화면의 일부로 오해한다(설정 바에 한 줄로 알린다).
+ */
 export function PreviewFrame({ screen, scenario, children }: PreviewFrameProps) {
   const theme = usePreviewTheme()
   const text = usePreviewText()
@@ -62,10 +47,9 @@ export function PreviewFrame({ screen, scenario, children }: PreviewFrameProps) 
     }
   }, [theme, text])
 
-  const activeTab = TAB_OF_SCREEN[screen]
-
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col" style={NEUTRAL_RING}>
+    <div className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col">
+      <style>{PREVIEW_THEME_CSS}</style>
       <div className="flex flex-col gap-3 border-b-2 border-dashed border-input bg-card px-gutter py-3">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <Link
@@ -100,25 +84,10 @@ export function PreviewFrame({ screen, scenario, children }: PreviewFrameProps) 
             onValueChange={setBlockedHint}
           />
         </div>
+        <p className="text-xs text-muted-foreground">실제 앱에서는 하단 탭 바를 앱이 그립니다</p>
       </div>
 
       <div className="flex flex-1 flex-col">{children}</div>
-
-      {/* 앱이 그리는 하단 탭을 짐작하게 하는 정적 그림. 누를 수 없고 스크린리더에서도 숨긴다. */}
-      <div aria-hidden className="grid grid-cols-4 border-t border-border bg-card pt-2 pb-3">
-        {TABS.map(({ key, label, icon: Icon }) => (
-          <span
-            key={key}
-            className={cn(
-              'flex flex-col items-center gap-1 text-xs font-semibold',
-              key === activeTab ? 'text-foreground' : 'text-muted-foreground',
-            )}
-          >
-            <Icon className="size-6" strokeWidth={key === activeTab ? 2.25 : 1.75} />
-            {label}
-          </span>
-        ))}
-      </div>
     </div>
   )
 }
