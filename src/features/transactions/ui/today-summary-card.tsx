@@ -2,14 +2,9 @@ import type { MouseEvent } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { Link } from 'react-router'
 
-import {
-  BIG_AMOUNT_CLASS,
-  fillTemplate,
-  useTransactionSummaryData,
-  type TransactionSummary,
-} from '@/entities/transaction'
+import { useTransactionSummaryData, type TransactionSummary } from '@/entities/transaction'
 import type { Locale } from '@/shared/bridge'
-import { useT, type MessageKey } from '@/shared/i18n'
+import { useT, type Translate } from '@/shared/i18n'
 import { periodRange } from '@/shared/lib/date'
 import { formatNumber } from '@/shared/lib/format'
 import { tryAcquireNavigation } from '@/shared/lib/navigation-lock'
@@ -20,15 +15,13 @@ import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { Skeleton } from '@/shared/ui/skeleton'
 
-type Translate = (key: MessageKey) => string
-
 /** 어제 대비 증감 문구. 비교 값이 없거나 어제가 0 이하면 비율이 뜻이 없어 그리지 않는다. */
 function changeText(t: Translate, locale: Locale, summary: TransactionSummary): string | null {
   const previous = summary.previousNetAmount
   if (previous === null || previous <= 0) return null
   const rate = Math.round(((summary.netAmount - previous) / previous) * 100)
   if (rate === 0) return t('tx.today.sameAsYesterday')
-  return fillTemplate(t('tx.today.vsYesterday'), {
+  return t('tx.today.vsYesterday', {
     rate: `${rate > 0 ? '+' : '-'}${formatNumber(Math.abs(rate), locale)}%`,
   })
 }
@@ -91,13 +84,11 @@ export function TodaySummaryCard({ merchantId }: { merchantId: string | undefine
         <>
           <span className="flex flex-col gap-1">
             <span className="text-sm text-muted-foreground">{t('tx.today.net')}</span>
-            <span className={BIG_AMOUNT_CLASS}>
-              <Amount value={data.netAmount} />
-            </span>
+            <Amount value={data.netAmount} size="hero" />
           </span>
           <span className="flex flex-col gap-1">
             <span className="text-sm text-muted-foreground tabular-nums">
-              {fillTemplate(t('tx.today.counts'), {
+              {t('tx.today.counts', {
                 approved: formatNumber(data.approvedCount, locale),
                 canceled: formatNumber(data.canceledCount, locale),
               })}

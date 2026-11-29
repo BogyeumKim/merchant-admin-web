@@ -2,7 +2,6 @@ import { CircleX } from 'lucide-react'
 
 import {
   FAILURE_REASON_TEXT,
-  fillTemplate,
   InfiniteDayList,
   ListEmpty,
   ListFilterBar,
@@ -50,7 +49,7 @@ export function FailedTransactionsPage() {
       title={t(FAILURE_REASON_TEXT[item.reason].title)}
       description={[
         paymentSummary(t, locale, { time: item.attemptedAt, ...item }),
-        fillTemplate(t('tx.failed.codeInline'), { code: item.responseCode }),
+        t('tx.failed.codeInline', { code: item.responseCode }),
       ].join(' · ')}
       caption={showMerchant ? item.merchantName : undefined}
       value={<Amount value={item.amount} />}

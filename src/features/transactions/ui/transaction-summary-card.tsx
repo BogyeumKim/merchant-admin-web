@@ -1,6 +1,6 @@
 import type { UseQueryResult } from '@tanstack/react-query'
 
-import { BIG_AMOUNT_CLASS, formatCount, type TransactionSummary } from '@/entities/transaction'
+import { formatCount, type TransactionSummary } from '@/entities/transaction'
 import { useT } from '@/shared/i18n'
 import { cn } from '@/shared/lib/utils'
 import { useLocale } from '@/shared/model/prefs-store'
@@ -42,19 +42,14 @@ export function TransactionSummaryCard({ query }: { query: UseQueryResult<Transa
   return (
     <Card
       aria-busy={isPlaceholderData}
-      className={cn(
-        '@container gap-4 transition-opacity motion-reduce:transition-none',
-        isPlaceholderData && 'opacity-60',
-      )}
+      className={cn('gap-4 transition-opacity motion-reduce:transition-none', isPlaceholderData && 'opacity-60')}
     >
       <div className="flex flex-col gap-1">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3">
           <h2 className="text-sm font-medium text-muted-foreground">{t('tx.summary.net')}</h2>
           <span className="text-sm text-muted-foreground tabular-nums">{formatCount(t, data.totalCount, locale)}</span>
         </div>
-        <p className={BIG_AMOUNT_CLASS}>
-          <Amount value={data.netAmount} />
-        </p>
+        <Amount size="hero" value={data.netAmount} />
       </div>
       <div className="h-px bg-separator" aria-hidden />
       <dl className="flex flex-col gap-2">

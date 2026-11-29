@@ -21,15 +21,13 @@ import { ChipGroup } from '@/shared/ui/chip-group'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { ErrorState } from '@/shared/ui/error-state'
 import { ListRow, RowList } from '@/shared/ui/list-row'
+import { LoadMoreFooter } from '@/shared/ui/load-more-footer'
 import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { ListSkeleton, Skeleton } from '@/shared/ui/skeleton'
 
-import { accountText, fill, formatDateRange, formatMonth } from '../lib/settlement-format'
-import { ListFooter } from '../ui/list-footer'
+import { accountText, formatDateRange, formatMonth } from '../lib/settlement-format'
 import { SettlementStatusBadge } from '../ui/status-badges'
-import { NOWRAP_AMOUNT_CLASS } from '../ui/nowrap-amount'
-import { WRAP_ROW_CLASS } from '../ui/wrap-row'
 
 /** 정산 내역 기간 칩. "오늘"은 입금이 하루 한 번이라 의미가 적어 뺐다. */
 const PERIODS = ['week', 'month', 'threeMonths'] as const
@@ -122,10 +120,9 @@ export function SettlementHistoryPage() {
                   {items.map((item) => (
                     <li key={item.id}>
                       <ListRow
-                        className={WRAP_ROW_CLASS}
                         to={`/settlement/history/${item.id}`}
                         title={formatDayHeading(item.depositDate, locale)}
-                        description={fill(t('settle.history.sales'), {
+                        description={t('settle.history.sales', {
                           range: formatDateRange(item.salesFrom, item.salesTo, locale),
                         })}
                         value={<Amount value={item.amount} />}
@@ -138,11 +135,11 @@ export function SettlementHistoryPage() {
                   ))}
                 </RowList>
               </Card>
-              <ListFooter
+              <LoadMoreFooter
                 hasNextPage={list.hasNextPage}
                 isFetchingNextPage={list.isFetchingNextPage}
                 isFetchNextPageError={list.isFetchNextPageError}
-                fetchNextPage={() => void list.fetchNextPage()}
+                onLoadMore={() => void list.fetchNextPage()}
               />
             </>
           )}
@@ -164,7 +161,7 @@ function HoldBanner({ holds }: { holds: SettlementSummary['holds'] }) {
             <span>
               {formatDayHeading(hold.depositDate, locale)} · <Amount value={hold.amount} />
             </span>
-            <span>{fill(t('settle.hold.reason'), { reason: t(`settle.hold.${hold.reason}`) })}</span>
+            <span>{t('settle.hold.reason', { reason: t(`settle.hold.${hold.reason}`) })}</span>
             <Link
               to={`/settlement/history/${hold.id}`}
               onClick={(event) => {
@@ -186,7 +183,7 @@ function SummaryCard({ summary }: { summary: SettlementSummary }) {
   const t = useT()
   const locale = useLocale()
   const next = summary.nextDeposit
-  const account = next ? accountText(next.account, t('settle.account'), t('settle.accountLabel')) : null
+  const account = next ? accountText(next.account, t) : null
 
   return (
     <Card>
@@ -194,11 +191,9 @@ function SummaryCard({ summary }: { summary: SettlementSummary }) {
         <p className="text-sm font-medium text-muted-foreground">{t('settle.history.next')}</p>
         {next ? (
           <>
-            <p className={NOWRAP_AMOUNT_CLASS}>
-              <Amount value={next.amount} />
-            </p>
+            <Amount size="hero" value={next.amount} />
             <p className="text-base font-medium">
-              {fill(t('settle.history.nextOn'), { date: formatDayHeading(next.date, locale) })}
+              {t('settle.history.nextOn', { date: formatDayHeading(next.date, locale) })}
             </p>
             {account && (
               <p className="text-sm text-muted-foreground">
@@ -215,7 +210,7 @@ function SummaryCard({ summary }: { summary: SettlementSummary }) {
       <dl className="grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-4">
         <div className="flex flex-col gap-0.5">
           <dt className="text-sm text-muted-foreground">
-            {fill(t('settle.history.monthTotal'), { month: formatMonth(summary.month, locale) })}
+            {t('settle.history.monthTotal', { month: formatMonth(summary.month, locale) })}
           </dt>
           <dd className="text-lg font-semibold">
             <Amount value={summary.monthTotal} />

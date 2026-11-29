@@ -20,7 +20,7 @@
 
 - **TypeScript 6.0을 쓰는 이유**: `create-vite`는 이제 TS 7(네이티브 컴파일러)을 기본으로 깔지만, typescript-eslint 8.74의 지원 범위가 `typescript <6.1`이라 type-aware 린트를 쓰려면 6.0이 최신이다. typescript-eslint가 TS 7을 지원하면 올린다.
 - **React Router를 고른 이유**: TanStack Router는 타입 안전한 검색 파라미터가 강점이지만, 이 앱은 탭 루트 3개 + 메뉴 상세 정도의 얕은 경로이고 화면 상태는 앱이 아닌 서버가 정한다. 참고 프로젝트(onebite-log)와 같은 라우터라 팀이 바로 읽을 수 있고, `history.state.idx`·`ScrollRestoration`·`useNavigationType`으로 WebView 뒤로가기/스크롤 복원을 추가 라이브러리 없이 만들 수 있다. 라우트는 코드 기반(`src/app/router.tsx`)이며 탭(feature)별로 lazy 분할한다.
-- **i18n은 작은 타입 사전**(`shared/i18n`): 언어는 앱이 정해 보내고(ko 기본, en), 복수형·보간이 아직 없다. i18next를 넣으면 번들이 수십 KB 늘어난다. `en.ts`가 기준이고 `ko.ts`는 `Messages` 타입이라 키가 빠지면 컴파일 에러. 필요해지면 `useT()` 시그니처를 유지한 채 i18next로 바꾼다.
+- **i18n은 작은 타입 사전**(`shared/i18n`): 언어는 앱이 정해 보내고(ko 기본, en), 복수형은 아직 없다. 보간은 `t(key, { name })`(자리 이름을 `en.ts` 문자열에서 타입으로 뽑아 값이 빠지면 컴파일 에러), 요소를 끼울 때는 `<Message>`. i18next를 넣으면 번들이 수십 KB 늘어난다. `en.ts`가 기준이고 `ko.ts`는 `Messages` 타입이라 키가 빠지면 컴파일 에러. 필요해지면 `useT()` 시그니처를 유지한 채 i18next로 바꾼다.
 
 ## 명령어
 

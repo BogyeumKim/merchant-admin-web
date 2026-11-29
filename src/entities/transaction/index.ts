@@ -18,7 +18,7 @@ export {
   type TransactionStatus,
   type TransactionStatusFilter,
 } from './model/codes'
-export { cardLast4, fillTemplate, formatCount, formatInstallment, formatShortDate, paymentSummary } from './model/text'
+export { cardLast4, formatCount, formatInstallment, formatShortDate, paymentSummary } from './model/text'
 export { DEFAULT_PERIOD, useListFilters, type ListFilterState } from './model/use-list-filters'
 export { TRANSACTION_QUERY_KEYS } from './queries/query-keys'
 export { useCancelRequestData } from './queries/use-cancel-request-data'
@@ -30,7 +30,6 @@ export { useRecentTransactionsData } from './queries/use-recent-transactions-dat
 export { useTransactionData } from './queries/use-transaction-data'
 export { useTransactionSummaryData } from './queries/use-transaction-summary-data'
 export { useTransactionsData } from './queries/use-transactions-data'
-export { BIG_AMOUNT_CLASS } from './ui/big-amount'
 export { DetailError, DetailHero, DetailList, DetailSkeleton, type DetailItem } from './ui/detail-parts'
 export { InfiniteDayList } from './ui/infinite-day-list'
 export { ListEmpty } from './ui/list-empty'

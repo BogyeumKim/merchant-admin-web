@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useMemo } from 'react'
 import { Send } from 'lucide-react'
 import { useNavigate, useSearchParams } from 'react-router'
 
@@ -13,20 +13,19 @@ import {
   type PaymentRequestSummary,
 } from '@/entities/payment-request'
 import { useT } from '@/shared/i18n'
-import { groupByDay, periodRange, PERIOD_PRESETS, type PeriodPreset } from '@/shared/lib/date'
+import { periodRange, PERIOD_PRESETS, type PeriodPreset } from '@/shared/lib/date'
 import { formatTime } from '@/shared/lib/format'
 import { tryAcquireNavigation } from '@/shared/lib/navigation-lock'
-import { cn } from '@/shared/lib/utils'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { ChipGroup } from '@/shared/ui/chip-group'
-import { DateGroupHeader } from '@/shared/ui/date-group-header'
+import { DayGroupedList } from '@/shared/ui/day-grouped-list'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { ErrorState } from '@/shared/ui/error-state'
-import { ListRow, RowList } from '@/shared/ui/list-row'
-import { Notice } from '@/shared/ui/notice'
+import { ListRow } from '@/shared/ui/list-row'
+import { LoadMoreFooter } from '@/shared/ui/load-more-footer'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { ListSkeleton } from '@/shared/ui/skeleton'
 
@@ -40,6 +39,9 @@ const STATUS_FILTERS: readonly StatusFilter[] = ['all', ...LINK_STATUSES]
 
 const parsePeriod = (value: string | null): PeriodPreset =>
   PERIOD_PRESETS.find((preset) => preset === value) ?? DEFAULT_PERIOD
+const getSentAt = (item: PaymentRequestSummary) => item.sentAt
+const getId = (item: PaymentRequestSummary) => item.id
+
 const parseStatus = (value: string | null): StatusFilter => STATUS_FILTERS.find((status) => status === value) ?? 'all'
 
 /** `/transactions/sms-history`, `/transactions/kakao-history`. 같은 화면이고 채널만 다르다. */
@@ -86,7 +88,6 @@ function HistoryBody({ channel }: { channel: PaymentRequestChannel }) {
   }
 
   const items = useMemo(() => query.data?.pages.flatMap((page) => page.items) ?? [], [query.data])
-  const groups = useMemo(() => groupByDay(items, (item: PaymentRequestSummary) => item.sentAt), [items])
 
   return (
     <div className="flex flex-col gap-6">
@@ -138,100 +139,38 @@ function HistoryBody({ channel }: { channel: PaymentRequestChannel }) {
           />
         </Card>
       ) : (
-        // 필터를 바꾸는 동안 이전 목록을 흐리게 남겨 둔다.
-        <div
-          aria-busy={query.isPlaceholderData}
-          className={cn('flex flex-col gap-6 transition-opacity', query.isPlaceholderData && 'opacity-60')}
-        >
-          {groups.map((group) => (
-            <section key={group.dateKey} className="flex flex-col gap-2">
-              <DateGroupHeader dateKey={group.dateKey} />
-              <Card padding="list">
-                <RowList inset="none">
-                  {group.items.map((item) => (
-                    // 큰 글씨에서는 오른쪽 금액 열이 제목을 한두 글자 폭으로 밀어낸다. 행 폭이 20rem(글씨에 비례)보다
-                    // 좁으면 금액·배지를 제목 아래로 내린다(공용 ListRow는 그대로 두고 이 목록에서만).
-                    <li key={item.id} className="@container">
-                      <ListRow
-                        to={detailPath(channel, item.id)}
-                        title={item.productName}
-                        description={
-                          <span className="flex flex-col gap-1">
-                            <span className="tabular-nums">
-                              {item.maskedCustomerName} · {item.maskedPhone} · {formatTime(item.sentAt, locale)}
-                            </span>
-                            <DeliveryNote channel={channel} delivery={item.delivery} />
-                            <span className="hidden flex-wrap items-center gap-2 @max-xs:flex">
-                              <Amount value={item.amount} className="text-base font-semibold text-foreground" />
-                              <LinkStatusBadge status={item.linkStatus} />
-                            </span>
-                          </span>
-                        }
-                        value={<Amount value={item.amount} className="@max-xs:hidden" />}
-                        valueDescription={
-                          <span className="@max-xs:hidden">
-                            <LinkStatusBadge status={item.linkStatus} />
-                          </span>
-                        }
-                      />
-                    </li>
-                  ))}
-                </RowList>
-              </Card>
-            </section>
-          ))}
-          <ListFooter
-            hasNextPage={query.hasNextPage}
-            isFetchingNextPage={query.isFetchingNextPage}
-            isNextPageError={query.isFetchNextPageError}
-            fetchNextPage={() => void query.fetchNextPage()}
-          />
-        </div>
+        // 큰 글씨에서 금액·배지가 제목 아래로 내려가는 처리는 공용 ListRow(컨테이너 쿼리)가 맡는다.
+        <DayGroupedList
+          items={items}
+          getTime={getSentAt}
+          getKey={getId}
+          busy={query.isPlaceholderData}
+          renderRow={(item) => (
+            <ListRow
+              to={detailPath(channel, item.id)}
+              title={item.productName}
+              description={
+                <span className="flex flex-col gap-1">
+                  <span className="tabular-nums">
+                    {item.maskedCustomerName} · {item.maskedPhone} · {formatTime(item.sentAt, locale)}
+                  </span>
+                  <DeliveryNote channel={channel} delivery={item.delivery} />
+                </span>
+              }
+              value={<Amount value={item.amount} />}
+              valueDescription={<LinkStatusBadge status={item.linkStatus} />}
+            />
+          )}
+          footer={
+            <LoadMoreFooter
+              hasNextPage={query.hasNextPage}
+              isFetchingNextPage={query.isFetchingNextPage}
+              isFetchNextPageError={query.isFetchNextPageError}
+              onLoadMore={() => void query.fetchNextPage()}
+            />
+          }
+        />
       )}
     </div>
   )
-}
-
-/** 무한 스크롤 끝: 다음 페이지 자동 로딩(보이면), 추가 로딩 스켈레톤, 추가 로딩 실패 재시도, 끝까지 불러옴. */
-function ListFooter({
-  hasNextPage,
-  isFetchingNextPage,
-  isNextPageError,
-  fetchNextPage,
-}: {
-  hasNextPage: boolean
-  isFetchingNextPage: boolean
-  isNextPageError: boolean
-  fetchNextPage: () => void
-}) {
-  const t = useT()
-  const sentinel = useRef<HTMLDivElement>(null)
-  const shouldObserve = hasNextPage && !isFetchingNextPage && !isNextPageError
-
-  useEffect(() => {
-    const node = sentinel.current
-    if (!node || !shouldObserve) return
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) fetchNextPage()
-      },
-      // 끝에 닿기 조금 전에 미리 받는다.
-      { rootMargin: '400px 0px' },
-    )
-    observer.observe(node)
-    return () => observer.disconnect()
-  }, [shouldObserve, fetchNextPage])
-
-  if (isNextPageError) {
-    return (
-      <Notice tone="danger" role="alert" title={t('paylink.list.moreError')}>
-        <Button variant="secondary" size="sm" className="mt-2" onClick={fetchNextPage}>
-          {t('common.retry')}
-        </Button>
-      </Notice>
-    )
-  }
-  if (isFetchingNextPage) return <ListSkeleton rows={2} icon={false} />
-  if (hasNextPage) return <div ref={sentinel} aria-hidden className="h-px" />
-  return <p className="py-2 text-center text-sm text-muted-foreground">{t('paylink.list.end')}</p>
 }

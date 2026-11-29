@@ -4,7 +4,7 @@ import { useSearchParams } from 'react-router'
 
 import { useCashReceiptsData, type CashReceiptSummary } from '@/entities/cash-receipt'
 import { useT, type MessageKey } from '@/shared/i18n'
-import { groupByDay, PERIOD_PRESETS, periodRange, type PeriodPreset } from '@/shared/lib/date'
+import { PERIOD_PRESETS, periodRange, type PeriodPreset } from '@/shared/lib/date'
 import { formatTime } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
 import { useLocale } from '@/shared/model/prefs-store'
@@ -12,10 +12,10 @@ import { Amount } from '@/shared/ui/amount'
 import { Badge } from '@/shared/ui/badge'
 import { Card } from '@/shared/ui/card'
 import { ChipGroup } from '@/shared/ui/chip-group'
-import { DateGroupHeader } from '@/shared/ui/date-group-header'
+import { DayGroupedList } from '@/shared/ui/day-grouped-list'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { ErrorState } from '@/shared/ui/error-state'
-import { ListRow, RowList } from '@/shared/ui/list-row'
+import { ListRow } from '@/shared/ui/list-row'
 import { LoadMoreFooter } from '@/shared/ui/load-more-footer'
 import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
@@ -33,6 +33,9 @@ const PERIOD_LABEL: Record<PeriodPreset, MessageKey> = {
 /** 현금영수증은 카드 거래보다 드물어 기본 1개월로 본다. 직접 선택·최대 기간은 docs/pending-decisions.md 8번. */
 const DEFAULT_PERIOD: PeriodPreset = 'month'
 
+const getIssuedAt = (receipt: CashReceiptSummary) => receipt.issuedAt
+const getId = (receipt: CashReceiptSummary) => receipt.id
+
 const isPeriod = (value: string | null): value is PeriodPreset => PERIOD_PRESETS.some((preset) => preset === value)
 
 /**
@@ -49,7 +52,6 @@ export function CashReceiptsPage() {
   const query = useCashReceiptsData(filters)
 
   const receipts = useMemo(() => query.data?.pages.flatMap((page) => page.items) ?? [], [query.data])
-  const groups = useMemo(() => groupByDay(receipts, (receipt) => receipt.issuedAt), [receipts])
 
   return (
     <Page>
@@ -84,34 +86,21 @@ export function CashReceiptsPage() {
             <EmptyState icon={FileText} title={t('cashReceipt.empty')} description={t('cashReceipt.emptyHint')} />
           </Card>
         ) : (
-          <div
-            aria-busy={query.isPlaceholderData}
-            className={cn(
-              'flex flex-col gap-6 transition-opacity motion-reduce:transition-none',
-              query.isPlaceholderData && 'opacity-60',
-            )}
-          >
-            {groups.map((group) => (
-              <section key={group.dateKey} className="flex flex-col gap-2">
-                <DateGroupHeader dateKey={group.dateKey} />
-                <Card padding="list">
-                  <RowList inset="none">
-                    {group.items.map((receipt) => (
-                      <li key={receipt.id}>
-                        <CashReceiptRow receipt={receipt} />
-                      </li>
-                    ))}
-                  </RowList>
-                </Card>
-              </section>
-            ))}
-            <LoadMoreFooter
-              hasNextPage={query.hasNextPage}
-              isFetchingNextPage={query.isFetchingNextPage}
-              isFetchNextPageError={query.isFetchNextPageError}
-              onLoadMore={() => void query.fetchNextPage()}
-            />
-          </div>
+          <DayGroupedList
+            items={receipts}
+            getTime={getIssuedAt}
+            getKey={getId}
+            renderRow={(receipt) => <CashReceiptRow receipt={receipt} />}
+            busy={query.isPlaceholderData}
+            footer={
+              <LoadMoreFooter
+                hasNextPage={query.hasNextPage}
+                isFetchingNextPage={query.isFetchingNextPage}
+                isFetchNextPageError={query.isFetchNextPageError}
+                onLoadMore={() => void query.fetchNextPage()}
+              />
+            }
+          />
         )}
       </PageContent>
     </Page>

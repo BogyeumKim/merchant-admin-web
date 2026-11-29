@@ -1,17 +1,9 @@
 import type { DepositAccount } from '@/entities/settlement'
 import type { Locale } from '@/shared/bridge'
+import type { Translate } from '@/shared/i18n'
 import { addMonths, todayKey } from '@/shared/lib/date'
 
-/**
- * 정산 화면 전용 문구·날짜 도우미. 사전(i18n)에 보간이 없어 `{name}` 자리만 직접 바꾼다.
- * 다른 탭도 필요해지면 `shared/i18n`에 `t(key, vars)`로 올린다.
- */
-export function fill(template: string, vars: Record<string, string | number>): string {
-  return template.replace(/\{(\w+)\}/g, (match, name: string) => {
-    const value = vars[name]
-    return value === undefined ? match : String(value)
-  })
-}
+/** 정산 화면 전용 날짜·계좌 도우미. 문구 보간은 `shared/i18n`의 `t(key, vars)`를 쓴다. */
 
 const INTL: Record<Locale, string> = { ko: 'ko-KR', en: 'en-US' }
 
@@ -61,7 +53,7 @@ export const currentMonthKey = () => todayKey().slice(0, 7)
 export const addMonthKey = (monthKey: string, months: number) => addMonths(`${monthKey}-01`, months).slice(0, 7)
 
 /** 계좌는 은행명과 끝 4자리만 보여준다. 화면용 글자와 스크린리더용 문장을 함께 돌려준다. */
-export function accountText(account: DepositAccount, template: string, labelTemplate: string) {
+export function accountText(account: DepositAccount, t: Translate) {
   const vars = { bank: account.bankName, last4: account.last4 }
-  return { text: fill(template, vars), label: fill(labelTemplate, vars) }
+  return { text: t('settle.account', vars), label: t('settle.accountLabel', vars) }
 }

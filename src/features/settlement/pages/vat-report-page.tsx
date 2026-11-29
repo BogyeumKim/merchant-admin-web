@@ -2,7 +2,7 @@ import { BadgePercent } from 'lucide-react'
 import { useSearchParams } from 'react-router'
 
 import { useVatReportData, type VatAmount, type VatReport } from '@/entities/settlement'
-import { useT } from '@/shared/i18n'
+import { Message, useT } from '@/shared/i18n'
 import { todayKey } from '@/shared/lib/date'
 import { cn } from '@/shared/lib/utils'
 import { useLocale } from '@/shared/model/prefs-store'
@@ -16,11 +16,9 @@ import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { ListSkeleton } from '@/shared/ui/skeleton'
 
-import { fill, formatMonth } from '../lib/settlement-format'
+import { formatMonth } from '../lib/settlement-format'
 import { DetailRow, DetailRows } from '../ui/detail-rows'
-import { FillNodes } from '../ui/fill-nodes'
 import { PeriodStepper } from '../ui/period-stepper'
-import { WRAP_ROW_CLASS } from '../ui/wrap-row'
 
 /** 부가세 경정청구 기간(5년)에 맞춰 5년 전까지 거슬러 본다. */
 const YEARS_BACK = 5
@@ -64,7 +62,7 @@ export function VatReportPage() {
 
         <div className="flex flex-col gap-3">
           <PeriodStepper
-            label={fill(t('settle.vat.year'), { year })}
+            label={t('settle.vat.year', { year })}
             prevLabel={t('settle.vat.prevYear')}
             nextLabel={t('settle.vat.nextYear')}
             canPrev={year > thisYear - YEARS_BACK}
@@ -134,11 +132,10 @@ function ReportBody({ report, locale }: { report: VatReport; locale: ReturnType<
           {report.months.map((row) => (
             <li key={row.month}>
               <ListRow
-                className={WRAP_ROW_CLASS}
                 title={formatMonth(row.month, locale)}
                 description={
-                  <FillNodes
-                    template={`${t('settle.vat.supply')} {supply} · ${t('settle.vat.vat')} {vat}`}
+                  <Message
+                    k="settle.vat.breakdown"
                     vars={{ supply: <Amount value={row.supply} />, vat: <Amount value={row.vat} /> }}
                   />
                 }

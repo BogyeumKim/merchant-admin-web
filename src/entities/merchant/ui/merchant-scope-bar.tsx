@@ -29,7 +29,7 @@ export function MerchantScopeBar({ merchantCount }: MerchantScopeBarProps) {
         {t('scope.allMerchants')}
         <span className="text-muted-foreground tabular-nums">
           {' · '}
-          {t('scope.count').replace('{count}', formatNumber(merchantCount, locale))}
+          {t('scope.count', { count: formatNumber(merchantCount, locale) })}
         </span>
       </span>
     </p>

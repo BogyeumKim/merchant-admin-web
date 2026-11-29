@@ -37,7 +37,3 @@ export const requestPath = (channel: PaymentRequestChannel) => `/transactions/${
 export const historyPath = (channel: PaymentRequestChannel) => `/transactions/${channel}-history`
 export const detailPath = (channel: PaymentRequestChannel, id: string) =>
   `${historyPath(channel)}/${encodeURIComponent(id)}`
-
-/** 작은 문구 보간: "{amount}부터 보낼 수 있어요". i18n에 보간이 생기면 그쪽으로 옮긴다. */
-export const fill = (template: string, values: Record<string, string>) =>
-  template.replace(/\{(\w+)\}/g, (match, name: string) => values[name] ?? match)

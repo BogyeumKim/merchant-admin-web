@@ -3,7 +3,6 @@ import { Undo2 } from 'lucide-react'
 import {
   CANCEL_REQUEST_STATUS_BADGE,
   CANCEL_REQUEST_STATUSES,
-  fillTemplate,
   formatShortDate,
   InfiniteDayList,
   ListEmpty,
@@ -53,8 +52,8 @@ export function CancelRequestsPage() {
         title={item.issuer ?? t(PAYMENT_METHOD_LABEL[item.method])}
         // "요청 06:04 · 원거래 11.28": 요청일은 묶음 제목이 알려 주므로 시각만, 원거래는 날짜만.
         description={[
-          fillTemplate(t('tx.cancel.requestedInline'), { time: formatTime(item.requestedAt, locale) }),
-          fillTemplate(t('tx.cancel.originalInline'), { time: formatShortDate(item.transactionApprovedAt, locale) }),
+          t('tx.cancel.requestedInline', { time: formatTime(item.requestedAt, locale) }),
+          t('tx.cancel.originalInline', { time: formatShortDate(item.transactionApprovedAt, locale) }),
         ].join(' · ')}
         caption={showMerchant ? item.merchantName : undefined}
         value={<Amount value={item.cancelAmount} />}

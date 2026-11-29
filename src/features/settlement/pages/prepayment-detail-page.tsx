@@ -15,11 +15,9 @@ import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { ListSkeleton } from '@/shared/ui/skeleton'
 
-import { accountText, fill, formatMonthDay } from '../lib/settlement-format'
+import { accountText, formatMonthDay } from '../lib/settlement-format'
 import { DetailDivider, DetailRow, DetailRows } from '../ui/detail-rows'
 import { PrepaymentStatusBadge } from '../ui/status-badges'
-import { NOWRAP_AMOUNT_CLASS } from '../ui/nowrap-amount'
-import { WRAP_ROW_CLASS } from '../ui/wrap-row'
 
 /** `/settlement/prepayments/:id`: 선지급 한 건. 금액·이용료·상환 진행과 정산금 차감 일정. */
 export function PrepaymentDetailPage() {
@@ -48,7 +46,7 @@ export function PrepaymentDetailPage() {
 function DetailBody({ detail }: { detail: PrepaymentDetail }) {
   const t = useT()
   const locale = useLocale()
-  const account = accountText(detail.account, t('settle.account'), t('settle.accountLabel'))
+  const account = accountText(detail.account, t)
   const remaining = detail.repayTotal - detail.repaidAmount
   const percent = detail.repayTotal > 0 ? Math.round((detail.repaidAmount / detail.repayTotal) * 100) : 0
 
@@ -57,9 +55,7 @@ function DetailBody({ detail }: { detail: PrepaymentDetail }) {
       <Card>
         <div className="flex flex-col items-start gap-2">
           <PrepaymentStatusBadge status={detail.status} />
-          <p className={NOWRAP_AMOUNT_CLASS}>
-            <Amount value={detail.amount} />
-          </p>
+          <Amount size="hero" value={detail.amount} />
         </div>
         {detail.status !== 'requested' && (
           // 상환 진행 막대. 글자로도 같은 정보를 보여주므로 막대는 보조다.
@@ -97,7 +93,6 @@ function DetailBody({ detail }: { detail: PrepaymentDetail }) {
             {detail.repayments.map((entry) => (
               <li key={entry.date}>
                 <ListRow
-                  className={WRAP_ROW_CLASS}
                   title={formatDayHeading(entry.date, locale)}
                   badge={
                     <Badge tone={entry.done ? 'success' : 'neutral'}>
@@ -124,7 +119,7 @@ function DetailBody({ detail }: { detail: PrepaymentDetail }) {
                 <span className="sr-only">{account.label}</span>
               </>
             }
-            description={fill(t('settle.pre.paidOn'), { date: formatMonthDay(detail.paidDate, locale) })}
+            description={t('settle.pre.paidOn', { date: formatMonthDay(detail.paidDate, locale) })}
           />
         </Section>
       )}

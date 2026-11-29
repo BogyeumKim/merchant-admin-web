@@ -80,10 +80,7 @@ function CashReceiptDetailContent({ receipt }: { receipt: CashReceiptDetail }) {
           <Badge tone={status.tone}>{t(status.label)}</Badge>
           <Badge tone="neutral">{t(PURPOSE_LABEL[receipt.purpose])}</Badge>
         </div>
-        {/* 금액은 줄바꿈하지 않으므로(Amount nowrap) 큰 글씨에서 화면 폭을 넘지 않게 3xl 토큰을 화면 폭 9%로 묶는다. */}
-        <p className="text-3xl text-[length:min(var(--text-3xl),9vw)] font-bold">
-          <Amount value={receipt.amount} canceled={canceled} />
-        </p>
+        <Amount size="hero" value={receipt.amount} canceled={canceled} />
         <p className="text-sm text-muted-foreground tabular-nums">{formatDateTime(receipt.issuedAt, locale)}</p>
       </Card>
 

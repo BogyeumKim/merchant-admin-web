@@ -61,7 +61,8 @@ export const en = {
   'error.TIMEOUT': 'The server is taking too long. Try again in a moment.',
   'error.SESSION_STORE_UNAVAILABLE': 'Try again in a moment.',
   'error.MERCHANT_NOT_FOUND': 'We couldn’t find your merchant information. Contact customer support.',
-  'error.MERCHANT_FEATURE_UNAVAILABLE': 'This merchant can’t use this feature.',
+  'error.MERCHANT_FEATURE_UNAVAILABLE':
+    'This feature isn’t available for your store right now. Please contact your sales representative.',
   'error.UNKNOWN': 'Something went wrong. Try again in a moment.',
   'error.notFound': 'This screen doesn’t exist.',
 
@@ -94,7 +95,6 @@ export const en = {
   'tx.filter.apply': 'Apply',
   'tx.filter.appliedLabel': 'Applied',
   'tx.filter.activeCount': '{count} filters applied',
-  'tx.list.loadMoreError': 'Couldn’t load more.',
   'tx.list.end': 'That’s everything for this period.',
   'tx.list.resetFilters': 'Reset filters',
   'tx.list.expandPeriod': 'View 3 months',
@@ -186,7 +186,6 @@ export const en = {
   'openInApp.title': 'Open this in the app',
   'openInApp.body': 'This screen works only inside the merchant admin app.',
 
-  'list.loadingMore': 'Loading more',
   'list.loadMoreFailed': 'Couldn’t load more.',
   'list.end': 'You’ve reached the end.',
 
@@ -268,9 +267,6 @@ export const en = {
   'settle.accountLabel': '{bank} account ending in {last4}',
   'settle.count': '{n} payments',
   'settle.bankNotice': 'The deposit date may shift by a day or two depending on the bank.',
-  'settle.list.loadMore': 'Load more',
-  'settle.list.loadMoreError': 'Couldn’t load more.',
-  'settle.list.end': 'That’s everything.',
 
   'settle.history.next': 'Next deposit',
   'settle.history.nextOn': 'Arriving {date}',
@@ -368,6 +364,7 @@ export const en = {
   'settle.vat.total': 'Total',
   'settle.vat.supply': 'Supply value',
   'settle.vat.vat': 'VAT',
+  'settle.vat.breakdown': 'Supply value {supply} · VAT {vat}',
   'settle.vat.byMethod': 'By payment method',
   'settle.vat.grandTotal': 'All methods',
   'settle.vat.months': 'By month',
@@ -432,8 +429,6 @@ export const en = {
   'paylink.empty.title': 'No payment requests yet',
   'paylink.empty.description': 'Send a payment link and it shows up here.',
   'paylink.empty.filtered': 'Nothing matches this period and status. Try another filter.',
-  'paylink.list.moreError': 'Couldn’t load more requests',
-  'paylink.list.end': 'That’s everything.',
   'paylink.detail.title': 'Request details',
   'paylink.detail.notFound': 'We couldn’t find this request.',
   'paylink.detail.request': 'Request',

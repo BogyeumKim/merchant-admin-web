@@ -79,7 +79,7 @@ export function fetchPaymentRequests(
   page: CursorPageParams,
   signal?: AbortSignal,
 ): Promise<CursorPage<PaymentRequestSummary>> {
-  // 실제: 결제 서버 계약이 정해지면 바꾼다(발송 내역을 결제 서버가 줄지, 기존 /api가 줄지도 미정).
+  // 실제: 기존 /api가 결제 서버 내역을 중계해 준다. 경로·필드는 결제 서버 계약이 정해지면 바꾼다.
   return dummyResponse(paymentRequestPageSchema, () => buildPaymentRequestPage(filters, page), { signal })
 }
 
@@ -116,13 +116,11 @@ export const sentPaymentRequestSchema = z.object({
 export type SentPaymentRequest = z.infer<typeof sentPaymentRequestSchema>
 
 /**
- * 결제 링크를 보낸다. 기존 `/api` 서버가 아니라 사용자가 만든 **별도 결제 서버**(`env.paymentApiBaseUrl`,
- * `VITE_PAYMENT_API_BASE_URL`)로 간다. 지금은 더미라 실제 호출하지 않는다.
- * 실제 호출로 바꿀 때:
- * - 다른 출처라 CSP `connect-src`에 그 출처를 더해야 한다(vite.config.ts `cspPlugin`은 지금 `VITE_API_BASE_URL`만 더한다).
- * - 결제 서버에 CORS(preflight) 설정이 필요하다.
- * - 인증(같은 Bearer 토큰인지)·요청/응답 필드·오류 코드는 미정(docs/pending-decisions.md 17번).
- *   `apiJson`은 `/api` 서버 전용이라 결제 서버용 요청 함수를 따로 둘지 함께 정한다.
+ * 결제 링크를 보낸다. 경로: 웹 → 기존 API 서버(`/api`, 같은 출처) → 결제 서버(서버 간 호출). 웹은 결제 서버를 직접 부르지 않는다.
+ * 서버가 가맹점 범위·기능 사용 여부를 다시 검증하므로 400 `MERCHANT_NOT_FOUND`·`MERCHANT_FEATURE_UNAVAILABLE`이 올 수 있다
+ * (확인 시트가 문구로 안내). 지금은 더미라 실제 호출하지 않는다. 실제 호출은 아래 한 줄로 바꾼다:
+ *   `apiJson('/api/payment-requests', sentPaymentRequestSchema, { method: 'POST', body: input, signal })`
+ * TODO: 경로·요청/응답 필드·오류 코드는 결제 서버 계약이 정해지면 확정한다(docs/pending-decisions.md "결제 서버 API 계약").
  */
 export function sendPaymentRequest(input: SendPaymentRequestInput, signal?: AbortSignal): Promise<SentPaymentRequest> {
   return dummyResponse(sentPaymentRequestSchema, () => buildSentPaymentRequest(input), { signal, delayMs: 800 })

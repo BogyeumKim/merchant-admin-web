@@ -7,7 +7,6 @@ import { Button } from '@/shared/ui/button'
 import { ChipGroup, type ChipOption } from '@/shared/ui/chip-group'
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/shared/ui/sheet'
 
-import { fillTemplate } from '../model/text'
 import type { ListFilterState } from '../model/use-list-filters'
 
 import { useMerchantOptionsData } from '../queries/use-merchant-options-data'
@@ -95,7 +94,7 @@ export function ListFilterBar<F extends Record<string, readonly string[]>>({ sta
               active={activeCount > 0}
               label={
                 activeCount > 0
-                  ? `${t('tx.filter.button')}, ${fillTemplate(t('tx.filter.activeCount'), { count: String(activeCount) })}`
+                  ? `${t('tx.filter.button')}, ${t('tx.filter.activeCount', { count: activeCount })}`
                   : t('tx.filter.button')
               }
               onClick={openSheet}

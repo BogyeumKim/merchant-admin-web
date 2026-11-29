@@ -17,10 +17,8 @@ import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { ListSkeleton } from '@/shared/ui/skeleton'
 
-import { addMonthKey, currentMonthKey, fill, formatMonth } from '../lib/settlement-format'
+import { addMonthKey, currentMonthKey, formatMonth } from '../lib/settlement-format'
 import { PeriodStepper } from '../ui/period-stepper'
-import { NOWRAP_AMOUNT_CLASS } from '../ui/nowrap-amount'
-import { WRAP_ROW_CLASS } from '../ui/wrap-row'
 
 /** 지난 12개월까지 거슬러 볼 수 있고, 앞으로는 다음 달까지만(입금 예정은 며칠 앞까지만 정해진다). */
 const MONTHS_BACK = 12
@@ -88,12 +86,8 @@ export function DepositReportPage() {
             <Card>
               <div className="flex flex-col gap-1">
                 <p className="text-sm font-medium text-muted-foreground">{t(`settle.report.total.${data.kind}`)}</p>
-                <p className={NOWRAP_AMOUNT_CLASS}>
-                  <Amount value={data.total} />
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  {fill(t('settle.report.days'), { n: data.days.length })}
-                </p>
+                <Amount size="hero" value={data.total} />
+                <p className="text-sm text-muted-foreground">{t('settle.report.days', { n: data.days.length })}</p>
               </div>
             </Card>
 
@@ -107,11 +101,10 @@ export function DepositReportPage() {
                   {data.days.map((day) => (
                     <li key={day.date}>
                       <ListRow
-                        className={WRAP_ROW_CLASS}
                         to={day.settlementId ? `/settlement/history/${day.settlementId}` : undefined}
                         title={formatDayHeading(day.date, locale)}
                         badge={day.held ? <Badge tone="danger">{t('settle.status.held')}</Badge> : undefined}
-                        description={fill(t('settle.count'), { n: day.transactionCount })}
+                        description={t('settle.count', { n: day.transactionCount })}
                         value={<Amount value={day.amount} />}
                       />
                     </li>

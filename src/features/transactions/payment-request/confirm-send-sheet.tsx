@@ -2,13 +2,22 @@ import type { ReactNode } from 'react'
 
 import type { PaymentRequestChannel } from '@/entities/payment-request'
 import type { ApiError } from '@/shared/api'
-import { useT } from '@/shared/i18n'
+import { useT, type MessageKey } from '@/shared/i18n'
 import { Amount } from '@/shared/ui/amount'
 import { Button } from '@/shared/ui/button'
 import { Notice } from '@/shared/ui/notice'
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/shared/ui/sheet'
 
 import { CHANNEL_CONFIG } from './channel'
+
+/**
+ * 서버가 거절 이유를 확실히 알려 준 오류(400: 가맹점 범위·기능 상태 재검증). 이때는 전달되지 않은 것이 확실하므로
+ * "발송 내역을 확인하라"는 기본 안내 대신 이유를 보여 준다. 그 밖의 오류는 전달 여부를 알 수 없어 기본 안내.
+ */
+const SEND_ERROR_BODY: Partial<Record<ApiError['code'], MessageKey>> = {
+  MERCHANT_NOT_FOUND: 'error.MERCHANT_NOT_FOUND',
+  MERCHANT_FEATURE_UNAVAILABLE: 'error.MERCHANT_FEATURE_UNAVAILABLE',
+}
 
 type ConfirmSendSheetProps = {
   open: boolean
@@ -64,7 +73,7 @@ export function ConfirmSendSheet({
         {error && (
           <div className="mx-6 mt-4">
             <Notice tone="danger" role="alert" title={t('paylink.sendError.title')}>
-              {t('paylink.sendError.body')}
+              {t(SEND_ERROR_BODY[error.code] ?? 'paylink.sendError.body')}
             </Notice>
           </div>
         )}

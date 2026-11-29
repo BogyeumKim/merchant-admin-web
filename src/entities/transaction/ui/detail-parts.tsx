@@ -9,8 +9,6 @@ import { EmptyState } from '@/shared/ui/empty-state'
 import { ErrorState } from '@/shared/ui/error-state'
 import { Skeleton } from '@/shared/ui/skeleton'
 
-import { BIG_AMOUNT_CLASS } from './big-amount'
-
 /**
  * 거래 탭 상세 화면(거래·실패·취소 요청) 공통 조각.
  * 맨 위 카드에 금액을 크게, 아래 묶음 카드에 "항목 이름 — 값" 줄을 둔다.
@@ -27,11 +25,9 @@ type DetailHeroProps = {
 
 export function DetailHero({ caption, amount, canceled = false, children }: DetailHeroProps) {
   return (
-    <Card className="@container gap-2">
+    <Card className="gap-2">
       <p className="text-sm text-muted-foreground">{caption}</p>
-      <p className={BIG_AMOUNT_CLASS}>
-        <Amount value={amount} canceled={canceled} />
-      </p>
+      <Amount size="hero" value={amount} canceled={canceled} />
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
     </Card>
   )

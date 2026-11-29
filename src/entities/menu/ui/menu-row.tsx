@@ -29,7 +29,7 @@ export function MenuRow({ item, feature, to, onPress }: MenuRowProps) {
   const isPage = item.kind === 'page'
   const description =
     feature.availableCount !== null
-      ? t('menu.availableAt').replace('{count}', formatNumber(feature.availableCount, locale))
+      ? t('menu.availableAt', { count: formatNumber(feature.availableCount, locale) })
       : undefined
 
   if (to && !blocked) {

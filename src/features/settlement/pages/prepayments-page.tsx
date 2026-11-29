@@ -10,7 +10,7 @@ import {
   type PrepaymentItem,
   type PrepaymentSummary,
 } from '@/entities/settlement'
-import { useT } from '@/shared/i18n'
+import { Message, useT } from '@/shared/i18n'
 import { cn } from '@/shared/lib/utils'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
@@ -19,15 +19,12 @@ import { ChipGroup } from '@/shared/ui/chip-group'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { ErrorState } from '@/shared/ui/error-state'
 import { ListRow, RowList } from '@/shared/ui/list-row'
+import { LoadMoreFooter } from '@/shared/ui/load-more-footer'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { ListSkeleton, Skeleton } from '@/shared/ui/skeleton'
 
-import { fill, formatMonthDay } from '../lib/settlement-format'
-import { FillNodes } from '../ui/fill-nodes'
-import { ListFooter } from '../ui/list-footer'
+import { formatMonthDay } from '../lib/settlement-format'
 import { PrepaymentStatusBadge } from '../ui/status-badges'
-import { NOWRAP_AMOUNT_CLASS } from '../ui/nowrap-amount'
-import { WRAP_ROW_CLASS } from '../ui/wrap-row'
 
 /**
  * `/settlement/prepayments`: 선지급(정산 전에 먼저 받은 돈)의 신청·지급·상환 현황.
@@ -101,11 +98,11 @@ export function PrepaymentsPage() {
                 ))}
               </RowList>
             </Card>
-            <ListFooter
+            <LoadMoreFooter
               hasNextPage={list.hasNextPage}
               isFetchingNextPage={list.isFetchingNextPage}
               isFetchNextPageError={list.isFetchNextPageError}
-              fetchNextPage={() => void list.fetchNextPage()}
+              onLoadMore={() => void list.fetchNextPage()}
             />
           </>
         )}
@@ -121,14 +118,11 @@ function SummaryCard({ summary }: { summary: PrepaymentSummary }) {
     <Card>
       <div className="flex flex-col gap-1">
         <p className="text-sm font-medium text-muted-foreground">{t('settle.pre.outstanding')}</p>
-        <p className={NOWRAP_AMOUNT_CLASS}>
-          <Amount value={summary.outstanding} />
-        </p>
+        <Amount size="hero" value={summary.outstanding} />
         <p className="text-base font-medium">
           {[
-            summary.nextRepayDate &&
-              fill(t('settle.pre.nextRepay'), { date: formatMonthDay(summary.nextRepayDate, locale) }),
-            fill(t('settle.pre.activeCount'), { n: summary.activeCount }),
+            summary.nextRepayDate && t('settle.pre.nextRepay', { date: formatMonthDay(summary.nextRepayDate, locale) }),
+            t('settle.pre.activeCount', { n: summary.activeCount }),
           ]
             .filter(Boolean)
             .join(' · ')}
@@ -146,31 +140,30 @@ function PrepaymentRow({ item }: { item: PrepaymentItem }) {
   const day = (key: string) => formatMonthDay(key, locale)
 
   const title = item.paidDate
-    ? fill(t('settle.pre.paidOn'), { date: day(item.paidDate) })
-    : fill(t('settle.pre.requestedOn'), { date: day(item.requestedDate) })
+    ? t('settle.pre.paidOn', { date: day(item.paidDate) })
+    : t('settle.pre.requestedOn', { date: day(item.requestedDate) })
 
   let progress: ReactNode
   if (item.status === 'requested') progress = t('settle.pre.waiting')
   else if (item.status === 'paid' && item.nextRepayDate)
-    progress = fill(t('settle.pre.repayStarts'), { date: day(item.nextRepayDate) })
+    progress = t('settle.pre.repayStarts', { date: day(item.nextRepayDate) })
   else if (item.status === 'repaying')
     progress = (
-      <FillNodes
-        template={t('settle.pre.repayProgress')}
+      <Message
+        k="settle.pre.repayProgress"
         vars={{ repaid: <Amount value={item.repaidAmount} />, total: <Amount value={item.repayTotal} /> }}
       />
     )
-  else if (item.repayEndDate) progress = fill(t('settle.pre.repaidOn'), { date: day(item.repayEndDate) })
+  else if (item.repayEndDate) progress = t('settle.pre.repaidOn', { date: day(item.repayEndDate) })
 
   return (
     <ListRow
-      className={WRAP_ROW_CLASS}
       to={`/settlement/prepayments/${item.id}`}
       title={title}
       description={
         <>
           <span className="block">
-            <FillNodes template={t('settle.pre.feeLine')} vars={{ fee: <Amount value={item.fee} /> }} />
+            <Message k="settle.pre.feeLine" vars={{ fee: <Amount value={item.fee} /> }} />
           </span>
           {progress && <span className="block">{progress}</span>}
         </>

@@ -1,27 +1,15 @@
 import type { Locale } from '@/shared/bridge'
-import type { MessageKey } from '@/shared/i18n'
+import type { Translate } from '@/shared/i18n'
 import { toDateKey } from '@/shared/lib/date'
 import { formatNumber, formatTime } from '@/shared/lib/format'
 
-type Translate = (key: MessageKey) => string
-
-/**
- * 사전에 보간이 없어(`shared/i18n`) 숫자가 들어가는 문구는 `{count}` 자리표시를 여기서 채운다.
- * i18n이 보간을 지원하게 되면 이 함수만 지운다.
- */
-export function fillTemplate(template: string, values: Record<string, string>): string {
-  return template.replace(/\{(\w+)\}/g, (match, key: string) => values[key] ?? match)
-}
-
 /** "12건" / "12 txns" */
 export const formatCount = (t: Translate, count: number, locale: Locale) =>
-  fillTemplate(t('tx.count'), { count: formatNumber(count, locale) })
+  t('tx.count', { count: formatNumber(count, locale) })
 
 /** 0 → "일시불", 3 → "3개월" */
 export const formatInstallment = (t: Translate, months: number, locale: Locale) =>
-  months === 0
-    ? t('tx.installment.lumpSum')
-    : fillTemplate(t('tx.installment.months'), { count: formatNumber(months, locale) })
+  months === 0 ? t('tx.installment.lumpSum') : t('tx.installment.months', { count: formatNumber(months, locale) })
 
 /** 마스킹 카드번호의 끝 4자리만 목록에 보인다: "9999-12**-****-1234" → "1234" */
 export const cardLast4 = (masked: string | null) => (masked ? masked.slice(-4) : null)

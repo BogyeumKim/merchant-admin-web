@@ -9,6 +9,7 @@ import {
   type PaymentRequestChannel,
   type SentPaymentRequest,
 } from '@/entities/payment-request'
+import type { ApiError } from '@/shared/api'
 import { useT } from '@/shared/i18n'
 import { formatWon } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
@@ -19,7 +20,7 @@ import { Card, Section } from '@/shared/ui/card'
 import { PageContent } from '@/shared/ui/page'
 import { TextField } from '@/shared/ui/text-field'
 
-import { CHANNEL_CONFIG, fill } from './channel'
+import { CHANNEL_CONFIG } from './channel'
 import { ConfirmSendSheet } from './confirm-send-sheet'
 import { KakaoPreviewCard } from './kakao-preview'
 
@@ -61,11 +62,14 @@ export function PaymentRequestForm({
   const customerNameRef = useRef<HTMLInputElement>(null)
   const customerPhoneRef = useRef<HTMLInputElement>(null)
 
+  // 보내기 실패는 시트 안내용으로 이 상태에만 둔다. mutation은 끝나는 즉시 reset해 성명·번호(variables)를 남기지 않는다.
+  const [sendError, setSendError] = useState<ApiError | null>(null)
   const send = useSendPaymentRequest({
     onSuccess: (result) => {
       setConfirmOpen(false)
       onSent({ result, amount: amount ?? 0, productName: productName.trim() })
     },
+    onError: setSendError,
   })
 
   const validate = (field: Field, values: Values): string | undefined => {
@@ -73,7 +77,7 @@ export function PaymentRequestForm({
       case 'amount':
         if (values.amount === null) return t('paylink.error.amountRequired')
         if (values.amount < PAYMENT_REQUEST_LIMITS.minAmount)
-          return fill(t('paylink.error.amountMin'), { amount: formatWon(PAYMENT_REQUEST_LIMITS.minAmount, locale) })
+          return t('paylink.error.amountMin', { amount: formatWon(PAYMENT_REQUEST_LIMITS.minAmount, locale) })
         return undefined
       case 'productName':
         return values.productName.trim() === '' ? t('paylink.error.productRequired') : undefined
@@ -82,7 +86,7 @@ export function PaymentRequestForm({
         if (name === '') return t('paylink.error.customerNameRequired')
         // 붙여넣기 등으로 maxLength를 넘는 경우를 대비해 다시 확인한다(maxLength와 같은 UTF-16 길이 기준).
         return name.length > PAYMENT_REQUEST_LIMITS.customerNameMax
-          ? fill(t('paylink.error.customerNameTooLong'), { max: String(PAYMENT_REQUEST_LIMITS.customerNameMax) })
+          ? t('paylink.error.customerNameTooLong', { max: PAYMENT_REQUEST_LIMITS.customerNameMax })
           : undefined
       }
       case 'customerPhone': {
@@ -114,19 +118,24 @@ export function PaymentRequestForm({
       refs[firstInvalid].current?.focus()
       return
     }
-    send.reset()
+    setSendError(null)
     setConfirmOpen(true)
   }
 
   const confirmSend = () => {
     if (send.isPending || amount === null) return
-    send.mutate({
-      channel,
-      productName: productName.trim(),
-      amount,
-      customerName: customerName.trim(),
-      customerPhone: toPhoneDigits(customerPhone),
-    })
+    setSendError(null)
+    send.mutate(
+      {
+        channel,
+        productName: productName.trim(),
+        amount,
+        customerName: customerName.trim(),
+        customerPhone: toPhoneDigits(customerPhone),
+      },
+      // 성공·실패 모두 관찰자 상태의 variables(성명·번호 원문)를 바로 비운다(gcTime 0과 함께, 훅 주석 참고).
+      { onSettled: () => send.reset() },
+    )
   }
 
   return (
@@ -217,7 +226,7 @@ export function PaymentRequestForm({
         customerName={customerName.trim()}
         customerPhone={customerPhone}
         isSending={send.isPending}
-        error={send.error}
+        error={sendError}
         onConfirm={confirmSend}
       />
     </>

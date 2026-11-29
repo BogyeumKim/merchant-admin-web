@@ -62,7 +62,7 @@ export const ko: Messages = {
   'error.TIMEOUT': '응답이 늦어지고 있어요. 잠시 후 다시 시도해 주세요.',
   'error.SESSION_STORE_UNAVAILABLE': '잠시 후 다시 시도해 주세요.',
   'error.MERCHANT_NOT_FOUND': '가맹점 정보를 찾지 못했어요. 고객센터에 문의해 주세요.',
-  'error.MERCHANT_FEATURE_UNAVAILABLE': '이 가맹점에서 쓸 수 없는 기능이에요.',
+  'error.MERCHANT_FEATURE_UNAVAILABLE': '지금은 이 기능을 쓸 수 없어요. 영업담당자에게 문의해 주세요.',
   'error.UNKNOWN': '문제가 생겼어요. 잠시 후 다시 시도해 주세요.',
   'error.notFound': '찾을 수 없는 화면이에요.',
 
@@ -95,7 +95,6 @@ export const ko: Messages = {
   'tx.filter.apply': '적용하기',
   'tx.filter.appliedLabel': '적용된 조건',
   'tx.filter.activeCount': '필터 {count}개 적용됨',
-  'tx.list.loadMoreError': '더 불러오지 못했어요.',
   'tx.list.end': '이 기간의 내역을 모두 불러왔어요.',
   'tx.list.resetFilters': '필터 초기화',
   'tx.list.expandPeriod': '3개월로 보기',
@@ -187,7 +186,6 @@ export const ko: Messages = {
   'openInApp.title': '앱에서 열어주세요',
   'openInApp.body': '이 화면은 가맹점 관리자 앱 안에서만 쓸 수 있어요.',
 
-  'list.loadingMore': '더 불러오는 중',
   'list.loadMoreFailed': '더 불러오지 못했어요.',
   'list.end': '모두 불러왔어요',
 
@@ -269,9 +267,6 @@ export const ko: Messages = {
   'settle.accountLabel': '{bank} 계좌, 끝자리 {last4}',
   'settle.count': '{n}건',
   'settle.bankNotice': '입금일은 은행 사정으로 하루 이틀 달라질 수 있어요',
-  'settle.list.loadMore': '더 불러오기',
-  'settle.list.loadMoreError': '더 불러오지 못했어요.',
-  'settle.list.end': '모두 불러왔어요',
 
   'settle.history.next': '다음 입금',
   'settle.history.nextOn': '{date} 입금 예정',
@@ -368,6 +363,7 @@ export const ko: Messages = {
   'settle.vat.total': '합계',
   'settle.vat.supply': '공급가액',
   'settle.vat.vat': '부가세',
+  'settle.vat.breakdown': '공급가액 {supply} · 부가세 {vat}',
   'settle.vat.byMethod': '결제수단별 합계',
   'settle.vat.grandTotal': '전체 합계',
   'settle.vat.months': '월별 합계',
@@ -432,8 +428,6 @@ export const ko: Messages = {
   'paylink.empty.title': '아직 보낸 결제 요청이 없어요',
   'paylink.empty.description': '결제 링크를 보내면 여기에 보여요.',
   'paylink.empty.filtered': '이 기간·상태에 맞는 요청이 없어요. 다른 조건으로 찾아보세요.',
-  'paylink.list.moreError': '요청을 더 불러오지 못했어요',
-  'paylink.list.end': '모두 불러왔어요.',
   'paylink.detail.title': '발송 상세',
   'paylink.detail.notFound': '찾을 수 없는 요청이에요.',
   'paylink.detail.request': '요청 정보',
