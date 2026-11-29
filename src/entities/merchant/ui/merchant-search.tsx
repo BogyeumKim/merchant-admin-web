@@ -7,6 +7,7 @@ import { formatNumber } from '@/shared/lib/format'
 import { useDebouncedValue } from '@/shared/lib/use-debounced-value'
 import { cn } from '@/shared/lib/utils'
 import { useLocale } from '@/shared/model/prefs-store'
+import { Badge } from '@/shared/ui/badge'
 import { Card } from '@/shared/ui/card'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { ErrorState } from '@/shared/ui/error-state'
@@ -43,6 +44,11 @@ export type MerchantSearchProps = {
   stickyClassName?: string
   /** 시트 본문처럼 자기 스크롤 칸 안에 둘 때 그 칸(무한 스크롤 미리 불러오기 기준). 화면 스크롤이면 생략. */
   scrollRoot?: RefObject<Element | null>
+  /**
+   * 검색어를 부르는 쪽이 가질 때(예: 상세에 다녀와도 남도록 메모리에 둠. 검색어는 주소에 넣지 않는다). 둘 다 넘긴다. 생략하면 안에서 가진다.
+   */
+  keyword?: string
+  onKeywordChange?: (keyword: string) => void
 }
 
 /**
@@ -65,22 +71,17 @@ export function MerchantSearch({
   leadingRow,
   stickyClassName = 'top-0 bg-card',
   scrollRoot,
+  keyword: keywordProp,
+  onKeywordChange,
 }: MerchantSearchProps) {
-  const t = useT()
-  const [keyword, setKeyword] = useState('')
+  const [ownKeyword, setOwnKeyword] = useState('')
+  const keyword = keywordProp ?? ownKeyword
+  const setKeyword = onKeywordChange ?? setOwnKeyword
 
   return (
     <div className="flex flex-col gap-3">
       <div className={cn('sticky z-[5] -mx-gutter px-gutter pt-1 pb-2', stickyClassName)}>
-        <TextField
-          label={t('merchant.search.label')}
-          type="search"
-          enterKeyHint="search"
-          autoComplete="off"
-          placeholder={t('merchant.search.placeholder')}
-          value={keyword}
-          onChange={(event) => setKeyword(event.target.value)}
-        />
+        <MerchantSearchField value={keyword} onChange={setKeyword} />
       </div>
       <MerchantResults
         feature={feature}
@@ -94,12 +95,42 @@ export function MerchantSearch({
   )
 }
 
-type MerchantResultsProps = Omit<MerchantSearchProps, 'stickyClassName'> & {
-  /** 입력 중인 검색어(그대로). 디바운스·앞뒤 공백 제거는 여기서 한다. */
-  keyword: string
+/**
+ * 검색칸만. 검색칸 옆에 다른 고정 요소(필터 시트의 단계 탭 등)를 함께 붙여야 할 때 `MerchantResults`와 나눠 쓴다.
+ * 검색어 상태는 부르는 쪽이 가진다(입력 그대로 넘기면 디바운스·공백 제거는 `MerchantResults`가 한다).
+ */
+export function MerchantSearchField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const t = useT()
+  return (
+    <TextField
+      label={t('merchant.search.label')}
+      type="search"
+      enterKeyHint="search"
+      autoComplete="off"
+      placeholder={t('merchant.search.placeholder')}
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+    />
+  )
 }
 
-function MerchantResults({ feature, keyword, onSelect, selectedId, leadingRow, scrollRoot }: MerchantResultsProps) {
+export type MerchantResultsProps = Omit<MerchantSearchProps, 'stickyClassName' | 'keyword' | 'onKeywordChange'> & {
+  /** 입력 중인 검색어(그대로). 디바운스·앞뒤 공백 제거는 여기서 한다. */
+  keyword: string
+  /** "전체/검색 결과 N곳" 줄의 좌우 여백. 기본 `px-1`(페이지 본문). 시트처럼 머리 글자 위치가 다르면 맞춘다(예: `px-2`). */
+  countClassName?: string
+}
+
+/** 검색 결과 목록만(상태·무한 스크롤 포함). 보통은 `MerchantSearch`를 쓰고, 검색칸을 따로 둘 때만 직접 쓴다. */
+export function MerchantResults({
+  feature,
+  keyword,
+  onSelect,
+  selectedId,
+  leadingRow,
+  scrollRoot,
+  countClassName,
+}: MerchantResultsProps) {
   const t = useT()
   const locale = useLocale()
   const trimmed = keyword.trim()
@@ -124,7 +155,11 @@ function MerchantResults({ feature, keyword, onSelect, selectedId, leadingRow, s
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="px-1 text-sm text-muted-foreground tabular-nums" aria-live="polite" aria-atomic>
+      <p
+        className={cn('px-1 text-sm text-muted-foreground tabular-nums', countClassName)}
+        aria-live="polite"
+        aria-atomic
+      >
         <Message
           k={searching ? 'merchant.search.resultCount' : 'merchant.search.totalCount'}
           vars={{ count: <strong className="font-semibold text-foreground">{count}</strong> }}
@@ -200,6 +235,8 @@ function MerchantRow({
     <ListRow
       icon={Store}
       title={<Highlight text={name} part={keyword} />}
+      // 상태 배지는 예외(이용 정지)에만 단다.
+      badge={merchant.status === 'suspended' && <Badge tone="warning">{t('merchant.status.suspended')}</Badge>}
       description={
         <>
           <Highlight text={merchant.merchantId} part={keyword.toUpperCase()} prefixOnly />

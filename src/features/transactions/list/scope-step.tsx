@@ -2,8 +2,12 @@ import { useRef, useState, type KeyboardEvent, type RefObject } from 'react'
 import { Check, ChevronLeft } from 'lucide-react'
 
 import {
+  merchantDisplayName,
+  MerchantResults,
+  MerchantSearchField,
   SCOPE_NODE_MAX_SIZE,
   useScopeNodesData,
+  type MerchantListItem,
   type ScopeLevel,
   type ScopeNode,
   type ScopeSelection,
@@ -41,10 +45,13 @@ type ScopeStepProps = {
 }
 
 /**
- * 필터 시트 안의 가맹점 단계(시트를 겹쳐 열지 않는다). 구성: [지금 고른 범위] → (검색 칸 자리) → [단계 탭] → ["전체" + 목록] + [고정 하단 버튼].
+ * 필터 시트 안의 가맹점 단계(시트를 겹쳐 열지 않는다). 구성: [지금 고른 범위 → 검색칸 → 단계 탭(기본 글자 크기에서만 고정)] → [목록] + [고정 하단 버튼].
+ * - 목록은 둘 중 하나다. 공용 가맹점 검색 결과(서버 검색·50개씩 무한 스크롤): 검색어가 있을 때, 또는 위 단계를 고르지 않은
+ *   가맹점 탭(단계가 가맹점뿐인 계정 포함)일 때. 그 밖에는 단계 목록("전체" + 50개까지).
+ *   가맹점 검색 API에는 상위 단계 조건이 없어서, 상위 단계 아래 가맹점은 단계 목록으로 보여 준다.
+ * - 검색 중에는 단계 탭을 숨긴다(검색은 계정 전체 가맹점에서 찾는다). 검색어를 지우면 보던 탭으로 돌아온다.
  * - 단계 탭은 잠그지 않는다: 위 단계를 고르지 않았으면 그 단계 항목을 계정 전체에서 보여 준다.
- * - 상위 단계 항목을 고르면 다음 단계 탭으로 넘어가고, 가맹점을 고르면 바로 조건 화면으로 돌아간다.
- * - 한 단계 목록은 50개까지만 그린다(1,284곳 칩을 모두 그리지 않음). 넘으면 "검색으로 찾아 주세요"를 안내한다.
+ * - 상위 단계 항목을 고르면 다음 단계 탭으로 넘어가고, 가맹점을 고르면 바로 조건 화면으로 돌아간다(적용 전까지 초안).
  */
 export function ScopeStep({ levels, value, titleRef, onBack, onDone }: ScopeStepProps) {
   const t = useT()
@@ -52,10 +59,15 @@ export function ScopeStep({ levels, value, titleRef, onBack, onDone }: ScopeStep
   const [tab, setTab] = useState(() => Math.max(0, value ? levels.indexOf(value.level) : 0))
   // 이 단계에서 위에서부터 고른 상위 단계 항목들. 탭 i의 부모는 i보다 위 단계에서 마지막으로 고른 항목이다.
   const [trail, setTrail] = useState<ScopeSelection[]>([])
+  const [keyword, setKeyword] = useState('')
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([])
+  // 검색 결과의 무한 스크롤은 화면이 아니라 이 시트 본문 스크롤을 기준으로 미리 불러온다.
+  const bodyRef = useRef<HTMLDivElement>(null)
 
   const level = levels[tab] ?? 'mid'
   const parent = trail.filter((item) => levels.indexOf(item.level) < tab).at(-1)
+  const searching = keyword.trim() !== ''
+  const showMerchantResults = searching || (level === 'mid' && !parent)
 
   const moveTab = (next: number, focus = false) => {
     setTab(next)
@@ -71,6 +83,8 @@ export function ScopeStep({ levels, value, titleRef, onBack, onDone }: ScopeStep
     moveTab((tab + delta + levels.length) % levels.length, true)
   }
 
+  const chooseMerchant = (merchant: MerchantListItem) =>
+    onDone({ level: 'mid', id: merchant.merchantId, name: merchantDisplayName(merchant) })
   const choose = (node: ScopeNode) => {
     const selection: ScopeSelection = { level: node.level, id: node.id, name: node.name }
     if (node.level === 'mid') {
@@ -107,18 +121,19 @@ export function ScopeStep({ levels, value, titleRef, onBack, onDone }: ScopeStep
         <SheetDescription className="sr-only">{t('txList.scope.description')}</SheetDescription>
       </SheetHeader>
 
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-        {/* 지금 고른 범위·검색 칸·단계 탭은 목록을 내려도 시트 위에 붙어 있다. */}
-        <div className="sticky top-0 z-[5] flex flex-col gap-3 bg-card px-6 pb-3">
+      <div ref={bodyRef} className="@container min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        {/*
+          지금 고른 범위·검색칸·단계 탭은 기본 글자 크기에서만 목록을 내려도 시트 위에 붙어 있다.
+          큰 글씨에서는 이 머리가 시트 대부분을 차지하므로 고정을 풀고 목록과 함께 스크롤한다.
+          판단은 공용 ListRow처럼 컨테이너 폭을 rem으로 잰다(글자가 커질수록 같은 화면도 rem으로는 좁아진다).
+          375px 화면에서 기본(100%)은 23.4rem, 112.5%부터 22rem 아래.
+        */}
+        <div className="top-0 z-[5] flex flex-col gap-3 bg-card px-6 pb-3 @min-[22rem]:sticky">
           <p className="text-sm break-words text-muted-foreground" aria-live="polite">
             {t('txList.scope.current', { name: draft?.name ?? t('txList.scope.all') })}
           </p>
-          {/*
-            TODO(impl-payreq 공용 MerchantSearch): 여기에 공용 가맹점 검색 칸을 끼운다.
-            검색어가 있으면 아래 단계 탭·목록 대신 검색 결과(디바운스 300ms, signal 취소, keepPreviousData, 50개씩 무한 스크롤)를 그리고,
-            결과에서 가맹점을 고르면 `onDone({ level: 'mid', id, name })`을 부른다.
-          */}
-          {levels.length > 1 && (
+          <MerchantSearchField value={keyword} onChange={setKeyword} />
+          {levels.length > 1 && !searching && (
             // 탭은 줄바꿈하지 않고 탭 줄 안에서만 가로로 넘어간다(페이지 가로 스크롤 없음). 방향키로 옮긴다.
             <div
               role="tablist"
@@ -151,15 +166,31 @@ export function ScopeStep({ levels, value, titleRef, onBack, onDone }: ScopeStep
         </div>
 
         <div className="px-4 pt-1 pb-4">
-          <LevelList
-            level={level}
-            parent={parent}
-            draft={draft}
-            allName={allName}
-            allSelected={allSelected}
-            onChooseAll={chooseAll}
-            onChoose={choose}
-          />
+          {showMerchantResults ? (
+            <MerchantResults
+              keyword={keyword}
+              selectedId={draft?.level === 'mid' ? draft.id : null}
+              onSelect={chooseMerchant}
+              scrollRoot={bodyRef}
+              // 본문 px-4 + px-2 = 머리 글자(px-6)와 같은 24px.
+              countClassName="px-2"
+              leadingRow={
+                <li>
+                  <ScopeOption name={allName} selected={allSelected} onPress={chooseAll} />
+                </li>
+              }
+            />
+          ) : (
+            <LevelList
+              level={level}
+              parent={parent}
+              draft={draft}
+              allName={allName}
+              allSelected={allSelected}
+              onChooseAll={chooseAll}
+              onChoose={choose}
+            />
+          )}
         </div>
       </div>
 
@@ -183,7 +214,7 @@ type LevelListProps = {
   onChoose: (node: ScopeNode) => void
 }
 
-/** 한 단계 목록: "전체" + 항목 50개까지 + (넘으면) 검색 안내. */
+/** 한 단계 목록: "전체" + 항목 50개까지 + (넘으면) 검색 안내. 가맹점은 위 검색칸으로 모두 찾을 수 있다. */
 function LevelList({ level, parent, draft, allName, allSelected, onChooseAll, onChoose }: LevelListProps) {
   const t = useT()
   const locale = useLocale()

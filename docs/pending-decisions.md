@@ -209,6 +209,7 @@
 - **2026-11-29 변경**: 거래 탭 첫 화면은 메뉴 리스트가 되어 범위 표시줄(`MerchantScopeBar`)을 지웠다. 범위는 목록 화면 필터 시트에서 고르고, 범위 모델은 `entities/merchant`의 `useMerchantScope`(`{ levels, merchantCount, selectable, selected }`)·`useSelectScope`(메모리 store, 탭 간 공유는 브리지 TODO)다. 아래는 이전 기록.
 - **현재 임시 결정**: 거래 탭 목록 세 개와 거래 탭 첫 화면이 필터 값 `merchantId?: string`(없으면 전체, URL 쿼리 `merchant`) 하나만 주고받는다. 탭 맨 위 범위 표시줄은 `entities/merchant/ui/merchant-scope-bar.tsx`(`MerchantScopeBar { value, onChange, merchantCount }`, 지금은 정적 "전체 가맹점 · N곳", N은 summary `totalCount`)이고 다음 작업에서 검색 시트(`fetchMerchants`, 페이지 번호 방식)를 붙인다. 선택 UI는 필터 시트 맨 위 섹션 `entities/transaction/ui/merchant-picker.tsx`(칩, 가맹점 1곳이면 숨김)이고, 같은 props의 검색 선택기나 상단 범위 표시줄로 바꿔 끼울 수 있다. 고른 가맹점은 필터 줄 아래 요약 글자에 보인다. 가맹점 목록 API는 우선 transaction entity에 두었고, 다른 탭도 쓰면 `entities/merchant`로 옮긴다.
 - **2026-11-29 변경(impl-list)**: `MerchantPicker`(칩)와 URL `merchant` 쿼리를 없앴다. 목록 필터 시트 안 가맹점 단계(`features/transactions/list/scope-step.tsx`: 단계 탭 + "전체" + 50개까지 + 검색 안내)에서 고르고 값은 `useSelectScope` 메모리 store에만 둔다. 검색 칸은 공용 `MerchantSearch`(impl-payreq)를 끼울 TODO.
+- **2026-11-29 변경(impl-search-wire)**: 검색칸을 붙였다. 검색어가 있거나 위 단계를 고르지 않은 가맹점 탭이면 공용 가맹점 검색 결과(서버 검색·50개씩 무한 스크롤, 시트 본문 기준 미리 불러오기), 아니면 단계 목록(50개까지)을 보여 준다.
 - **영향 범위**: `scope-step.tsx`, `use-list-conditions.ts`, 정산 탭 목록.
 
 ### 32. 결제 요청 폼의 서버 검증 기준
@@ -406,7 +407,7 @@
 - 1곳 범위의 "바로 상세": 범위 데이터에 MID가 없어 목록 API 첫 페이지에서 그 한 곳을 찾은 뒤 상세를 부른다(요청 2번). 서버가 범위 응답에 MID를 주거나 "내 가맹점" 상세(`me`)를 주면 1번으로 줄인다.
 - 가맹점 상세 API(`fetchMerchant(mid)`, 가정 경로 `GET /api/merchants/{mid}`, 404 `MERCHANT_NOT_FOUND`)는 더미. 응답 모양은 `me/features`와 같다. 정산 정보(주기, 계좌 마스킹)를 줄 수 있는지 서버 확인이 필요하다(지금은 "준비 중" 자리).
 - 결제 서비스 상태 배지: 시안대로 "사용 중"(success)까지 5종 모두 배지로 둔다. "상태 배지는 예외에만" 원칙과 다르게 볼 수 있다(대안: 사용 중은 글자, 막힘만 배지). 가맹점 상태는 정상=글자, 이용 정지=배지.
-- 가맹점 목록은 임시(첫 50곳만, 검색 없음). 공용 `MerchantSearch`(impl-payreq)가 들어오면 교체한다(`merchant-info-page.tsx` TODO).
+- ~~가맹점 목록은 임시(첫 50곳만, 검색 없음)~~ → impl-search-wire가 공용 `MerchantSearch`로 바꿨다(검색어는 주소에 넣지 않고 메모리에 둔다. 뒤로 돌아올 때만 잇는다).
 - 카카오톡 상담 주소 `VITE_KAKAO_CHANNEL_URL`: `https://pf.kakao.com/`으로 시작할 때만 일반 링크(`<a href>`, target 없음, rel noreferrer)로 둔다. 앱 WebView가 이 호스트를 외부(카카오톡·브라우저)로 열어야 한다(앱 `onShouldStartLoadWithRequest` 허용 목록 합의 필요). 값이 없으면 행은 흐린 아이콘 + "아직 준비 중이에요"(누를 수 없음).
 
 - 대리점 시나리오(1,284곳)에서 거래 더미는 앞 30곳만 거래를 만든다. ~~기존 필터 시트의 가맹점 칩(`MerchantPicker`)은 1,284개를 모두 그린다~~ → impl-list가 없앴다(단계 목록 50개 상한 + 검색 안내).
@@ -428,3 +429,10 @@
 - 결제 요청 본문에 보내는 가맹점 `merchantId`를 더했다(`SendPaymentRequestInput`). 결제 서버 계약(37번)에 필드 이름 확인 필요.
 - [바꾸기]로 고르기에 다녀오면 폼 입력이 비워진다(화면 전환마다 루트 레이아웃이 `location.key`로 화면을 새로 그리고, 고객 이름·번호는 기록 상태에 둘 수 없어서). 고른 가맹점은 주소가 아닌 기록 상태(history state)에만 두고 같은 경로 항목을 push해 뒤로가기가 고르기로 돌아오게 했다. 입력을 남기려면 고르기를 같은 화면 안 단계(기록 항목 없음)로 바꿔야 하는데, 그러면 앱 뒤로가기가 고르기로 돌아오지 않는다. 지금은 뒤로가기 쪽을 택했다.
 - 쓸 수 있는 가맹점 수는 가맹점 검색 첫 페이지의 `totalCount`로 판단한다(계정 범위 데이터에는 기능별 가맹점 수가 없다). 서버가 범위 응답에 기능별 available 수를 주면 요청 한 번을 줄일 수 있다.
+
+### 가맹점 검색 연결(impl-search-wire, 2026-11-29) 남은 판단 거리
+
+- **상위 단계 아래 가맹점 검색**: 가맹점 검색 API(`GET /api/merchants`)에 상위 단계(총판·대리점·딜러·그룹) 조건이 없다. 그래서 필터 시트에서 상위 단계를 고른 뒤 가맹점 탭은 단계 목록(50개까지)으로 보여 주고, 검색은 늘 계정 전체 가맹점에서 찾는다. 서버가 `scopeLevel`·`scopeId` 같은 조건을 주면 상위 단계 아래 가맹점 탭도 무한 스크롤 검색으로 바꿀 수 있다.
+- **상위 단계 항목 검색**: 검색은 가맹점만 찾는다. 상위 단계 항목이 50개를 넘으면 나머지를 찾을 방법이 없다(지금 더미는 넘지 않음). 필요하면 단계 목록 API에 검색어를 더한다.
+- ~~큰 글씨(175%) 필터 시트 가맹점 단계 머리 고정~~ → 결정(메인 검토): 머리(지금 범위·검색칸·단계 탭)는 기본 글자 크기에서만 고정하고, 큰 글씨에서는 목록과 함께 스크롤한다. 기준은 시트 본문 컨테이너 폭 22rem(375px에서 112.5%부터 고정 해제).
+- **필터 시트 검색어는 남지 않는다**: 시트 안 단계라 고르면 조건 화면으로 돌아가고, 다시 들어오면 빈 검색칸에서 시작한다. 가맹점 정보 화면은 상세에 다녀와도 남도록 메모리에 두고 뒤로 돌아올 때만 잇는다(검색어엔 MID·상호가 들어가 주소에 넣지 않음, 새로고침하면 빔). 결제 요청 고르기 화면은 지금처럼 남지 않는다.

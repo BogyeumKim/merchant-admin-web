@@ -1,20 +1,24 @@
-import { useQuery } from '@tanstack/react-query'
 import { Store } from 'lucide-react'
+import { useState } from 'react'
+import { NavigationType, useNavigate, useNavigationType } from 'react-router'
 
-import { fetchMerchants, MERCHANT_QUERY_KEYS, useMerchantScope, type MerchantListItem } from '@/entities/merchant'
+import {
+  MerchantSearch,
+  merchantSearchFilters,
+  useMerchantScope,
+  useMerchantSearchData,
+  type MerchantListItem,
+} from '@/entities/merchant'
+import { asApiError } from '@/shared/api'
 import { useT } from '@/shared/i18n'
-import { Badge } from '@/shared/ui/badge'
+import { tryAcquireNavigation } from '@/shared/lib/navigation-lock'
 import { Card } from '@/shared/ui/card'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { ErrorState } from '@/shared/ui/error-state'
-import { ListRow, RowList } from '@/shared/ui/list-row'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { ListSkeleton } from '@/shared/ui/skeleton'
 
 import { MerchantDetailContent, MerchantDetailSkeleton } from '../ui/merchant-detail-content'
-
-/** 임시 목록이 한 번에 그리는 최대 수(서버 목록 API의 한 페이지 최대값). */
-const TEMP_LIST_SIZE = 50
 
 /**
  * `/menu/merchant-info`(앱 홈 "내 가맹점" 카드의 `nav.open` 대상).
@@ -36,7 +40,7 @@ export function MerchantInfoPage() {
         ) : !scope ? (
           <ListSkeleton rows={3} icon={false} />
         ) : scope.selectable ? (
-          <MerchantListTemp />
+          <MerchantList />
         ) : (
           <OnlyMerchantDetail />
         )}
@@ -46,58 +50,32 @@ export function MerchantInfoPage() {
 }
 
 /**
- * TODO: MerchantSearch로 교체(impl-payreq가 만드는 공용 가맹점 검색: 디바운스 300ms·커서 50개 무한 스크롤·로딩/빈/오류/끝 상태).
- * 그때까지 같은 자리에 첫 50곳만 그리는 임시 목록을 둔다. 파일 충돌을 피하려고 이 화면 안에만 둔다.
+ * 마지막 검색어(메모리). 상세에 다녀와(뒤로) 돌아오면 이어서 보여 준다. 새로고침하면 비어도 된다.
+ * 주소(`?q=`)에는 두지 않는다: 검색어에 MID·상호(개인사업자 상호엔 실명이 섞일 수 있음)가 들어가고, 주소는 nav.state로
+ * 앱에 전달되며 기록에도 남는다. history state(replace)는 화면을 새로 그려(location.key) 입력 중 포커스를 잃어 쓰지 않는다.
  */
-function useMerchantListTemp() {
-  return useQuery({
-    queryKey: [...MERCHANT_QUERY_KEYS.list, 'merchant-info-temp', TEMP_LIST_SIZE],
-    queryFn: ({ signal }) => fetchMerchants({}, { cursor: null, size: TEMP_LIST_SIZE }, signal),
-    staleTime: 60_000,
-  })
-}
+let lastKeyword = ''
 
-function MerchantListTemp() {
-  const t = useT()
-  const query = useMerchantListTemp()
-
-  if (query.isPending) return <ListSkeleton icon={false} />
-  if (query.isError) {
-    return (
-      <Card padding="none">
-        <ErrorState error={query.error} onRetry={() => void query.refetch()} />
-      </Card>
-    )
+/** 여러 곳: 공용 가맹점 검색(서버 검색·50개씩 무한 스크롤). 행을 누르면 그 가맹점 상세로 간다. */
+function MerchantList() {
+  const navigate = useNavigate()
+  // 뒤로가기(POP)로 돌아왔을 때만 이전 검색어를 잇는다. 메뉴에서 새로 들어오면(PUSH) 빈 검색칸.
+  const navigationType = useNavigationType()
+  const [keyword, setKeyword] = useState(() => (navigationType === NavigationType.Pop ? lastKeyword : ''))
+  const changeKeyword = (next: string) => {
+    lastKeyword = next
+    setKeyword(next)
   }
-  if (query.data.items.length === 0) {
-    return (
-      <Card padding="none">
-        <EmptyState icon={Store} title={t('merchantInfo.empty')} />
-      </Card>
-    )
+  const open = (merchant: MerchantListItem) => {
+    if (!tryAcquireNavigation()) return
+    void navigate(`/menu/merchant-info/${encodeURIComponent(merchant.merchantId)}`)
   }
   return (
-    <Card padding="list">
-      <RowList inset="none">
-        {query.data.items.map((merchant) => (
-          <li key={merchant.merchantId}>
-            <MerchantRow merchant={merchant} />
-          </li>
-        ))}
-      </RowList>
-    </Card>
-  )
-}
-
-function MerchantRow({ merchant }: { merchant: MerchantListItem }) {
-  const t = useT()
-  return (
-    <ListRow
-      to={`/menu/merchant-info/${encodeURIComponent(merchant.merchantId)}`}
-      // 상호는 말줄임하지 않는다(줄바꿈).
-      title={<span className="break-words">{merchant.merchantName ?? merchant.merchantId}</span>}
-      badge={merchant.status === 'suspended' && <Badge tone="warning">{t('merchantInfo.status.suspended')}</Badge>}
-      description={<span className="tabular-nums">{merchant.merchantId}</span>}
+    <MerchantSearch
+      keyword={keyword}
+      onKeywordChange={changeKeyword}
+      onSelect={open}
+      stickyClassName="top-14 bg-background"
     />
   )
 }
@@ -108,17 +86,18 @@ function MerchantRow({ merchant }: { merchant: MerchantListItem }) {
  */
 function OnlyMerchantDetail() {
   const t = useT()
-  const query = useMerchantListTemp()
+  // 가맹점 검색(검색어 없음) 첫 페이지와 같은 쿼리라 캐시를 함께 쓴다.
+  const query = useMerchantSearchData(merchantSearchFilters(undefined))
 
   if (query.isPending) return <MerchantDetailSkeleton />
-  if (query.isError) {
+  if (query.isError && !query.data) {
     return (
       <Card padding="none">
-        <ErrorState error={query.error} onRetry={() => void query.refetch()} />
+        <ErrorState error={asApiError(query.error)} onRetry={() => void query.refetch()} />
       </Card>
     )
   }
-  const [only] = query.data.items
+  const only = query.data.pages[0]?.items[0]
   if (!only) {
     return (
       <Card padding="none">

@@ -80,6 +80,7 @@ export const en = {
   'merchant.search.emptyTitle': 'No merchants to choose from',
   'merchant.search.end': 'All {count} merchants loaded',
   'merchant.search.selected': 'Selected',
+  'merchant.status.suspended': 'Suspended',
 
   'error.title': 'Couldn’t load this information',
   'error.FORBIDDEN': 'You don’t have permission to view this.',
@@ -233,8 +234,8 @@ export const en = {
   'txList.scope.selected': 'Selected',
   'txList.scope.done': 'Use this scope',
   'txList.scope.empty': 'Nothing to show here.',
-  'txList.scope.tooManyMerchants': 'Showing {shown} of {total} merchants. Use search to find one.',
-  'txList.scope.tooManyNodes': 'Showing {shown} of {total}. Use search to find one.',
+  'txList.scope.tooManyMerchants': 'Showing {shown} of {total} merchants. Search above by name or MID for the rest.',
+  'txList.scope.tooManyNodes': 'Showing {shown} of {total}. You can find any merchant by name or MID above.',
   'txList.level.l1': 'Distributor',
   'txList.level.l2': 'Agency',
   'txList.level.l3': 'Dealer',

@@ -79,6 +79,7 @@ export const ko: Messages = {
   'merchant.search.emptyTitle': '고를 수 있는 가맹점이 없어요',
   'merchant.search.end': '{count}곳을 모두 불러왔어요',
   'merchant.search.selected': '선택됨',
+  'merchant.status.suspended': '이용 정지',
 
   'error.title': '정보를 불러오지 못했어요',
   'error.FORBIDDEN': '이 정보를 볼 권한이 없어요.',
@@ -231,8 +232,8 @@ export const ko: Messages = {
   'txList.scope.selected': '선택됨',
   'txList.scope.done': '이 범위로 고르기',
   'txList.scope.empty': '보여 줄 항목이 없어요.',
-  'txList.scope.tooManyMerchants': '{total}곳 중 {shown}곳만 보여요. 검색으로 찾아 주세요',
-  'txList.scope.tooManyNodes': '{total}개 중 {shown}개만 보여요. 검색으로 찾아 주세요',
+  'txList.scope.tooManyMerchants': '{total}곳 중 {shown}곳을 보여 드려요. 나머지는 위에서 상호나 MID로 검색해 주세요',
+  'txList.scope.tooManyNodes': '{total}개 중 {shown}개를 보여 드려요. 가맹점은 위에서 상호나 MID로 바로 찾을 수 있어요',
   'txList.level.l1': '총판',
   'txList.level.l2': '대리점',
   'txList.level.l3': '딜러',
