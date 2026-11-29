@@ -16,11 +16,13 @@ import {
   ScrollText,
   Send,
   Settings,
+  Store,
   Undo2,
   Wallet,
 } from 'lucide-react'
 
 import type { FeatureKey } from '@/entities/merchant'
+import { env } from '@/shared/config/env'
 import type { MessageKey } from '@/shared/i18n'
 
 /**
@@ -54,7 +56,16 @@ export type ActionMenuItem = MenuItemBase & {
   action: 'openSettings' | 'signOut'
 }
 
-export type MenuItem = PageMenuItem | ActionMenuItem
+/**
+ * 앱 밖으로 나가는 링크(카카오톡 상담 등). 일반 `<a href>`(target 없음)로 이동하고 앱 WebView가 외부(카카오톡·브라우저)로 연다.
+ * 주소는 설정값에서 온다. `href`가 `null`(설정 없음·허용하지 않는 주소)이면 행을 숨기지 않고 비활성 안내로 그린다.
+ */
+export type ExternalMenuItem = MenuItemBase & {
+  kind: 'external'
+  href: string | null
+}
+
+export type MenuItem = PageMenuItem | ActionMenuItem | ExternalMenuItem
 
 export type MenuSection = {
   id: string
@@ -152,7 +163,16 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
   },
   menu: {
     titleKey: 'tab.menu',
+    // 시안(`src/features/preview/screens/menu-screen.tsx`): 가맹점 → 고객지원 → 계정.
     sections: [
+      {
+        id: 'merchant',
+        titleKey: 'section.merchant',
+        items: [
+          // 앱 홈 "내 가맹점" 카드가 `nav.open`으로 이 경로(`/menu/merchant-info`)를 연다. id를 바꾸면 앱도 고쳐야 한다.
+          { kind: 'page', id: 'merchant-info', titleKey: 'menu.merchantInfo', icon: Store },
+        ],
+      },
       {
         id: 'support',
         titleKey: 'section.support',
@@ -160,6 +180,13 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
           { kind: 'page', id: 'notices', titleKey: 'menu.notices', icon: Megaphone },
           { kind: 'page', id: 'faq', titleKey: 'menu.faq', icon: CircleHelp },
           { kind: 'page', id: 'terms', titleKey: 'menu.terms', icon: ScrollText },
+          {
+            kind: 'external',
+            id: 'kakao-channel',
+            titleKey: 'menu.kakaoChannel',
+            icon: MessageCircle,
+            href: env.kakaoChannelUrl,
+          },
         ],
       },
       {

@@ -397,3 +397,11 @@
 - 계정 범위 API 계약: 더미 `fetchAccountScope` 응답 `{ levels, merchantCount, paymentTypes, features }`를 서버가 줄지(이용 불가 문구 "단말기 가맹점은 쓸 수 없어요"에 결제 유형 목록이 필요). 정해지면 `apiJson` 한 줄로 바꾸고 이전 userType별 API 코드(`fetchAccountFeatureSource`, `useAccountFeaturesData`)를 지운다. 지금은 앱 안에서도 더미다.
 - 막힌 메뉴 이유 시트를 앱 뒤로가기로 닫는 처리는 이 시트(전역 호스트)만 된다. 화면별 시트(필터·확인)의 `nav.back` 닫기는 아직 없다.
 - 대리점 시나리오(1,284곳)에서 거래 더미는 앞 30곳만 거래를 만든다. 기존 필터 시트의 가맹점 칩(`MerchantPicker`)은 1,284개를 모두 그린다(목록 필터 worker가 검색 시트로 바꿀 예정).
+
+### 전체메뉴 가맹점 정보·카카오톡 상담(impl-menu, 2026-11-29) 남은 판단 거리
+
+- 1곳 범위의 "바로 상세": 범위 데이터에 MID가 없어 목록 API 첫 페이지에서 그 한 곳을 찾은 뒤 상세를 부른다(요청 2번). 서버가 범위 응답에 MID를 주거나 "내 가맹점" 상세(`me`)를 주면 1번으로 줄인다.
+- 가맹점 상세 API(`fetchMerchant(mid)`, 가정 경로 `GET /api/merchants/{mid}`, 404 `MERCHANT_NOT_FOUND`)는 더미. 응답 모양은 `me/features`와 같다. 정산 정보(주기, 계좌 마스킹)를 줄 수 있는지 서버 확인이 필요하다(지금은 "준비 중" 자리).
+- 결제 서비스 상태 배지: 시안대로 "사용 중"(success)까지 5종 모두 배지로 둔다. "상태 배지는 예외에만" 원칙과 다르게 볼 수 있다(대안: 사용 중은 글자, 막힘만 배지). 가맹점 상태는 정상=글자, 이용 정지=배지.
+- 가맹점 목록은 임시(첫 50곳만, 검색 없음). 공용 `MerchantSearch`(impl-payreq)가 들어오면 교체한다(`merchant-info-page.tsx` TODO).
+- 카카오톡 상담 주소 `VITE_KAKAO_CHANNEL_URL`: `https://pf.kakao.com/`으로 시작할 때만 일반 링크(`<a href>`, target 없음, rel noreferrer)로 둔다. 앱 WebView가 이 호스트를 외부(카카오톡·브라우저)로 열어야 한다(앱 `onShouldStartLoadWithRequest` 허용 목록 합의 필요). 값이 없으면 행은 흐린 아이콘 + "아직 준비 중이에요"(누를 수 없음).

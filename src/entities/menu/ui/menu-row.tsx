@@ -1,3 +1,5 @@
+import { ExternalLink } from 'lucide-react'
+
 import type { FeatureStatus } from '@/entities/merchant'
 import { useT } from '@/shared/i18n'
 import { IconBadge } from '@/shared/ui/icon-badge'
@@ -28,6 +30,28 @@ export function MenuRow({ item, status, to, onPress }: MenuRowProps) {
   const text = useBlockedText()
   const title = t(item.titleKey)
   const reason = blockedReason(status)
+
+  if (item.kind === 'external') {
+    if (item.href === null) {
+      // 주소 설정이 없으면 갈 곳이 없다: 숨기지 않고 글자는 보통, 아이콘만 흐리게 + 부제로 사실만 알린다(누를 수 없는 정적 행).
+      return (
+        <ListRow
+          leading={<IconBadge icon={item.icon} muted />}
+          title={title}
+          description={t('menu.externalUnavailable')}
+        />
+      )
+    }
+    return (
+      <ListRow
+        icon={item.icon}
+        title={title}
+        href={item.href}
+        trailing={<ExternalLink className="size-5 shrink-0 text-muted-foreground" aria-hidden />}
+        aria-label={t('menu.externalLinkLabel', { title })}
+      />
+    )
+  }
 
   if (!reason) {
     if (to) return <ListRow icon={item.icon} title={title} to={to} />

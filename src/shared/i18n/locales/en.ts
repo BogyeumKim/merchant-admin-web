@@ -21,6 +21,7 @@ export const en = {
   'section.inquiry': 'View',
   'section.paymentRequest': 'Get paid',
   'section.sentHistory': 'Sent and issued',
+  'section.merchant': 'Store',
   'section.support': 'Support',
   'section.account': 'Account',
 
@@ -40,6 +41,10 @@ export const en = {
   'menu.notices': 'Notices',
   'menu.faq': 'FAQ',
   'menu.terms': 'Terms and policies',
+  'menu.merchantInfo': 'Store information',
+  'menu.kakaoChannel': 'Chat on KakaoTalk',
+  'menu.externalLinkLabel': '{title}, opens outside the app',
+  'menu.externalUnavailable': 'Not available yet',
   'menu.settings': 'Settings',
   'menu.signOut': 'Sign out',
 
@@ -191,6 +196,23 @@ export const en = {
   'list.end': 'You’ve reached the end.',
 
   'menu.webVersion': 'Web version',
+
+  'merchantInfo.empty': 'No stores to show',
+  'merchantInfo.notFound': 'We couldn’t find this store.',
+  'merchantInfo.status': 'Status',
+  'merchantInfo.status.active': 'Active',
+  'merchantInfo.status.suspended': 'Suspended',
+  'merchantInfo.paymentType': 'Payment type',
+  'merchantInfo.paymentType.unknown': 'Other',
+  'merchantInfo.services': 'Payment services',
+  'merchantInfo.feature.smsRequest': 'Request payment by text',
+  'merchantInfo.feature.kakaoRequest': 'Request payment by KakaoTalk',
+  'merchantInfo.feature.keyinRequest': 'Pay by card number',
+  'merchantInfo.feature.cashReceipt': 'Issue cash receipts',
+  'merchantInfo.feature.cancelRequest': 'Request cancellations',
+  'merchantInfo.featureStatus.available': 'In use',
+  'merchantInfo.settlement': 'Settlement',
+  'merchantInfo.settlementPreparing': 'Coming soon. We’ll show your settlement cycle and account here.',
 
   'notice.important': 'Important',
   'notice.unread': 'Unread',

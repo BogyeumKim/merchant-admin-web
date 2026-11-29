@@ -22,6 +22,7 @@ export const ko: Messages = {
   'section.inquiry': '조회',
   'section.paymentRequest': '결제 받기',
   'section.sentHistory': '발송·발행 내역',
+  'section.merchant': '가맹점',
   'section.support': '고객지원',
   'section.account': '계정',
 
@@ -41,6 +42,10 @@ export const ko: Messages = {
   'menu.notices': '공지사항',
   'menu.faq': '자주 묻는 질문',
   'menu.terms': '약관 및 정책',
+  'menu.merchantInfo': '가맹점 정보',
+  'menu.kakaoChannel': '카카오톡 상담',
+  'menu.externalLinkLabel': '{title}, 외부 링크',
+  'menu.externalUnavailable': '아직 준비 중이에요',
   'menu.settings': '설정',
   'menu.signOut': '로그아웃',
 
@@ -189,6 +194,23 @@ export const ko: Messages = {
   'list.end': '모두 불러왔어요',
 
   'menu.webVersion': '웹 버전',
+
+  'merchantInfo.empty': '보여 드릴 가맹점이 없어요',
+  'merchantInfo.notFound': '가맹점을 찾을 수 없어요.',
+  'merchantInfo.status': '상태',
+  'merchantInfo.status.active': '정상',
+  'merchantInfo.status.suspended': '이용 정지',
+  'merchantInfo.paymentType': '결제 유형',
+  'merchantInfo.paymentType.unknown': '기타',
+  'merchantInfo.services': '결제 서비스',
+  'merchantInfo.feature.smsRequest': '문자로 결제 요청',
+  'merchantInfo.feature.kakaoRequest': '카카오톡으로 결제 요청',
+  'merchantInfo.feature.keyinRequest': '카드번호로 결제',
+  'merchantInfo.feature.cashReceipt': '현금영수증 발행',
+  'merchantInfo.feature.cancelRequest': '거래 취소 요청',
+  'merchantInfo.featureStatus.available': '사용 중',
+  'merchantInfo.settlement': '정산 정보',
+  'merchantInfo.settlementPreparing': '준비 중이에요. 정산 주기와 계좌는 곧 보여 드릴게요.',
 
   'notice.important': '중요',
   'notice.unread': '읽지 않음',

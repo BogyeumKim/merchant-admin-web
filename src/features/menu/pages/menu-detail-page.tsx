@@ -3,6 +3,7 @@ import { useParams } from 'react-router'
 import { MenuPlaceholderPage } from '@/entities/menu'
 
 import { FaqPage } from './faq-page'
+import { MerchantInfoPage } from './merchant-info-page'
 import { NoticesPage } from './notices-page'
 import { TermsPage } from './terms-page'
 
@@ -12,5 +13,6 @@ export function MenuDetailPage() {
   if (menuId === 'notices') return <NoticesPage />
   if (menuId === 'faq') return <FaqPage />
   if (menuId === 'terms') return <TermsPage />
+  if (menuId === 'merchant-info') return <MerchantInfoPage />
   return <MenuPlaceholderPage tab="menu" itemId={menuId} />
 }

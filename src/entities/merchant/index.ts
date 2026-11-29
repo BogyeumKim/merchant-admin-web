@@ -28,6 +28,8 @@ export {
   type MerchantListPage,
   type MerchantListParams,
 } from './api/merchant-list-api'
+export { fetchMerchant, type MerchantDetail } from './api/merchant-detail-api'
+export { useMerchantDetailData } from './queries/use-merchant-detail-data'
 export { useFeatureGate, type FeatureGateState } from './model/use-feature-gate'
 export { MERCHANT_QUERY_KEYS } from './queries/query-keys'
 export { useAccountScopeData } from './queries/use-account-scope-data'

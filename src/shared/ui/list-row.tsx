@@ -35,6 +35,11 @@ type ListRowProps = {
   muted?: boolean
   /** 화면 이동. 연타 잠금(`tryAcquireNavigation`)이 들어 있다. */
   to?: string
+  /**
+   * 앱 밖 주소(예: 카카오톡 채널). 일반 `<a href>`(target 없음)로 이동하고 앱 WebView가 외부로 연다.
+   * 연타 잠금이 들어 있다. `to`·`onClick`과 함께 쓰지 않는다. 외부라는 표시(아이콘)와 `aria-label`은 사용처가 단다.
+   */
+  href?: string
   /** 이동 대신 동작(시트 열기 등). `to`와 함께 쓰지 않는다. */
   onClick?: () => void
   'aria-label'?: string
@@ -72,6 +77,7 @@ export function ListRow({
   chevron,
   muted = false,
   to,
+  href,
   onClick,
   className,
   ...aria
@@ -117,6 +123,24 @@ export function ListRow({
       <Link data-slot="list-row" to={to} onClick={guard} className={cn(classes, pressableClass)} {...aria}>
         {content}
       </Link>
+    )
+  }
+
+  if (href !== undefined) {
+    const guard = (event: MouseEvent) => {
+      if (!tryAcquireNavigation()) event.preventDefault()
+    }
+    return (
+      <a
+        data-slot="list-row"
+        href={href}
+        rel="noreferrer"
+        onClick={guard}
+        className={cn(classes, pressableClass)}
+        {...aria}
+      >
+        {content}
+      </a>
     )
   }
 
