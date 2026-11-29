@@ -43,93 +43,185 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
 
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
+  /* 앱 팔레트의 의미 토큰(shadcn 변수에 없는 것). 이름은 앱 `colors.ts`와 맞춘다. */
+  --color-ink: var(--ink);
+  --color-field: var(--field);
+  --color-action-text: var(--action-text);
+  --color-action-surface: var(--action-surface);
+  --color-destructive-surface: var(--destructive-surface);
+  --color-success: var(--success);
+  --color-success-surface: var(--success-surface);
+  --color-warning: var(--warning);
+  --color-warning-surface: var(--warning-surface);
+  --color-info-surface: var(--info-surface);
+  --color-sheet-handle: var(--sheet-handle);
+  /* 카드 안 행 구분선: hairline보다 한 단계 진하게(흰 카드 위에서 확실히 보이게). */
+  --color-separator: var(--separator);
+
+  /*
+   * 반경(앱 `radius.ts`와 같은 값, rem): md 12 = 작은 버튼·칩·입력, lg 16 = 작은 카드·오류 박스,
+   * 2xl 24 = 카드, 3xl 28 = 바텀시트 윗모서리, full = 큰 버튼(필)·배지.
+   * 의미 이름(rounded-card 등)을 따로 만들지 않는다: `cn`이 모르는 이름은 충돌 정리를 못 한다.
+   */
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.25rem;
+  --radius-2xl: 1.5rem;
+  --radius-3xl: 1.75rem;
 
   /* 레이아웃 간격 토큰(rem: 큰 글씨에서 같이 커진다) */
   --spacing-gutter: var(--gutter);
-  --spacing-row: var(--row-padding);
 
   /* 화면 전환 */
   --animate-page-push: page-push var(--motion-page) var(--ease-out-quart) both;
   --animate-page-pop: page-pop var(--motion-page) var(--ease-out-quart) both;
 }
 
+/*
+ * 글자 크기(앱 NativeText와 같은 단계). Tailwind 기본 이름을 덮어쓴다: `text-headline` 같은 새 이름은
+ * `cn`(tailwind-merge 호환)이 색으로 오인해 `text-muted-foreground`와 함께 쓰면 하나를 지운다.
+ * 3xl 28 큰 제목(탭 루트) · 2xl 24 제목 · lg 17 소제목 · base 16 본문 · sm 14 보조 · xs 12 캡션.
+ * xl(20)은 쓰지 않는다.
+ */
+@theme {
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.0625rem;
+  --text-lg--line-height: 1.5rem;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 2rem;
+  --text-3xl: 1.75rem;
+  --text-3xl--line-height: 2.25rem;
+}
+
+/*
+ * 색은 앱 `korpay-merchant-admin/src/shared/theme/colors.ts`와 같은 hex다. 바꿀 때 앱과 함께 고친다.
+ * 대응: primary=action, background=canvas, card=card, muted/secondary/accent=tonal, border=hairline,
+ * input=fieldBorder, destructive=danger, muted-foreground=secondaryText.
+ * 대비(WCAG 2.x):
+ * - primary는 채움(버튼·선택된 칩) 전용이다. 위 라벨 primary-foreground: 라이트 4.94, 다크 4.57.
+ * - 빨간 글자(링크·강조)는 action-text를 쓴다. 다크 action(#E51E43)은 웹의 card(#1D2433) 위 3.4,
+ *   canvas 위 4.2로 미달이라 글자에 쓰지 않는다. action-text: 라이트 흰색 위 6.3·tonal 위 5.6, 다크 card 위 7.2.
+ * - muted-foreground: 라이트 흰색 위 6.0·tonal 위 5.3, 다크 card 위 7.4·tonal 위 6.0.
+ * - 상태 글자/면 쌍(배지): danger 6.05, success 5.9, warning 5.7, action-text/action-surface 5.5(다크 7.0).
+ * - field 채움 위에 action 계열 글자를 두지 않는다(앱 규칙, 4.47).
+ * - brand(#ff003a)는 로고 전용이라 토큰으로 두지 않는다(흰색 대비 3.95).
+ */
 :root {
   color-scheme: light dark;
 
   --radius: 0.75rem;
-  --gutter: 1.25rem;
-  --row-padding: 1rem;
+  --gutter: 1rem;
   --motion-page: 220ms;
   --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
 
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.5 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --background: #f2f4f8;
+  --foreground: #191e28;
+  --card: #ffffff;
+  --card-foreground: #191e28;
+  --popover: #ffffff;
+  --popover-foreground: #191e28;
+  --primary: #e10033;
+  --primary-foreground: #ffffff;
+  --secondary: #eef1f6;
+  --secondary-foreground: #191e28;
+  --muted: #eef1f6;
+  --muted-foreground: #5a6472;
+  --accent: #eef1f6;
+  --accent-foreground: #191e28;
+  --destructive: #b42318;
+  --border: #e3e7ee;
+  --input: #8a94a6;
+  --ring: #e10033;
+
+  --ink: #2d3640;
+  --field: #f1f4f6;
+  --action-text: #c2002c;
+  --action-surface: #ffebef;
+  --destructive-surface: #fef3f2;
+  --success: #0b6b3a;
+  --success-surface: #e8f5ee;
+  --warning: #9a4a00;
+  --warning-surface: #fff1e0;
+  --info-surface: #f6f7fa;
+  --sheet-handle: #5a647266;
+  --separator: #d3d9e2;
 }
 
 /* 다크 토큰은 두 조건(강제 다크, 시스템 다크)에서 같은 값을 쓴다. 바꿀 때 두 곳을 함께 고친다. */
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.72 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  --background: #0b0f19;
+  --foreground: #f2f6ff;
+  --card: #1d2433;
+  --card-foreground: #f2f6ff;
+  --popover: #1d2433;
+  --popover-foreground: #f2f6ff;
+  --primary: #e51e43;
+  --primary-foreground: #ffffff;
+  --secondary: #2a3347;
+  --secondary-foreground: #f2f6ff;
+  --muted: #2a3347;
+  --muted-foreground: #a9b4c8;
+  --accent: #2a3347;
+  --accent-foreground: #f2f6ff;
+  --destructive: #ff8a80;
+  --border: #2a3347;
+  --input: #6b7690;
+  --ring: #ff8fa3;
+
+  --ink: #f2f6ff;
+  --field: #1d2433;
+  --action-text: #ff8fa3;
+  --action-surface: #331821;
+  --destructive-surface: #2a1512;
+  --success: #7dd3a0;
+  --success-surface: #12261b;
+  --warning: #ffb866;
+  --warning-surface: #2d2113;
+  --info-surface: #151b29;
+  --sheet-handle: #a9b4c866;
+  --separator: #3a4560;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.72 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
+    --background: #0b0f19;
+    --foreground: #f2f6ff;
+    --card: #1d2433;
+    --card-foreground: #f2f6ff;
+    --popover: #1d2433;
+    --popover-foreground: #f2f6ff;
+    --primary: #e51e43;
+    --primary-foreground: #ffffff;
+    --secondary: #2a3347;
+    --secondary-foreground: #f2f6ff;
+    --muted: #2a3347;
+    --muted-foreground: #a9b4c8;
+    --accent: #2a3347;
+    --accent-foreground: #f2f6ff;
+    --destructive: #ff8a80;
+    --border: #2a3347;
+    --input: #6b7690;
+    --ring: #ff8fa3;
+
+    --ink: #f2f6ff;
+    --field: #1d2433;
+    --action-text: #ff8fa3;
+    --action-surface: #331821;
+    --destructive-surface: #2a1512;
+    --success: #7dd3a0;
+    --success-surface: #12261b;
+    --warning: #ffb866;
+    --warning-surface: #2d2113;
+    --info-surface: #151b29;
+    --sheet-handle: #a9b4c866;
+    --separator: #3a4560;
   }
 }
 
@@ -152,6 +244,9 @@
 
   body {
     @apply bg-background text-foreground antialiased;
+    /* 한글은 어절 단위로 줄바꿈한다("요청하기"가 "요/청하기"로 끊기지 않게). 아주 긴 단어만 강제로 끊는다. */
+    word-break: keep-all;
+    overflow-wrap: break-word;
     /* 앱이 탭 바·노치 인셋을 처리하면 env()는 0이다. 단독 실행(브라우저)일 때만 여백이 생긴다. */
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     overscroll-behavior-y: none;

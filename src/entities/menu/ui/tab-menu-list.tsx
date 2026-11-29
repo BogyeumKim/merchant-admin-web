@@ -1,6 +1,8 @@
 import { useMerchantFeatureAccessData } from '@/entities/merchant'
 import { useT } from '@/shared/i18n'
+import { Section } from '@/shared/ui/card'
 import { ErrorState } from '@/shared/ui/error-state'
+import { RowList } from '@/shared/ui/list-row'
 
 import { availabilityReason, resolveSectionItems } from '../model/availability'
 import { MENU_CATALOG, menuItemPath, type ActionMenuItem, type TabId } from '../model/catalog'
@@ -14,26 +16,22 @@ type TabMenuListProps = {
   onAction?: (action: ActionMenuItem['action']) => void
 }
 
-/** 탭 루트의 메뉴 목록. 정의는 `MENU_CATALOG`, 사용 여부는 가맹점 기능 상태로 정한다. */
+/** 탭 루트의 메뉴 목록. 묶음 하나 = 카드 하나. 정의는 `MENU_CATALOG`, 사용 여부는 가맹점 기능 상태로 정한다. */
 export function TabMenuList({ tab, onAction }: TabMenuListProps) {
   const t = useT()
   const { data: access, error, refetch } = useMerchantFeatureAccessData()
   const openUnavailableSheet = useOpenUnavailableSheet()
 
   if (error) return <ErrorState error={error} onRetry={() => void refetch()} />
-  // 100ms 안쪽 로딩은 표시하지 않는다(깜빡임 방지). 기능 상태 없이 그리면 흐림 여부가 바뀌어 보인다.
+  // 기능 상태 없이 그리면 흐림 여부가 바뀌어 보인다. 지금은 즉시 응답(더미)이라 로딩 표시를 두지 않는다.
   if (!access) return null
 
   return (
-    <div className="flex flex-col gap-2">
+    // 묶음 사이 32: 묶음 제목과 카드 사이(8)·행 사이(구분선)보다 확실히 넓게 둬 묶음이 갈라져 보이게 한다.
+    <div className="flex flex-col gap-8">
       {MENU_CATALOG[tab].sections.map((section) => (
-        <section key={section.id} aria-labelledby={section.titleKey ? `section-${section.id}` : undefined}>
-          {section.titleKey && (
-            <h2 id={`section-${section.id}`} className="px-gutter pt-4 pb-1 text-sm font-medium text-muted-foreground">
-              {t(section.titleKey)}
-            </h2>
-          )}
-          <ul>
+        <Section key={section.id} title={section.titleKey && t(section.titleKey)} padding="list">
+          <RowList>
             {resolveSectionItems(section.items, access).map(({ item, status }) => {
               const reason = availabilityReason(status)
               return (
@@ -50,8 +48,8 @@ export function TabMenuList({ tab, onAction }: TabMenuListProps) {
                 </li>
               )
             })}
-          </ul>
-        </section>
+          </RowList>
+        </Section>
       ))}
     </div>
   )

@@ -1,6 +1,6 @@
 import { TabMenuList } from '@/entities/menu'
 import { useT } from '@/shared/i18n'
-import { Page, PageHeader } from '@/shared/ui/page'
+import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 
 /** 거래 탭 루트: 메뉴 목록. */
 export function TransactionsPage() {
@@ -8,7 +8,9 @@ export function TransactionsPage() {
   return (
     <Page>
       <PageHeader title={t('tab.transactions')} />
-      <TabMenuList tab="transactions" />
+      <PageContent>
+        <TabMenuList tab="transactions" />
+      </PageContent>
     </Page>
   )
 }

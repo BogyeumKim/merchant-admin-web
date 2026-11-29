@@ -2,7 +2,7 @@ import { TabMenuList } from '@/entities/menu'
 import { postToApp } from '@/shared/bridge'
 import { useT } from '@/shared/i18n'
 import { tryAcquireNavigation } from '@/shared/lib/navigation-lock'
-import { Page, PageHeader } from '@/shared/ui/page'
+import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 
 /** 전체메뉴 탭 루트. 로그아웃은 앱에 요청만 한다(앱이 확인 대화상자 → 서버 로그아웃 → `auth.cleared`). */
 export function MenuPage() {
@@ -16,7 +16,9 @@ export function MenuPage() {
   return (
     <Page>
       <PageHeader title={t('tab.menu')} />
-      <TabMenuList tab="menu" onAction={handleAction} />
+      <PageContent>
+        <TabMenuList tab="menu" onAction={handleAction} />
+      </PageContent>
     </Page>
   )
 }

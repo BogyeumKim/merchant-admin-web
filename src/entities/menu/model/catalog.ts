@@ -2,7 +2,9 @@ import {
   BadgePercent,
   CalendarClock,
   CircleHelp,
+  CircleX,
   FileText,
+  HandCoins,
   History,
   type LucideIcon,
   LogOut,
@@ -12,6 +14,7 @@ import {
   ReceiptText,
   ScrollText,
   Send,
+  Undo2,
   Wallet,
 } from 'lucide-react'
 
@@ -34,7 +37,10 @@ type MenuItemBase = {
 
 export type PageMenuItem = MenuItemBase & {
   kind: 'page'
-  /** 이 기능이 꺼진 계정은 흐리게 + "미사용" 배지 + 안내 시트. 발송·발행 "내역"에는 두지 않는다(꺼져도 조회 가능). */
+  /**
+   * 이 기능이 꺼진 계정은 흐리게 + "미사용" 배지 + 안내 시트. 요청 기능이 꺼지면 그 기능의 발송 내역도 함께 막는다
+   * (문자·카카오톡 내역에도 둔다). 연결된 기능 플래그가 없는 항목(현금영수증 발행 내역 등)은 늘 활성.
+   */
   requires?: MerchantFeature
 }
 
@@ -63,14 +69,19 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
     sections: [
       {
         id: 'general',
-        items: [{ kind: 'page', id: 'history', titleKey: 'menu.transactionHistory', icon: ReceiptText }],
+        items: [
+          { kind: 'page', id: 'history', titleKey: 'menu.transactionHistory', icon: ReceiptText },
+          // 거래내역의 필터로 합치지 않고 별도 메뉴로 둔다(결정됨, docs/pending-decisions.md).
+          { kind: 'page', id: 'failed', titleKey: 'menu.failedTransactions', icon: CircleX },
+          { kind: 'page', id: 'cancel-requests', titleKey: 'menu.cancelRequests', icon: Undo2 },
+        ],
       },
       {
         id: 'sms',
         titleKey: 'section.sms',
         items: [
           { kind: 'page', id: 'sms-request', titleKey: 'menu.smsRequest', icon: MessageSquareText, requires: 'sms' },
-          { kind: 'page', id: 'sms-history', titleKey: 'menu.smsHistory', icon: History },
+          { kind: 'page', id: 'sms-history', titleKey: 'menu.smsHistory', icon: History, requires: 'sms' },
         ],
       },
       {
@@ -78,7 +89,7 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
         titleKey: 'section.kakao',
         items: [
           { kind: 'page', id: 'kakao-request', titleKey: 'menu.kakaoRequest', icon: MessageCircle, requires: 'kakao' },
-          { kind: 'page', id: 'kakao-history', titleKey: 'menu.kakaoHistory', icon: Send },
+          { kind: 'page', id: 'kakao-history', titleKey: 'menu.kakaoHistory', icon: Send, requires: 'kakao' },
         ],
       },
       {
@@ -94,7 +105,9 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
       {
         id: 'general',
         items: [
+          // 정산 내역은 필수 항목이라 늘 맨 위.
           { kind: 'page', id: 'history', titleKey: 'menu.settlementHistory', icon: Wallet },
+          { kind: 'page', id: 'prepayments', titleKey: 'menu.prepayments', icon: HandCoins },
           { kind: 'page', id: 'deposit-report', titleKey: 'menu.depositReport', icon: CalendarClock },
           { kind: 'page', id: 'vat-report', titleKey: 'menu.vatReport', icon: BadgePercent },
         ],

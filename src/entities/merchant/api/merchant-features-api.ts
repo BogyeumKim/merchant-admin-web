@@ -1,10 +1,11 @@
 import { z } from 'zod'
 
+import { dummyResponse } from '@/shared/api'
+
 import { FEATURE_STATUSES, type MerchantFeatureAccess } from '../model/feature-access'
 
 const featureStatusSchema = z.enum(FEATURE_STATUSES)
 
-/** 서버 계약이 정해지면 `apiJson('/api/...', merchantFeatureAccessSchema, { signal })`로 바꾼다. */
 export const merchantFeatureAccessSchema = z.object({
   merchants: z.array(
     z.object({
@@ -27,6 +28,10 @@ const DUMMY_ACCESS: MerchantFeatureAccess = {
   ],
 }
 
-export function fetchMerchantFeatureAccess(): Promise<MerchantFeatureAccess> {
-  return Promise.resolve(merchantFeatureAccessSchema.parse(DUMMY_ACCESS))
+/**
+ * 서버 계약이 정해지면 `apiJson('/api/...', merchantFeatureAccessSchema, { signal })`로 바꾼다.
+ * 지연 0: 메뉴 목록은 이 값 없이 그리지 않으므로(흐림 여부가 바뀌어 보임) 더미에서 빈 화면을 만들지 않는다.
+ */
+export function fetchMerchantFeatureAccess({ signal }: { signal?: AbortSignal } = {}): Promise<MerchantFeatureAccess> {
+  return dummyResponse(merchantFeatureAccessSchema, () => DUMMY_ACCESS, { signal, delayMs: 0 })
 }

@@ -10,7 +10,7 @@ const STALE_TIME_MS = 10 * 60_000
 export function useMerchantFeatureAccessData() {
   return useQuery({
     queryKey: MERCHANT_QUERY_KEYS.featureAccess,
-    queryFn: fetchMerchantFeatureAccess,
+    queryFn: ({ signal }) => fetchMerchantFeatureAccess({ signal }),
     staleTime: STALE_TIME_MS,
   })
 }

@@ -20,7 +20,7 @@ export type MerchantFeatureAccess = {
 /**
  * 계정 단위 기능 상태를 정하는 **유일한** 함수.
  * - 가맹점 중 하나라도 쓰면 `available`(그룹 계정 규칙, 단일 가맹점도 같은 규칙으로 처리된다)
- * - 아무도 안 쓰고 하나라도 중지면 `suspended`(고객센터 재개 안내가 더 구체적이다)
+ * - 아무도 안 쓰고 하나라도 중지면 `suspended`(재개 안내가 더 구체적이다)
  * - 그 외(가맹점 없음 포함) `notSubscribed`
  */
 export function resolveFeatureStatus(access: MerchantFeatureAccess, feature: MerchantFeature): FeatureStatus {

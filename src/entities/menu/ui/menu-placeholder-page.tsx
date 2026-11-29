@@ -1,7 +1,9 @@
 import { Construction } from 'lucide-react'
 
 import { useT } from '@/shared/i18n'
-import { Page, PageHeader } from '@/shared/ui/page'
+import { Card } from '@/shared/ui/card'
+import { EmptyState } from '@/shared/ui/empty-state'
+import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 
 import { findPageMenuItem, tabRootPath, type TabId } from '../model/catalog'
 
@@ -13,10 +15,11 @@ export function MenuPlaceholderPage({ tab, itemId }: { tab: TabId; itemId: strin
   return (
     <Page>
       <PageHeader title={item ? t(item.titleKey) : t('error.notFound')} backTo={tabRootPath(tab)} />
-      <div className="flex flex-col items-center gap-3 px-gutter py-16 text-center text-muted-foreground">
-        <Construction className="size-8" aria-hidden />
-        <p>{item ? t('common.preparing') : t('error.notFound')}</p>
-      </div>
+      <PageContent>
+        <Card padding="none">
+          <EmptyState icon={Construction} title={item ? t('common.preparing') : t('error.notFound')} />
+        </Card>
+      </PageContent>
     </Page>
   )
 }
