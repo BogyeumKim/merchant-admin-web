@@ -54,7 +54,6 @@
   --color-warning: var(--warning);
   --color-warning-surface: var(--warning-surface);
   --color-info-surface: var(--info-surface);
-  --color-sheet-handle: var(--sheet-handle);
   /* 카드 안 행 구분선: hairline보다 한 단계 진하게(흰 카드 위에서 확실히 보이게). */
   --color-separator: var(--separator);
 
@@ -111,6 +110,9 @@
  * - 상태 글자/면 쌍(배지): danger 6.05, success 5.9, warning 5.7, action-text/action-surface 5.5(다크 7.0).
  * - field 채움 위에 action 계열 글자를 두지 않는다(앱 규칙, 4.47).
  * - brand(#ff003a)는 로고 전용이라 토큰으로 두지 않는다(흰색 대비 3.95).
+ * - ring(포커스 링)=ink: 라이트 #2D3640은 canvas 위 11.1·흰색 위 12.3, 다크 #F2F6FF는 canvas 위 17.7·card 위 14.4(비텍스트 3:1 충족).
+ * - accent(shadcn 선택·hover 면)는 tonal 그대로 둔다. ToggleGroup 선택색은 사용처에서 ink를 준다(`SHEET_TOGGLE_ITEM_CLASS`):
+ *   accent를 ink로 바꾸면 원본 컴포넌트의 `hover:bg-accent`까지 짙은 면이 된다.
  */
 :root {
   color-scheme: light dark;
@@ -137,7 +139,8 @@
   --destructive: #b42318;
   --border: #e3e7ee;
   --input: #8a94a6;
-  --ring: #e10033;
+  /* 포커스 링: 중립 ink(브랜드 빨강이 아님. 빨강은 주 버튼·링크 전용이라 포커스가 오류처럼 보이지 않게). */
+  --ring: #2d3640;
 
   --ink: #2d3640;
   --field: #f1f4f6;
@@ -149,7 +152,6 @@
   --warning: #9a4a00;
   --warning-surface: #fff1e0;
   --info-surface: #f6f7fa;
-  --sheet-handle: #5a647266;
   --separator: #d3d9e2;
 }
 
@@ -173,7 +175,7 @@
   --destructive: #ff8a80;
   --border: #2a3347;
   --input: #6b7690;
-  --ring: #ff8fa3;
+  --ring: #f2f6ff;
 
   --ink: #f2f6ff;
   --field: #1d2433;
@@ -185,7 +187,6 @@
   --warning: #ffb866;
   --warning-surface: #2d2113;
   --info-surface: #151b29;
-  --sheet-handle: #a9b4c866;
   --separator: #3a4560;
 }
 
@@ -208,7 +209,7 @@
     --destructive: #ff8a80;
     --border: #2a3347;
     --input: #6b7690;
-    --ring: #ff8fa3;
+    --ring: #f2f6ff;
 
     --ink: #f2f6ff;
     --field: #1d2433;
@@ -220,7 +221,6 @@
     --warning: #ffb866;
     --warning-surface: #2d2113;
     --info-surface: #151b29;
-    --sheet-handle: #a9b4c866;
     --separator: #3a4560;
   }
 }
@@ -251,6 +251,32 @@
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     overscroll-behavior-y: none;
   }
+}
+
+/*
+ * 포커스 링 하나로 통일: ink 2px + 오프셋 2px 외곽선. 키보드 포커스(`:focus-visible`)에만 보인다.
+ * 공용·shadcn 컴포넌트의 `outline-none focus-visible:ring-3 ring-ring/50`(반투명 3px 그림자)은 흰 바탕 대비가 3:1 아래라
+ * 그림자를 끄고 외곽선으로 그린다. 레이어 밖에 둬서 유틸리티(`outline-none`)보다 우선한다(컴포넌트 파일은 고치지 않는다).
+ * 입력칸은 칸 테두리(입력을 감싼 요소)에 그린다.
+ */
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  --tw-ring-shadow: 0 0 #0000;
+}
+/* 목록 행은 카드(모서리 24, 넘침 잘림) 안에 있어 바깥 링이 잘린다: 안쪽으로 그리고 카드 모서리에 맞춰 둥글게. */
+[data-slot='list-row']:focus-visible {
+  outline-offset: -2px;
+  border-radius: var(--radius-2xl);
+}
+input:focus-visible,
+textarea:focus-visible {
+  outline: none;
+}
+:has(> input:focus-visible, > textarea:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  --tw-ring-shadow: 0 0 #0000;
 }
 
 @keyframes page-push {

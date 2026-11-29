@@ -3,7 +3,8 @@ import { Check, ChevronDown } from 'lucide-react'
 
 import { useT, type MessageKey } from '@/shared/i18n'
 import { cn } from '@/shared/lib/utils'
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/shared/ui/sheet'
+import { BottomSheetContent, BottomSheetHeader } from '@/shared/ui/bottom-sheet'
+import { Sheet, SheetDescription } from '@/shared/ui/sheet'
 
 type StatusFilterButtonProps<T extends string> = {
   value: T
@@ -49,12 +50,16 @@ export function StatusFilterButton<T extends string>({
       </button>
 
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent>
-          <SheetHeader>
-            <SheetTitle>{t('paylink.filter.status')}</SheetTitle>
+        <BottomSheetContent>
+          <BottomSheetHeader title={t('paylink.filter.status')}>
             <SheetDescription className="sr-only">{t('paylink.filter.statusDescription')}</SheetDescription>
-          </SheetHeader>
-          <ul role="radiogroup" aria-label={t('paylink.filter.status')} className="flex flex-col py-2">
+          </BottomSheetHeader>
+          {/* 행이 좌우 끝까지 눌리도록 본문 여백(SHEET_BODY_CLASS) 대신 행 안쪽 여백을 쓴다. */}
+          <ul
+            role="radiogroup"
+            aria-label={t('paylink.filter.status')}
+            className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain pb-4"
+          >
             {options.map((option) => {
               const selected = option.value === value
               return (
@@ -79,7 +84,7 @@ export function StatusFilterButton<T extends string>({
               )
             })}
           </ul>
-        </SheetContent>
+        </BottomSheetContent>
       </Sheet>
     </>
   )

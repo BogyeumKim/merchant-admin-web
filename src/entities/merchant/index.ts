@@ -1,13 +1,26 @@
 export {
+  combineFeatureCounts,
+  combineFeatureStatuses,
   FEATURE_KEYS,
   FEATURE_STATUSES,
-  resolveAccountFeature,
-  type AccountFeature,
-  type AccountFeatures,
+  isPaymentTypeCode,
+  PAYMENT_TYPE_CODES,
   type FeatureKey,
   type FeatureStatus,
   type MerchantStatus,
+  type PaymentType,
+  type PaymentTypeCode,
 } from './model/feature-status'
+export { knownPaymentTypes, PAYMENT_TYPE_LABEL_KEY } from './model/payment-type'
+export {
+  SCOPE_LEVELS,
+  type AccountScope,
+  type MerchantScope,
+  type ScopeLevel,
+  type ScopeSelection,
+} from './model/scope'
+export { useScopeSelection, useSelectScope } from './model/scope-store'
+export { useMerchantScope } from './model/use-merchant-scope'
 export { getDummyMerchants } from './api/merchant-dummy'
 export {
   fetchMerchants,
@@ -17,5 +30,4 @@ export {
 } from './api/merchant-list-api'
 export { useFeatureGate, type FeatureGateState } from './model/use-feature-gate'
 export { MERCHANT_QUERY_KEYS } from './queries/query-keys'
-export { useAccountFeaturesData } from './queries/use-account-features-data'
-export { MerchantScopeBar, type MerchantScopeBarProps } from './ui/merchant-scope-bar'
+export { useAccountScopeData } from './queries/use-account-scope-data'

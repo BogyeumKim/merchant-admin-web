@@ -1,61 +1,57 @@
-import type { AccountFeature } from '@/entities/merchant'
+import type { FeatureStatus } from '@/entities/merchant'
 import { useT } from '@/shared/i18n'
-import { formatNumber } from '@/shared/lib/format'
-import { useLocale } from '@/shared/model/prefs-store'
-import { Badge } from '@/shared/ui/badge'
+import { IconBadge } from '@/shared/ui/icon-badge'
 import { ListRow } from '@/shared/ui/list-row'
 
+import { blockedReason } from '../model/availability'
 import type { MenuItem } from '../model/catalog'
+import { useBlockedText } from '../model/use-blocked-text'
+
+import { BlockedBadge } from './blocked-badge'
 
 type MenuRowProps = {
   item: MenuItem
-  feature: AccountFeature
+  status: FeatureStatus
   /** 쓸 수 있는 화면 항목의 경로. */
   to?: string
-  /** 액션 항목 또는 쓸 수 없는 항목을 눌렀을 때. */
+  /** 액션 항목 또는 막힌 항목을 눌렀을 때. */
   onPress?: () => void
 }
 
 /**
- * 메뉴 한 줄. 쓸 수 없는 항목도 누를 수 있다(disabled 금지): 흐리게 + 배지("미사용"/"정지"), 누르면 안내 시트.
- * 그룹 계정에서 쓸 수 있으면 부제에 "N곳에서 쓸 수 있어요"(가맹점 선택 시트에 몇 곳이 나올지 미리 알린다, references 16-5).
- * notApplicable 항목은 목록에서 이미 빠져 여기 오지 않는다.
+ * 메뉴 한 줄. 정적 카탈로그 + 기능 상태만으로 그린다(건수·"N곳" 같은 데이터 문구를 두지 않는다).
+ * 막힌 항목도 숨기지 않고 누를 수 있다(disabled 금지): 글자는 보통 색 그대로(대비 유지), 아이콘만 흐리게,
+ * 부제 줄에 배지(+이유), 오른쪽 화살표, 누르면 이유 시트. 배지는 늘 제목 아래 줄이다(제목 길이에 따라 자리가 바뀌지 않게).
  */
-export function MenuRow({ item, feature, to, onPress }: MenuRowProps) {
+export function MenuRow({ item, status, to, onPress }: MenuRowProps) {
   const t = useT()
-  const locale = useLocale()
+  const text = useBlockedText()
   const title = t(item.titleKey)
-  const blocked = feature.status !== 'available'
-  const isPage = item.kind === 'page'
-  const description =
-    feature.availableCount !== null
-      ? t('menu.availableAt', { count: formatNumber(feature.availableCount, locale) })
-      : undefined
+  const reason = blockedReason(status)
 
-  if (to && !blocked) {
-    return <ListRow icon={item.icon} title={title} description={description} to={to} />
+  if (!reason) {
+    if (to) return <ListRow icon={item.icon} title={title} to={to} />
+    // 액션(로그아웃 등)은 화살표 없음.
+    return <ListRow icon={item.icon} title={title} onClick={onPress} />
   }
 
-  const badgeText = feature.status === 'suspended' ? t('common.suspended') : t('common.unavailable')
-
+  const badge = text.badge(reason)
+  const reasonText = text.reason(reason)
   return (
     <ListRow
-      icon={item.icon}
+      leading={<IconBadge icon={item.icon} muted />}
       title={title}
-      muted={blocked}
-      onClick={onPress}
-      // 화면 항목은 막혀도 화살표를 둔다(눌러서 이유를 볼 수 있음). 액션(로그아웃)은 화살표 없음.
-      chevron={isPage}
-      badge={
-        blocked && (
-          <Badge tone="neutral" aria-hidden>
-            {badgeText}
-          </Badge>
-        )
+      description={
+        <span className="flex flex-col items-start gap-1">
+          <BlockedBadge reason={reason} label={badge} />
+          {reasonText}
+        </span>
       }
-      // 스크린리더가 상태를 함께 읽도록 배지 대신 라벨에 넣는다.
-      aria-label={blocked ? `${title}, ${badgeText}` : undefined}
-      aria-haspopup={blocked ? 'dialog' : undefined}
+      chevron
+      onClick={onPress}
+      aria-haspopup="dialog"
+      // 스크린리더가 상태와 이유를 제목과 함께 읽는다.
+      aria-label={[title, badge, reasonText].filter(Boolean).join(', ')}
     />
   )
 }

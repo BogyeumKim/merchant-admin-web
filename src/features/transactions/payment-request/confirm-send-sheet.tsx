@@ -6,7 +6,8 @@ import { useT, type MessageKey } from '@/shared/i18n'
 import { Amount } from '@/shared/ui/amount'
 import { Button } from '@/shared/ui/button'
 import { Notice } from '@/shared/ui/notice'
-import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/shared/ui/sheet'
+import { BottomSheetContent, BottomSheetHeader, SHEET_BODY_CLASS, SHEET_FOOTER_CLASS } from '@/shared/ui/bottom-sheet'
+import { Sheet, SheetDescription, SheetFooter } from '@/shared/ui/sheet'
 
 import { CHANNEL_CONFIG } from './channel'
 
@@ -52,33 +53,35 @@ export function ConfirmSendSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent>
-        <SheetHeader>
-          <SheetTitle>{t('paylink.confirm.title')}</SheetTitle>
-          <SheetDescription>{t('paylink.confirm.description')}</SheetDescription>
-        </SheetHeader>
+      <BottomSheetContent>
+        <BottomSheetHeader title={t('paylink.confirm.title')} />
 
-        <dl className="mx-6 mt-2 flex flex-col gap-3 rounded-lg bg-muted p-4">
-          <Row label={t('paylink.form.amount')}>
-            {/* 사용자가 방금 입력한 값이라 금액 숨김을 따르지 않는다(확인이 목적). */}
-            <Amount value={amount} hideable={false} className="text-lg font-bold" />
-          </Row>
-          <Row label={t('paylink.form.productName')}>{productName}</Row>
-          <Row label={t('paylink.form.customerName')}>{customerName}</Row>
-          <Row label={t('paylink.form.customerPhone')}>
-            <span className="text-lg font-bold tracking-wide tabular-nums">{customerPhone}</span>
-          </Row>
-        </dl>
+        <div className={SHEET_BODY_CLASS}>
+          <SheetDescription className="text-base text-muted-foreground">
+            {t('paylink.confirm.description')}
+          </SheetDescription>
+          <dl className="mt-4 flex flex-col gap-3 rounded-lg bg-muted p-4">
+            <Row label={t('paylink.form.amount')}>
+              {/* 사용자가 방금 입력한 값이라 금액 숨김을 따르지 않는다(확인이 목적). */}
+              <Amount value={amount} hideable={false} className="text-lg font-bold" />
+            </Row>
+            <Row label={t('paylink.form.productName')}>{productName}</Row>
+            <Row label={t('paylink.form.customerName')}>{customerName}</Row>
+            <Row label={t('paylink.form.customerPhone')}>
+              <span className="text-lg font-bold tracking-wide tabular-nums">{customerPhone}</span>
+            </Row>
+          </dl>
 
-        {error && (
-          <div className="mx-6 mt-4">
-            <Notice tone="danger" role="alert" title={t('paylink.sendError.title')}>
-              {t(SEND_ERROR_BODY[error.code] ?? 'paylink.sendError.body')}
-            </Notice>
-          </div>
-        )}
+          {error && (
+            <div className="mt-4">
+              <Notice tone="danger" role="alert" title={t('paylink.sendError.title')}>
+                {t(SEND_ERROR_BODY[error.code] ?? 'paylink.sendError.body')}
+              </Notice>
+            </div>
+          )}
+        </div>
 
-        <SheetFooter>
+        <SheetFooter className={SHEET_FOOTER_CLASS}>
           <Button size="lg" className="w-full" onClick={onConfirm} disabled={isSending} aria-busy={isSending}>
             {isSending ? t('paylink.confirm.sending') : t(config.sendKey)}
           </Button>
@@ -86,7 +89,7 @@ export function ConfirmSendSheet({
             {t('paylink.confirm.edit')}
           </Button>
         </SheetFooter>
-      </SheetContent>
+      </BottomSheetContent>
     </Sheet>
   )
 }

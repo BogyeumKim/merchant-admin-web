@@ -82,7 +82,10 @@ const group = async (signal?: AbortSignal): Promise<AccountFeatureSource> => ({
 })
 
 /**
- * 계정 유형에 맞는 기능 상태 API를 고르는 **유일한** 함수. 근거는 액세스 토큰의 userType 클레임(`getUserType`)이다.
+ * TODO(서버 계약 변경 예정): 화면은 이 함수를 부르지 않는다(계정 종류로 화면을 나누지 않는다, `fetchAccountScope` 참고).
+ * 실제 API 호출 코드라 지우지 않고 남겨 둔다. 새 계약이 나오면 지운다.
+ *
+ * 계정 유형에 맞는 기능 상태 API를 고르는 함수. 근거는 액세스 토큰의 userType 클레임(`getUserType`)이다.
  * 서버 의견: "액세스 토큰은 관례상 클라이언트에게 불투명한 값이라 이 클레임은 화면 분기용 보조 수단이다.
  * 권한은 서버가 판단하고, 어긋나면 403 폴백으로 맞춘다."
  * - 클레임 1(MID) → me/features, 그 밖의 유효한 값 → summary. 클레임이 없거나 읽을 수 없으면 me/features부터.

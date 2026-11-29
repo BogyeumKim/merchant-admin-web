@@ -1,7 +1,8 @@
-import { ApiError } from '@/shared/api'
+import { ApiError, createSeededRandom } from '@/shared/api'
 import { getDevScenario, type DevScenario } from '@/shared/config/dev-scenario'
 
 import {
+  combineFeatureStatuses,
   FEATURE_KEYS,
   FEATURE_STATUSES,
   type FeatureKey,
@@ -10,98 +11,151 @@ import {
   type FeatureSummary,
   type MerchantStatus,
   type MyFeatures,
-  type PaymentType,
+  type PaymentTypeCode,
 } from '../model/feature-status'
+import type { AccountScope, ScopeLevel } from '../model/scope'
 
-import type { MerchantListPage, MerchantListParams } from './merchant-list-api'
+import type { MerchantListItem, MerchantListPage, MerchantListParams } from './merchant-list-api'
 
 /**
- * 가맹점 더미. 서버 API를 실제로 부르지 못하는 곳(개발 mock 브리지, 앱 밖)에서만 쓴다. 서버 연동이 끝나면 지운다.
- * 개발용 계정 시나리오(`?devScenario=`, shared/config/dev-scenario.ts)에 따라 가맹점 구성이 바뀐다.
- * 값은 모두 가짜다(상점명 "테스트상점 n호점", id "M-TEST-00n"). 레거시 플래그는 0이 "사용"이다.
+ * 가맹점 더미(서버 계약 전). 개발용 계정 시나리오(`?devScenario=`, shared/config/dev-scenario.ts)에 따라 범위가 바뀐다.
+ * 값은 모두 가짜다(상호 "테스트상점 n호점", MID "TESTMID0001"). 서버가 생기면 이 파일을 지운다.
  */
+type DummyScenario = {
+  levels: readonly [ScopeLevel, ...ScopeLevel[]]
+  merchantCount: number
+  /** 가맹점 결제 유형 코드(가맹점마다 차례로 돌려 쓴다). */
+  paymentTypes: readonly [PaymentTypeCode, ...PaymentTypeCode[]]
+  suspended: boolean
+  /** 사용 플래그가 꺼진 비율(0 모두 사용, 1 모두 미사용). sms는 문자·카카오톡 공용(sms_flg), keyin은 keyin_flg. */
+  flagsOff: { sms: number; keyin: number }
+}
+
+const MID: readonly ['mid'] = ['mid']
+const MIXED: readonly [PaymentTypeCode, ...PaymentTypeCode[]] = [1, 2, 3, 4, 6]
+const ALL_ON = { sms: 0, keyin: 0 }
+
+/** 시안(`src/features/preview/scenarios.ts`)과 같은 표. 계정 종류 이름은 없다: 다른 것은 단계·가맹점 수·유형·플래그뿐. */
+const SCENARIOS: Record<DevScenario, DummyScenario> = {
+  terminal: { levels: MID, merchantCount: 1, paymentTypes: [1], suspended: false, flagsOff: ALL_ON },
+  kiosk: { levels: MID, merchantCount: 1, paymentTypes: [2], suspended: false, flagsOff: ALL_ON },
+  keyin: { levels: MID, merchantCount: 1, paymentTypes: [3], suspended: false, flagsOff: ALL_ON },
+  // 온라인: 카카오톡 사용, 키인은 꺼짐.
+  online: { levels: MID, merchantCount: 1, paymentTypes: [4], suspended: false, flagsOff: { sms: 0, keyin: 1 } },
+  // 간편결제: 현금영수증, 키인은 꺼짐.
+  easy: { levels: MID, merchantCount: 1, paymentTypes: [6], suspended: false, flagsOff: { sms: 0, keyin: 1 } },
+  // 키인 1곳, 문자 미사용.
+  unused: { levels: MID, merchantCount: 1, paymentTypes: [3], suspended: false, flagsOff: { sms: 1, keyin: 0 } },
+  suspended: { levels: MID, merchantCount: 1, paymentTypes: [3], suspended: true, flagsOff: ALL_ON },
+  group: {
+    levels: ['gid', 'mid'],
+    merchantCount: 22,
+    paymentTypes: MIXED,
+    suspended: false,
+    flagsOff: { sms: 0.2, keyin: 0.3 },
+  },
+  agency: {
+    levels: ['l1', 'l2', 'l3', 'mid'],
+    merchantCount: 1284,
+    paymentTypes: MIXED,
+    suspended: false,
+    flagsOff: { sms: 0.2, keyin: 0.3 },
+  },
+}
+
 type DummyMerchant = {
+  index: number
   merchantId: string
   merchantName: string
-  paymentType: PaymentType
-  /** 0 정상, 그 밖 정지 */
-  useFlg: number
-  /** 0 사용(문자·카카오톡 공용) */
-  smsFlg: number
-  /** 0 사용 */
-  keyinFlg: number
-  gid?: string
+  paymentType: PaymentTypeCode
+  suspended: boolean
+  /** 레거시 사용 플래그(true = 사용). sms는 문자·카카오톡 공용. */
+  smsOn: boolean
+  keyinOn: boolean
 }
 
-const merchant = (n: number, paymentType: PaymentType, flags: Partial<DummyMerchant> = {}): DummyMerchant => ({
-  merchantId: `M-TEST-00${n}`,
-  merchantName: `테스트상점 ${n}호점`,
-  paymentType,
-  useFlg: 0,
-  smsFlg: 0,
-  keyinFlg: 0,
-  ...flags,
-})
+/** 상호 앞부분 후보(검색 부분 일치를 시험할 수 있게 몇 가지를 섞는다). 누가 봐도 가짜인 이름만 둔다. */
+const NAME_STEMS = ['테스트상점', '테스트카페', '테스트마트', '테스트식당', '테스트약국'] as const
+const cache = new Map<DevScenario, DummyMerchant[]>()
 
-const SCENARIO_MERCHANTS: Record<DevScenario, DummyMerchant[]> = {
-  terminal: [merchant(1, 1)],
-  kiosk: [merchant(1, 2)],
-  keyin: [merchant(1, 3)],
-  // 온라인: 카카오톡 사용, 키인은 꺼짐(흐리게 확인용).
-  online: [merchant(1, 4, { keyinFlg: 1 })],
-  // 간편결제: 현금영수증 자동 발행, 키인은 꺼짐.
-  simple: [merchant(1, 6, { keyinFlg: 1 })],
-  suspended: [merchant(1, 3, { useFlg: 1 })],
-  // 여러 유형 섞인 그룹(1곳 정지): 문자 1곳, 카카오톡 0곳(미사용), 키인 1곳, 현금영수증 1곳, 취소 요청 3곳.
-  group: [
-    merchant(1, 1, { gid: 'G-TEST-01' }),
-    merchant(2, 3, { gid: 'G-TEST-01' }),
-    merchant(3, 4, { gid: 'G-TEST-01', smsFlg: 1, keyinFlg: 1 }),
-    merchant(4, 6, { gid: 'G-TEST-01', keyinFlg: 1 }),
-    merchant(5, 3, { gid: 'G-TEST-01', useFlg: 1 }),
-  ],
+const scenario = () => SCENARIOS[getDevScenario()]
+
+/** 시나리오의 가맹점 전체. 고정 시드라 새로고침해도 같다. */
+function scenarioMerchants(): DummyMerchant[] {
+  const id = getDevScenario()
+  const cached = cache.get(id)
+  if (cached) return cached
+  const { merchantCount, paymentTypes, suspended, flagsOff } = SCENARIOS[id]
+  const random = createSeededRandom(20261129)
+  const merchants = Array.from({ length: merchantCount }, (_, index): DummyMerchant => {
+    const paymentType = paymentTypes[index % paymentTypes.length] ?? paymentTypes[0]
+    return {
+      index,
+      merchantId: `TESTMID${String(index + 1).padStart(4, '0')}`,
+      merchantName: `${index === 0 ? NAME_STEMS[0] : random.pick(NAME_STEMS)} ${index + 1}호점`,
+      paymentType,
+      suspended,
+      smsOn: !random.chance(flagsOff.sms),
+      keyinOn: !random.chance(flagsOff.keyin),
+    }
+  })
+  cache.set(id, merchants)
+  return merchants
 }
-
-const scenarioMerchants = () => SCENARIO_MERCHANTS[getDevScenario()]
 
 /** 다른 더미(거래 등)가 같은 가맹점 구성을 쓰도록 연다. 서버 연동 뒤 함께 지운다. */
 export const getDummyMerchants = (): { id: string; name: string }[] =>
   scenarioMerchants().map((item) => ({ id: item.merchantId, name: item.merchantName }))
 
-const merchantStatus = (item: DummyMerchant): MerchantStatus => (item.useFlg === 0 ? 'active' : 'suspended')
+const merchantStatus = (item: DummyMerchant): MerchantStatus => (item.suspended ? 'suspended' : 'active')
 
 /**
- * 서버 규칙 재현. 판단 순서: notApplicable(정지여도 우선) → suspended → unavailable → available.
+ * 서버 규칙 재현(main bbf8563). 판단 순서: notApplicable(정지여도 우선) → suspended → unavailable → available.
  * 문자는 유형 3, 카카오톡은 유형 4(둘 다 sms_flg), 키인은 1·2를 뺀 유형(keyin_flg), 현금영수증은 6만,
- * 취소 요청은 3·4·6(플래그 없음, 1·2와 미정의 유형은 notApplicable).
+ * 취소 요청은 3·4·6(플래그 없음).
  */
-function featureStatuses(item: DummyMerchant): Record<FeatureKey, FeatureStatus> {
-  const type = item.paymentType
-  const applies: Record<FeatureKey, boolean> = {
-    smsRequest: type === 3,
-    kakaoRequest: type === 4,
-    keyinRequest: type !== 1 && type !== 2,
-    cashReceipt: type === 6,
-    cancelRequest: type === 3 || type === 4 || type === 6,
-  }
-  const flagOn: Record<FeatureKey, boolean> = {
-    smsRequest: item.smsFlg === 0,
-    kakaoRequest: item.smsFlg === 0,
-    keyinRequest: item.keyinFlg === 0,
-    cashReceipt: true,
-    cancelRequest: true,
-  }
-  const status = (key: FeatureKey): FeatureStatus => {
-    if (!applies[key]) return 'notApplicable'
-    if (item.useFlg !== 0) return 'suspended'
-    return flagOn[key] ? 'available' : 'unavailable'
-  }
-  return Object.fromEntries(FEATURE_KEYS.map((key) => [key, status(key)])) as Record<FeatureKey, FeatureStatus>
+const APPLIES: Record<FeatureKey, (type: PaymentTypeCode) => boolean> = {
+  smsRequest: (type) => type === 3,
+  kakaoRequest: (type) => type === 4,
+  keyinRequest: (type) => type !== 1 && type !== 2,
+  cashReceipt: (type) => type === 6,
+  cancelRequest: (type) => type === 3 || type === 4 || type === 6,
 }
+const FLAG_ON: Record<FeatureKey, (item: DummyMerchant) => boolean> = {
+  smsRequest: (item) => item.smsOn,
+  kakaoRequest: (item) => item.smsOn,
+  keyinRequest: (item) => item.keyinOn,
+  cashReceipt: () => true,
+  cancelRequest: () => true,
+}
+
+function featureStatus(item: DummyMerchant, key: FeatureKey): FeatureStatus {
+  if (!APPLIES[key](item.paymentType)) return 'notApplicable'
+  if (item.suspended) return 'suspended'
+  return FLAG_ON[key](item) ? 'available' : 'unavailable'
+}
+
+const featureStatuses = (item: DummyMerchant) =>
+  Object.fromEntries(FEATURE_KEYS.map((key) => [key, featureStatus(item, key)])) as Record<FeatureKey, FeatureStatus>
+
+/** 계정 범위 더미: 단계·가맹점 수·결제 유형과 계정 전체 기준 기능 상태. */
+export function buildAccountScope(): AccountScope {
+  const merchants = scenarioMerchants()
+  return {
+    levels: scenario().levels,
+    merchantCount: merchants.length,
+    paymentTypes: [...new Set(merchants.map((item) => item.paymentType))],
+    features: Object.fromEntries(
+      FEATURE_KEYS.map((key) => [key, combineFeatureStatuses(merchants.map((item) => featureStatus(item, key)))]),
+    ) as Record<FeatureKey, FeatureStatus>,
+  }
+}
+
+// ---- 이전 계약(계정 종류별 API) 더미. TODO(서버 계약 변경 예정): 새 계약이 나오면 함께 지운다. ----
 
 const forbidden = () => new ApiError({ status: 403, code: 'FORBIDDEN' })
 
-/** MID 계정 전용 API. 그룹 시나리오에서는 서버처럼 403. */
+/** MID 계정 전용 API. 여러 곳 시나리오에서는 서버처럼 403. */
 export function buildMyFeatures(): MyFeatures {
   const merchants = scenarioMerchants()
   const [only] = merchants
@@ -115,7 +169,7 @@ export function buildMyFeatures(): MyFeatures {
   }
 }
 
-/** 그룹 계정 전용 API. 단일 가맹점 시나리오에서는 서버처럼 403. */
+/** 그룹 계정 전용 API. 1곳 시나리오에서는 서버처럼 403. */
 export function buildFeatureSummary(): FeatureSummary {
   const merchants = scenarioMerchants()
   if (merchants.length === 1) throw forbidden()
@@ -126,9 +180,25 @@ export function buildFeatureSummary(): FeatureSummary {
     ) as FeatureStatusCounts
   return {
     totalCount: merchants.length,
-    activeCount: merchants.filter((item) => item.useFlg === 0).length,
+    activeCount: merchants.filter((item) => !item.suspended).length,
     features: Object.fromEntries(FEATURE_KEYS.map((key) => [key, counts(key)])) as FeatureSummary['features'],
   }
+}
+
+/** 더미 계층 배정: 상위 단계마다 2갈래(i번째 단계 = index의 i번째 비트). id는 위에서부터의 경로("1-2"). */
+function nodeIds(item: DummyMerchant): Pick<MerchantListItem, 'gid' | 'l1Vid' | 'l2Vid' | 'l3Vid'> {
+  const ids: Pick<MerchantListItem, 'gid' | 'l1Vid' | 'l2Vid' | 'l3Vid'> = {}
+  const segments: string[] = []
+  scenario().levels.forEach((level, depth) => {
+    if (level === 'mid') return
+    segments.push(String(((item.index >> depth) & 1) + 1))
+    const id = segments.join('-')
+    if (level === 'gid') ids.gid = id
+    else if (level === 'l1') ids.l1Vid = id
+    else if (level === 'l2') ids.l2Vid = id
+    else ids.l3Vid = id
+  })
+  return ids
 }
 
 /** `GET /api/merchants` 더미: 페이지 번호 방식. */
@@ -140,7 +210,7 @@ export function buildMerchantPage(params: MerchantListParams): MerchantListPage 
       merchantName: item.merchantName,
       status: merchantStatus(item),
       paymentType: item.paymentType,
-      gid: item.gid,
+      ...nodeIds(item),
       features: featureStatuses(item),
     }))
     .filter(

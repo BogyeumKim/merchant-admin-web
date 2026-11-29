@@ -24,8 +24,14 @@ import type { Transaction, TransactionFilters, TransactionSummary } from './tran
 const SEED = 20261129
 const DAYS = 100
 
-/** 가맹점 구성은 가맹점 더미(개발 계정 시나리오 `?devScenario=`)를 따른다: 단말기 시나리오면 1곳, 그룹이면 5곳. */
+/** 가맹점 구성은 가맹점 더미(개발 계정 시나리오 `?devScenario=`)를 따른다: 단말기 시나리오면 1곳, 그룹이면 22곳. */
 export const dummyMerchants = () => getDummyMerchants()
+
+/**
+ * 거래를 만들 가맹점 수 상한. 대리점 시나리오(1,284곳)를 모두 100일 치로 만들면 수십만 건이라 첫 응답이 멈춘다.
+ * 상한 밖 가맹점은 거래가 없는 가맹점으로 보인다(더미 한정).
+ */
+const MAX_TRANSACTION_MERCHANTS = 30
 
 const PRODUCTS = ['샘플 상품 A', '샘플 상품 B', '샘플 상품 C', '샘플 상품 D']
 const CARD_ISSUERS = ['샘플카드 A', '샘플카드 B', '샘플카드 C', '샘플카드 D']
@@ -86,7 +92,7 @@ function buildStore(now: Date): Store {
 
   for (let day = 0; day < DAYS; day += 1) {
     const dateKey = addDays(today, -day)
-    for (const merchant of dummyMerchants()) {
+    for (const merchant of dummyMerchants().slice(0, MAX_TRANSACTION_MERCHANTS)) {
       const count = random.int(0, 7)
       for (let index = 0; index < count; index += 1) {
         const approvedAt = timeOn(dateKey, random)
@@ -100,7 +106,7 @@ function buildStore(now: Date): Store {
           status === 'canceled' ? amount : status === 'partiallyCanceled' ? Math.round((amount * 0.4) / 100) * 100 : 0
         if (approvedAt > nowIso) continue
         transactions.push({
-          id: `TX${dateKey.replaceAll('-', '')}${merchant.id.slice(-1)}${pad(index)}`,
+          id: `TX${dateKey.replaceAll('-', '')}${merchant.id.slice(-4)}${pad(index)}`,
           merchantId: merchant.id,
           merchantName: merchant.name,
           approvedAt,
@@ -123,7 +129,7 @@ function buildStore(now: Date): Store {
         const method = random.pick(METHODS)
         const reason = random.pick(FAILURE_REASONS)
         const item: FailedTransaction = {
-          id: `FL${dateKey.replaceAll('-', '')}${merchant.id.slice(-1)}${pad(index)}`,
+          id: `FL${dateKey.replaceAll('-', '')}${merchant.id.slice(-4)}${pad(index)}`,
           merchantId: merchant.id,
           merchantName: merchant.name,
           attemptedAt,

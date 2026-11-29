@@ -205,6 +205,7 @@
 ### 31. 그룹 계정 가맹점 선택
 
 - **결정할 내용**: 하위 가맹점(MID)이 많은 그룹 계정의 가맹점 선택 UI(전역 선택기인지 화면별인지, 서버 검색 API).
+- **2026-11-29 변경**: 거래 탭 첫 화면은 메뉴 리스트가 되어 범위 표시줄(`MerchantScopeBar`)을 지웠다. 범위는 목록 화면 필터 시트에서 고르고, 범위 모델은 `entities/merchant`의 `useMerchantScope`(`{ levels, merchantCount, selectable, selected }`)·`useSelectScope`(메모리 store, 탭 간 공유는 브리지 TODO)다. 아래는 이전 기록.
 - **현재 임시 결정**: 거래 탭 목록 세 개와 거래 탭 첫 화면이 필터 값 `merchantId?: string`(없으면 전체, URL 쿼리 `merchant`) 하나만 주고받는다. 탭 맨 위 범위 표시줄은 `entities/merchant/ui/merchant-scope-bar.tsx`(`MerchantScopeBar { value, onChange, merchantCount }`, 지금은 정적 "전체 가맹점 · N곳", N은 summary `totalCount`)이고 다음 작업에서 검색 시트(`fetchMerchants`, 페이지 번호 방식)를 붙인다. 선택 UI는 필터 시트 맨 위 섹션 `entities/transaction/ui/merchant-picker.tsx`(칩, 가맹점 1곳이면 숨김)이고, 같은 props의 검색 선택기나 상단 범위 표시줄로 바꿔 끼울 수 있다. 고른 가맹점은 필터 줄 아래 요약 글자에 보인다. 가맹점 목록 API는 우선 transaction entity에 두었고, 다른 탭도 쓰면 `entities/merchant`로 옮긴다.
 - **영향 범위**: `MerchantPicker`, `useListFilters`(`merchant` 쿼리), 정산 탭 목록.
 
@@ -251,11 +252,15 @@
 
 ### 38. 거래 탭 "어제 대비" 기준과 요약 API 필드
 
+- **상태(2026-11-29)**: 거래 탭 첫 화면의 요약·최근 거래 카드를 지워 지금은 해당 없음(카드 파일 삭제). 홈 요약을 다시 만들 때 참고.
+
 - **결정할 내용**: 오늘 거래 카드의 "어제보다 +12%"를 무엇과 비교할지, 서버가 어떤 필드로 줄지.
 - **현재 임시 결정**: 요약 API(`GET /api/transactions/summary`)에 `previousNetAmount`(직전 같은 길이 기간의 순매출, 오늘이면 **어제 같은 시각까지**)를 더해 달라고 요청한다(더미는 이미 이 필드를 준다). 웹은 `(오늘 - 어제) / 어제`를 반올림해 보이고, 어제가 0 이하이거나 `null`이면 숨긴다. 색으로 늘고 줆을 나타내지 않고 부호만 쓴다.
 - **영향 범위**: `entities/transaction/api/transaction-api.ts`(`transactionSummarySchema`), `features/transactions/ui/today-summary-card.tsx`, 서버 요약 API.
 
 ### 39. 거래 탭 첫 화면의 최근 거래 범위
+
+- **상태(2026-11-29)**: 거래 탭 첫 화면의 요약·최근 거래 카드를 지워 지금은 해당 없음(카드 파일 삭제). 홈 요약을 다시 만들 때 참고.
 
 - **결정할 내용**: 최근 거래 5건을 어느 기간에서 고를지(목록 API는 `from`/`to`가 필수).
 - **현재 임시 결정**: 최근 3개월(거래내역 칩의 가장 긴 범위). 3개월 동안 없으면 "최근 3개월 동안 거래가 없어요". 서버가 기간 없는 "최근 N건" 조회를 허용하면 바꾼다.
@@ -386,3 +391,9 @@
 ### 최대 조회 기간 3개월 (2026-11-29, 사용자 결정)
 
 - 거래 목록은 한 번에 최대 3개월 길이까지 조회한다(과거 날짜 자체는 제한하지 않음, 2026-11-29 사용자 확인). 시트 컴포넌트는 커스텀 없이 shadcn 기본(Sheet 기본 X 닫기 포함)을 쓴다(사용자 지시).
+
+### 본 화면 기반 이관(impl-foundation, 2026-11-29) 남은 판단 거리
+
+- 계정 범위 API 계약: 더미 `fetchAccountScope` 응답 `{ levels, merchantCount, paymentTypes, features }`를 서버가 줄지(이용 불가 문구 "단말기 가맹점은 쓸 수 없어요"에 결제 유형 목록이 필요). 정해지면 `apiJson` 한 줄로 바꾸고 이전 userType별 API 코드(`fetchAccountFeatureSource`, `useAccountFeaturesData`)를 지운다. 지금은 앱 안에서도 더미다.
+- 막힌 메뉴 이유 시트를 앱 뒤로가기로 닫는 처리는 이 시트(전역 호스트)만 된다. 화면별 시트(필터·확인)의 `nav.back` 닫기는 아직 없다.
+- 대리점 시나리오(1,284곳)에서 거래 더미는 앞 30곳만 거래를 만든다. 기존 필터 시트의 가맹점 칩(`MerchantPicker`)은 1,284개를 모두 그린다(목록 필터 worker가 검색 시트로 바꿀 예정).

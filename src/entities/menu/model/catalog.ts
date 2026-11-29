@@ -26,6 +26,7 @@ import type { MessageKey } from '@/shared/i18n'
 /**
  * 탭별 메뉴 정의(정적). DB·API로 받지 않으며 바꾸면 웹을 다시 배포한다.
  * 메뉴 추가·순서 변경은 이 파일만 고친다. 화면 라우트는 `/<tab>/<item id>`로 자동 연결된다.
+ * 메뉴 목록은 데이터를 조회하지 않는다: 정적 카탈로그 + 기능 상태만으로 그린다(건수·"N곳" 같은 문구를 두지 않는다).
  */
 export const TABS = ['transactions', 'settlement', 'menu'] as const
 export type TabId = (typeof TABS)[number]
@@ -40,18 +41,12 @@ type MenuItemBase = {
 export type PageMenuItem = MenuItemBase & {
   kind: 'page'
   /**
-   * 이 항목이 따르는 가맹점 기능 상태(서버 값, `resolveAccountFeature`).
-   * - notApplicable: 숨김(묶음이 비면 묶음 제목도 숨김)
-   * - unavailable·suspended: 흐리게 + 배지("미사용"/"정지") + 안내 시트
-   * 요청 기능에 딸린 발송 내역에도 같은 키를 둔다(요청이 숨으면 내역도 숨고, 막히면 함께 막힌다).
-   * 없으면 늘 활성(거래내역·실패 내역처럼 기능과 무관한 조회).
+   * 이 항목이 따르는 가맹점 기능 상태(계정 범위 데이터의 계정 전체 기준 값).
+   * 쓸 수 없어도(unavailable·suspended·notApplicable) 숨기지 않는다: 아이콘만 흐리게 + 부제 줄 배지·이유 + 이유 시트.
+   * 요청 기능에 딸린 발송 내역에도 같은 키를 둔다(요청이 막히면 내역도 함께 막힌다).
+   * 없으면 늘 사용 가능(거래내역·실패 내역처럼 기능과 무관한 조회).
    */
   requires?: FeatureKey
-  /**
-   * 메뉴 목록 대신 탭 첫 화면의 대시보드 카드가 이 항목을 대신 그린다(`'dashboard'`). 목록에서는 빠지고 경로는 그대로 쓴다.
-   * 예: 거래내역은 "오늘 거래" 요약·최근 거래 카드가 입구다.
-   */
-  placement?: 'dashboard'
 }
 
 export type ActionMenuItem = MenuItemBase & {
@@ -76,18 +71,13 @@ export type TabMenu = {
 export const MENU_CATALOG: Record<TabId, TabMenu> = {
   transactions: {
     titleKey: 'tab.transactions',
+    // 시안(`src/features/preview/screens/transactions-screen.tsx`)과 같은 세 묶음. 묶음은 비지 않는다(막힌 행도 그린다).
     sections: [
       {
-        id: 'general',
+        id: 'inquiry',
+        titleKey: 'section.inquiry',
         items: [
-          // 거래 탭 첫 화면의 대시보드 카드(오늘 거래·최근 거래)가 입구다. 목록에는 그리지 않는다.
-          {
-            kind: 'page',
-            id: 'history',
-            titleKey: 'menu.transactionHistory',
-            icon: ReceiptText,
-            placement: 'dashboard',
-          },
+          { kind: 'page', id: 'history', titleKey: 'menu.transactionHistory', icon: ReceiptText },
           // 거래내역의 필터로 합치지 않고 별도 메뉴로 둔다(결정됨, docs/pending-decisions.md).
           { kind: 'page', id: 'failed', titleKey: 'menu.failedTransactions', icon: CircleX },
           {
@@ -100,7 +90,6 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
         ],
       },
       {
-        // 단말기·키오스크 가맹점은 모두 notApplicable이라 묶음째 사라진다(정상 동작, references 15-3).
         id: 'payment-request',
         titleKey: 'section.paymentRequest',
         items: [
@@ -111,7 +100,6 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
             icon: MessageSquareText,
             requires: 'smsRequest',
           },
-          { kind: 'page', id: 'sms-history', titleKey: 'menu.smsHistory', icon: History, requires: 'smsRequest' },
           {
             kind: 'page',
             id: 'kakao-request',
@@ -119,7 +107,6 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
             icon: MessageCircle,
             requires: 'kakaoRequest',
           },
-          { kind: 'page', id: 'kakao-history', titleKey: 'menu.kakaoHistory', icon: Send, requires: 'kakaoRequest' },
           // 키인 결제는 보류(결정됨): 화면은 준비 중 화면이고 메뉴 상태만 보여 준다.
           {
             kind: 'page',
@@ -131,10 +118,12 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
         ],
       },
       {
-        id: 'cash-receipt',
-        titleKey: 'section.cashReceipt',
-        // 서버 상태를 따른다(결정됨): 간편결제(payment_type 6)만 available, 나머지는 숨김.
+        id: 'sent-history',
+        titleKey: 'section.sentHistory',
         items: [
+          { kind: 'page', id: 'sms-history', titleKey: 'menu.smsHistory', icon: History, requires: 'smsRequest' },
+          { kind: 'page', id: 'kakao-history', titleKey: 'menu.kakaoHistory', icon: Send, requires: 'kakaoRequest' },
+          // 현금영수증은 간편결제(payment_type 6)만 사용, 나머지는 "이용 불가".
           {
             kind: 'page',
             id: 'cash-receipts',

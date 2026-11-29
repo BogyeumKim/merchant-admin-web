@@ -1,7 +1,7 @@
 /**
  * 가맹점 기능 상태 모델(서버 계약 main bbf8563, docs/references.md 15·16절).
- * 판단은 서버가 하고 웹은 상태를 그리기만 한다. 웹이 계산하는 것은 그룹 계정의 "계정 단위 상태" 하나뿐이다.
- * 클라이언트 판단은 표시용이다: 실제 허용은 서버가 토큰으로 판단한다.
+ * 판단은 서버가 하고 웹은 상태를 그리기만 한다. 웹이 계산하는 것은 여러 가맹점을 합친 "범위 단위 상태" 하나뿐이다
+ * (`combineFeatureCounts`). 클라이언트 판단은 표시용이다: 실제 허용은 서버가 토큰으로 판단한다.
  */
 
 /** 서버가 내려주는 기능 키. 메뉴의 `requires`도 이 키를 쓴다. */
@@ -10,9 +10,10 @@ export type FeatureKey = (typeof FEATURE_KEYS)[number]
 
 /**
  * - available: 쓸 수 있음
- * - unavailable: 신청하지 않음·꺼짐(영업담당자 문의) → 흐리게
- * - suspended: 가맹점 정지 → 흐리게 + 정지 안내
- * - notApplicable: 결제 방식상 쓰지 않는 기능 → 숨김
+ * - unavailable: 신청하지 않음·꺼짐(영업담당자 문의) → 배지 "미사용"
+ * - suspended: 가맹점 정지 → 배지 "이용 정지"
+ * - notApplicable: 결제 방식상 쓰지 않는 기능 → 배지 "이용 불가"(숨기지 않는다)
+ * 막힌 메뉴도 목록에 그대로 두고 아이콘만 흐리게 + 배지 + 이유 시트로 보여 준다(entities/menu).
  */
 export const FEATURE_STATUSES = ['available', 'unavailable', 'suspended', 'notApplicable'] as const
 export type FeatureStatus = (typeof FEATURE_STATUSES)[number]
@@ -20,8 +21,15 @@ export type FeatureStatus = (typeof FEATURE_STATUSES)[number]
 export const MERCHANT_STATUSES = ['active', 'suspended'] as const
 export type MerchantStatus = (typeof MERCHANT_STATUSES)[number]
 
-/** 결제 유형(payment_type). 1 단말기, 2 키오스크, 3 키인, 4 온라인 인증결제, 6 간편결제. */
+/**
+ * 결제 유형(payment_type). 1 단말기, 2 키오스크, 3 키인, 4 온라인 인증결제, 6 간편결제.
+ * 서버 응답은 새 유형이 와도 깨지지 않게 정수(`PaymentType`)로 받고, 이름표가 있는 값만 `PAYMENT_TYPE_CODES`다.
+ */
 export type PaymentType = number
+export const PAYMENT_TYPE_CODES = [1, 2, 3, 4, 6] as const
+export type PaymentTypeCode = (typeof PAYMENT_TYPE_CODES)[number]
+export const isPaymentTypeCode = (value: number): value is PaymentTypeCode =>
+  PAYMENT_TYPE_CODES.some((code) => code === value)
 
 /** `GET /api/merchants/me/features`(MID 계정). */
 export type MyFeatures = {
@@ -59,22 +67,37 @@ export type AccountFeatures = {
 }
 
 /**
- * 계정 단위 기능 상태를 정하는 **유일한** 함수.
- * - 단일 가맹점: 서버 값을 그대로 쓴다.
- * - 그룹 계정(상태별 가맹점 수):
- *   1. available ≥ 1 → available + "N곳에서 쓸 수 있어요"(하나라도 쓰면 활성)
- *   2. 전부 notApplicable(가맹점 0곳 포함) → notApplicable(숨김)
+ * 여러 가맹점의 상태를 범위 하나의 상태로 합치는 **유일한** 규칙(상태별 가맹점 수 → 상태).
+ *   1. available ≥ 1 → available(하나라도 쓰면 활성)
+ *   2. 전부 notApplicable(가맹점 0곳 포함) → notApplicable
  *   3. unavailable 0 이고 suspended ≥ 1 → suspended(쓸 수 있는 곳이 모두 정지)
  *   4. 그 밖 → unavailable
+ */
+export function combineFeatureCounts(counts: FeatureStatusCounts): FeatureStatus {
+  const total = counts.available + counts.unavailable + counts.suspended + counts.notApplicable
+  if (counts.available >= 1) return 'available'
+  if (counts.notApplicable === total) return 'notApplicable'
+  if (counts.unavailable === 0 && counts.suspended >= 1) return 'suspended'
+  return 'unavailable'
+}
+
+/** 가맹점별 상태 목록을 합친다(`combineFeatureCounts`와 같은 규칙). */
+export function combineFeatureStatuses(statuses: readonly FeatureStatus[]): FeatureStatus {
+  const counts: FeatureStatusCounts = { available: 0, unavailable: 0, suspended: 0, notApplicable: 0 }
+  for (const status of statuses) counts[status] += 1
+  return combineFeatureCounts(counts)
+}
+
+/**
+ * TODO(서버 계약 변경 예정): 계정 종류(userType)별 API(me/features·summary) 응답을 합치는 이전 경로.
+ * 화면은 지금 범위 데이터(`AccountScope.features`, 더미)만 본다. 새 계약이 나오면 이 함수와 아래 타입을 지운다.
  */
 export function resolveAccountFeature(source: AccountFeatureSource, key: FeatureKey): AccountFeature {
   if (source.kind === 'single') return { status: source.data.features[key], availableCount: null }
 
   const counts = source.data.features[key]
-  if (counts.available >= 1) return { status: 'available', availableCount: counts.available }
-  if (counts.notApplicable === source.data.totalCount) return { status: 'notApplicable', availableCount: null }
-  if (counts.unavailable === 0 && counts.suspended >= 1) return { status: 'suspended', availableCount: null }
-  return { status: 'unavailable', availableCount: null }
+  const status = combineFeatureCounts(counts)
+  return { status, availableCount: status === 'available' ? counts.available : null }
 }
 
 export function resolveAccountFeatures(source: AccountFeatureSource): AccountFeatures {

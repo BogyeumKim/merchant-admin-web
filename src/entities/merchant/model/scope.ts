@@ -1,0 +1,45 @@
+import type { FeatureKey, FeatureStatus, PaymentType } from './feature-status'
+
+/**
+ * 범위(scope): 모든 계정을 같은 모양으로 만드는 데이터 하나. 화면은 계정 종류(userType)를 모르고 이것만 본다.
+ * - 가맹점 1곳 계정은 "가맹점이 1곳인 범위"일 뿐이라 고를 것이 없다(`selectable = false`).
+ * - 계정마다 다른 것은 탐색 단계(levels)와 가맹점 수, 기능 상태뿐이다.
+ */
+
+/** 서버가 계정에 맞춰 주는 탐색 단계. 기존 앱 이름(l1/l2/l3/gid/mid)을 그대로 키로 쓴다. 마지막은 늘 `mid`. */
+export const SCOPE_LEVELS = ['l1', 'l2', 'l3', 'gid', 'mid'] as const
+export type ScopeLevel = (typeof SCOPE_LEVELS)[number]
+
+/** 사용자가 고른 범위(가장 깊이 고른 항목). `null`이면 계정 전체. */
+export type ScopeSelection = { level: ScopeLevel; id: string; name: string }
+
+/**
+ * 계정 범위 응답(서버 계약 전, 지금은 더미). 기능 상태는 계정 전체 기준이다(메뉴가 쓴다).
+ * - paymentTypes: 범위 안 가맹점의 결제 유형(중복 없음). "이용 불가" 이유 문구("단말기 가맹점은 쓸 수 없어요")에 쓴다.
+ */
+export type AccountScope = {
+  levels: readonly ScopeLevel[]
+  merchantCount: number
+  paymentTypes: readonly PaymentType[]
+  features: Record<FeatureKey, FeatureStatus>
+}
+
+/** 화면이 받는 범위 모양. */
+export type MerchantScope = {
+  levels: readonly ScopeLevel[]
+  merchantCount: number
+  /** 가맹점이 2곳 이상이어야 범위를 고를 수 있다. */
+  selectable: boolean
+  selected: ScopeSelection | null
+}
+
+export function toMerchantScope(account: AccountScope, selected: ScopeSelection | null): MerchantScope {
+  const selectable = account.merchantCount > 1
+  return {
+    levels: account.levels,
+    merchantCount: account.merchantCount,
+    selectable,
+    // 고를 수 없는 범위(1곳)에는 고른 값이 없다.
+    selected: selectable ? selected : null,
+  }
+}

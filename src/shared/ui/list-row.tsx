@@ -50,7 +50,7 @@ type ListRowProps = {
  * 화살표는 늘 행 오른쪽 끝 세로 가운데에 있다(글자 흐름 밖의 형제 요소).
  */
 const rowClass =
-  '@container flex min-h-18 w-full min-w-0 items-center gap-4 px-6 py-4 text-left outline-none transition-colors focus-visible:bg-muted'
+  '@container flex min-h-18 w-full min-w-0 items-center gap-4 px-6 py-4 text-left outline-none transition-colors focus-visible:bg-muted/60'
 const pressableClass = 'active:bg-muted hover:bg-muted/60'
 
 /**
@@ -114,7 +114,7 @@ export function ListRow({
       if (!tryAcquireNavigation()) event.preventDefault()
     }
     return (
-      <Link to={to} onClick={guard} className={cn(classes, pressableClass)} {...aria}>
+      <Link data-slot="list-row" to={to} onClick={guard} className={cn(classes, pressableClass)} {...aria}>
         {content}
       </Link>
     )
@@ -122,13 +122,17 @@ export function ListRow({
 
   if (onClick) {
     return (
-      <button type="button" onClick={onClick} className={cn(classes, pressableClass)} {...aria}>
+      <button data-slot="list-row" type="button" onClick={onClick} className={cn(classes, pressableClass)} {...aria}>
         {content}
       </button>
     )
   }
 
-  return <div className={classes}>{content}</div>
+  return (
+    <div data-slot="list-row" className={classes}>
+      {content}
+    </div>
+  )
 }
 
 /**

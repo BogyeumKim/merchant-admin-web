@@ -3,9 +3,11 @@ import { SlidersHorizontal } from 'lucide-react'
 
 import { useT } from '@/shared/i18n'
 import { PERIOD_PRESETS, type PeriodPreset } from '@/shared/lib/date'
+import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
 import { ChipGroup, type ChipOption } from '@/shared/ui/chip-group'
-import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/shared/ui/sheet'
+import { BottomSheetContent, BottomSheetHeader, SHEET_BODY_CLASS, SHEET_FOOTER_CLASS } from '@/shared/ui/bottom-sheet'
+import { Sheet, SheetDescription, SheetFooter } from '@/shared/ui/sheet'
 
 import type { ListFilterState } from '../model/use-list-filters'
 
@@ -99,12 +101,11 @@ export function ListFilterBar<F extends Record<string, readonly string[]>>({ sta
               }
               onClick={openSheet}
             />
-            <SheetContent>
-              <SheetHeader>
-                <SheetTitle>{t('tx.filter.sheetTitle')}</SheetTitle>
+            <BottomSheetContent>
+              <BottomSheetHeader title={t('tx.filter.sheetTitle')}>
                 <SheetDescription className="sr-only">{t('tx.filter.sheetTitle')}</SheetDescription>
-              </SheetHeader>
-              <div className="flex flex-col gap-6 px-6 pt-2">
+              </BottomSheetHeader>
+              <div className={cn(SHEET_BODY_CLASS, 'gap-6 pt-1')}>
                 {/* 가맹점이 한 곳이면 MerchantPicker가 그리지 않는다. */}
                 <MerchantPicker value={draftMerchant} onChange={setDraftMerchant} />
                 {sections.map((section) => (
@@ -121,7 +122,7 @@ export function ListFilterBar<F extends Record<string, readonly string[]>>({ sta
                   </div>
                 ))}
               </div>
-              <SheetFooter className="flex-row">
+              <SheetFooter className={cn(SHEET_FOOTER_CLASS, 'flex-row')}>
                 <Button
                   variant="secondary"
                   size="lg"
@@ -137,7 +138,7 @@ export function ListFilterBar<F extends Record<string, readonly string[]>>({ sta
                   {t('tx.filter.apply')}
                 </Button>
               </SheetFooter>
-            </SheetContent>
+            </BottomSheetContent>
           </Sheet>
         </div>
       </div>

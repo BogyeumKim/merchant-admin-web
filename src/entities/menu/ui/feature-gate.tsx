@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Ban, EyeOff, CirclePause, type LucideIcon } from 'lucide-react'
+import { Ban, CirclePause, Lock, type LucideIcon } from 'lucide-react'
 
 import { useFeatureGate, type FeatureKey, type FeatureStatus } from '@/entities/merchant'
 import { useT } from '@/shared/i18n'
@@ -11,29 +11,26 @@ import { ListSkeleton } from '@/shared/ui/skeleton'
 
 import { blockedReason, type BlockedReason } from '../model/availability'
 import { findPageMenuItem, tabRootPath, type TabId } from '../model/catalog'
+import { useBlockedText } from '../model/use-blocked-text'
 
 const ICON: Record<BlockedReason, LucideIcon> = {
   unavailable: Ban,
   suspended: CirclePause,
-  notApplicable: EyeOff,
+  notApplicable: Lock,
 }
 
 /**
- * 쓸 수 없는 기능 안내(인라인). 메뉴의 안내 시트와 같은 `unavailable.*` 문구를 쓴다.
- * notApplicable은 목록에 없는 메뉴를 URL로 직접 연 경우다: "이 가맹점에서는 쓰지 않는 메뉴예요".
- * 상태 → 문구 대응은 여기 한 곳이다(상태 모델이 바뀌면 이 컴포넌트와 `useFeatureGate`만 고친다).
+ * 쓸 수 없는 기능 안내(인라인). 막힌 메뉴를 URL로 직접 열었을 때 화면 안에 그린다.
+ * 본문은 메뉴 이유 시트와 같은 문구(`useBlockedText`)다.
  */
 export function FeatureUnavailableNotice({ status }: { status: FeatureStatus }) {
   const t = useT()
+  const text = useBlockedText()
   const reason = blockedReason(status)
   if (!reason) return null
   return (
     <Card padding="none">
-      <EmptyState
-        icon={ICON[reason]}
-        title={t(`unavailable.${reason}.title`)}
-        description={t(`unavailable.${reason}.body`)}
-      />
+      <EmptyState icon={ICON[reason]} title={t(`unavailable.${reason}.title`)} description={text.body(reason)} />
     </Card>
   )
 }
@@ -47,8 +44,8 @@ type FeatureGateProps = {
 }
 
 /**
- * 화면 본문을 기능 상태로 감싼다. 메뉴에서는 이미 숨기거나 막았지만 URL로 바로 들어오는 경우를 위해
- * 화면 안에서도 같은 판단(`useFeatureGate` → `resolveAccountFeature`)을 한다.
+ * 화면 본문을 기능 상태로 감싼다. 메뉴에서는 막힌 행이 이유 시트를 열지만 URL로 바로 들어오는 경우를 위해
+ * 화면 안에서도 같은 판단(`useFeatureGate`)을 한다.
  */
 export function FeatureGate({ feature, children, frame = (content) => content }: FeatureGateProps) {
   const gate = useFeatureGate(feature)

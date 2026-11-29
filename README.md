@@ -40,103 +40,44 @@ WebView에서 여는 주소(개발): iOS 시뮬레이터 `http://localhost:5173`
 
 ### 개발용 계정 시나리오 (`?devScenario=`)
 
-가맹점 기능 상태(메뉴 숨김·흐림, 거래 탭 첫 화면)를 결제 유형별로 보려면 개발 서버 주소에 `?devScenario=<이름>`을 붙인다. 예: `http://localhost:5173/transactions?devScenario=terminal`.
+메뉴의 기능 상태(사용/미사용/이용 정지/이용 불가)를 계정 범위별로 보려면 개발 서버 주소에 `?devScenario=<이름>`을 붙인다. 예: `http://localhost:5173/transactions?devScenario=terminal`.
 
-| 이름           | 계정 | 구성                                         | 거래 탭에 보이는 메뉴                                                    |
-| -------------- | ---- | -------------------------------------------- | ------------------------------------------------------------------------ |
-| `terminal`     | MID  | 단말기(payment_type 1)                       | 거래 실패 내역만(거래 요청·현금영수증 묶음 숨김)                         |
-| `kiosk`        | MID  | 키오스크(2)                                  | `terminal`과 같음                                                        |
-| `keyin`        | MID  | 키인(3), 문자·키인 사용                      | 취소 요청, 문자 요청·내역, 카드번호 결제                                 |
-| `online`       | MID  | 온라인 인증결제(4), 카카오톡 사용, 키인 꺼짐 | 취소 요청, 카카오톡 요청·내역, 카드번호 결제(미사용)                     |
-| `simple`       | MID  | 간편결제(6), 키인 꺼짐                       | 취소 요청, 카드번호 결제(미사용), 현금영수증                             |
-| `suspended`    | MID  | 키인(3), 가맹점 정지                         | 취소 요청·문자·카드번호 결제 모두 "정지"                                 |
-| `group` (기본) | GID  | 5곳: 1·3·4·6 유형 섞음, 1곳 정지             | 범위 표시줄 "전체 가맹점 · 5곳", "N곳에서 쓸 수 있어요", 카카오톡 미사용 |
+| 이름           | 범위(levels · 가맹점 수)     | 구성                                  | 거래 탭 메뉴(막힌 행은 배지)                        |
+| -------------- | ---------------------------- | ------------------------------------- | --------------------------------------------------- |
+| `terminal`     | mid · 1곳                    | 단말기(payment_type 1)                | 조회 2개 외 모두 "이용 불가"                        |
+| `kiosk`        | mid · 1곳                    | 키오스크(2)                           | `terminal`과 같음                                   |
+| `keyin`        | mid · 1곳                    | 키인(3), 문자·키인 사용               | 카카오톡 요청·내역, 현금영수증 "이용 불가"          |
+| `online`       | mid · 1곳                    | 온라인(4), 카카오톡 사용, 키인 꺼짐   | 카드번호 결제 "미사용", 문자·현금영수증 "이용 불가" |
+| `easy`         | mid · 1곳                    | 간편결제(6), 키인 꺼짐                | 카드번호 결제 "미사용", 문자·카카오톡 "이용 불가"   |
+| `unused`       | mid · 1곳                    | 키인(3), 문자 꺼짐                    | 문자 요청·내역 "미사용"                             |
+| `suspended`    | mid · 1곳                    | 키인(3), 가맹점 정지                  | 취소 요청·문자·카드번호 결제 "이용 정지"            |
+| `group` (기본) | gid › mid · 22곳             | 1·2·3·4·6 유형 섞음, 플래그 일부 꺼짐 | 모두 사용(한 곳이라도 쓰면 사용)                    |
+| `agency`       | l1 › l2 › l3 › mid · 1,284곳 | `group`과 같은 섞임                   | 모두 사용                                           |
 
 - 시작할 때 한 번 읽고 주소에서 지운다(`shared/config/dev-scenario.ts`, `initial-prefs.ts`와 같은 방식). 저장소에 남기지 않으므로 새로고침하면 기본값(`group`)으로 돌아간다. 다시 보려면 쿼리를 다시 붙인다.
-- 시나리오는 가맹점 더미(`entities/merchant/api/merchant-dummy.ts`, 서버 규칙 재현)와 거래 더미의 가맹점 구성, mock 브리지 가짜 토큰의 `userType` 클레임(단일 1, 그룹 2)을 함께 바꾼다.
+- 시나리오 표와 더미 범위 계산은 `entities/merchant/api/merchant-dummy.ts`(서버 기능 규칙 재현)에 있다. 거래 더미의 가맹점 구성(앞 30곳)과 mock 브리지 가짜 토큰의 `userType` 클레임도 함께 바뀐다(화면은 userType을 보지 않는다).
 - **개발 서버에서만** 동작한다. 운영 빌드에서는 이 코드가 빠지고 쿼리를 무시한다(더미는 늘 `group`).
-- 앱 안(실제 토큰)에서는 가맹점 기능 상태를 실제 서버 API로 부른다(`entities/merchant/api/transport.ts`). 시나리오는 mock 브리지·앱 밖에서만 쓰인다.
-
-## 구조
-
-FSD(Feature-Sliced Design)의 레이어 개념만 가져온 **가벼운 feature-first** 구조다. FSD 6레이어(app/pages/widgets/features/entities/shared)는 지금 규모(탭 3개, 메뉴 목록 + 상세)에는 과하다. `pages`와 `widgets`는 두지 않고 화면은 feature 안의 `pages/`에 둔다. 앱 저장소(`app → core → features → shared`)와 같은 방향 규칙을 쓴다.
-
-```
-src/
-  main.tsx                  # bootstrap() 후 렌더
-  index.css                 # Tailwind v4 + 디자인 토큰(CSS 변수) + 다크 모드
-  app/                      # 조립: 진입, 브리지 구독, QueryClient, 라우터, 루트 레이아웃
-    bootstrap.ts            #   앱 메시지 → 토큰/설정/캐시, 브리지 시작
-    query-client.ts
-    router.tsx              #   /transactions, /settlement, /menu (+ /:menuId), feature별 lazy
-    layouts/root-layout.tsx #   화면 전환, ScrollRestoration, 미사용 시트 호스트
-    layouts/use-bridge-navigation.ts  # nav.state / nav.back / tab.reselect
-  features/                 # 탭 단위 화면
-    transactions/pages/     #   거래 탭 루트, 상세(placeholder)
-    settlement/pages/
-    menu/pages/             #   전체메뉴(설정 → nav.openNative, 로그아웃 → auth.signOutRequest)
-  entities/                 # 여러 탭이 쓰는 도메인
-    menu/                   #   MENU_CATALOG(정적 메뉴 정의), 사용 여부 정렬, 미사용 시트, 메뉴 행/목록
-    merchant/               #   가맹점 기능 상태(available | unavailable | suspended | notApplicable), 계정 단위 판단, 범위 표시줄
-  shared/                   # 도메인 무관
-    bridge/                 #   앱 ↔ 웹 메시지(zod), 전송, dev mock, useAppMessage
-    auth/                   #   토큰 클로저 + 인증 상태 store
-    api/                    #   fetch 래퍼, ApiError, session.activity 스로틀
-    i18n/ ui/ lib/ model/ config/
-```
-
-- 레이어는 아래로만 import한다: `app → features → entities → shared`. entity·feature는 `index.ts`(공개 API)로만 import한다. ESLint `no-restricted-imports`가 강제한다.
-- 데이터 패턴(onebite-log): `api/*.ts`(React 없음) → `queries/query-keys.ts`(객체) + `queries/use-<name>-data.ts` → `mutations/use-<verb>-<noun>.ts`(`UseMutationCallback`). 화면 동작(토스트·이동)은 UI가 콜백으로 넘기고 훅은 캐시만 다룬다.
-
-## 앱 ↔ 웹 브리지 (version 1)
-
-형태: `{ type, version: 1, id?, payload }` (JSON 문자열). 웹은 `window.ReactNativeWebView.postMessage`로 보내고, `window`(iOS)와 `document`(Android)의 `message` 이벤트로 받는다. 받은 메시지는 zod로 검증하며 모르는 메시지는 버린다. 정의: `src/shared/bridge/messages.ts`.
-
-### 앱 → 웹
-
-| type           | payload                                                                                                                            | 웹의 동작                                                                                                                                                                                                     |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `auth.token`   | `{ token, gen, reason: 'initial'\|'rotated', locale: 'ko'\|'en', appVersion: 'x.y.z'\|null, appPlatform: 'IOS'\|'ANDROID'\|null }` | 토큰을 클로저에 보관, 대기 중 요청 재개. `gen`이 더 낮으면 무시. `appVersion`·`appPlatform`은 둘 다 있거나 둘 다 `null`                                                                                       |
-| `auth.cleared` | `{}`                                                                                                                               | 토큰 폐기, 요청 취소, QueryClient `clear()`, 빈 화면                                                                                                                                                          |
-| `nav.back`     | `{}` (`id` 권장)                                                                                                                   | 열린 시트 닫기 → 웹 히스토리 뒤로. 더 갈 곳이 없으면 같은 `id`로 `nav.state { canGoBack: false }` 응답                                                                                                        |
-| `tab.reselect` | `{}`                                                                                                                               | 탭 루트면 맨 위로 스크롤, 아니면 탭 루트로 되감기                                                                                                                                                             |
-| `prefs`        | `{ hideAmounts, fontScale?, colorScheme?: 'light'\|'dark'\|null, locale? }`                                                        | 금액 숨김, 루트 글꼴 배율(iOS만 보낼 것, Android는 WebView `textZoom`), 테마, 언어. 앱은 `auth.token` 다음 항상 한 번(`colorScheme`은 실제 적용 값), 이후 바뀔 때마다 보낸다. `null`·생략이면 시스템을 따른다 |
-
-### 초기 표시값 (URL 쿼리, 메시지 아님)
-
-앱은 WebView를 열 때 `?theme=light|dark&lang=ko|en`을 붙인다(예: `/transactions?theme=dark&lang=en`). 웹은 라우터·React보다 먼저 이 값을 prefs에 넣고(`shared/model/initial-prefs.ts`, 허용 목록 밖 값은 무시) `history.replaceState`로 주소에서 `theme`·`lang`만 지운다(경로·다른 쿼리·hash 유지). 첫 화면부터 테마·언어를 맞추기 위한 힌트일 뿐이고, 이후 `auth.token.locale`·`prefs`가 오면 그 값이 우선한다. 토큰은 URL로 받지 않는다. 브라우저 개발 시 `?lang=en`을 붙이면 mock 브리지도 그 언어로 `auth.token`을 보낸다.
-
-### 웹 → 앱 (토큰·개인정보를 싣지 않는다)
-
-| type                  | payload                                                                                      | 언제                                                                                                                        |
-| --------------------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `bridge.ready`        | `{ webVersion }`                                                                             | 시작 직후 1회                                                                                                               |
-| `auth.request`        | `{}`                                                                                         | 시작 직후 1회(앱은 `auth.token`으로 답한다)                                                                                 |
-| `auth.unauthorized`   | `{ code, gen }`                                                                              | API 401(재시도 없음). `code`는 앱과 같은 `ErrorCode`(`UNAUTHORIZED`는 `TOKEN_EXPIRED`로 매핑). 같은 세대에 한 번            |
-| `auth.signOutRequest` | `{}`                                                                                         | 전체메뉴 로그아웃. 앱이 확인 → `POST /api/auth/logout` → `auth.cleared`                                                     |
-| `session.activity`    | `{ at }` (epoch ms)                                                                          | API 성공 후, 1분에 최대 1번(마지막 활동은 구간 끝에 한 번 더)                                                               |
-| `nav.state`           | `{ path, canGoBack }` (+`id`)                                                                | 경로가 바뀔 때마다. Android는 pushState를 앱이 안정적으로 감지하지 못하므로 웹이 알린다                                     |
-| `nav.openNative`      | `{ screen: 'settings' }`                                                                     | 전체메뉴 설정. 앱이 네이티브 설정 화면(비밀번호 변경, 알림 설정)을 연다. `screen`은 허용 목록이고 앱은 모르는 값을 무시한다 |
-| `api.blocking`        | `{ code: 'MAINTENANCE'\|'UPDATE_REQUIRED', data?: { startedAt?, endsAt?, minAppVersion? } }` | 503 `MAINTENANCE`(envelope 없는 503 포함), 403 `UPDATE_REQUIRED`. 웹은 그리지 않고 앱 차단 화면으로 넘긴다                  |
-| `error.report`        | `{ code: 'RENDER_ERROR'\|'UNHANDLED_ERROR'\|'UNHANDLED_REJECTION' }`                         | 오류(코드별 10초 스로틀). 메시지·스택·URL은 보내지 않는다                                                                   |
-
-## 인증과 API
-
-- 토큰은 `shared/auth/session.ts`의 **모듈 클로저 변수에만** 있다. localStorage/sessionStorage/IndexedDB/쿠키/window/URL/zustand/로그에 두지 않는다(ESLint가 저장소 접근을 막는다). `getToken()`은 `auth.token`이 올 때까지 기다리는 promise다.
-- `apiJson(path, schema, { signal })`(`shared/api/client.ts`): 기준 주소(`VITE_API_BASE_URL`, 기본 같은 출처) + `/api/...`, 헤더 `Authorization: Bearer`, `Accept-Language`, `X-App-Version`/`X-App-Platform`(앱이 준 값, 없으면 둘 다 생략), 10초 타임아웃(본문 포함), `credentials: 'omit'`.
-- 성공(200)은 envelope 없는 DTO를 zod로 검증(200 외 2xx·불일치는 `INVALID_RESPONSE`). 실패는 `{ code, message, data? }` → `ApiError`(`message`는 화면에 쓰지 않는다).
+- 범위·기능 상태는 서버 계약이 바뀔 예정이라 **앱 안에서도 지금은 더미**(`fetchAccountScope`)를 쓴다. 이전 계약(userType별 API) 호출 코드는 TODO와 함께 남아 있다(`merchant-features-api.ts`).
 - 401: 재시도 없이 세션 종료(요청 취소, 캐시 비움, 빈 화면) + `auth.unauthorized`. 403 `FORBIDDEN`: 화면 오류(`ErrorState`), 로그아웃 없음. 503 `SESSION_STORE_UNAVAILABLE`: 토큰 유지, 재시도.
 - TanStack Query: persist 없음, 4xx(429 제외)·점검·`INVALID_RESPONSE`는 재시도 안 함, 그 외 최대 2번. `refetchOnWindowFocus: false`. `staleTime`은 쿼리마다 정한다.
 
 ## 메뉴와 기능 사용 여부
 
-- 메뉴는 `entities/menu/model/catalog.ts`의 정적 정의(`MENU_CATALOG`)다. 항목마다 `id`(URL 조각), 제목 키, 아이콘, 따르는 기능(`requires`), 대시보드 표시(`placement: 'dashboard'`: 목록에서 빼고 탭 첫 화면 카드가 대신 그림, 경로는 그대로). 바꾸면 웹을 다시 배포한다.
+- 메뉴는 `entities/menu/model/catalog.ts`의 정적 정의(`MENU_CATALOG`)다. 항목마다 `id`(URL 조각), 제목 키, 아이콘, 따르는 기능(`requires`). 바꾸면 웹을 다시 배포한다.
+- **메뉴 목록은 데이터를 조회하지 않는다**: 정적 카탈로그 + 기능 상태만으로 그린다. 건수·"N곳에서 쓸 수 있어요"·가맹점 수 같은 데이터 문구를 메뉴에 두지 않는다.
 - 기능 키: `smsRequest`, `kakaoRequest`, `keyinRequest`, `cashReceipt`, `cancelRequest`. 상태: `available | unavailable | suspended | notApplicable`. **판단은 서버가 하고 웹은 그리기만 한다**(서버 규칙: notApplicable → suspended → unavailable → available 순, 문자 유형 3·카카오톡 유형 4(sms_flg), 키인 1·2 제외(keyin_flg), 현금영수증 6, 취소 요청 3·4·6).
-- API: MID 계정 `GET /api/merchants/me/features`(가맹점 하나의 상태), 그룹 계정 `GET /api/merchants/features/summary`(기능별 상태별 가맹점 수). 어느 쪽을 부를지는 `fetchAccountFeatureSource` 한 곳에서 정한다. **사용자 유형은 액세스 토큰(JWT)의 `userType` 클레임에서 읽는다**(`shared/auth/user-type.ts`, 서명 미검증, 화면 분기용일 뿐 권한은 서버가 판단). 1이면 me/features, 다른 값이면 summary, 클레임이 없으면 me/features부터. 고른 쪽이 403 `FORBIDDEN`이면 반대쪽으로 한 번만 넘어간다(정상 분기, 오류 보고 없음).
-- 계정 단위 상태는 `resolveAccountFeature` 한 곳: 단일 가맹점은 서버 값 그대로, 그룹은 available ≥ 1이면 available(+ "N곳에서 쓸 수 있어요"), 전부 notApplicable이면 notApplicable, 미사용 없이 정지만 있으면 suspended, 그 밖은 unavailable.
-- 노출: **notApplicable은 숨긴다**(요청 메뉴에 딸린 발송 내역도 같은 `requires`라 함께 숨고, 묶음이 비면 묶음 제목도 숨긴다). **unavailable·suspended는 흐리게** + 배지("미사용"/"정지") + 안내 시트(영업담당자 문의, 신청 버튼 없이 닫기 하나). 누를 수 있다(disabled 아님), 스크린리더 라벨 "제목, 미사용". 순서는 카탈로그 그대로. 기능과 무관한 조회(거래내역·실패 내역·정산)는 늘 보인다.
-- URL로 직접 연 화면은 `MenuItemGate`/`FeatureGate`가 같은 상태로 막는다. notApplicable이면 "이 가맹점에서는 쓰지 않는 메뉴예요".
-- 거래 탭 첫 화면은 대시보드형이다: (그룹 계정) 범위 표시줄 "전체 가맹점 · N곳" → 오늘 거래(순매출·승인/취소 건수·어제 대비, 누르면 거래내역 오늘) → 최근 거래 5건 + [전체 거래내역 보기] → 메뉴 묶음.
+- **범위(scope)**: 화면은 계정 종류(userType)로 나뉘지 않고 범위 데이터 `{ levels, merchantCount, selectable, selected }`(`useMerchantScope`)와 기능 상태(`useAccountScopeData().data.features`, `useFeatureGate`)만 본다. 가맹점 1곳 계정은 "1곳인 범위"라 `selectable = false`. 여러 가맹점 상태 합치기는 `combineFeatureCounts` 한 곳(하나라도 사용 → 사용, 전부 notApplicable → notApplicable, 미사용 없이 정지만 → suspended, 그 밖 → unavailable). 메뉴 상태는 계정 전체 기준이다(범위는 목록 화면의 필터 시트에서 고른다).
+- 고른 범위(`useScopeSelection`/`useSelectScope`)는 메모리 store에만 둔다(저장소·URL 금지). 탭끼리 맞추는 브리지 연결은 TODO(`entities/merchant/model/scope-store.ts`).
+- 지금 API는 더미 `fetchAccountScope`다. 이전 계약(MID `GET /api/merchants/me/features`, 그룹 `GET /api/merchants/features/summary`, JWT `userType`으로 고르고 403이면 반대쪽 한 번: `fetchAccountFeatureSource`)은 서버 계약이 바뀔 예정이라 화면에서 쓰지 않고 코드만 남겨 두었다.
+- 노출: **쓸 수 없는 메뉴도 숨기지 않는다**(묶음이 비어 사라지는 일도 없다). 글자는 보통 색, 아이콘만 흐리게, 부제 줄에 배지("미사용" / "이용 정지" / 자물쇠 "이용 불가")와 이유(미사용 "영업담당자에게 문의하면 사용할 수 있어요", 이용 정지 "가맹점 이용이 정지됐어요"), 오른쪽 화살표. 누르면 이유 시트(제목 = 메뉴 이름, 배지 + 사실만 쓴 본문, X만 있고 하단 버튼 없음). 이용 불가 본문은 범위의 결제 유형으로 "단말기 가맹점은 쓸 수 없어요." 누를 수 있다(disabled 아님), 스크린리더 라벨 "제목, 배지, 이유". 순서는 카탈로그 그대로.
+- URL로 직접 연 화면은 `MenuItemGate`/`FeatureGate`가 같은 상태·문구로 막는다.
+- 거래 탭 첫 화면은 메뉴 리스트다: 조회(거래내역·거래 실패 내역·거래 취소 요청 내역) / 결제 받기(문자·카카오톡 결제 요청, 카드번호로 결제) / 발송·발행 내역(문자·카카오톡 발송 내역, 현금영수증 발행 내역). 요약 카드·범위 표시줄은 두지 않는다.
+
+## 바텀시트
+
+- `shared/ui/sheet.tsx`는 shadcn new-york-v4 원본 그대로다(고치지 않는다). 모양은 사용처 헬퍼 `shared/ui/bottom-sheet.tsx` 한 곳에서 맞춘다: `BottomSheetContent`(side="bottom", 흰 바탕, 위 모서리 28, 최대 폭 640, 높이 88%, 아래 safe-area), `BottomSheetHeader`(제목 + X 44px "닫기"), `SHEET_BODY_CLASS`(본문만 스크롤), `SHEET_FOOTER_CLASS`, `SHEET_TOGGLE_ITEM_CLASS`(ToggleGroup 알약, 선택 ink 채움).
+- 그래버는 두지 않는다(웹은 드래그로 닫지 않음). 닫기는 X·바깥 탭·Esc·앱 뒤로가기. 주 동작이 없는 안내 시트에는 하단 버튼을 두지 않는다. 시트를 겹쳐 열지 않는다.
+- 포커스 링은 중립 ink 2px + 오프셋 2px(`--ring`, `index.css`의 `:focus-visible` 규칙). 브랜드 빨강(action)은 주 버튼·링크에만 쓴다.
 - 클라이언트 판단은 표시용이다. 실제 허용은 서버가 토큰으로 판단한다.
 
 ## 화면 이동 (배민 기술블로그 글과 Stackflow 검토)
