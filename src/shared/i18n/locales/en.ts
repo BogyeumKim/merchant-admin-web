@@ -40,6 +40,7 @@ export const en = {
   'menu.notices': 'Notices',
   'menu.faq': 'FAQ',
   'menu.terms': 'Terms and policies',
+  'menu.settings': 'Settings',
   'menu.signOut': 'Sign out',
 
   'unavailable.notSubscribed.title': 'You haven’t signed up for this service',

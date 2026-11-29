@@ -14,6 +14,7 @@ import {
   ReceiptText,
   ScrollText,
   Send,
+  Settings,
   Undo2,
   Wallet,
 } from 'lucide-react'
@@ -46,7 +47,7 @@ export type PageMenuItem = MenuItemBase & {
 
 export type ActionMenuItem = MenuItemBase & {
   kind: 'action'
-  action: 'signOut'
+  action: 'openSettings' | 'signOut'
 }
 
 export type MenuItem = PageMenuItem | ActionMenuItem
@@ -129,7 +130,10 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
       {
         id: 'account',
         titleKey: 'section.account',
-        items: [{ kind: 'action', id: 'sign-out', titleKey: 'menu.signOut', icon: LogOut, action: 'signOut' }],
+        items: [
+          { kind: 'action', id: 'settings', titleKey: 'menu.settings', icon: Settings, action: 'openSettings' },
+          { kind: 'action', id: 'sign-out', titleKey: 'menu.signOut', icon: LogOut, action: 'signOut' },
+        ],
       },
     ],
   },

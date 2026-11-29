@@ -70,6 +70,10 @@ export type InboundOf<T extends InboundType> = Extract<InboundMessage, { type: T
 
 export type BlockingCode = 'MAINTENANCE' | 'UPDATE_REQUIRED'
 
+/** 웹이 열어 달라고 요청할 수 있는 앱 네이티브 화면(허용 목록). 앱은 모르는 값을 무시한다. */
+export const NATIVE_SCREENS = ['settings'] as const
+export type NativeScreen = (typeof NATIVE_SCREENS)[number]
+
 type OutboundPayloads = {
   'bridge.ready': { webVersion: string }
   'auth.request': Record<string, never>
@@ -77,6 +81,8 @@ type OutboundPayloads = {
   'auth.signOutRequest': Record<string, never>
   'session.activity': { at: number }
   'nav.state': { path: string; canGoBack: boolean }
+  /** 웹에 없는 네이티브 화면(예: 설정 = 비밀번호 변경·알림 설정)을 앱에 열어 달라고 요청한다. */
+  'nav.openNative': { screen: NativeScreen }
   /** 웹은 점검·필수 업데이트를 직접 그리지 않고 앱의 차단 화면 흐름으로 넘긴다. */
   'api.blocking': {
     code: BlockingCode

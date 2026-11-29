@@ -41,6 +41,7 @@ export const ko: Messages = {
   'menu.notices': '공지사항',
   'menu.faq': '자주 묻는 질문',
   'menu.terms': '약관 및 정책',
+  'menu.settings': '설정',
   'menu.signOut': '로그아웃',
 
   'unavailable.notSubscribed.title': '신청하지 않은 서비스예요',

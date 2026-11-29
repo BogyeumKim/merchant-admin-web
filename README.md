@@ -55,7 +55,7 @@ src/
   features/                 # 탭 단위 화면
     transactions/pages/     #   거래 탭 루트, 상세(placeholder)
     settlement/pages/
-    menu/pages/             #   전체메뉴(로그아웃 → auth.signOutRequest)
+    menu/pages/             #   전체메뉴(설정 → nav.openNative, 로그아웃 → auth.signOutRequest)
   entities/                 # 여러 탭이 쓰는 도메인
     menu/                   #   MENU_CATALOG(정적 메뉴 정의), 사용 여부 정렬, 미사용 시트, 메뉴 행/목록
     merchant/               #   가맹점 기능 사용 여부(available | notSubscribed | suspended), 판단 함수
@@ -85,16 +85,17 @@ src/
 
 ### 웹 → 앱 (토큰·개인정보를 싣지 않는다)
 
-| type                  | payload                                                                                      | 언제                                                                                                             |
-| --------------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `bridge.ready`        | `{ webVersion }`                                                                             | 시작 직후 1회                                                                                                    |
-| `auth.request`        | `{}`                                                                                         | 시작 직후 1회(앱은 `auth.token`으로 답한다)                                                                      |
-| `auth.unauthorized`   | `{ code, gen }`                                                                              | API 401(재시도 없음). `code`는 앱과 같은 `ErrorCode`(`UNAUTHORIZED`는 `TOKEN_EXPIRED`로 매핑). 같은 세대에 한 번 |
-| `auth.signOutRequest` | `{}`                                                                                         | 전체메뉴 로그아웃. 앱이 확인 → `POST /api/auth/logout` → `auth.cleared`                                          |
-| `session.activity`    | `{ at }` (epoch ms)                                                                          | API 성공 후, 1분에 최대 1번(마지막 활동은 구간 끝에 한 번 더)                                                    |
-| `nav.state`           | `{ path, canGoBack }` (+`id`)                                                                | 경로가 바뀔 때마다. Android는 pushState를 앱이 안정적으로 감지하지 못하므로 웹이 알린다                          |
-| `api.blocking`        | `{ code: 'MAINTENANCE'\|'UPDATE_REQUIRED', data?: { startedAt?, endsAt?, minAppVersion? } }` | 503 `MAINTENANCE`(envelope 없는 503 포함), 403 `UPDATE_REQUIRED`. 웹은 그리지 않고 앱 차단 화면으로 넘긴다       |
-| `error.report`        | `{ code: 'RENDER_ERROR'\|'UNHANDLED_ERROR'\|'UNHANDLED_REJECTION' }`                         | 오류(코드별 10초 스로틀). 메시지·스택·URL은 보내지 않는다                                                        |
+| type                  | payload                                                                                      | 언제                                                                                                                        |
+| --------------------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `bridge.ready`        | `{ webVersion }`                                                                             | 시작 직후 1회                                                                                                               |
+| `auth.request`        | `{}`                                                                                         | 시작 직후 1회(앱은 `auth.token`으로 답한다)                                                                                 |
+| `auth.unauthorized`   | `{ code, gen }`                                                                              | API 401(재시도 없음). `code`는 앱과 같은 `ErrorCode`(`UNAUTHORIZED`는 `TOKEN_EXPIRED`로 매핑). 같은 세대에 한 번            |
+| `auth.signOutRequest` | `{}`                                                                                         | 전체메뉴 로그아웃. 앱이 확인 → `POST /api/auth/logout` → `auth.cleared`                                                     |
+| `session.activity`    | `{ at }` (epoch ms)                                                                          | API 성공 후, 1분에 최대 1번(마지막 활동은 구간 끝에 한 번 더)                                                               |
+| `nav.state`           | `{ path, canGoBack }` (+`id`)                                                                | 경로가 바뀔 때마다. Android는 pushState를 앱이 안정적으로 감지하지 못하므로 웹이 알린다                                     |
+| `nav.openNative`      | `{ screen: 'settings' }`                                                                     | 전체메뉴 설정. 앱이 네이티브 설정 화면(비밀번호 변경, 알림 설정)을 연다. `screen`은 허용 목록이고 앱은 모르는 값을 무시한다 |
+| `api.blocking`        | `{ code: 'MAINTENANCE'\|'UPDATE_REQUIRED', data?: { startedAt?, endsAt?, minAppVersion? } }` | 503 `MAINTENANCE`(envelope 없는 503 포함), 403 `UPDATE_REQUIRED`. 웹은 그리지 않고 앱 차단 화면으로 넘긴다                  |
+| `error.report`        | `{ code: 'RENDER_ERROR'\|'UNHANDLED_ERROR'\|'UNHANDLED_REJECTION' }`                         | 오류(코드별 10초 스로틀). 메시지·스택·URL은 보내지 않는다                                                                   |
 
 ## 인증과 API
 
@@ -150,3 +151,4 @@ src/
 9. `api.blocking`: `routeBlockingError`와 같은 차단 화면 흐름(점검/필수 업데이트).
 10. `prefs`: 금액 숨김, 테마, 언어가 바뀔 때마다 보낸다. 글꼴 배율은 iOS만 `fontScale`, Android는 `textZoom`.
 11. `error.report`: 앱의 오류 로그로 남긴다(코드만).
+12. `nav.openNative { screen }`: `settings`면 `router.push('/settings')`(비밀번호 변경, 알림 설정). 모르는 `screen`은 무시한다.

@@ -39,6 +39,10 @@ export function createDevMockTransport(receive: (raw: string) => void): Transpor
         case 'nav.state':
           // 앱은 canGoBack=false 응답을 받으면 네이티브 뒤로가기를 한다. 브라우저에서는 할 일이 없다.
           break
+        case 'nav.openNative':
+          // 실제 앱은 해당 네이티브 화면을 연다(settings → router.push('/settings')). 브라우저에서는 기록만 남긴다.
+          console.debug('[bridge:dev-mock] 네이티브 화면 열기', message.payload)
+          break
         default:
           break
       }
