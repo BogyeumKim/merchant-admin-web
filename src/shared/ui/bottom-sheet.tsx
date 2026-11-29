@@ -1,4 +1,4 @@
-import type * as React from 'react'
+import { useEffect, useRef, type ComponentProps, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 
 import { useT } from '@/shared/i18n'
@@ -23,6 +23,8 @@ import { SheetClose, SheetContent, SheetHeader, SheetTitle } from './sheet'
  * </Sheet>
  * ```
  * - 닫기는 헤더 오른쪽 X(44px, 이름 "닫기")·바깥 탭·Esc·앱 뒤로가기. 그래버는 두지 않는다(웹은 드래그로 닫지 않음).
+ *   앱 뒤로가기(`nav.back`)·탭 재선택은 `closeOpenBottomSheet()`로 닫는다: `BottomSheetContent`가 열려 있는 동안 스스로 등록하므로
+ *   사용처는 따로 연결하지 않는다.
  * - 시트를 겹쳐 열지 않는다(시트 안에서 다른 선택이 필요하면 같은 시트 안에서 단계를 바꾼다).
  */
 
@@ -54,9 +56,48 @@ export const SHEET_FOOTER_CLASS = 'border-t px-6'
 export const SHEET_TOGGLE_ITEM_CLASS =
   'h-auto min-h-11 rounded-full border-0 bg-secondary px-4 py-2 text-base font-medium text-foreground shadow-none hover:bg-muted hover:text-foreground data-[state=on]:bg-ink data-[state=on]:font-semibold data-[state=on]:text-card data-[state=on]:hover:bg-ink data-[state=on]:hover:text-card'
 
+/**
+ * 지금 열린 시트의 닫기 함수. 시트는 겹쳐 열지 않으므로 보통 하나이고, 닫히는 애니메이션과 다음 시트가 잠깐 겹칠 때만 둘이다
+ * (그때는 나중에 열린 것을 닫는다).
+ */
+const openSheetClosers: (() => void)[] = []
+
+/**
+ * 열린 바텀시트를 닫는다(앱 뒤로가기·탭 재선택·`nav.open`). 닫았으면 true, 열린 시트가 없으면 false.
+ * 닫기는 X·Esc·바깥 탭과 같은 경로(`SheetClose` → 사용처 `onOpenChange(false)`)라 사용처가 닫기를 막거나(보내는 중)
+ * 초안을 버리는 동작도 그대로 따른다.
+ */
+export function closeOpenBottomSheet(): boolean {
+  const close = openSheetClosers.pop()
+  close?.()
+  return close !== undefined
+}
+
+/**
+ * 시트 안에 숨겨 둔 `SheetClose`. 열려 있는 동안(마운트) 등록하고, 닫혀 내려가면(언마운트) 지운다.
+ * 숨긴 버튼(`hidden`)은 탭 이동·스크린리더에 잡히지 않고 `click()`만 받는다.
+ */
+function BackCloseRegistration() {
+  const ref = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    const close = () => ref.current?.click()
+    openSheetClosers.push(close)
+    return () => {
+      const index = openSheetClosers.indexOf(close)
+      if (index !== -1) openSheetClosers.splice(index, 1)
+    }
+  }, [])
+  return <SheetClose ref={ref} hidden tabIndex={-1} />
+}
+
 /** 원본 `SheetContent`를 아래에서 올라오는 모양으로. 원본 X(16px, 이름 "Close")는 끄고 헤더의 [닫기]를 쓴다. */
-export function BottomSheetContent({ className, ...props }: React.ComponentProps<typeof SheetContent>) {
-  return <SheetContent side="bottom" showCloseButton={false} className={cn(BOTTOM_SHEET_CLASS, className)} {...props} />
+export function BottomSheetContent({ className, children, ...props }: ComponentProps<typeof SheetContent>) {
+  return (
+    <SheetContent side="bottom" showCloseButton={false} className={cn(BOTTOM_SHEET_CLASS, className)} {...props}>
+      {children}
+      <BackCloseRegistration />
+    </SheetContent>
+  )
 }
 
 /** 헤더 오른쪽 [닫기]: shadcn 문서 방식대로 `SheetClose asChild` + 아이콘 버튼(44px, 스크린리더 이름 "닫기"). */
@@ -77,11 +118,11 @@ export function SheetCloseButton() {
 }
 
 type BottomSheetHeaderProps = {
-  title: React.ReactNode
+  title: ReactNode
   /** 제목 요소 props(단계 전환 때 초점을 옮길 `ref`·`tabIndex` 등). */
-  titleProps?: Omit<React.ComponentProps<typeof SheetTitle>, 'children'>
+  titleProps?: Omit<ComponentProps<typeof SheetTitle>, 'children'>
   /** 제목 뒤에 둘 것(주로 `<SheetDescription className="sr-only">`). */
-  children?: React.ReactNode
+  children?: ReactNode
   className?: string
 }
 

@@ -71,3 +71,15 @@ export function groupByDay<T>(items: readonly T[], getTime: (item: T) => string)
   }
   return groups
 }
+
+/**
+ * 날짜 키 ↔ 달력(react-day-picker)용 Date. 달력은 기기 시간대의 자정 Date로 칸을 그리므로 키의 연·월·일을 그대로 옮긴다
+ * (시간대 변환 없이: 한국 날짜 키 "2026-11-29"는 어느 기기에서든 29일 칸).
+ */
+export function dateKeyToCalendarDate(key: string): Date {
+  const [year, month, day] = key.split('-').map(Number)
+  return new Date(year ?? 1970, (month ?? 1) - 1, day ?? 1)
+}
+
+export const calendarDateToKey = (date: Date): string =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`

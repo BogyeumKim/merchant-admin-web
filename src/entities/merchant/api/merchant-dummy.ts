@@ -1,4 +1,4 @@
-import { ApiError, createSeededRandom } from '@/shared/api'
+import { ApiError, createSeededRandom, paginateDummy } from '@/shared/api'
 import { getDevScenario, type DevScenario } from '@/shared/config/dev-scenario'
 
 import {
@@ -15,7 +15,7 @@ import {
 } from '../model/feature-status'
 import type { AccountScope, ScopeFilter, ScopeLevel } from '../model/scope'
 
-import type { MerchantListItem, ServerMerchantPage, ServerMerchantQuery } from './merchant-list-api'
+import type { MerchantListItem, MerchantListPage, MerchantListQuery } from './merchant-list-api'
 import type { ScopeNode, ScopeNodePage, ScopeNodeParams } from './scope-node-api'
 
 /**
@@ -236,9 +236,9 @@ export function failMerchantPagesForDev(mode: 'first' | 'next' | null): void {
   devFailures.clear()
 }
 
-/** `GET /api/merchants` 더미: 서버와 같은 페이지 번호 방식. 범위 → 상태·기능 → 검색어 순으로 거른다. 정렬은 MID 순. */
-export function buildMerchantPage(params: ServerMerchantQuery): ServerMerchantPage {
-  if (devFailure !== null && (devFailure === 'first') === (params.page === 0)) {
+/** 가맹점 검색 더미: 범위 → 상태·기능 → 검색어 순으로 거른 전체 목록(MID 순)을 커서로 자른다. */
+export function buildMerchantPage(params: MerchantListQuery): MerchantListPage {
+  if (devFailure !== null && (devFailure === 'first') === (params.cursor === null)) {
     const key = JSON.stringify(params)
     const count = devFailures.get(key) ?? 0
     if (count < FAILS_BEFORE_SUCCESS) {
@@ -269,13 +269,7 @@ export function buildMerchantPage(params: ServerMerchantQuery): ServerMerchantPa
           params.featureState === undefined ||
           row.features[params.feature] === params.featureState),
     )
-  const start = params.page * params.size
-  return {
-    items: rows.slice(start, start + params.size),
-    page: params.page,
-    size: params.size,
-    totalCount: rows.length,
-  }
+  return { ...paginateDummy(rows, params), totalCount: rows.length }
 }
 
 // ---- 범위 단계 목록(필터 시트의 가맹점 단계)과 다른 더미의 범위 거르기 ----

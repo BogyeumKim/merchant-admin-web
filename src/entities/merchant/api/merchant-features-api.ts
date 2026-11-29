@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { apiJson, dummyResponse, isApiError } from '@/shared/api'
+import { dummyResponse, isApiError } from '@/shared/api'
 import { getToken, getUserType } from '@/shared/auth'
 
 import {
@@ -12,7 +12,6 @@ import {
 } from '../model/feature-status'
 
 import { buildFeatureSummary, buildMyFeatures } from './merchant-dummy'
-import { isRealMerchantApi } from './transport'
 
 /**
  * 모르는 상태 값(서버에 새 상태가 생긴 경우)은 화면 전체를 실패시키지 않고 `unavailable`(흐리게 + 문의 안내)로 받는다.
@@ -54,20 +53,22 @@ export const featureSummarySchema = z.object({
 }) satisfies z.ZodType<FeatureSummary>
 
 /**
- * `GET /api/merchants/me/features`: MID 계정 전용(다른 계정은 403 FORBIDDEN, 가맹점 없음은 400 MERCHANT_NOT_FOUND).
+ * 가맹점 하나의 기능 상태. 서버 계약 전 화면은 더미만 쓴다.
+ * TODO(서버 계약): `GET /api/merchants/me/features`(MID 계정 전용, 다른 계정은 403 FORBIDDEN, 가맹점 없음은
+ * 400 MERCHANT_NOT_FOUND)를 붙일 때 아래 한 줄을 `apiJson('/api/merchants/me/features', myFeaturesSchema, { signal })`로 바꾼다.
  * 더미는 지연 0: 메뉴 목록은 이 값 없이 그리지 않으므로(흐림·숨김이 바뀌어 보임) 빈 화면을 만들지 않는다.
  */
 export function fetchMyFeatures(signal?: AbortSignal): Promise<MyFeatures> {
-  return isRealMerchantApi()
-    ? apiJson('/api/merchants/me/features', myFeaturesSchema, { signal })
-    : dummyResponse(myFeaturesSchema, buildMyFeatures, { signal, delayMs: 0 })
+  return dummyResponse(myFeaturesSchema, buildMyFeatures, { signal, delayMs: 0 })
 }
 
-/** `GET /api/merchants/features/summary`: 그룹 계정 전용(MID는 403). 기능별 상태별 가맹점 수, 범위가 없는 계정은 모든 값이 0. */
+/**
+ * 기능별 상태별 가맹점 수. 서버 계약 전 화면은 더미만 쓴다.
+ * TODO(서버 계약): `GET /api/merchants/features/summary`(그룹 계정 전용, MID는 403, 범위가 없는 계정은 모든 값이 0)를 붙일 때
+ * 아래 한 줄을 `apiJson('/api/merchants/features/summary', featureSummarySchema, { signal })`로 바꾼다.
+ */
 export function fetchFeatureSummary(signal?: AbortSignal): Promise<FeatureSummary> {
-  return isRealMerchantApi()
-    ? apiJson('/api/merchants/features/summary', featureSummarySchema, { signal })
-    : dummyResponse(featureSummarySchema, buildFeatureSummary, { signal, delayMs: 0 })
+  return dummyResponse(featureSummarySchema, buildFeatureSummary, { signal, delayMs: 0 })
 }
 
 const isForbidden = (error: unknown) => isApiError(error) && error.status === 403 && error.code === 'FORBIDDEN'

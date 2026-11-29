@@ -8,8 +8,8 @@ const BAR_CLASS =
 type BottomActionBarProps = {
   children: ReactNode
   /**
-   * 입력 폼 화면이면 켠다: iOS에서 키보드가 올라오면 키보드 바로 위로 올라간다(`useKeyboardInset`).
-   * Android(adjustResize)와 키보드가 없을 때는 차이가 없다.
+   * 입력 폼 화면이면 켠다: iOS처럼 키보드가 화면을 덮기만 하면 키보드 바로 위로 올라간다(`useKeyboardInset`).
+   * Android(adjustResize)는 WebView가 줄어 이미 키보드 위에 있으므로 올리지 않는다(판단은 `useKeyboardInset` 한 곳).
    */
   liftAboveKeyboard?: boolean
 }

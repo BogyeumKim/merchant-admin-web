@@ -16,7 +16,7 @@ const base64Url = (value: object) =>
 
 /**
  * 개발 시나리오(`?devScenario=`)에 맞는 userType 클레임만 든 **서명 없는** 가짜 JWT. 더미 값만 넣는다(sub 등 식별자 없음).
- * 서버에 보내면 401이다: dev-mock에서는 가맹점 API가 더미로 답한다(`entities/merchant/api/transport.ts`).
+ * 서버에 보내면 401이다(가맹점 API는 서버 계약 전이라 지금은 앱 안에서도 더미로 답한다).
  */
 const devToken = () =>
   `${base64Url({ alg: 'none', typ: 'JWT' })}.${base64Url({ userType: DEV_SCENARIO_USER_TYPE[getDevScenario()] })}.dev-mock-unsigned`

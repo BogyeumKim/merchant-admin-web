@@ -1,10 +1,19 @@
-import { useEffect, useRef, useState, type RefObject } from 'react'
+import { useEffect, useRef, useState, type ComponentProps, type RefObject } from 'react'
 import { ChevronRight } from 'lucide-react'
+import { enUS, ko } from 'react-day-picker/locale'
 
 import type { MerchantScope } from '@/entities/merchant'
 import { useT } from '@/shared/i18n'
-import { PERIOD_PRESETS, todayKey, type PeriodPreset } from '@/shared/lib/date'
+import {
+  calendarDateToKey,
+  dateKeyToCalendarDate,
+  PERIOD_PRESETS,
+  todayKey,
+  type DateRange,
+  type PeriodPreset,
+} from '@/shared/lib/date'
 import { cn } from '@/shared/lib/utils'
+import { useLocale } from '@/shared/model/prefs-store'
 import { AmountField } from '@/shared/ui/amount-field'
 import {
   BottomSheetContent,
@@ -14,11 +23,11 @@ import {
   SHEET_TOGGLE_ITEM_CLASS,
 } from '@/shared/ui/bottom-sheet'
 import { Button } from '@/shared/ui/button'
+import { Calendar, CalendarDayButton } from '@/shared/ui/calendar'
 import { Sheet, SheetDescription, SheetFooter } from '@/shared/ui/sheet'
-import { TextField } from '@/shared/ui/text-field'
 import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group'
 
-import { PRESET_LABEL } from './condition-text'
+import { periodText, PRESET_LABEL } from './condition-text'
 import type { ListKind, ListOption } from './list-kinds'
 import { ScopeStep } from './scope-step'
 import {
@@ -162,33 +171,12 @@ function FilterBody({ kind, applied, merchantScope, titleRef, onApply }: FilterB
             </ToggleGroupItem>
           </ToggleGroup>
           {custom && (
-            <div className="flex flex-col gap-3 pt-2">
-              {/*
-                고를 수 있는 날짜를 칸의 min·max로 미리 줄인다(오류보다 예방): 미래 불가, 한 번에 최대 3개월, 과거는 막지 않음.
-                직접 타이핑한 값은 문구로 알리고 [적용]을 막는다.
-              */}
-              <TextField
-                label={t('txList.period.from')}
-                type="date"
-                min={earliestFrom(custom.to)}
-                max={custom.to}
-                value={custom.from}
-                onChange={(event) => {
-                  if (event.target.value) update({ period: { ...custom, from: event.target.value } })
-                }}
-              />
-              <TextField
-                label={t('txList.period.to')}
-                type="date"
-                min={custom.from}
-                max={latestTo(custom.from, today)}
-                value={custom.to}
-                onChange={(event) => {
-                  if (event.target.value) update({ period: { ...custom, to: event.target.value } })
-                }}
-                error={periodError && t(periodError)}
-              />
-            </div>
+            <CustomPeriodCalendar
+              range={custom}
+              today={today}
+              error={periodError && t(periodError)}
+              onChange={(range) => update({ period: { type: 'custom', ...range } })}
+            />
           )}
           <p className="text-sm text-muted-foreground">{t('txList.period.help')}</p>
         </section>
@@ -254,6 +242,90 @@ function FilterBody({ kind, applied, merchantScope, titleRef, onApply }: FilterB
         </Button>
       </SheetFooter>
     </>
+  )
+}
+
+/**
+ * 고른 날(범위 양 끝)은 ink 채움 + card 글자. 원본의 선택색 `primary`는 브랜드 빨강이라(빨강은 주 버튼·링크 전용)
+ * 사용처에서 바꾼다. 원본 `CalendarDayButton`은 고치지 않고 className만 더한다(뒤 클래스가 이긴다).
+ */
+const DAY_SELECTED_CLASS =
+  'data-[range-end=true]:bg-ink data-[range-end=true]:text-card data-[range-start=true]:bg-ink data-[range-start=true]:text-card data-[selected-single=true]:bg-ink data-[selected-single=true]:text-card text-base'
+
+function InkDayButton({ className, ...props }: ComponentProps<typeof CalendarDayButton>) {
+  return <CalendarDayButton className={cn(DAY_SELECTED_CLASS, className)} {...props} />
+}
+
+/**
+ * 직접 설정: 같은 시트 안의 달력(범위 선택, 시트를 겹쳐 열지 않는다).
+ * - 누르는 순서: 첫 날 → 끝 날. 첫 날을 누르면 그날 하루로 잡고, 끝 날을 고를 수 있는 칸만 남긴다(한 번에 최대 3개월).
+ *   끝 날이 첫 날보다 앞이면 둘을 바꿔 잡는다. 다 고른 뒤 다시 누르면 새로 시작한다.
+ * - 오늘 뒤는 고를 수 없고 다음 달로 넘어가지도 않는다. 과거는 막지 않는다.
+ * - 칸 크기는 최대 44px, 좁은 화면·큰 글씨에서는 화면 폭(12vw)에 맞춰 줄어 가로로 넘치지 않는다.
+ */
+function CustomPeriodCalendar({
+  range,
+  today,
+  error,
+  onChange,
+}: {
+  range: DateRange
+  today: string
+  error: string | undefined
+  onChange: (range: DateRange) => void
+}) {
+  const t = useT()
+  const locale = useLocale()
+  // 첫 날만 고르고 끝 날을 기다리는 중이면 그 날짜 키.
+  const [anchor, setAnchor] = useState<string | null>(null)
+
+  const pick = (day: string) => {
+    if (anchor === null) {
+      setAnchor(day)
+      onChange({ from: day, to: day })
+      return
+    }
+    setAnchor(null)
+    onChange(day < anchor ? { from: day, to: anchor } : { from: anchor, to: day })
+  }
+
+  const todayDate = dateKeyToCalendarDate(today)
+  const disabled = [
+    { after: todayDate },
+    ...(anchor === null
+      ? []
+      : [
+          { before: dateKeyToCalendarDate(earliestFrom(anchor)) },
+          { after: dateKeyToCalendarDate(latestTo(anchor, today)) },
+        ]),
+  ]
+
+  return (
+    <div className="flex flex-col gap-3 pt-2">
+      <p className="text-base font-semibold tabular-nums" aria-live="polite">
+        {periodText(t, locale, { type: 'custom', ...range })}
+        {anchor !== null && (
+          <span className="block text-sm font-normal text-muted-foreground">{t('txList.period.pickEnd')}</span>
+        )}
+      </p>
+      <Calendar
+        mode="range"
+        locale={locale === 'ko' ? ko : enUS}
+        selected={{ from: dateKeyToCalendarDate(range.from), to: dateKeyToCalendarDate(range.to) }}
+        onSelect={(_, day) => pick(calendarDateToKey(day))}
+        defaultMonth={dateKeyToCalendarDate(range.to)}
+        endMonth={todayDate}
+        disabled={disabled}
+        showOutsideDays={false}
+        components={{ DayButton: InkDayButton }}
+        className="mx-auto bg-transparent p-0 [--cell-size:min(--spacing(11),12vw)]"
+      />
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
+    </div>
   )
 }
 

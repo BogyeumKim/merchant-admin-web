@@ -7,7 +7,7 @@ import { buildMerchantPage } from './merchant-dummy'
  * 목록 더미 파일을 고치지 않으려고 따로 둔다. 서버가 생기면 지운다.
  */
 export function buildMerchantDetail(mid: string) {
-  const { items } = buildMerchantPage({ keyword: mid, page: 0, size: 50 })
+  const { items } = buildMerchantPage({ keyword: mid, cursor: null, size: 50 })
   const found = items.find((item) => item.merchantId === mid)
   if (!found) throw new ApiError({ status: 404, code: 'MERCHANT_NOT_FOUND' })
   return {

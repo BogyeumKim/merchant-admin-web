@@ -1,12 +1,15 @@
+import { tabOfPath, tabRootPath } from '@/entities/menu'
 import { applyScopeFromApp, clearScope } from '@/entities/merchant'
 import { cancelSessionActivity } from '@/shared/api'
 import { adoptToken, clearSession, onSessionEnd } from '@/shared/auth'
 import { onAppMessage, startBridge } from '@/shared/bridge'
+import { currentPath, goBackAndWait, historyIndex } from '@/shared/lib/history'
 import { reportError } from '@/shared/lib/report-error'
 import { getPrefs, type Prefs, subscribePrefs, updatePrefs } from '@/shared/model/prefs-store'
 
 import { dropPendingNavOpen, receiveNavOpen } from './nav-open'
 import { queryClient } from './query-client'
+import { getRouter } from './router'
 
 /** 표시 설정을 <html>에 반영한다. 색은 CSS가 `data-theme`/`prefers-color-scheme`으로 고른다. */
 function applyToDocument(prefs: Prefs) {
@@ -25,6 +28,21 @@ function applyPrefsToDocument() {
 }
 
 /**
+ * 히스토리를 탭 루트(맨 아래 항목)까지 되감고 주소를 탭 루트로 맞춘다. 로그아웃 뒤 다음 로그인은 늘 탭 루트에서 새로 시작한다.
+ * 되감은 앞쪽 항목(상세 화면 주소·history state)은 앱에 앞으로 가기가 없어 다시 닿지 않고, 다음 이동이 덮어쓴다.
+ * 라우터는 화면(RouterProvider)이 내려가 있어도 주소 변화를 따라가므로 다시 그릴 때 탭 루트를 그린다.
+ */
+async function rewindToTabRoot() {
+  const tab = tabOfPath(window.location.pathname)
+  if (!tab) return
+  const router = getRouter()
+  const index = historyIndex()
+  if (index > 0) await goBackAndWait((delta) => router.navigate(delta), index)
+  const root = tabRootPath(tab)
+  if (currentPath() !== root) await router.navigate(root, { replace: true })
+}
+
+/**
  * React보다 먼저 한 번 실행한다: 첫 `auth.token`을 놓치지 않도록 구독을 먼저 걸고 브리지를 시작한다.
  * 반환값으로 앱 안인지(또는 개발 mock인지) 알려준다.
  */
@@ -38,10 +56,15 @@ export async function bootstrap() {
         adoptToken(message.payload)
         break
       case 'auth.cleared':
+        // 세션 UI 상태를 모두 여기 한 곳에서 지운다(다음 사용자에게 이어지지 않게, 화면마다 리셋을 두지 않는다).
+        // - 토큰과 TanStack Query 캐시: clearSession → onSessionEnd(아래)
+        // - 고른 범위(메모리 store): clearScope
+        // - 화면 안 상태(입력값·검색어·열린 시트): 세션이 끝나면 AuthGate가 라우터째 내려 함께 사라진다
+        // - 주소·기록에 남는 상태(목록 조건 쿼리, 결제 요청에서 고른 가맹점의 history state): 탭 루트로 되감는다
         clearSession()
-        // 다음 사용자에게 이전 범위·보관한 화면 요청이 이어지지 않게 지운다.
         clearScope()
         dropPendingNavOpen()
+        void rewindToTabRoot()
         break
       case 'nav.open':
         // 경로는 로그에 남기지 않는다. 검증·실행은 nav-open(라우터 준비 전이면 마지막 하나만 보관).

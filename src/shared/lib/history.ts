@@ -11,3 +11,20 @@ export function historyIndex(): number {
 }
 
 export const canGoBackInHistory = (): boolean => historyIndex() > 0
+
+/** 지금 주소(경로 + 쿼리). */
+export const currentPath = () => `${window.location.pathname}${window.location.search}`
+
+/** 히스토리를 n칸 되감고 브라우저가 옮겨 갈 때(popstate)까지 기다린다. 오지 않으면 1초 뒤 그냥 진행한다. */
+export function goBackAndWait(go: (delta: number) => unknown, steps: number): Promise<void> {
+  return new Promise((resolve) => {
+    const done = () => {
+      window.removeEventListener('popstate', done)
+      window.clearTimeout(timer)
+      resolve()
+    }
+    const timer = window.setTimeout(done, 1000)
+    window.addEventListener('popstate', done)
+    go(-steps)
+  })
+}

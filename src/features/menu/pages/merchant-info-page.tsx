@@ -51,6 +51,8 @@ export function MerchantInfoPage() {
 
 /**
  * 마지막 검색어(메모리). 상세에 다녀와(뒤로) 돌아오면 이어서 보여 준다. 새로고침하면 비어도 된다.
+ * 새로 들어올 때(PUSH 등) 바로 비운다: 그래서 값은 "이 목록 항목에서 상세로 다녀오는 동안"만 산다. 로그아웃하면 부트스트랩이
+ * 탭 루트로 되감으므로 다음 사용자는 늘 새로 들어오고(PUSH), 이전 사용자의 검색어가 화면에 다시 나올 길이 없다.
  * 주소(`?q=`)에는 두지 않는다: 검색어에 MID·상호(개인사업자 상호엔 실명이 섞일 수 있음)가 들어가고, 주소는 nav.state로
  * 앱에 전달되며 기록에도 남는다. history state(replace)는 화면을 새로 그려(location.key) 입력 중 포커스를 잃어 쓰지 않는다.
  */
@@ -61,7 +63,10 @@ function MerchantList() {
   const navigate = useNavigate()
   // 뒤로가기(POP)로 돌아왔을 때만 이전 검색어를 잇는다. 메뉴에서 새로 들어오면(PUSH) 빈 검색칸.
   const navigationType = useNavigationType()
-  const [keyword, setKeyword] = useState(() => (navigationType === NavigationType.Pop ? lastKeyword : ''))
+  const [keyword, setKeyword] = useState(() => {
+    if (navigationType !== NavigationType.Pop) lastKeyword = ''
+    return lastKeyword
+  })
   const changeKeyword = (next: string) => {
     lastKeyword = next
     setKeyword(next)

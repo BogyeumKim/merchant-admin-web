@@ -1,19 +1,21 @@
 import { z } from 'zod'
 
-import { apiJson, cursorPageSchema, dummyResponse, toQueryString, type CursorPageParams } from '@/shared/api'
+import { cursorPageSchema, dummyResponse, type CursorPageParams } from '@/shared/api'
 
 import { MERCHANT_STATUSES, type FeatureKey, type FeatureStatus, type MerchantStatus } from '../model/feature-status'
 
 import { buildMerchantPage } from './merchant-dummy'
 import { serverFeaturesSchema } from './merchant-features-api'
-import { isRealMerchantApi } from './transport'
 
 /**
- * `GET /api/merchants`: 계정 범위 안 가맹점 검색(결제 요청의 가맹점 고르기, 목록 필터의 가맹점 단계, 전체메뉴 가맹점 정보).
- * 화면 쪽 모양은 목록 API 규칙(커서 `{ items, nextCursor }`)에 검색 결과 수 `totalCount`를 더했다.
- * 서버 계약은 지금 **페이지 번호 방식**(`page`, `size`, `totalCount`)이라 이 파일에서 커서로 바꿔 준다(커서 = 다음 페이지 번호,
- * 웹은 해석하지 않는 불투명 문자열로만 넘긴다). 서버가 커서로 바뀌면 `toCursorPage`만 지운다.
- * 서버는 빈 필드를 생략한다.
+ * 계정 범위 안 가맹점 검색(결제 요청의 가맹점 고르기, 목록 필터의 가맹점 단계, 전체메뉴 가맹점 정보). 서버 계약 전이라 더미다.
+ * 화면 쪽 모양은 목록 API 규칙(커서 `{ items, nextCursor }`)에 검색 결과 수 `totalCount`를 더했다. 서버는 빈 필드를 생략한다.
+ *
+ * TODO(서버 계약): 서버 `GET /api/merchants`는 지금 **페이지 번호 방식**(쿼리 `keyword`·`status`·`feature`·`featureState`·
+ * `page`(0부터)·`size`(최대 50), 응답 `{ items, page, size, totalCount }`)이다. 붙일 때는 아래 더미 한 줄을
+ * `apiJson(\`/api/merchants${toQueryString({ ...query, page })}\`, 서버 페이지 스키마, { signal })`로 바꾸고 응답을 커서로 바꿔 준다
+ * (커서 = 다음 페이지 번호를 불투명 문자열로, `(page + 1) * size < totalCount`일 때만). 서버가 커서로 바뀌면 변환 없이
+ * `merchantListPageSchema`로 바로 받는다. 그때 `buildMerchantPage`(merchant-dummy.ts)를 지운다.
  */
 export const MERCHANT_LIST_MAX_SIZE = 50
 export const MERCHANT_KEYWORD_MAX_LENGTH = 50
@@ -34,15 +36,6 @@ export const merchantListItemSchema = z.object({
 })
 export type MerchantListItem = z.infer<typeof merchantListItemSchema>
 
-/** 서버 응답(페이지 번호 방식). */
-const serverMerchantPageSchema = z.object({
-  items: z.array(merchantListItemSchema),
-  page: z.number().int().min(0),
-  size: z.number().int().min(1),
-  totalCount: z.number().int().min(0),
-})
-export type ServerMerchantPage = z.infer<typeof serverMerchantPageSchema>
-
 export const merchantListPageSchema = cursorPageSchema(merchantListItemSchema).extend({
   /** 검색 조건에 맞는 전체 수("검색 결과 N곳"). */
   totalCount: z.number().int().min(0),
@@ -61,30 +54,21 @@ export type MerchantListFilters = {
   featureState?: FeatureStatus
 }
 
-/** 서버로 보내는 쿼리(페이지 번호는 0부터, 크기는 최대 50). */
-export type ServerMerchantQuery = MerchantListFilters & { page: number; size: number }
+/** 보내는 조건(검색어는 다듬고, 크기는 최대 50). */
+export type MerchantListQuery = MerchantListFilters & { cursor: string | null; size: number }
 
-const toCursorPage = ({ items, page, size, totalCount }: ServerMerchantPage): MerchantListPage => ({
-  items,
-  nextCursor: (page + 1) * size < totalCount ? String(page + 1) : null,
-  totalCount,
-})
-
-export async function fetchMerchants(
+export function fetchMerchants(
   filters: MerchantListFilters,
   { cursor, size = MERCHANT_LIST_MAX_SIZE }: CursorPageParams,
   signal?: AbortSignal,
 ): Promise<MerchantListPage> {
-  const params: ServerMerchantQuery = {
+  const query: MerchantListQuery = {
     keyword: filters.keyword?.trim().slice(0, MERCHANT_KEYWORD_MAX_LENGTH),
     status: filters.status,
     feature: filters.feature,
     featureState: filters.feature ? filters.featureState : undefined,
-    page: cursor === null ? 0 : Number(cursor) || 0,
+    cursor,
     size: Math.min(size, MERCHANT_LIST_MAX_SIZE),
   }
-  const page = isRealMerchantApi()
-    ? await apiJson(`/api/merchants${toQueryString(params)}`, serverMerchantPageSchema, { signal })
-    : await dummyResponse(serverMerchantPageSchema, () => buildMerchantPage(params), { signal })
-  return toCursorPage(page)
+  return dummyResponse(merchantListPageSchema, () => buildMerchantPage(query), { signal })
 }
