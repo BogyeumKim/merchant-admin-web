@@ -156,7 +156,7 @@ export const SCENARIOS: readonly [Scenario, ...Scenario[]] = [
     id: 'agency',
     label: '대리점 1,284곳',
     userType: 5,
-    levels: ['l1', 'l2', 'l3', 'mid'],
+    levels: ['l1', 'l2', 'l3', 'gid', 'mid'],
     merchantCount: 1284,
     paymentTypes: MIXED,
     merchantSuspended: false,

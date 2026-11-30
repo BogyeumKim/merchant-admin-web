@@ -51,6 +51,7 @@ type ScopeStepProps = {
  *   가맹점 검색 API에는 상위 단계 조건이 없어서, 상위 단계 아래 가맹점은 단계 목록으로 보여 준다.
  * - 검색 중에는 단계 탭을 숨긴다(검색은 계정 전체 가맹점에서 찾는다). 검색어를 지우면 보던 탭으로 돌아온다.
  * - 단계 탭은 잠그지 않는다: 위 단계를 고르지 않았으면 그 단계 항목을 계정 전체에서 보여 준다.
+ *   중간 단계는 건너뛸 수 있다: 딜러를 고른 뒤 [가맹점] 탭을 누르면 그 딜러 아래 모든 가맹점(그룹 무관), [그룹] 탭이면 그 딜러 아래 그룹.
  * - 상위 단계 항목을 고르면 다음 단계 탭으로 넘어가고, 가맹점을 고르면 바로 조건 화면으로 돌아간다(적용 전까지 초안).
  */
 export function ScopeStep({ levels, value, titleRef, onBack, onDone }: ScopeStepProps) {
@@ -58,7 +59,8 @@ export function ScopeStep({ levels, value, titleRef, onBack, onDone }: ScopeStep
   const [draft, setDraft] = useState<ScopeSelection | null>(value)
   const [tab, setTab] = useState(() => Math.max(0, value ? levels.indexOf(value.level) : 0))
   // 이 단계에서 위에서부터 고른 상위 단계 항목들. 탭 i의 부모는 i보다 위 단계에서 마지막으로 고른 항목이다.
-  const [trail, setTrail] = useState<ScopeSelection[]>([])
+  // 이미 상위 단계 항목(예: 딜러)을 고른 채로 다시 열어도 아래 탭(그룹·가맹점)은 그 항목 아래만 보이게 처음부터 넣어 둔다.
+  const [trail, setTrail] = useState<ScopeSelection[]>(() => (value && value.level !== 'mid' ? [value] : []))
   const [keyword, setKeyword] = useState('')
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([])
   // 검색 결과의 무한 스크롤은 화면이 아니라 이 시트 본문 스크롤을 기준으로 미리 불러온다.

@@ -55,8 +55,25 @@ const SCENARIOS: Record<DevScenario, DummyScenario> = {
     suspended: false,
     flagsOff: { sms: 0.2, keyin: 0.3 },
   },
+  // 딜러 계정: 자기 단계(l3)부터 아래만. 모든 가맹점은 그룹에 속하므로 gid가 늘 들어간다.
+  dealer: {
+    levels: ['l3', 'gid', 'mid'],
+    merchantCount: 86,
+    paymentTypes: MIXED,
+    suspended: false,
+    flagsOff: { sms: 0.2, keyin: 0.3 },
+  },
+  // 대리점 계정: l2부터.
+  branch: {
+    levels: ['l2', 'l3', 'gid', 'mid'],
+    merchantCount: 342,
+    paymentTypes: MIXED,
+    suspended: false,
+    flagsOff: { sms: 0.2, keyin: 0.3 },
+  },
+  // 총판 계정: l1부터.
   agency: {
-    levels: ['l1', 'l2', 'l3', 'mid'],
+    levels: ['l1', 'l2', 'l3', 'gid', 'mid'],
     merchantCount: 1284,
     paymentTypes: MIXED,
     suspended: false,
@@ -108,11 +125,14 @@ function scenarioMerchants(): DummyMerchant[] {
 export const getDummyMerchants = (): { id: string; name: string }[] =>
   scenarioMerchants().map((item) => ({ id: item.merchantId, name: item.merchantName }))
 
-const DUMMY_LEVEL_LABEL: Record<Exclude<ScopeLevel, 'mid'>, string> = {
-  l1: '총판',
-  l2: '대리점',
-  l3: '딜러',
-  gid: '그룹',
+type NodeLevel = Exclude<ScopeLevel, 'mid'>
+
+/** 상위 단계 항목 이름(누가 봐도 가짜): "테스트대리점 1-2". */
+const NODE_NAME: Record<NodeLevel, string> = {
+  l1: '테스트총판',
+  l2: '테스트대리점',
+  l3: '테스트딜러',
+  gid: '테스트그룹',
 }
 
 /**
@@ -123,7 +143,7 @@ export function dummyScopeName(level: ScopeLevel, id: string): string | null {
   if (level === 'mid') return scenarioMerchants().find((item) => item.merchantId === id)?.merchantName ?? null
   const depth = scenario().levels.indexOf(level)
   if (depth === -1 || !new RegExp(`^[12](-[12]){${depth}}$`).test(id)) return null
-  return `테스트${DUMMY_LEVEL_LABEL[level]} ${id}`
+  return `${NODE_NAME[level]} ${id}`
 }
 
 const merchantStatus = (item: DummyMerchant): MerchantStatus => (item.suspended ? 'suspended' : 'active')
@@ -204,7 +224,11 @@ export function buildFeatureSummary(): FeatureSummary {
   }
 }
 
-/** 더미 계층 배정: 상위 단계마다 2갈래(i번째 단계 = index의 i번째 비트). id는 위에서부터의 경로("1-2"). */
+/**
+ * 더미 계층 배정: 상위 단계마다 2갈래(i번째 단계 = index의 i번째 비트). id는 위에서부터의 경로("1-2").
+ * 경로라서 한 가맹점의 gid → l3 → l2 → l1이 늘 이어진다(그룹 "1-2-1-2"의 딜러는 "1-2-1"). 시나리오 levels에 gid가 늘 있으므로
+ * 그룹 없는 가맹점은 없다. 비트가 낮은 쪽부터 갈리므로 앞 16곳만으로도 모든 갈래가 채워진다(거래·정산 더미는 앞 30곳만 쓴다).
+ */
 function nodeIds(item: DummyMerchant): Pick<MerchantListItem, 'gid' | 'l1Vid' | 'l2Vid' | 'l3Vid'> {
   const ids: Pick<MerchantListItem, 'gid' | 'l1Vid' | 'l2Vid' | 'l3Vid'> = {}
   const segments: string[] = []
@@ -274,21 +298,11 @@ export function buildMerchantPage(params: MerchantListQuery): MerchantListPage {
 
 // ---- 범위 단계 목록(필터 시트의 가맹점 단계)과 다른 더미의 범위 거르기 ----
 
-type NodeLevel = Exclude<ScopeLevel, 'mid'>
-
 const NODE_KEY: Record<NodeLevel, keyof ReturnType<typeof nodeIds>> = {
   l1: 'l1Vid',
   l2: 'l2Vid',
   l3: 'l3Vid',
   gid: 'gid',
-}
-
-/** 상위 단계 항목 이름(누가 봐도 가짜): "테스트대리점 1-2". */
-const NODE_NAME: Record<NodeLevel, string> = {
-  l1: '테스트총판',
-  l2: '테스트대리점',
-  l3: '테스트딜러',
-  gid: '테스트그룹',
 }
 
 function inScope(item: DummyMerchant, scope: ScopeFilter | undefined): boolean {

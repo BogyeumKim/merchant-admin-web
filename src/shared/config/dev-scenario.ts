@@ -17,6 +17,8 @@ export const DEV_SCENARIOS = [
   'unused',
   'suspended',
   'group',
+  'dealer',
+  'branch',
   'agency',
 ] as const
 export type DevScenario = (typeof DEV_SCENARIOS)[number]
@@ -25,7 +27,7 @@ export const DEFAULT_DEV_SCENARIO: DevScenario = 'group'
 
 /**
  * 시나리오별 계정 유형(서버 USR_TYPE). dev-mock이 가짜 토큰의 userType 클레임에 넣는다(화면 분기에는 쓰지 않는다).
- * 1 MID, 2 GID, 5 L1_VID.
+ * 1 MID, 2 GID, 3 L3_VID(딜러), 4 L2_VID(대리점), 5 L1_VID(총판).
  */
 export const DEV_SCENARIO_USER_TYPE: Record<DevScenario, UserType> = {
   terminal: 1,
@@ -36,6 +38,8 @@ export const DEV_SCENARIO_USER_TYPE: Record<DevScenario, UserType> = {
   unused: 1,
   suspended: 1,
   group: 2,
+  dealer: 3,
+  branch: 4,
   agency: 5,
 }
 
