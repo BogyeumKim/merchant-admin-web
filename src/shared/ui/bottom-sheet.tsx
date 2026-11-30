@@ -103,6 +103,9 @@ function BackCloseRegistration() {
   return <SheetClose ref={ref} hidden tabIndex={-1} />
 }
 
+/** 올린 시트 위 끝과 화면 위 사이에 남길 여백(위 safe-area, 없으면 12px). */
+const SAFE_TOP = 'max(env(safe-area-inset-top), 0.75rem)'
+
 const isTextInput = (el: EventTarget | null) => el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement
 
 /**
@@ -115,6 +118,10 @@ const isTextInput = (el: EventTarget | null) => el instanceof HTMLInputElement |
  * - 최대 높이는 보이는 높이(`visibleHeight`, `bottom`과 같은 레이아웃 기준 px) − 위 safe-area: 올린 시트의 위 끝이
  *   늘 보이는 영역 위 끝 아래에 있다. offsetTop은 높이에 쓰지 않는다(스크롤마다 시트 높이가 흔들린다).
  *   `100dvh − covered`는 키보드 애니메이션 중 dvh가 innerHeight와 어긋나 위 끝이 화면 밖으로 나갔다(실기기 −54).
+ * - 위 끝 안전 상한 `100dvh − lift − 위 여백`을 함께 둔다: WebView가 줄어든 순간(740→401) 레이아웃은 이미 줄었는데
+ *   React 상태(`lift`·`visibleHeight`)는 다음 프레임에야 바뀌어, 그 한 프레임 동안 옛 값으로 그려 위 끝이 −91(헤드리스 재현,
+ *   실기기 −208)까지 나갔다. dvh는 레이아웃과 같은 프레임에 줄어드므로 옛 `lift`와 짝지어도 위 끝 = dvh − lift − 높이 ≥ 위 여백.
+ *   평소에는 `100dvh − lift` = 보이는 높이 + offsetTop ≥ 보이는 높이라 앞 항이 이기므로 스크롤해도 높이가 흔들리지 않는다.
  * - 홈 인디케이터는 키보드 뒤에 있으므로 아래 safe-area 여백은 뺀다.
  * 시트 밖 입력칸(화면의 폼)에 포커스가 있을 때는 올리지 않는다(그쪽은 `BottomActionBar`가 맡는다).
  */
@@ -162,7 +169,7 @@ export function BottomSheetContent({
               ...style,
               bottom: lift,
               paddingBottom: 0,
-              maxHeight: `min(88dvh, calc(${visibleHeight}px - max(env(safe-area-inset-top), 0.75rem)))`,
+              maxHeight: `min(88dvh, calc(${visibleHeight}px - ${SAFE_TOP}), calc(100dvh - ${lift}px - ${SAFE_TOP}))`,
             }
           : style
       }
