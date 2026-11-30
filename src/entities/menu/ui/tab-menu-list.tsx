@@ -1,6 +1,6 @@
 import { useAccountScopeData } from '@/entities/merchant'
 import { useT } from '@/shared/i18n'
-import { Section } from '@/shared/ui/card'
+import { CardGrid, Section } from '@/shared/ui/card'
 import { ErrorState } from '@/shared/ui/error-state'
 import { RowList } from '@/shared/ui/list-row'
 
@@ -30,8 +30,9 @@ export function TabMenuList({ tab, onAction }: TabMenuListProps) {
   if (!scope) return null
 
   return (
-    // 묶음 사이 32: 묶음 제목과 카드 사이(8)·행 사이(구분선)보다 확실히 넓게 둬 묶음이 갈라져 보이게 한다.
-    <div className="flex flex-col gap-8">
+    // 폰은 1칸, 펼친 폴더블은 2칸(큰 글씨면 1칸). 규칙은 `CardGrid` 한 곳에 있어 세 탭 루트가 같이 따른다.
+    // 위아래 묶음 사이 32: 묶음 제목과 카드 사이(8)·행 사이(구분선)보다 확실히 넓게 둬 묶음이 갈라져 보이게 한다.
+    <CardGrid>
       {resolveSections(MENU_CATALOG[tab].sections, scope.features).map(({ section, items }) => (
         <Section key={section.id} title={section.titleKey && t(section.titleKey)} padding="list">
           <RowList>
@@ -54,6 +55,6 @@ export function TabMenuList({ tab, onAction }: TabMenuListProps) {
           </RowList>
         </Section>
       ))}
-    </div>
+    </CardGrid>
   )
 }

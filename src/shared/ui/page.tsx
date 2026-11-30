@@ -7,7 +7,10 @@ import { canGoBackInHistory } from '@/shared/lib/history'
 import { cn } from '@/shared/lib/utils'
 
 /**
- * 한 컬럼 화면 틀(canvas 바탕). 폴더블·태블릿에서도 같은 한 컬럼을 가운데 둔다. 높이는 고정하지 않는다(큰 글씨 대응).
+ * 화면 틀(canvas 바탕). 폴더블·태블릿에서도 한 컬럼을 가운데 둔다(42rem 상한). 높이는 고정하지 않는다(큰 글씨 대응).
+ * 대시보드형 카드 격자(`CardGrid`)에 카드가 둘 이상인 화면만 상한을 64rem으로 넓혀 펼친 화면에서 2칸이 되게 한다
+ * (한 칸 최대 30rem 안팎). 카드가 하나면 넓혀도 반쪽 카드 옆이 비기만 하므로 그대로 한 컬럼이다.
+ * 이것도 화면이 prop으로 고르지 않고 `:has()`로 본다: 목록·상세·입력 화면은 격자가 없으니 그대로 한 컬럼이다.
  * 구성: `<Page><PageHeader /><PageContent>…</PageContent><BottomActionBar>…</BottomActionBar></Page>`
  *
  * 아래 safe-area(홈 인디케이터) 여백은 화면 맨 아래 요소 한 곳만 더한다(body는 더하지 않는다, index.css).
@@ -19,7 +22,7 @@ export function Page({ children, className }: { children: ReactNode; className?:
   return (
     <main
       className={cn(
-        'mx-auto flex min-h-dvh w-full max-w-2xl flex-col pb-[env(safe-area-inset-bottom)] has-[>[data-slot=bottom-action-bar]]:pb-0',
+        'mx-auto flex min-h-dvh w-full max-w-2xl flex-col pb-[env(safe-area-inset-bottom)] has-[[data-slot=card-grid]>*+*]:max-w-5xl has-[>[data-slot=bottom-action-bar]]:pb-0',
         className,
       )}
     >
