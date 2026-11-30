@@ -1,17 +1,9 @@
-import { useEffect, useRef, useState, type ComponentProps, type RefObject } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import { ChevronRight } from 'lucide-react'
-import { enUS, ko } from 'react-day-picker/locale'
 
 import type { MerchantScope } from '@/entities/merchant'
 import { useT } from '@/shared/i18n'
-import {
-  calendarDateToKey,
-  dateKeyToCalendarDate,
-  PERIOD_PRESETS,
-  todayKey,
-  type DateRange,
-  type PeriodPreset,
-} from '@/shared/lib/date'
+import { PERIOD_PRESETS, type PeriodPreset } from '@/shared/lib/date'
 import { cn } from '@/shared/lib/utils'
 import { useLocale } from '@/shared/model/prefs-store'
 import { AmountField } from '@/shared/ui/amount-field'
@@ -23,21 +15,14 @@ import {
   SHEET_TOGGLE_ITEM_CLASS,
 } from '@/shared/ui/bottom-sheet'
 import { Button } from '@/shared/ui/button'
-import { Calendar, CalendarDayButton } from '@/shared/ui/calendar'
 import { Sheet, SheetDescription, SheetFooter } from '@/shared/ui/sheet'
 import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group'
 
 import { periodText, PRESET_LABEL } from '../model/condition-text'
 import type { ListKind, ListOption } from '../model/list-kind'
+import { defaultConditions, periodToRange, type ListConditions } from '../model/use-list-conditions'
+import { PeriodStep } from './period-step'
 import { ScopeStep } from './scope-step'
-import {
-  customPeriodError,
-  defaultConditions,
-  earliestFrom,
-  latestTo,
-  periodToRange,
-  type ListConditions,
-} from '../model/use-list-conditions'
 
 type FilterSheetProps = {
   open: boolean
@@ -80,7 +65,7 @@ const isPreset = (value: string): value is PeriodPreset => PERIOD_PRESETS.some((
 function FilterBody({ kind, applied, merchantScope, titleRef, onApply }: FilterBodyProps) {
   const t = useT()
   const [draft, setDraft] = useState<ListConditions>(applied)
-  const [step, setStep] = useState<'conditions' | 'scope'>('conditions')
+  const [step, setStep] = useState<'conditions' | 'scope' | 'period'>('conditions')
   const [amountTouched, setAmountTouched] = useState(false)
 
   // 단계가 바뀌면 누른 버튼이 사라지므로 새 단계의 제목으로 포커스를 옮긴다(스크린리더가 단계 전환을 알게).
@@ -93,15 +78,14 @@ function FilterBody({ kind, applied, merchantScope, titleRef, onApply }: FilterB
     titleRef.current?.focus()
   }, [step, titleRef])
 
+  const locale = useLocale()
   const selectable = merchantScope?.selectable ?? false
-  const today = todayKey()
-  const custom = draft.period.type === 'custom' ? draft.period : null
   const mode: PeriodMode = draft.period.type === 'preset' ? draft.period.preset : 'custom'
-  const periodError = custom ? customPeriodError(custom, today) : undefined
   const amountInvalid = draft.min !== null && draft.max !== null && draft.min > draft.max
   const update = (next: Partial<ListConditions>) => setDraft((prev) => ({ ...prev, ...next }))
 
-  // 가맹점 고르기는 시트를 겹쳐 열지 않고 같은 시트 안의 단계로 바꾼다(뒤로 버튼으로 조건 화면에 돌아옴).
+  // 가맹점 고르기·기간 직접 설정은 시트를 겹쳐 열지 않고 같은 시트 안의 단계로 바꾼다(뒤로 버튼으로 조건 화면에 돌아옴).
+  // 앱 뒤로가기(`nav.back`)는 두 단계 모두 시트 전체를 닫는다(`closeOpenBottomSheet`, 초안 버림).
   if (step === 'scope' && merchantScope) {
     return (
       <ScopeStep
@@ -117,7 +101,23 @@ function FilterBody({ kind, applied, merchantScope, titleRef, onApply }: FilterB
     )
   }
 
+  if (step === 'period') {
+    return (
+      <PeriodStep
+        initial={periodToRange(draft.period)}
+        titleRef={titleRef}
+        onBack={() => setStep('conditions')}
+        onDone={(range) => {
+          update({ period: { type: 'custom', ...range } })
+          setStep('conditions')
+        }}
+      />
+    )
+  }
+
   const scopeName = draft.scope?.name ?? t('txList.scope.all')
+  // 직접 설정 기간이 들어 있으면 칩이 그 날짜("11.01 ~ 11.30")를 보여 준다.
+  const customRange = draft.period.type === 'custom' ? periodText(t, locale, draft.period) : null
 
   return (
     <>
@@ -150,15 +150,9 @@ function FilterBody({ kind, applied, merchantScope, titleRef, onApply }: FilterB
             className="flex-wrap"
             value={mode}
             onValueChange={(value) => {
-              // 빈 값(선택 해제)은 무시한다: 라디오처럼 늘 하나가 골라져 있다.
-              if (!value) return
-              if (isPreset(value)) {
-                update({ period: { type: 'preset', preset: value } })
-                return
-              }
-              // 직접 설정은 지금 보던 범위에서 시작한다.
-              const current = periodToRange(draft.period)
-              update({ period: { type: 'custom', ...current } })
+              // 직접 설정은 값을 바로 바꾸지 않고 단계를 연다(아래 onClick). 빈 값(선택 해제)도 무시한다:
+              // 라디오처럼 늘 하나가 골라져 있다.
+              if (isPreset(value)) update({ period: { type: 'preset', preset: value } })
             }}
           >
             {PERIOD_PRESETS.map((preset) => (
@@ -166,18 +160,16 @@ function FilterBody({ kind, applied, merchantScope, titleRef, onApply }: FilterB
                 {t(PRESET_LABEL[preset])}
               </ToggleGroupItem>
             ))}
-            <ToggleGroupItem value="custom" className={SHEET_TOGGLE_ITEM_CLASS}>
-              {t('txList.period.custom')}
+            <ToggleGroupItem
+              value="custom"
+              className={cn(SHEET_TOGGLE_ITEM_CLASS, 'tabular-nums')}
+              // 날짜를 보여 줄 때는 무엇을 하는 칩인지 이름에 함께 넣는다.
+              aria-label={customRange === null ? undefined : t('txList.period.customApplied', { range: customRange })}
+              onClick={() => setStep('period')}
+            >
+              {customRange ?? t('txList.period.custom')}
             </ToggleGroupItem>
           </ToggleGroup>
-          {custom && (
-            <CustomPeriodCalendar
-              range={custom}
-              today={today}
-              error={periodError && t(periodError)}
-              onChange={(range) => update({ period: { type: 'custom', ...range } })}
-            />
-          )}
           <p className="text-sm text-muted-foreground">{t('txList.period.help')}</p>
         </section>
 
@@ -232,100 +224,11 @@ function FilterBody({ kind, applied, merchantScope, titleRef, onApply }: FilterB
         >
           {t('txList.filter.reset')}
         </Button>
-        <Button
-          size="lg"
-          className="flex-[2]"
-          disabled={periodError !== undefined || amountInvalid}
-          onClick={() => onApply(draft)}
-        >
+        <Button size="lg" className="flex-[2]" disabled={amountInvalid} onClick={() => onApply(draft)}>
           {t('txList.filter.apply')}
         </Button>
       </SheetFooter>
     </>
-  )
-}
-
-/**
- * 고른 날(범위 양 끝)은 ink 채움 + card 글자. 원본의 선택색 `primary`는 브랜드 빨강이라(빨강은 주 버튼·링크 전용)
- * 사용처에서 바꾼다. 원본 `CalendarDayButton`은 고치지 않고 className만 더한다(뒤 클래스가 이긴다).
- */
-const DAY_SELECTED_CLASS =
-  'data-[range-end=true]:bg-ink data-[range-end=true]:text-card data-[range-start=true]:bg-ink data-[range-start=true]:text-card data-[selected-single=true]:bg-ink data-[selected-single=true]:text-card text-base'
-
-function InkDayButton({ className, ...props }: ComponentProps<typeof CalendarDayButton>) {
-  return <CalendarDayButton className={cn(DAY_SELECTED_CLASS, className)} {...props} />
-}
-
-/**
- * 직접 설정: 같은 시트 안의 달력(범위 선택, 시트를 겹쳐 열지 않는다).
- * - 누르는 순서: 첫 날 → 끝 날. 첫 날을 누르면 그날 하루로 잡고, 끝 날을 고를 수 있는 칸만 남긴다(한 번에 최대 3개월).
- *   끝 날이 첫 날보다 앞이면 둘을 바꿔 잡는다. 다 고른 뒤 다시 누르면 새로 시작한다.
- * - 오늘 뒤는 고를 수 없고 다음 달로 넘어가지도 않는다. 과거는 막지 않는다.
- * - 칸 크기는 최대 44px, 좁은 화면·큰 글씨에서는 화면 폭(12vw)에 맞춰 줄어 가로로 넘치지 않는다.
- */
-function CustomPeriodCalendar({
-  range,
-  today,
-  error,
-  onChange,
-}: {
-  range: DateRange
-  today: string
-  error: string | undefined
-  onChange: (range: DateRange) => void
-}) {
-  const t = useT()
-  const locale = useLocale()
-  // 첫 날만 고르고 끝 날을 기다리는 중이면 그 날짜 키.
-  const [anchor, setAnchor] = useState<string | null>(null)
-
-  const pick = (day: string) => {
-    if (anchor === null) {
-      setAnchor(day)
-      onChange({ from: day, to: day })
-      return
-    }
-    setAnchor(null)
-    onChange(day < anchor ? { from: day, to: anchor } : { from: anchor, to: day })
-  }
-
-  const todayDate = dateKeyToCalendarDate(today)
-  const disabled = [
-    { after: todayDate },
-    ...(anchor === null
-      ? []
-      : [
-          { before: dateKeyToCalendarDate(earliestFrom(anchor)) },
-          { after: dateKeyToCalendarDate(latestTo(anchor, today)) },
-        ]),
-  ]
-
-  return (
-    <div className="flex flex-col gap-3 pt-2">
-      <p className="text-base font-semibold tabular-nums" aria-live="polite">
-        {periodText(t, locale, { type: 'custom', ...range })}
-        {anchor !== null && (
-          <span className="block text-sm font-normal text-muted-foreground">{t('txList.period.pickEnd')}</span>
-        )}
-      </p>
-      <Calendar
-        mode="range"
-        locale={locale === 'ko' ? ko : enUS}
-        selected={{ from: dateKeyToCalendarDate(range.from), to: dateKeyToCalendarDate(range.to) }}
-        onSelect={(_, day) => pick(calendarDateToKey(day))}
-        defaultMonth={dateKeyToCalendarDate(range.to)}
-        endMonth={todayDate}
-        disabled={disabled}
-        showOutsideDays={false}
-        components={{ DayButton: InkDayButton }}
-        className="mx-auto bg-transparent p-0 [--cell-size:min(--spacing(11),12vw)]"
-      />
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
-    </div>
   )
 }
 
