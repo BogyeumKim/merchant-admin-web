@@ -45,13 +45,8 @@ export const SHEET_TITLE_CLASS = 'min-w-0 flex-1 text-lg font-bold outline-none'
 /** 본문: 넘치면 이 칸만 스크롤한다(헤더·하단 버튼은 고정, 큰 글씨에서도 버튼이 화면 밖으로 밀리지 않게). */
 export const SHEET_BODY_CLASS = 'flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-6 pb-6'
 
-/**
- * 하단 버튼 줄(`SheetFooter`에 붙인다). 본문과 위 테두리로 나눈다.
- * 버튼은 가로로 놓고(`flex-1`·`flex-[2]` 등) 둘이 한 줄에 들어가지 않으면(좁은 화면·큰 글씨) 다음 줄로 내린다:
- * 버튼은 줄어들지 않으므로(`shrink-0`) 줄바꿈이 없으면 시트 오른쪽 밖으로 넘친다(344px·175%에서 오른쪽 끝 356px).
- * 줄을 넘긴 버튼은 각자 한 줄을 다 쓴다. 버튼 하나(`w-full`)나 둘 다 `w-full`이면 위아래로 쌓인다.
- */
-export const SHEET_FOOTER_CLASS = 'flex-row flex-wrap border-t px-6'
+/** 하단 버튼 줄(`SheetFooter`에 붙인다). 본문과 위 테두리로 나눈다. */
+export const SHEET_FOOTER_CLASS = 'border-t px-6'
 
 /**
  * 시트 안 선택 토글(`ToggleGroupItem`) 모양: 회색 채움 알약, 고르면 ink 채움 + card 글자
@@ -108,9 +103,6 @@ const isTextInput = (el: EventTarget | null) => el instanceof HTMLInputElement |
  * - 최대 높이는 스크롤 위치와 무관한 `covered`로 줄인다(보이는 높이 − 위 safe-area): 올린 시트의 위 끝이 화면 위
  *   safe-area 밖으로 나가지 않게. offsetTop은 높이에 쓰지 않는다(스크롤마다 시트 높이가 흔들린다).
  * - 홈 인디케이터는 키보드 뒤에 있으므로 아래 safe-area 여백은 뺀다.
- * - 올린 시트가 너무 낮아 본문에 포커스한 칸조차 보이지 않으면(큰 글씨에서 하단 버튼이 두 줄로 쌓인 경우: 344px·175%,
- *   보이는 높이 440에서 본문 49px) 키보드가 떠 있는 동안 하단 버튼 줄을 숨긴다. 완료 키로 키보드를 닫으면 다시 보인다.
- *   한 번 좁았던 시트는 닫힐 때까지 그대로 둔다(숨기면 본문이 넓어져 다시 보이는 깜빡임을 막는다).
  * 시트 밖 입력칸(화면의 폼)에 포커스가 있을 때는 올리지 않는다(그쪽은 `BottomActionBar`가 맡는다).
  */
 export function BottomSheetContent({
@@ -123,17 +115,16 @@ export function BottomSheetContent({
 }: Omit<ComponentProps<typeof SheetContent>, 'ref'>) {
   const contentRef = useRef<HTMLDivElement>(null)
   const [editing, setEditing] = useState(false)
-  const [cramped, setCramped] = useState(false)
   const { keyboardOpen, lift, covered } = useKeyboardInset()
   const raised = editing && keyboardOpen
-  useKeepSheetFieldVisible(raised, contentRef, lift, setCramped)
+  useKeepSheetFieldVisible(raised, contentRef, lift)
 
   return (
     <SheetContent
       ref={contentRef}
       side="bottom"
       showCloseButton={false}
-      className={cn(BOTTOM_SHEET_CLASS, raised && cramped && '[&>[data-slot=sheet-footer]]:hidden', className)}
+      className={cn(BOTTOM_SHEET_CLASS, className)}
       style={
         raised
           ? {
@@ -170,12 +161,7 @@ const FOCUS_GAP_PX = 16
  * 하단 바(`useKeepFocusedFieldVisible`)와 같이 사용자 스크롤을 끌어당기지 않도록 올린 순간·포커스 이동·
  * 보이는 영역/레이아웃 크기 변화 때만, 키보드 애니메이션 뒤 값이 자리 잡도록 두 프레임 뒤에 맞춘다(스크롤 이벤트에는 하지 않음).
  */
-function useKeepSheetFieldVisible(
-  raised: boolean,
-  contentRef: RefObject<HTMLDivElement | null>,
-  lift: number,
-  setCramped: (cramped: true) => void,
-) {
+function useKeepSheetFieldVisible(raised: boolean, contentRef: RefObject<HTMLDivElement | null>, lift: number) {
   const liftRef = useRef(lift)
   useEffect(() => {
     liftRef.current = lift
@@ -184,7 +170,6 @@ function useKeepSheetFieldVisible(
     const viewport = window.visualViewport
     if (!raised || !viewport) return
     let frame = 0
-    let crampedOnce = false
     const schedule = () => {
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(() => {
@@ -204,13 +189,6 @@ function useKeepSheetFieldVisible(
       const bottom = Math.min(box.bottom, window.innerHeight - liftRef.current) - FOCUS_GAP_PX
       const top = box.top + FOCUS_GAP_PX
       const rect = field.getBoundingClientRect()
-      // 본문이 칸 하나도 못 담으면 하단 버튼 줄을 숨기고, 본문이 넓어진 뒤(두 프레임 뒤) 한 번만 다시 맞춘다.
-      if (!crampedOnce && scroller.clientHeight < rect.height + FOCUS_GAP_PX * 2) {
-        crampedOnce = true
-        setCramped(true)
-        schedule()
-        return
-      }
       if (rect.bottom > bottom) scroller.scrollTop += rect.bottom - bottom
       else if (rect.top < top) scroller.scrollTop -= top - rect.top
     }
@@ -224,7 +202,7 @@ function useKeepSheetFieldVisible(
       window.removeEventListener('resize', schedule)
       document.removeEventListener('focusin', schedule)
     }
-  }, [raised, contentRef, setCramped])
+  }, [raised, contentRef])
 }
 
 function isScrollable(el: HTMLElement): boolean {

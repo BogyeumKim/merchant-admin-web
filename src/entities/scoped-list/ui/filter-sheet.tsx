@@ -199,18 +199,31 @@ function FilterBody({ kind, applied, merchantScope, titleRef, onApply }: FilterB
         />
       </div>
 
-      <SheetFooter className={SHEET_FOOTER_CLASS}>
+      {/*
+        [초기화][적용]은 늘 한 줄(1:2). 두 줄로 쌓으면 큰 글씨에서 버튼 줄이 시트의 절반을 차지해(344px·175%에서 267px)
+        키보드를 띄웠을 때 본문이 남지 않는다. 칸 최소 폭은 글자 폭(1fr의 자동 최소)이라 좁으면 [초기화] 칸이 글자만큼 넓어지고,
+        좌우 여백을 줄여(px-3) 344px·175%에서도 한 줄에 들어간다. 그보다 좁으면 버튼 안에서 줄바꿈한다(높이 고정 없음).
+      */}
+      <SheetFooter className={cn(SHEET_FOOTER_CLASS, 'grid grid-cols-[1fr_2fr]')}>
         {/* 초기화는 기본값으로만 되돌리고 시트는 닫지 않는다. */}
-        <Button variant="secondary" size="lg" className="flex-1" onClick={() => setDraft(defaultConditions(kind))}>
+        <Button
+          variant="secondary"
+          size="lg"
+          className={FOOTER_BUTTON_CLASS}
+          onClick={() => setDraft(defaultConditions(kind))}
+        >
           {t('txList.filter.reset')}
         </Button>
-        <Button size="lg" className="flex-[2]" disabled={amountInvalid} onClick={() => onApply(draft)}>
+        <Button size="lg" className={FOOTER_BUTTON_CLASS} disabled={amountInvalid} onClick={() => onApply(draft)}>
           {t('txList.filter.apply')}
         </Button>
       </SheetFooter>
     </>
   )
 }
+
+/** 하단 두 버튼: 좌우 여백을 줄이고 글자가 넘치면 버튼 안에서 줄바꿈(높이는 내용대로). */
+const FOOTER_BUTTON_CLASS = 'h-auto px-3 whitespace-normal'
 
 const ALL = '__all__'
 
