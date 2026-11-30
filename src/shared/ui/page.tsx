@@ -9,9 +9,23 @@ import { cn } from '@/shared/lib/utils'
 /**
  * 한 컬럼 화면 틀(canvas 바탕). 폴더블·태블릿에서도 같은 한 컬럼을 가운데 둔다. 높이는 고정하지 않는다(큰 글씨 대응).
  * 구성: `<Page><PageHeader /><PageContent>…</PageContent><BottomActionBar>…</BottomActionBar></Page>`
+ *
+ * 아래 safe-area(홈 인디케이터) 여백은 화면 맨 아래 요소 한 곳만 더한다(body는 더하지 않는다, index.css).
+ * 하단 버튼 바가 있으면 바가 더하므로(키보드가 열리면 바가 뺀다) 여기서는 0, 없으면 여기서 더해 마지막 내용이
+ * 홈 인디케이터에 가리지 않게 한다. 바 유무를 prop으로 받지 않고 CSS `:has()`로 본다: 화면마다 맞춰 줄 값이 없고
+ * Tailwind v4가 이미 요구하는 브라우저 범위(iOS 16.4+)에서 지원된다.
  */
 export function Page({ children, className }: { children: ReactNode; className?: string }) {
-  return <main className={cn('mx-auto flex min-h-dvh w-full max-w-2xl flex-col', className)}>{children}</main>
+  return (
+    <main
+      className={cn(
+        'mx-auto flex min-h-dvh w-full max-w-2xl flex-col pb-[env(safe-area-inset-bottom)] has-[>[data-slot=bottom-action-bar]]:pb-0',
+        className,
+      )}
+    >
+      {children}
+    </main>
+  )
 }
 
 /** 본문: 좌우 여백(gutter 16), 묶음 사이 24. 남는 높이를 채워 하단 버튼을 아래로 민다. */

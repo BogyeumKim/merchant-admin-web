@@ -24,13 +24,16 @@ type BottomActionBarProps = {
 /**
  * 화면 아래 고정 주 버튼 자리(`<Button size="lg" className="w-full">`). `Page`의 마지막 자식으로 둔다.
  * `fixed`가 아닌 `sticky`라 내용이 짧으면 화면 맨 아래, 길면 스크롤해도 아래에 붙고, 내용을 가리지 않는다(여백 계산 불필요).
- * 앱 밖 단독 실행·전체 화면 WebView에서는 홈 인디케이터만큼 아래 여백을 더한다.
+ * 홈 인디케이터만큼 아래 여백을 더한다(앱 WebView에서도 safe-area는 0이 아니다). 이 바가 있는 화면에서는
+ * `Page`가 아래 여백을 더하지 않는다(`data-slot`으로 알아본다, 이중 여백 방지).
  */
 export function BottomActionBar({ children, liftAboveKeyboard = false }: BottomActionBarProps) {
   return liftAboveKeyboard ? (
     <KeyboardAwareBar>{children}</KeyboardAwareBar>
   ) : (
-    <div className={BAR_CLASS}>{children}</div>
+    <div data-slot="bottom-action-bar" className={BAR_CLASS}>
+      {children}
+    </div>
   )
 }
 
@@ -41,10 +44,16 @@ export function BottomActionBar({ children, liftAboveKeyboard = false }: BottomA
 function KeyboardAwareBar({ children }: { children: ReactNode }) {
   const { keyboardOpen, lift } = useKeyboardInset()
   return keyboardOpen ? (
-    <div className={BAR_ON_KEYBOARD_CLASS} style={lift > 0 ? { bottom: lift } : undefined}>
+    <div
+      data-slot="bottom-action-bar"
+      className={BAR_ON_KEYBOARD_CLASS}
+      style={lift > 0 ? { bottom: lift } : undefined}
+    >
       {children}
     </div>
   ) : (
-    <div className={BAR_CLASS}>{children}</div>
+    <div data-slot="bottom-action-bar" className={BAR_CLASS}>
+      {children}
+    </div>
   )
 }
