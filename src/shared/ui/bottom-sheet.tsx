@@ -115,13 +115,15 @@ const isTextInput = (el: EventTarget | null) => el instanceof HTMLInputElement |
  * 시트는 화면 아래에 고정(fixed)이라 iOS처럼 키보드가 덮기만 하면 아래쪽(금액 칸, 하단 버튼)이 키보드 뒤에 남는다.
  * - `bottom`은 하단 바와 같은 `lift`(보이는 영역 아래 끝까지): 덮기만 하는 iOS에서는 보이는 영역이 레이아웃 안에서
  *   내려간 만큼(offsetTop)을 빼야 키보드 바로 위에 붙는다. WebView가 줄어드는 경우는 입력 액세서리 바만큼만 올라간다.
- * - 최대 높이는 보이는 높이(`visibleHeight`, `bottom`과 같은 레이아웃 기준 px) − 위 safe-area: 올린 시트의 위 끝이
- *   늘 보이는 영역 위 끝 아래에 있다. offsetTop은 높이에 쓰지 않는다(스크롤마다 시트 높이가 흔들린다).
- *   `100dvh − covered`는 키보드 애니메이션 중 dvh가 innerHeight와 어긋나 위 끝이 화면 밖으로 나갔다(실기기 −54).
- * - 위 끝 안전 상한 `100dvh − lift − 위 여백`을 함께 둔다: WebView가 줄어든 순간(740→401) 레이아웃은 이미 줄었는데
- *   React 상태(`lift`·`visibleHeight`)는 다음 프레임에야 바뀌어, 그 한 프레임 동안 옛 값으로 그려 위 끝이 −91(헤드리스 재현,
- *   실기기 −208)까지 나갔다. dvh는 레이아웃과 같은 프레임에 줄어드므로 옛 `lift`와 짝지어도 위 끝 = dvh − lift − 높이 ≥ 위 여백.
- *   평소에는 `100dvh − lift` = 보이는 높이 + offsetTop ≥ 보이는 높이라 앞 항이 이기므로 스크롤해도 높이가 흔들리지 않는다.
+ * - 최대 높이 = 셋 중 가장 작은 값. offsetTop은 높이에 쓰지 않는다(스크롤마다 시트 높이가 흔들린다, 30b5c33).
+ *   1) `88%`: 평소 상한(키보드 없을 때의 `max-h-[88dvh]`와 같은 크기).
+ *   2) `visibleHeight − 위 여백`: 위 끝이 보이는 영역 위 끝 아래에 있게(덮기만 하는 iOS는 보이는 영역이 offsetTop만큼 내려가 있다).
+ *      평소에는 이 항이 가장 작다.
+ *   3) `100% − lift − 위 여백`: 프레임 안전 상한. WebView가 줄어든 프레임에 React 상태(`lift`·`visibleHeight`)는 다음 커밋까지
+ *      옛 값이라 위 끝이 화면 밖으로 나갔다(헤드리스 740→401 한 프레임 −91, 실기기 −99·−169·−208). %는 고정 위치 요소의
+ *      기준 상자(레이아웃 뷰포트, 시트 조상에 transform 없음) 높이라 레이아웃과 같은 프레임에 다시 계산되고, 옛 `lift`가
+ *      크면 높이만 작아질 뿐이라 위 끝 = 100% − lift − 높이 ≥ 위 여백. dvh는 실기기에서 한 프레임 늦어 쓰지 않는다.
+ *      평소에는 100% − lift = 보이는 높이 + offsetTop ≥ 2)라 2)가 이긴다.
  * - 홈 인디케이터는 키보드 뒤에 있으므로 아래 safe-area 여백은 뺀다.
  * 시트 밖 입력칸(화면의 폼)에 포커스가 있을 때는 올리지 않는다(그쪽은 `BottomActionBar`가 맡는다).
  */
@@ -169,7 +171,7 @@ export function BottomSheetContent({
               ...style,
               bottom: lift,
               paddingBottom: 0,
-              maxHeight: `min(88dvh, calc(${visibleHeight}px - ${SAFE_TOP}), calc(100dvh - ${lift}px - ${SAFE_TOP}))`,
+              maxHeight: `min(88%, calc(${visibleHeight}px - ${SAFE_TOP}), calc(100% - ${lift}px - ${SAFE_TOP}))`,
             }
           : style
       }
