@@ -1,5 +1,6 @@
 import { useT } from '@/shared/i18n'
 import { formatNumber } from '@/shared/lib/format'
+import { cn } from '@/shared/lib/utils'
 import { useLocale } from '@/shared/model/prefs-store'
 
 import { TextField, type TextFieldProps } from './text-field'
@@ -25,11 +26,13 @@ export function AmountField({ value, onValueChange, max = Number.MAX_SAFE_INTEGE
 
   return (
     <TextField
+      // 기본은 완료 키. 칸이 둘 이상이면 화면이 앞 칸에 "next"를 준다.
+      enterKeyHint="done"
       {...props}
+      className={cn('tabular-nums', props.className)}
       type="text"
       inputMode="numeric"
       autoComplete="off"
-      enterKeyHint="done"
       value={value === null ? '' : formatNumber(value, locale)}
       suffix={t('amount.unit')}
       onChange={(event) => {

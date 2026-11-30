@@ -213,6 +213,8 @@ export const en = {
   'txList.period.errorFuture': 'You can’t choose a date after today.',
   'txList.amount.min': 'Minimum amount',
   'txList.amount.max': 'Maximum amount',
+  'txList.amount.minShort': 'Min',
+  'txList.amount.maxShort': 'Max',
   'txList.amount.hint': 'For an exact amount, enter the same amount in both fields.',
   'txList.amount.error': 'The maximum must be the same as or more than the minimum.',
   'txList.amount.between': '{min}–{max}',

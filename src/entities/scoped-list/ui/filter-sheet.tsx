@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type RefObject } from 'react'
-import { ChevronRight } from 'lucide-react'
+import { useEffect, useId, useRef, useState, type RefObject } from 'react'
+import { ChevronRight, CircleAlert } from 'lucide-react'
 
 import type { MerchantScope } from '@/entities/merchant'
 import { useT } from '@/shared/i18n'
@@ -66,7 +66,6 @@ function FilterBody({ kind, applied, merchantScope, titleRef, onApply }: FilterB
   const t = useT()
   const [draft, setDraft] = useState<ListConditions>(applied)
   const [step, setStep] = useState<'conditions' | 'scope' | 'period'>('conditions')
-  const [amountTouched, setAmountTouched] = useState(false)
 
   // 단계가 바뀌면 누른 버튼이 사라지므로 새 단계의 제목으로 포커스를 옮긴다(스크린리더가 단계 전환을 알게).
   const firstRender = useRef(true)
@@ -191,37 +190,18 @@ function FilterBody({ kind, applied, merchantScope, titleRef, onApply }: FilterB
           />
         )}
 
-        <section className="flex flex-col gap-3 pb-2">
-          <h3 className="text-base font-bold">{t('txList.section.amount')}</h3>
-          <AmountField
-            label={t('txList.amount.min')}
-            value={draft.min}
-            onValueChange={(min) => update({ min })}
-            onBlur={() => setAmountTouched(true)}
-          />
-          <AmountField
-            label={t('txList.amount.max')}
-            value={draft.max}
-            onValueChange={(max) => update({ max })}
-            onBlur={() => setAmountTouched(true)}
-            hint={t('txList.amount.hint')}
-            // 최소 > 최대는 칸에서 벗어날 때만 알린다(입력 중에는 띄우지 않음). 고치면 바로 사라진다.
-            error={amountTouched && amountInvalid ? t('txList.amount.error') : undefined}
-          />
-        </section>
+        <AmountRange
+          min={draft.min}
+          max={draft.max}
+          invalid={amountInvalid}
+          onMin={(min) => update({ min })}
+          onMax={(max) => update({ max })}
+        />
       </div>
 
       <SheetFooter className={cn(SHEET_FOOTER_CLASS, 'flex-row')}>
         {/* 초기화는 기본값으로만 되돌리고 시트는 닫지 않는다. */}
-        <Button
-          variant="secondary"
-          size="lg"
-          className="flex-1"
-          onClick={() => {
-            setDraft(defaultConditions(kind))
-            setAmountTouched(false)
-          }}
-        >
+        <Button variant="secondary" size="lg" className="flex-1" onClick={() => setDraft(defaultConditions(kind))}>
           {t('txList.filter.reset')}
         </Button>
         <Button size="lg" className="flex-[2]" disabled={amountInvalid} onClick={() => onApply(draft)}>
@@ -267,5 +247,78 @@ function OptionSection({
         ))}
       </ToggleGroup>
     </section>
+  )
+}
+
+type AmountRangeProps = {
+  min: number | null
+  max: number | null
+  /** 최소 > 최대 */
+  invalid: boolean
+  onMin: (value: number | null) => void
+  onMax: (value: number | null) => void
+}
+
+/**
+ * 금액: `<fieldset>` + 제목 하나, [최소 ___원] ~ [최대 ___원] 한 줄(채움형 칸). 도움말·오류는 줄 아래에 한 번만 두고
+ * 두 칸이 같이 가리킨다(`aria-describedby`). 최소 > 최대면 입력 중에도 바로 이유를 보여 준다: [적용]이 왜 꺼졌는지
+ * 보이게(칸에서 벗어나야 보이면 꺼진 버튼만 남는다).
+ * 줄 폭(컨테이너, rem 기준)이 17rem보다 좁으면(좁은 화면·큰 글씨) 위아래로 쌓는다(ListRow와 같은 방식).
+ * 키보드: 최소의 다음 키 → 최대로, 최대의 완료 키 → 키보드만 닫는다(적용은 사용자가 버튼으로).
+ */
+function AmountRange({ min, max, invalid, onMin, onMax }: AmountRangeProps) {
+  const t = useT()
+  const messageId = `${useId()}-amount-message`
+  const maxRef = useRef<HTMLInputElement>(null)
+  return (
+    <fieldset className="flex min-w-0 flex-col gap-2 pb-2">
+      <legend className="mb-2 text-base font-bold">{t('txList.section.amount')}</legend>
+      <div className="@container">
+        <div className="grid grid-cols-1 gap-2 @min-[17rem]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] @min-[17rem]:items-center">
+          <AmountField
+            variant="filled"
+            label={t('txList.amount.minShort')}
+            aria-label={t('txList.amount.min')}
+            aria-describedby={messageId}
+            value={min}
+            onValueChange={onMin}
+            enterKeyHint="next"
+            onKeyDown={(event) => {
+              if (event.key !== 'Enter') return
+              event.preventDefault()
+              maxRef.current?.focus()
+            }}
+          />
+          <span aria-hidden className="hidden text-base text-muted-foreground @min-[17rem]:block">
+            ~
+          </span>
+          <AmountField
+            ref={maxRef}
+            variant="filled"
+            label={t('txList.amount.maxShort')}
+            aria-label={t('txList.amount.max')}
+            aria-describedby={messageId}
+            value={max}
+            onValueChange={onMax}
+            invalid={invalid}
+            onKeyDown={(event) => {
+              if (event.key !== 'Enter') return
+              event.preventDefault()
+              event.currentTarget.blur()
+            }}
+          />
+        </div>
+      </div>
+      <div id={messageId} aria-live="polite">
+        {invalid ? (
+          <p className="flex items-start gap-1.5 text-sm text-destructive">
+            <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+            {t('txList.amount.error')}
+          </p>
+        ) : (
+          <p className="text-sm text-muted-foreground">{t('txList.amount.hint')}</p>
+        )}
+      </div>
+    </fieldset>
   )
 }

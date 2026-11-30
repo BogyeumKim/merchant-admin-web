@@ -211,6 +211,8 @@ export const ko: Messages = {
   'txList.period.errorFuture': '오늘 이후 날짜는 고를 수 없어요',
   'txList.amount.min': '최소 금액',
   'txList.amount.max': '최대 금액',
+  'txList.amount.minShort': '최소',
+  'txList.amount.maxShort': '최대',
   'txList.amount.hint': '정확한 금액은 두 칸에 같은 금액을 넣어 주세요',
   'txList.amount.error': '최대 금액은 최소 금액보다 크거나 같아야 해요',
   'txList.amount.between': '{min}~{max}',
