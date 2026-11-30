@@ -32,7 +32,7 @@ import type { ListKind, ListOption } from '../model/list-kind'
 import { ScopeStep } from './scope-step'
 import {
   customPeriodError,
-  DEFAULT_CONDITIONS,
+  defaultConditions,
   earliestFrom,
   latestTo,
   periodToRange,
@@ -226,7 +226,7 @@ function FilterBody({ kind, applied, merchantScope, titleRef, onApply }: FilterB
           size="lg"
           className="flex-1"
           onClick={() => {
-            setDraft(DEFAULT_CONDITIONS)
+            setDraft(defaultConditions(kind))
             setAmountTouched(false)
           }}
         >

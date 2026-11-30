@@ -20,7 +20,7 @@ import { ListSkeleton, Skeleton } from '@/shared/ui/skeleton'
 import { summaryParts } from '../model/condition-text'
 import { FilterSheet } from './filter-sheet'
 import type { ListKind } from '../model/list-kind'
-import { changedCount, DEFAULT_CONDITIONS, type ListConditionsState } from '../model/use-list-conditions'
+import { changedCount, defaultConditions, type ListConditionsState } from '../model/use-list-conditions'
 
 /** 행을 그릴 때 함께 받는 화면 정보. */
 export type RowContext = {
@@ -67,7 +67,7 @@ export function ListBody<T>({ kind, state, query, getTime, getKey, renderRow, em
   const items = query.data?.pages.flatMap((page) => page.items) ?? []
   const busy = query.isPlaceholderData
 
-  const reset = () => state.apply(DEFAULT_CONDITIONS)
+  const reset = () => state.apply(defaultConditions(kind))
   const expand = () => state.apply({ ...conditions, period: { type: 'preset', preset: 'threeMonths' } })
   const isThreeMonths = conditions.period.type === 'preset' && conditions.period.preset === 'threeMonths'
 

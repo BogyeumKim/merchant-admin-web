@@ -1,6 +1,7 @@
 import type { LucideIcon } from 'lucide-react'
 
 import type { MessageKey } from '@/shared/i18n'
+import type { PeriodPreset } from '@/shared/lib/date'
 
 export type ListOption = { value: string; label: MessageKey }
 
@@ -28,6 +29,8 @@ export type ListKind = {
   inset: 'icon' | 'none'
   /** 끝까지 불러왔을 때 문구. 없으면 공용 기본 문구. */
   endLabel?: MessageKey
+  /** 기본 조회 기간. 없으면 1주. [초기화]·주소에 기간이 없을 때 이 값으로 연다(선지급 내역은 3개월, 사용자 결정). */
+  defaultPeriod?: PeriodPreset
 }
 
 /** 평상 상태면 배지를 빼고, 예외 상태면 넘긴 배지를 그대로 돌려준다. */

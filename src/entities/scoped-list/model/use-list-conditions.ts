@@ -35,17 +35,18 @@ export type ListConditions = {
   scope: ScopeSelection | null
 }
 
-const DEFAULT_PRESET: PeriodPreset = 'week'
-export const DEFAULT_PERIOD: Period = { type: 'preset', preset: DEFAULT_PRESET }
-/** 기본값: 1주, 상태·결제수단 전체, 금액 없음, 범위 전체. [초기화]가 이 값으로 되돌린다. */
-export const DEFAULT_CONDITIONS: ListConditions = {
-  period: DEFAULT_PERIOD,
+/** 종류의 기본 기간 프리셋(설정이 없으면 1주). */
+const defaultPreset = (kind: ListKind): PeriodPreset => kind.defaultPeriod ?? 'week'
+
+/** 기본값: 종류의 기본 기간, 상태·결제수단 전체, 금액 없음, 범위 전체. [초기화]가 이 값으로 되돌린다. */
+export const defaultConditions = (kind: ListKind): ListConditions => ({
+  period: { type: 'preset', preset: defaultPreset(kind) },
   status: undefined,
   method: undefined,
   min: null,
   max: null,
   scope: null,
-}
+})
 
 /** 한 번에 조회할 수 있는 최대 길이(개월). 과거 날짜 자체는 막지 않는다(사용자 결정). */
 export const MAX_PERIOD_MONTHS = 3
@@ -74,7 +75,7 @@ export const periodToRange = (period: Period): DateRange =>
 const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/
 const isPreset = (value: string | null): value is PeriodPreset => PERIOD_PRESETS.some((preset) => preset === value)
 
-function parsePeriod(raw: string | null, from: string | null, to: string | null): Period {
+function parsePeriod(raw: string | null, from: string | null, to: string | null, fallback: PeriodPreset): Period {
   if (isPreset(raw)) return { type: 'preset', preset: raw }
   if (raw === 'custom' && from !== null && to !== null) {
     // 손으로 고친 주소·지난 날짜로 열린 주소는 기본값으로 돌린다(서버에 막힐 조건을 보내지 않게).
@@ -82,7 +83,7 @@ function parsePeriod(raw: string | null, from: string | null, to: string | null)
       return { type: 'custom', from, to }
     }
   }
-  return DEFAULT_PERIOD
+  return { type: 'preset', preset: fallback }
 }
 
 const AMOUNT = /^\d{1,12}$/
@@ -130,7 +131,11 @@ export function useListConditions(kind: ListKind): ListConditionsState {
   const fromParam = params.get('from')
   const toParam = params.get('to')
   // 날짜 범위는 기간 값이 바뀔 때만 다시 계산한다(쿼리 키가 렌더마다 흔들리지 않게).
-  const period = useMemo(() => parsePeriod(periodParam, fromParam, toParam), [periodParam, fromParam, toParam])
+  const fallback = defaultPreset(kind)
+  const period = useMemo(
+    () => parsePeriod(periodParam, fromParam, toParam, fallback),
+    [periodParam, fromParam, toParam, fallback],
+  )
   const range = useMemo(() => periodToRange(period), [period])
 
   const conditions: ListConditions = {
@@ -151,7 +156,7 @@ export function useListConditions(kind: ListKind): ListConditionsState {
           result.set('period', 'custom')
           result.set('from', next.period.from)
           result.set('to', next.period.to)
-        } else if (next.period.preset !== DEFAULT_PRESET) {
+        } else if (next.period.preset !== fallback) {
           result.set('period', next.period.preset)
         }
         if (next.status !== undefined) result.set('status', next.status)
