@@ -1,4 +1,5 @@
 import { CASH_RECEIPT_STATUSES, useCashReceiptsData, type CashReceiptSummary } from '@/entities/cash-receipt'
+import { exceptionBadge, ListBody, useListConditions } from '@/entities/scoped-list'
 import { useT } from '@/shared/i18n'
 import { formatTime } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
@@ -7,9 +8,7 @@ import { Badge } from '@/shared/ui/badge'
 import { ListRow } from '@/shared/ui/list-row'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 
-import { ListBody } from '../list/list-body'
-import { exceptionBadge, LIST_KINDS } from '../list/list-kinds'
-import { useListConditions } from '../list/use-list-conditions'
+import { LIST_KINDS } from '../list/list-kinds'
 import { PURPOSE_LABEL, STATUS_BADGE } from '../model/cash-receipt-labels'
 
 const KIND = LIST_KINDS.cashReceipts

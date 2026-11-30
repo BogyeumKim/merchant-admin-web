@@ -1,3 +1,4 @@
+import { exceptionBadge, ListBody, useListConditions } from '@/entities/scoped-list'
 import {
   FAILURE_REASON_TEXT,
   FAILURE_REASONS,
@@ -15,9 +16,7 @@ import { Badge } from '@/shared/ui/badge'
 import { ListRow } from '@/shared/ui/list-row'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 
-import { ListBody } from '../list/list-body'
-import { exceptionBadge, LIST_KINDS } from '../list/list-kinds'
-import { useListConditions } from '../list/use-list-conditions'
+import { LIST_KINDS } from '../list/list-kinds'
 
 const KIND = LIST_KINDS.failed
 

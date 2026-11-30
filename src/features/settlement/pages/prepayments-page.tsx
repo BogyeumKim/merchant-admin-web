@@ -1,140 +1,64 @@
 import type { ReactNode } from 'react'
-import { HandCoins } from 'lucide-react'
-import { useSearchParams } from 'react-router'
 
+import { exceptionBadge, ListBody, useListConditions } from '@/entities/scoped-list'
 import {
-  PREPAYMENT_FILTER_STATUSES,
+  PREPAYMENT_STATUSES,
   usePrepaymentsData,
-  usePrepaymentSummaryData,
-  type PrepaymentFilterStatus,
+  type PrepaymentFilters,
   type PrepaymentItem,
-  type PrepaymentSummary,
 } from '@/entities/settlement'
 import { Message, useT } from '@/shared/i18n'
-import { cn } from '@/shared/lib/utils'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
-import { Card } from '@/shared/ui/card'
-import { ChipGroup } from '@/shared/ui/chip-group'
-import { EmptyState } from '@/shared/ui/empty-state'
-import { ErrorState } from '@/shared/ui/error-state'
-import { ListRow, RowList } from '@/shared/ui/list-row'
-import { LoadMoreFooter } from '@/shared/ui/load-more-footer'
+import { ListRow } from '@/shared/ui/list-row'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
-import { ListSkeleton, Skeleton } from '@/shared/ui/skeleton'
 
 import { formatMonthDay } from '../lib/settlement-format'
+import { SETTLEMENT_LIST_KINDS } from '../list/list-kinds'
 import { PrepaymentStatusBadge } from '../ui/status-badges'
 
+const KIND = SETTLEMENT_LIST_KINDS.prepayments
+
+// 신청일(날짜 키)로 묶는다. 서버 정렬(최근 신청순)과 같은 값.
+const getTime = (item: PrepaymentItem) => item.requestedDate
+const getKey = (item: PrepaymentItem) => item.id
+
 /**
- * `/settlement/prepayments`: 선지급(정산 전에 먼저 받은 돈)의 신청·지급·상환 현황.
- * 신청은 앱 홈의 신청 카드가 맡으므로 여기에는 신청 버튼을 두지 않는다(docs/pending-decisions.md).
+ * `/settlement/prepayments`: 선지급(정산 전에 먼저 받은 돈)의 신청·지급·상환 현황. 거래 목록과 같은 틀
+ * ([요약 줄 + 필터] → [선지급 합계] → 신청일별 목록). 신청은 앱 홈의 신청 카드가 맡는다(docs/pending-decisions.md 25번).
  */
 export function PrepaymentsPage() {
   const t = useT()
-  const [searchParams, setSearchParams] = useSearchParams()
-  const status =
-    PREPAYMENT_FILTER_STATUSES.find((value) => value === searchParams.get('status')) ??
-    ('all' satisfies PrepaymentFilterStatus)
-
-  const summary = usePrepaymentSummaryData()
-  const list = usePrepaymentsData({ status })
-  const items = list.data?.pages.flatMap((page) => page.items) ?? []
+  const state = useListConditions(KIND)
+  const { conditions } = state
+  const filters: PrepaymentFilters = {
+    ...state.range,
+    scope: state.scopeFilter,
+    status: PREPAYMENT_STATUSES.find((value) => value === conditions.status),
+    minAmount: conditions.min ?? undefined,
+    maxAmount: conditions.max ?? undefined,
+  }
+  const query = usePrepaymentsData(filters)
 
   return (
     <Page>
-      <PageHeader title={t('menu.prepayments')} backTo="/settlement" />
+      <PageHeader title={t(KIND.title)} backTo="/settlement" />
       <PageContent>
-        {summary.isPending ? (
-          <div role="status" aria-busy>
-            <span className="sr-only">{t('common.loading')}</span>
-            <Card>
-              <Skeleton className="h-4 w-24" />
-              <Skeleton className="h-8 w-44" />
-              <Skeleton className="h-4 w-36" />
-            </Card>
-          </div>
-        ) : summary.error ? (
-          <Card padding="none">
-            <ErrorState error={summary.error} onRetry={() => void summary.refetch()} />
-          </Card>
-        ) : (
-          <SummaryCard summary={summary.data} />
-        )}
-
-        <ChipGroup<PrepaymentFilterStatus>
-          label={t('settle.pre.filter')}
-          options={PREPAYMENT_FILTER_STATUSES.map((value) => ({ value, label: t(`settle.pre.filter.${value}`) }))}
-          value={status}
-          onValueChange={(value) => {
-            const next = new URLSearchParams(searchParams)
-            next.set('status', value)
-            setSearchParams(next, { replace: true })
-          }}
+        <ListBody
+          kind={KIND}
+          state={state}
+          query={query}
+          getTime={getTime}
+          getKey={getKey}
+          renderRow={(item, context) => <PrepaymentRow item={item} showMerchant={context.showMerchant} />}
         />
-
-        {list.isPending ? (
-          <ListSkeleton rows={5} icon={false} />
-        ) : list.error && items.length === 0 ? (
-          <Card padding="none">
-            <ErrorState error={list.error} onRetry={() => void list.refetch()} />
-          </Card>
-        ) : items.length === 0 ? (
-          <Card padding="none">
-            <EmptyState icon={HandCoins} title={t('settle.pre.empty')} description={t('settle.pre.applyHint')} />
-          </Card>
-        ) : (
-          <>
-            <Card
-              padding="list"
-              aria-busy={list.isPlaceholderData}
-              className={cn('transition-opacity', list.isPlaceholderData && 'opacity-60')}
-            >
-              <RowList inset="none">
-                {items.map((item) => (
-                  <li key={item.id}>
-                    <PrepaymentRow item={item} />
-                  </li>
-                ))}
-              </RowList>
-            </Card>
-            <LoadMoreFooter
-              hasNextPage={list.hasNextPage}
-              isFetchingNextPage={list.isFetchingNextPage}
-              isFetchNextPageError={list.isFetchNextPageError}
-              onLoadMore={() => void list.fetchNextPage()}
-            />
-          </>
-        )}
       </PageContent>
     </Page>
   )
 }
 
-function SummaryCard({ summary }: { summary: PrepaymentSummary }) {
-  const t = useT()
-  const locale = useLocale()
-  return (
-    <Card>
-      <div className="flex flex-col gap-1">
-        <p className="text-sm font-medium text-muted-foreground">{t('settle.pre.outstanding')}</p>
-        <Amount size="hero" value={summary.outstanding} />
-        <p className="text-base font-medium">
-          {[
-            summary.nextRepayDate && t('settle.pre.nextRepay', { date: formatMonthDay(summary.nextRepayDate, locale) }),
-            t('settle.pre.activeCount', { n: summary.activeCount }),
-          ]
-            .filter(Boolean)
-            .join(' · ')}
-        </p>
-      </div>
-      <p className="text-sm text-muted-foreground">{t('settle.pre.applyHint')}</p>
-    </Card>
-  )
-}
-
-/** 행: 지급(신청)일 / 이용료와 상환 진행 / 선지급 금액 + 상태. */
-function PrepaymentRow({ item }: { item: PrepaymentItem }) {
+/** 행: 지급(신청)일 / 이용료와 상환 진행 / (가맹점) … 선지급 금액 + 상태(상환완료는 배지 없음). */
+function PrepaymentRow({ item, showMerchant }: { item: PrepaymentItem; showMerchant: boolean }) {
   const t = useT()
   const locale = useLocale()
   const day = (key: string) => formatMonthDay(key, locale)
@@ -168,9 +92,9 @@ function PrepaymentRow({ item }: { item: PrepaymentItem }) {
           {progress && <span className="block">{progress}</span>}
         </>
       }
+      caption={showMerchant ? item.merchantName : undefined}
       value={<Amount value={item.amount} />}
-      // 진행 중 상태에만 배지를 붙인다. 상환완료는 끝난 건이라 배지 없이 둔다.
-      valueDescription={item.status === 'repaid' ? undefined : <PrepaymentStatusBadge status={item.status} />}
+      valueDescription={exceptionBadge(KIND, item.status, <PrepaymentStatusBadge status={item.status} />)}
     />
   )
 }

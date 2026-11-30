@@ -1,24 +1,11 @@
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
 
-import {
-  fetchPrepaymentDetail,
-  fetchPrepayments,
-  fetchPrepaymentSummary,
-  type PrepaymentFilters,
-} from '../api/prepayment-api'
+import { fetchPrepaymentDetail, fetchPrepayments, type PrepaymentFilters } from '../api/prepayment-api'
 
 import { SETTLEMENT_QUERY_KEYS } from './query-keys'
 
 /** 선지급 상태는 신청·지급·차감 때만 바뀐다. 앱 홈에서 신청하고 돌아오면 새로 받도록 길게 두지 않는다. */
 const STALE_TIME_MS = 30_000
-
-export function usePrepaymentSummaryData() {
-  return useQuery({
-    queryKey: SETTLEMENT_QUERY_KEYS.prepaymentSummary,
-    queryFn: ({ signal }) => fetchPrepaymentSummary({ signal }),
-    staleTime: STALE_TIME_MS,
-  })
-}
 
 export function usePrepaymentsData(filters: PrepaymentFilters) {
   return useInfiniteQuery({

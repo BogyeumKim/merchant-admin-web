@@ -27,8 +27,8 @@ import { Calendar, CalendarDayButton } from '@/shared/ui/calendar'
 import { Sheet, SheetDescription, SheetFooter } from '@/shared/ui/sheet'
 import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group'
 
-import { periodText, PRESET_LABEL } from './condition-text'
-import type { ListKind, ListOption } from './list-kinds'
+import { periodText, PRESET_LABEL } from '../model/condition-text'
+import type { ListKind, ListOption } from '../model/list-kind'
 import { ScopeStep } from './scope-step'
 import {
   customPeriodError,
@@ -37,7 +37,7 @@ import {
   latestTo,
   periodToRange,
   type ListConditions,
-} from './use-list-conditions'
+} from '../model/use-list-conditions'
 
 type FilterSheetProps = {
   open: boolean

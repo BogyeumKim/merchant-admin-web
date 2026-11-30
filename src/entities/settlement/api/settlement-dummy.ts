@@ -1,4 +1,12 @@
-import { ApiError, createSeededRandom, paginateDummy, type CursorPageParams, type SeededRandom } from '@/shared/api'
+import { dummyMerchantIdsInScope, getDummyMerchants, type ScopeFilter } from '@/entities/merchant'
+import {
+  ApiError,
+  createSeededRandom,
+  paginateDummy,
+  type CursorPageParams,
+  type ListTotal,
+  type SeededRandom,
+} from '@/shared/api'
 import { addDays, todayKey } from '@/shared/lib/date'
 
 import type {
@@ -16,7 +24,8 @@ import type {
 /**
  * 정산 더미 생성기. 서버 API가 생기면 이 파일을 지운다.
  * 일정산 D+2(평일 입금, 주말 매출은 월요일 입금에 합침)를 가정하고 오늘 기준 약 7개월 전부터 일주일 뒤까지 만든다.
- * 값은 모두 가짜다(샘플은행, 샘플카드 A …).
+ * 가맹점마다 입금이 따로 생긴다(가맹점 구성은 개발 계정 시나리오 `?devScenario=`를 따른다).
+ * 값은 모두 가짜다(테스트상점, 샘플은행, 샘플카드 A …).
  */
 
 const SEED = 20261129
@@ -24,6 +33,8 @@ const DAYS_BACK = 220
 const DAYS_AHEAD = 7
 const FEE_RATE = 0.021
 const AVERAGE_TICKET = 23_000
+/** 입금을 만들 가맹점 수 상한(대리점 1,284곳을 모두 만들면 첫 응답이 멈춘다). 거래 더미와 같은 값. */
+const MAX_SETTLEMENT_MERCHANTS = 30
 
 export const DUMMY_ACCOUNT: DepositAccount = { bankName: '샘플은행', last4: '1234' }
 const CARD_ISSUERS = ['샘플카드 A', '샘플카드 B', '샘플카드 C', '샘플카드 D'] as const
@@ -47,6 +58,7 @@ function split(total: number, weights: readonly number[]): number[] {
 function buildDetail(
   rand: SeededRandom,
   id: string,
+  merchant: { id: string; name: string },
   depositDate: string,
   salesFrom: string,
   salesTo: string,
@@ -86,6 +98,8 @@ function buildDetail(
 
   return {
     id,
+    merchantId: merchant.id,
+    merchantName: merchant.name,
     depositDate,
     salesFrom,
     salesTo,
@@ -104,32 +118,41 @@ function buildDetail(
   }
 }
 
-/** 보류 예시: 최근 지난 입금 하나(한도 초과). 보류 배너·상세 안내가 화면에 드러나게 고정한다. */
+/** 보류 예시: 첫 가맹점의 최근 지난 입금 하나(한도 초과). 보류 배너·상세 안내가 화면에 드러나게 고정한다. */
 const HELD_INDEX_FROM_TODAY = 2
 const HELD_REASON: HoldReason = 'limitExceeded'
 
 let cache: { today: string; rows: SettlementDetail[] } | null = null
 
-/** 입금일 내림차순 전체 목록. 날짜가 바뀌면 다시 만든다(오늘 기준 상태가 바뀌므로). */
+/**
+ * 입금일 내림차순 전체 목록(같은 날은 가맹점 순). 날짜가 바뀌면 다시 만든다(오늘 기준 상태가 바뀌므로).
+ * id에는 MID를 넣지 않고 가맹점 순번만 쓴다(id가 상세 주소에 들어가므로).
+ */
 function allSettlements(): SettlementDetail[] {
   const today = todayKey()
   if (cache?.today === today) return cache.rows
 
   const rand = createSeededRandom(SEED)
-  const rows: SettlementDetail[] = []
+  const merchants = getDummyMerchants().slice(0, MAX_SETTLEMENT_MERCHANTS)
+  const days: SettlementDetail[][] = []
   const start = addDays(today, -DAYS_BACK)
   let salesFrom = addDays(start, -2)
   for (let day = start; day <= addDays(today, DAYS_AHEAD); day = addDays(day, 1)) {
     if (isWeekend(day)) continue
     const salesTo = addDays(day, -2)
     if (salesTo < salesFrom) continue
-    rows.push(buildDetail(rand, `stl-${day}`, day, salesFrom, salesTo, today))
+    days.push(
+      merchants.map((merchant, index) =>
+        buildDetail(rand, `stl-${day}-${String(index + 1).padStart(2, '0')}`, merchant, day, salesFrom, salesTo, today),
+      ),
+    )
     salesFrom = addDays(salesTo, 1)
   }
-  rows.reverse()
+  const rows = days.reverse().flat()
 
-  const past = rows.filter((row) => row.depositDate < today)
-  const held = past[HELD_INDEX_FROM_TODAY]
+  // 첫 가맹점의 지난 입금 하나만 보류로 둔다(1곳 계정에서도, 그 가맹점을 골라도 보이게).
+  const firstId = merchants[0]?.id
+  const held = rows.filter((row) => row.depositDate < today && row.merchantId === firstId)[HELD_INDEX_FROM_TODAY]
   if (held) {
     held.status = 'held'
     held.holdReason = HELD_REASON
@@ -141,34 +164,38 @@ function allSettlements(): SettlementDetail[] {
 
 const monthOf = (key: string) => key.slice(0, 7)
 
-export function buildSettlementSummary() {
-  const today = todayKey()
-  const rows = allSettlements()
-  const upcoming = rows
-    .filter((row) => row.status === 'scheduled')
-    .sort((a, b) => (a.depositDate < b.depositDate ? -1 : 1))
-  const next = upcoming[0]
-  const month = monthOf(today)
+export function buildSettlementHolds(scope: ScopeFilter | undefined) {
+  const merchantIds = dummyMerchantIdsInScope(scope)
   return {
-    nextDeposit: next ? { id: next.id, date: next.depositDate, amount: next.amount, account: next.account } : null,
-    month,
-    monthTotal: rows
-      .filter((row) => row.status !== 'held' && monthOf(row.depositDate) === month)
-      .reduce((acc, row) => acc + row.amount, 0),
-    unpaidTotal: rows.filter((row) => row.status !== 'paid').reduce((acc, row) => acc + row.amount, 0),
-    holds: rows
-      .filter((row) => row.status === 'held')
-      .map((row) => ({ id: row.id, depositDate: row.depositDate, amount: row.amount, reason: row.holdReason })),
+    holds: allSettlements()
+      .filter((row) => row.status === 'held' && (merchantIds === null || merchantIds.has(row.merchantId)))
+      .map((row) => ({
+        id: row.id,
+        merchantName: row.merchantName,
+        depositDate: row.depositDate,
+        amount: row.amount,
+        reason: row.holdReason ?? HELD_REASON,
+      })),
   }
 }
 
 export function buildSettlementPage(filters: SettlementFilters, page: CursorPageParams) {
-  const rows = allSettlements().filter((row) =>
-    filters.basis === 'deposit'
-      ? row.depositDate >= filters.from && row.depositDate <= filters.to
-      : row.salesFrom <= filters.to && row.salesTo >= filters.from,
+  const merchantIds = dummyMerchantIdsInScope(filters.scope)
+  const rows = allSettlements().filter(
+    (row) =>
+      row.depositDate >= filters.from &&
+      row.depositDate <= filters.to &&
+      (merchantIds === null || merchantIds.has(row.merchantId)) &&
+      (filters.status === undefined || row.status === filters.status) &&
+      (filters.minAmount === undefined || row.amount >= filters.minAmount) &&
+      (filters.maxAmount === undefined || row.amount <= filters.maxAmount),
   )
-  return paginateDummy(rows, page)
+  const total: ListTotal = {
+    count: rows.length,
+    amount: rows.reduce((sum, row) => sum + row.amount, 0),
+    canceledCount: 0,
+  }
+  return { ...paginateDummy(rows, page), total }
 }
 
 export function buildSettlementDetail(id: string) {

@@ -1,10 +1,12 @@
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
 
+import type { ScopeFilter } from '@/entities/merchant'
+
 import {
   fetchDepositReport,
   fetchSettlementDetail,
+  fetchSettlementHolds,
   fetchSettlements,
-  fetchSettlementSummary,
   fetchVatReport,
   type DepositReportParams,
   type SettlementFilters,
@@ -18,10 +20,11 @@ const STALE_TIME_MS = 60_000
 /** 지난 신고 기간 자료는 거의 바뀌지 않는다. */
 const VAT_STALE_TIME_MS = 10 * 60_000
 
-export function useSettlementSummaryData() {
+/** 보류 배너. 범위는 목록과 같이 쿼리 키 객체에 둔다(범위가 바뀌면 다시 받는다). */
+export function useSettlementHoldsData(scope: ScopeFilter | undefined) {
   return useQuery({
-    queryKey: SETTLEMENT_QUERY_KEYS.summary,
-    queryFn: ({ signal }) => fetchSettlementSummary({ signal }),
+    queryKey: [...SETTLEMENT_QUERY_KEYS.holds, { scope }],
+    queryFn: ({ signal }) => fetchSettlementHolds(scope, signal),
     staleTime: STALE_TIME_MS,
   })
 }

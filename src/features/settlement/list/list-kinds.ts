@@ -1,0 +1,38 @@
+import { HandCoins, Wallet } from 'lucide-react'
+
+import type { ListKind } from '@/entities/scoped-list'
+import { PREPAYMENT_STATUSES, SETTLEMENT_STATUSES } from '@/entities/settlement'
+
+/**
+ * 정산 탭 목록 종류 설정(틀은 `entities/scoped-list`, 거래 탭 목록과 같은 필터 시트·합계 카드).
+ * - 결제수단 묶음은 없다: 입금·선지급은 결제수단별로 나뉘지 않는다(수단별 내역은 정산 상세에 따로 있다).
+ * - 상태는 entity의 상태 값 그대로. 배지는 예외에만: 입금완료·상환완료는 평상 상태라 뺀다.
+ * - 금액 조건은 입금액·선지급 금액 기준.
+ */
+export const SETTLEMENT_LIST_KINDS = {
+  history: {
+    title: 'menu.settlementHistory',
+    statusTitle: 'txList.section.status',
+    statuses: SETTLEMENT_STATUSES.map((value) => ({ value, label: `settle.status.${value}` as const })),
+    plainStatuses: ['paid'],
+    methods: [],
+    total: { type: 'amount', label: 'settle.history.total' },
+    empty: 'settle.history.empty',
+    emptyIcon: Wallet,
+    notice: 'settle.history.notice',
+    inset: 'none',
+  },
+  prepayments: {
+    title: 'menu.prepayments',
+    statusTitle: 'txList.section.status',
+    statuses: PREPAYMENT_STATUSES.map((value) => ({ value, label: `settle.pre.status.${value}` as const })),
+    plainStatuses: ['repaid'],
+    methods: [],
+    total: { type: 'amount', label: 'settle.pre.total' },
+    empty: 'settle.pre.empty',
+    emptyIcon: HandCoins,
+    // 신청은 앱 홈의 신청 카드가 맡는다(여기에는 신청 버튼을 두지 않는다).
+    notice: 'settle.pre.applyHint',
+    inset: 'none',
+  },
+} as const satisfies Record<string, ListKind>

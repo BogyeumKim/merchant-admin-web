@@ -1,8 +1,9 @@
 import { z } from 'zod'
 
-import { cursorPageSchema, dummyResponse, type CursorPage, type CursorPageParams } from '@/shared/api'
+import type { ScopeFilter } from '@/entities/merchant'
+import { cursorPageWithTotalSchema, dummyResponse, type CursorPageParams, type CursorPageWithTotal } from '@/shared/api'
 
-import { buildPrepaymentDetail, buildPrepaymentPage, buildPrepaymentSummary } from './prepayment-dummy'
+import { buildPrepaymentDetail, buildPrepaymentPage } from './prepayment-dummy'
 import { depositAccountSchema } from './settlement-api'
 
 /**
@@ -17,13 +18,22 @@ const won = z.number().int()
 export const PREPAYMENT_STATUSES = ['requested', 'paid', 'repaying', 'repaid'] as const
 export type PrepaymentStatus = (typeof PREPAYMENT_STATUSES)[number]
 
-/** 목록 필터: 전체 / 진행 중(신청됨·지급완료·상환중) / 상환완료 */
-export const PREPAYMENT_FILTER_STATUSES = ['all', 'active', 'repaid'] as const
-export type PrepaymentFilterStatus = (typeof PREPAYMENT_FILTER_STATUSES)[number]
-export type PrepaymentFilters = { status: PrepaymentFilterStatus }
+/** 목록 조건. 기간은 신청일 기준(양 끝 포함 한국 날짜 키). 범위·상태·금액은 공용 필터 틀에서 온다. */
+export type PrepaymentFilters = {
+  from: string
+  to: string
+  /** 고른 범위. 없으면 계정 전체. */
+  scope?: ScopeFilter
+  status?: PrepaymentStatus
+  /** 선지급 금액 범위(원, 양 끝 포함) */
+  minAmount?: number
+  maxAmount?: number
+}
 
 export const prepaymentItemSchema = z.object({
   id: z.string(),
+  merchantId: z.string(),
+  merchantName: z.string(),
   requestedDate: dateKeySchema,
   /** 지급일. 신청됨이면 null. */
   paidDate: dateKeySchema.nullable(),
@@ -43,29 +53,16 @@ export const prepaymentItemSchema = z.object({
 })
 export type PrepaymentItem = z.infer<typeof prepaymentItemSchema>
 
-const prepaymentPageSchema = cursorPageSchema(prepaymentItemSchema)
+/** `total`: count = 건수, amount = 선지급 금액 합, canceledCount = 0. */
+const prepaymentPageSchema = cursorPageWithTotalSchema(prepaymentItemSchema)
 
-/** 최근 신청순. */
+/** 최근 신청순. 서버가 생기면 `apiJson(\`/api/prepayments${toQueryString({ ...filters, cursor, size })}\`, ...)`. */
 export function fetchPrepayments(
   filters: PrepaymentFilters,
   page: CursorPageParams,
   signal?: AbortSignal,
-): Promise<CursorPage<PrepaymentItem>> {
+): Promise<CursorPageWithTotal<PrepaymentItem>> {
   return dummyResponse(prepaymentPageSchema, () => buildPrepaymentPage(filters, page), { signal })
-}
-
-export const prepaymentSummarySchema = z.object({
-  /** 아직 갚을 돈(지급완료·상환중의 남은 금액 합) */
-  outstanding: won,
-  /** 가장 가까운 차감 예정일 */
-  nextRepayDate: dateKeySchema.nullable(),
-  /** 진행 중인 선지급 건수 */
-  activeCount: z.number().int().nonnegative(),
-})
-export type PrepaymentSummary = z.infer<typeof prepaymentSummarySchema>
-
-export function fetchPrepaymentSummary({ signal }: { signal?: AbortSignal } = {}): Promise<PrepaymentSummary> {
-  return dummyResponse(prepaymentSummarySchema, buildPrepaymentSummary, { signal })
 }
 
 export const prepaymentDetailSchema = prepaymentItemSchema.extend({

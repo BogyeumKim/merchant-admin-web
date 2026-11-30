@@ -20,7 +20,7 @@ npm run format     # prettier
 
 - `app/`: 진입, 부트스트랩(브리지 구독), QueryClient, 라우터, 루트 레이아웃(화면 전환, 앱 뒤로가기/탭 재선택)
 - `features/<탭>/pages`: 탭 루트·상세 화면. 다른 레이어는 feature의 `index.ts`만 쓴다(라우터의 lazy import).
-- `entities/`: 여러 탭이 같이 쓰는 도메인. `menu`(정적 메뉴 정의 `MENU_CATALOG`, 막힌 메뉴 이유 시트, 기능 게이트), `merchant`(범위 데이터·기능 상태, 고른 범위 store, 가맹점 목록 API)
+- `entities/`: 여러 탭이 같이 쓰는 도메인. `menu`(정적 메뉴 정의 `MENU_CATALOG`, 막힌 메뉴 이유 시트, 기능 게이트), `merchant`(범위 데이터·기능 상태, 고른 범위 store, 가맹점 목록 API), `scoped-list`(범위로 거르는 목록 틀: 요약 줄·합계 카드·필터 시트. 거래·정산 탭 목록 공용, 종류 설정 `ListKind`는 각 feature가 가짐)
 - `shared/`: 도메인 무관. `bridge`(앱 메시지), `auth`(토큰), `api`(fetch 래퍼), `i18n`, `ui`(shadcn), `lib`, `model`, `config`
 - 경계는 ESLint `no-restricted-imports`가 강제한다. entity·feature 내부 파일을 직접 import하지 않는다.
 

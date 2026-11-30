@@ -3,7 +3,7 @@ import type { Translate } from '@/shared/i18n'
 import { todayKey, type PeriodPreset } from '@/shared/lib/date'
 import { formatNumber, formatWon } from '@/shared/lib/format'
 
-import type { ListKind } from './list-kinds'
+import type { ListKind } from './list-kind'
 import type { ListConditions, Period } from './use-list-conditions'
 
 /** 요약 줄의 기간 글자("최근 1주"). 토글 글자("1주")와 다르다. */

@@ -1,12 +1,13 @@
 import { z } from 'zod'
 
-import { cursorPageSchema, dummyResponse, type CursorPage, type CursorPageParams } from '@/shared/api'
+import type { ScopeFilter } from '@/entities/merchant'
+import { cursorPageWithTotalSchema, dummyResponse, type CursorPageParams, type CursorPageWithTotal } from '@/shared/api'
 
 import {
   buildDepositReport,
   buildSettlementDetail,
+  buildSettlementHolds,
   buildSettlementPage,
-  buildSettlementSummary,
   buildVatReport,
 } from './settlement-dummy'
 
@@ -35,34 +36,51 @@ export type PaymentMethod = (typeof PAYMENT_METHODS)[number]
 export const depositAccountSchema = z.object({ bankName: z.string(), last4: z.string().regex(/^\d{4}$/) })
 export type DepositAccount = z.infer<typeof depositAccountSchema>
 
-// ---- 요약 ----
+// ---- 보류 ----
 
-export const settlementSummarySchema = z.object({
-  /** 가장 가까운 입금 예정. 없으면 null. */
-  nextDeposit: z.object({ id: z.string(), date: dateKeySchema, amount: won, account: depositAccountSchema }).nullable(),
-  /** 이번 달(입금일 기준) 입금 합계. 보류는 뺀다. */
-  month: monthKeySchema,
-  monthTotal: won,
-  /** 아직 안 들어온 돈: 입금예정 + 보류. */
-  unpaidTotal: won,
-  holds: z.array(z.object({ id: z.string(), depositDate: dateKeySchema, amount: won, reason: z.enum(HOLD_REASONS) })),
+/**
+ * 보류된 입금(기간과 상관없이 아직 풀리지 않은 것). 목록 맨 위 경고 배너가 쓴다.
+ * 범위를 고르면 그 범위 안 가맹점의 보류만 준다(목록과 같은 범위).
+ */
+export const settlementHoldsSchema = z.object({
+  holds: z.array(
+    z.object({
+      id: z.string(),
+      merchantName: z.string(),
+      depositDate: dateKeySchema,
+      amount: won,
+      reason: z.enum(HOLD_REASONS),
+    }),
+  ),
 })
-export type SettlementSummary = z.infer<typeof settlementSummarySchema>
+export type SettlementHolds = z.infer<typeof settlementHoldsSchema>
 
-export function fetchSettlementSummary({ signal }: { signal?: AbortSignal } = {}): Promise<SettlementSummary> {
-  return dummyResponse(settlementSummarySchema, buildSettlementSummary, { signal })
+/** 서버가 생기면 `apiJson(\`/api/settlements/holds${toQueryString({ scopeLevel, scopeId })}\`, ...)`로 바꾼다. */
+export function fetchSettlementHolds(scope: ScopeFilter | undefined, signal?: AbortSignal): Promise<SettlementHolds> {
+  return dummyResponse(settlementHoldsSchema, () => buildSettlementHolds(scope), { signal })
 }
 
 // ---- 목록 ----
 
-/** 조회 기준: 입금일 또는 매출일. 매출일 기준이면 매출 기간이 [from, to]와 겹치는 입금을 돌려준다. */
-export const SETTLEMENT_BASES = ['deposit', 'sales'] as const
-export type SettlementBasis = (typeof SETTLEMENT_BASES)[number]
-
-export type SettlementFilters = { basis: SettlementBasis; from: string; to: string }
+/**
+ * 목록 조건. 기간은 입금일 기준(양 끝 포함 한국 날짜 키). 범위·상태·금액은 거래 목록과 같은 공용 필터 틀에서 온다.
+ * 매출일 기준 조회는 공용 틀로 옮기며 뺐다(docs/pending-decisions.md 25번).
+ */
+export type SettlementFilters = {
+  from: string
+  to: string
+  /** 고른 범위(총판·대리점·그룹·가맹점). 없으면 계정 전체. */
+  scope?: ScopeFilter
+  status?: SettlementStatus
+  /** 입금액 범위(원, 양 끝 포함) */
+  minAmount?: number
+  maxAmount?: number
+}
 
 export const settlementItemSchema = z.object({
   id: z.string(),
+  merchantId: z.string(),
+  merchantName: z.string(),
   depositDate: dateKeySchema,
   salesFrom: dateKeySchema,
   salesTo: dateKeySchema,
@@ -72,14 +90,18 @@ export const settlementItemSchema = z.object({
 })
 export type SettlementItem = z.infer<typeof settlementItemSchema>
 
-const settlementPageSchema = cursorPageSchema(settlementItemSchema)
+/** `total`: count = 건수, amount = 입금액 합(입금예정·보류 포함), canceledCount = 0. */
+const settlementPageSchema = cursorPageWithTotalSchema(settlementItemSchema)
 
-/** 최근 입금일 순(앞으로 들어올 돈이 맨 위). */
+/**
+ * 최근 입금일 순(앞으로 들어올 돈이 맨 위). 서버가 생기면 `apiJson(\`/api/settlements${toQueryString({ from, to,
+ * scopeLevel: scope?.level, scopeId: scope?.id, status, minAmount, maxAmount, cursor, size })}\`, ...)`로 바꾼다.
+ */
 export function fetchSettlements(
   filters: SettlementFilters,
   page: CursorPageParams,
   signal?: AbortSignal,
-): Promise<CursorPage<SettlementItem>> {
+): Promise<CursorPageWithTotal<SettlementItem>> {
   return dummyResponse(settlementPageSchema, () => buildSettlementPage(filters, page), { signal })
 }
 

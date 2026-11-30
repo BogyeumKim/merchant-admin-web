@@ -17,10 +17,10 @@ import { LoadMoreFooter } from '@/shared/ui/load-more-footer'
 import { Notice } from '@/shared/ui/notice'
 import { ListSkeleton, Skeleton } from '@/shared/ui/skeleton'
 
-import { summaryParts } from './condition-text'
+import { summaryParts } from '../model/condition-text'
 import { FilterSheet } from './filter-sheet'
-import type { ListKind } from './list-kinds'
-import { changedCount, DEFAULT_CONDITIONS, type ListConditionsState } from './use-list-conditions'
+import type { ListKind } from '../model/list-kind'
+import { changedCount, DEFAULT_CONDITIONS, type ListConditionsState } from '../model/use-list-conditions'
 
 /** 행을 그릴 때 함께 받는 화면 정보. */
 export type RowContext = {
@@ -41,7 +41,7 @@ type ListBodyProps<T> = {
 }
 
 /**
- * 목록 화면 틀(거래내역·실패·취소 요청·발송 내역·현금영수증 공통). 종류별 차이는 `ListKind` 표 값으로만 받는다.
+ * 목록 화면 틀(거래 탭: 거래내역·실패·취소 요청·발송 내역·현금영수증, 정산 탭: 정산내역·선지급 내역 공통). 종류별 차이는 `ListKind` 표 값으로만 받는다.
  * [요약 한 줄 = 전체 폭 버튼 + 오른쪽 [필터 N]] → [합계 카드] → (안내) → [날짜별 묶음 목록 + 하단 무한 스크롤].
  * 요약 줄을 누르면 필터 시트 하나가 열린다(가맹점 → 기간 → 상태 → 결제수단 → 금액, [초기화][적용]).
  * 상태: 첫 로딩 스켈레톤 / 전체 오류(재시도) / 빈 결과 / 조건 변경 중(이전 목록 흐리게) / 추가 로딩·오류·끝(`LoadMoreFooter`).

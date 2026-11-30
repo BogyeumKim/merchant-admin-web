@@ -19,7 +19,7 @@ import {
   type PeriodPreset,
 } from '@/shared/lib/date'
 
-import type { ListKind } from './list-kinds'
+import type { ListKind } from './list-kind'
 
 /** 기간: 프리셋(오늘·1주·1개월·3개월) 또는 직접 설정(양 끝 포함 한국 날짜 키). */
 export type Period = { type: 'preset'; preset: PeriodPreset } | { type: 'custom'; from: string; to: string }

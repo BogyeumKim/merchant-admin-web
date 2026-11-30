@@ -1,3 +1,4 @@
+import { ListBody, useListConditions } from '@/entities/scoped-list'
 import {
   PAYMENT_METHODS,
   TRANSACTION_STATUS_FILTERS,
@@ -8,9 +9,7 @@ import {
 import { useT } from '@/shared/i18n'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 
-import { ListBody } from '../list/list-body'
 import { LIST_KINDS } from '../list/list-kinds'
-import { useListConditions } from '../list/use-list-conditions'
 import { TransactionRow } from '../ui/transaction-row'
 
 const KIND = LIST_KINDS.history

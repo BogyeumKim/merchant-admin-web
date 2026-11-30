@@ -9,6 +9,7 @@ import {
   type PaymentRequestChannel,
   type PaymentRequestSummary,
 } from '@/entities/payment-request'
+import { exceptionBadge, ListBody, useListConditions } from '@/entities/scoped-list'
 import { useT } from '@/shared/i18n'
 import { formatTime } from '@/shared/lib/format'
 import { tryAcquireNavigation } from '@/shared/lib/navigation-lock'
@@ -18,9 +19,7 @@ import { Button } from '@/shared/ui/button'
 import { ListRow } from '@/shared/ui/list-row'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 
-import { ListBody } from '../list/list-body'
-import { exceptionBadge, LIST_KINDS } from '../list/list-kinds'
-import { useListConditions } from '../list/use-list-conditions'
+import { LIST_KINDS } from '../list/list-kinds'
 import { CHANNEL_CONFIG, detailPath, requestPath } from '../payment-request/channel'
 
 const KIND = { sms: LIST_KINDS.smsHistory, kakao: LIST_KINDS.kakaoHistory } as const

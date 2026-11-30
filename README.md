@@ -55,7 +55,7 @@ WebView에서 여는 주소(개발): iOS 시뮬레이터 `http://localhost:5173`
 | `agency`       | l1 › l2 › l3 › mid · 1,284곳 | `group`과 같은 섞임                   | 모두 사용                                           |
 
 - 시작할 때 한 번 읽고 주소에서 지운다(`shared/config/dev-scenario.ts`, `initial-prefs.ts`와 같은 방식). 저장소에 남기지 않으므로 새로고침하면 기본값(`group`)으로 돌아간다. 다시 보려면 쿼리를 다시 붙인다.
-- 시나리오 표와 더미 범위 계산은 `entities/merchant/api/merchant-dummy.ts`(서버 기능 규칙 재현)에 있다. 거래 더미의 가맹점 구성(앞 30곳)과 mock 브리지 가짜 토큰의 `userType` 클레임도 함께 바뀐다(화면은 userType을 보지 않는다).
+- 시나리오 표와 더미 범위 계산은 `entities/merchant/api/merchant-dummy.ts`(서버 기능 규칙 재현)에 있다. 거래·정산·선지급 더미의 가맹점 구성(앞 30곳)과 mock 브리지 가짜 토큰의 `userType` 클레임도 함께 바뀐다(화면은 userType을 보지 않는다).
 - **개발 서버에서만** 동작한다. 운영 빌드에서는 이 코드가 빠지고 쿼리를 무시한다(더미는 늘 `group`).
 - 범위·기능 상태는 서버 계약이 바뀔 예정이라 **앱 안에서도 지금은 더미**(`fetchAccountScope`)를 쓴다. 이전 계약(userType별 API) 호출 코드는 TODO와 함께 남아 있다(`merchant-features-api.ts`).
 - 401: 재시도 없이 세션 종료(요청 취소, 캐시 비움, 빈 화면) + `auth.unauthorized`. 403 `FORBIDDEN`: 화면 오류(`ErrorState`), 로그아웃 없음. 503 `SESSION_STORE_UNAVAILABLE`: 토큰 유지, 재시도.
@@ -112,7 +112,7 @@ WebView에서 여는 주소(개발): iOS 시뮬레이터 `http://localhost:5173`
 - 메뉴는 `entities/menu/model/catalog.ts`의 정적 정의(`MENU_CATALOG`)다. 항목마다 `id`(URL 조각), 제목 키, 아이콘, 따르는 기능(`requires`). 바꾸면 웹을 다시 배포한다.
 - **메뉴 목록은 데이터를 조회하지 않는다**: 정적 카탈로그 + 기능 상태만으로 그린다. 건수·"N곳에서 쓸 수 있어요"·가맹점 수 같은 데이터 문구를 메뉴에 두지 않는다.
 - 기능 키: `smsRequest`, `kakaoRequest`, `keyinRequest`, `cashReceipt`, `cancelRequest`. 상태: `available | unavailable | suspended | notApplicable`. **판단은 서버가 하고 웹은 그리기만 한다**(서버 규칙: notApplicable → suspended → unavailable → available 순, 문자 유형 3·카카오톡 유형 4(sms_flg), 키인 1·2 제외(keyin_flg), 현금영수증 6, 취소 요청 3·4·6).
-- **범위(scope)**: 화면은 계정 종류(userType)로 나뉘지 않고 범위 데이터 `{ levels, merchantCount, selectable, selected }`(`useMerchantScope`)와 기능 상태(`useAccountScopeData().data.features`, `useFeatureGate`)만 본다. 가맹점 1곳 계정은 "1곳인 범위"라 `selectable = false`. 여러 가맹점 상태 합치기는 `combineFeatureCounts` 한 곳(하나라도 사용 → 사용, 전부 notApplicable → notApplicable, 미사용 없이 정지만 → suspended, 그 밖 → unavailable). 메뉴 상태는 계정 전체 기준이다(범위는 목록 화면의 필터 시트에서 고른다).
+- **범위(scope)**: 화면은 계정 종류(userType)로 나뉘지 않고 범위 데이터 `{ levels, merchantCount, selectable, selected }`(`useMerchantScope`)와 기능 상태(`useAccountScopeData().data.features`, `useFeatureGate`)만 본다. 가맹점 1곳 계정은 "1곳인 범위"라 `selectable = false`. 여러 가맹점 상태 합치기는 `combineFeatureCounts` 한 곳(하나라도 사용 → 사용, 전부 notApplicable → notApplicable, 미사용 없이 정지만 → suspended, 그 밖 → unavailable). 메뉴 상태는 계정 전체 기준이다(범위는 목록 화면의 필터 시트에서 고른다). 고른 범위는 거래 탭 목록과 정산 탭 목록(정산내역·선지급 내역, 공용 틀 `entities/scoped-list`)에 함께 적용되고, 가맹점 정보 목록은 범위와 상관없이 계정 전체에서 찾는다.
 - 고른 범위(`useScopeSelection`/`useSelectScope`)는 메모리 store에만 둔다(저장소·URL·로그 금지). 탭끼리는 앱을 거쳐 맞춘다: 고르면 `scope.select`, 앱이 보낸 `scope`는 `applyScopeFromApp`으로 반영(같은 값 무시), `auth.cleared`면 지운다(`entities/merchant/model/scope-store.ts`). 받은 경로에는 이름이 없어 지금은 더미 범위 데이터에서 이름을 찾고, 모르는 ID면 버린다(서버 범위 API가 생기면 거기서 찾는다).
 - 지금 API는 더미 `fetchAccountScope`다. 이전 계약(MID `GET /api/merchants/me/features`, 그룹 `GET /api/merchants/features/summary`, JWT `userType`으로 고르고 403이면 반대쪽 한 번: `fetchAccountFeatureSource`)은 서버 계약이 바뀔 예정이라 화면에서 쓰지 않고 코드만 남겨 두었다.
 - 노출: **쓸 수 없는 메뉴도 숨기지 않는다**(묶음이 비어 사라지는 일도 없다). 글자는 보통 색, 아이콘만 흐리게, 부제 줄에 배지("미사용" / "이용 정지" / 자물쇠 "이용 불가")와 이유(미사용 "영업담당자에게 문의하면 사용할 수 있어요", 이용 정지 "가맹점 이용이 정지됐어요"), 오른쪽 화살표. 누르면 이유 시트(제목 = 메뉴 이름, 배지 + 사실만 쓴 본문, X만 있고 하단 버튼 없음). 이용 불가 본문은 범위의 결제 유형으로 "단말기 가맹점은 쓸 수 없어요." 누를 수 있다(disabled 아님), 스크린리더 라벨 "제목, 배지, 이유". 순서는 카탈로그 그대로.

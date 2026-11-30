@@ -161,7 +161,7 @@
 ### 25. 정산 탭 화면 (정산 내역·선지급·입금 리포트·부가세)
 
 - **결정할 내용과 현재 임시 결정** (코드: `src/features/settlement`, `src/entities/settlement`)
-  - 정산 내역 기간 칩: 1주/1개월/3개월, 기본 1개월. "오늘"·직접 선택은 뺐다. 입금일 기준이면 앞으로 7일 안의 입금 예정도 함께 보인다(`UPCOMING_DAYS`). 최대 조회 범위는 서버 제약 확인 필요.
+  - ~~정산 내역 기간 칩: 1주/1개월/3개월, 기본 1개월~~ → 2026-11-30 거래 목록과 같은 공용 틀로 옮겼다(아래 43번). 기간은 오늘/1주/1개월/3개월/직접 설정, 기본 1주, 최대 3개월. 기간이 오늘까지면 앞으로 7일 안의 입금 예정도 함께 보인다(`UPCOMING_DAYS`).
   - 상태 배지 tone: 입금예정 warning, 입금완료 success, 보류 danger / 선지급 신청됨·상환중 warning, 지급완료 success, 상환완료 neutral.
   - 보류 사유 코드: `limitExceeded`(월 정산한도 초과), `insuranceExpired`(보증보험 만료), `cardReviewPending`(카드사 심사 진행 중). 서버 코드와 해결 방법 안내(배너의 [자세히 보기]는 지금 정산 상세로 감) 확인 필요.
   - 이번 달 입금 합계는 입금일 기준·보류 제외, "아직 안 들어온 돈" = 입금예정 + 보류.
@@ -195,20 +195,20 @@
 
 - **결정할 내용**: 목록 상태를 마지막 상태로 합쳐 보일지(승인 뒤 취소되면 한 행이 "취소"), 승인·취소를 따로 행으로 보일지. 요약의 승인 합계·취소 합계·순매출 계산 기준(취소일 기준인지 원거래일 기준인지).
 - **현재 임시 결정**: 마지막 상태로 합쳐 보인다(상태 `approved | canceled | partiallyCanceled`). 필터 "취소"는 부분취소를 포함한다. 합계는 원거래 승인일 기준: 승인 합계 = 기간 안 모든 거래 금액, 취소 합계 = 그 거래들의 취소 금액, 순매출 = 차이. (2026-11-29 impl-list) 합계는 별도 요약 API 대신 목록 응답 `total`(`{ count, amount, canceledCount }`, amount = 승인 - 취소)로 받고, 날짜 묶음 제목의 그날 합계는 두지 않는다(시안과 같음).
-- **영향 범위**: `entities/transaction/api/transaction-api.ts`(목록 `total`), 합계 카드(`features/transactions/list/list-body.tsx`), 정산 화면과의 숫자 일치.
+- **영향 범위**: `entities/transaction/api/transaction-api.ts`(목록 `total`), 합계 카드(`entities/scoped-list/ui/list-body.tsx`), 정산 화면과의 숫자 일치.
 
 ### 30. 거래 목록 기간 칩과 최대 조회 기간
 
 - **결정할 내용**: 거래 탭 목록의 기간 칩, 기본값, "직접 선택" 여부, 최대 조회 기간.
 - **현재 임시 결정**: 오늘/1주/1개월/3개월/직접 설정(같은 시트 안 shadcn Calendar 범위 선택: 첫 날 → 끝 날), 기본 1주. 한 번에 최대 3개월, 미래 불가, 과거는 막지 않음(사용자 결정). 직접 설정은 첫 날을 고르면 3개월 밖·오늘 뒤 날짜를 고를 수 없게 막아 예방하고, 그래도 어긋난 값(주소 등)은 문구로 알리고 [적용]을 막는다. URL `period=custom&from&to`.
-- **영향 범위**: `features/transactions/list/use-list-conditions.ts`(`DEFAULT_PERIOD`, `MAX_PERIOD_MONTHS`), `filter-sheet.tsx`, 서버 조회 API.
+- **영향 범위**: `entities/scoped-list/model/use-list-conditions.ts`(`DEFAULT_PERIOD`, `MAX_PERIOD_MONTHS`), `filter-sheet.tsx`, 서버 조회 API.
 
 ### 31. 그룹 계정 가맹점 선택
 
 - **결정할 내용**: 하위 가맹점(MID)이 많은 그룹 계정의 가맹점 선택 UI(전역 선택기인지 화면별인지, 서버 검색 API).
 - **2026-11-29 변경**: 거래 탭 첫 화면은 메뉴 리스트가 되어 범위 표시줄(`MerchantScopeBar`)을 지웠다. 범위는 목록 화면 필터 시트에서 고르고, 범위 모델은 `entities/merchant`의 `useMerchantScope`(`{ levels, merchantCount, selectable, selected }`)·`useSelectScope`(메모리 store, 탭 간 공유는 브리지 TODO)다. 아래는 이전 기록.
 - **현재 임시 결정**: 거래 탭 목록 세 개와 거래 탭 첫 화면이 필터 값 `merchantId?: string`(없으면 전체, URL 쿼리 `merchant`) 하나만 주고받는다. 탭 맨 위 범위 표시줄은 `entities/merchant/ui/merchant-scope-bar.tsx`(`MerchantScopeBar { value, onChange, merchantCount }`, 지금은 정적 "전체 가맹점 · N곳", N은 summary `totalCount`)이고 다음 작업에서 검색 시트(`fetchMerchants`, 페이지 번호 방식)를 붙인다. 선택 UI는 필터 시트 맨 위 섹션 `entities/transaction/ui/merchant-picker.tsx`(칩, 가맹점 1곳이면 숨김)이고, 같은 props의 검색 선택기나 상단 범위 표시줄로 바꿔 끼울 수 있다. 고른 가맹점은 필터 줄 아래 요약 글자에 보인다. 가맹점 목록 API는 우선 transaction entity에 두었고, 다른 탭도 쓰면 `entities/merchant`로 옮긴다.
-- **2026-11-29 변경(impl-list)**: `MerchantPicker`(칩)와 URL `merchant` 쿼리를 없앴다. 목록 필터 시트 안 가맹점 단계(`features/transactions/list/scope-step.tsx`: 단계 탭 + "전체" + 50개까지 + 검색 안내)에서 고르고 값은 `useSelectScope` 메모리 store에만 둔다. 검색 칸은 공용 `MerchantSearch`(impl-payreq)를 끼울 TODO.
+- **2026-11-29 변경(impl-list)**: `MerchantPicker`(칩)와 URL `merchant` 쿼리를 없앴다. 목록 필터 시트 안 가맹점 단계(`entities/scoped-list/ui/scope-step.tsx`: 단계 탭 + "전체" + 50개까지 + 검색 안내)에서 고르고 값은 `useSelectScope` 메모리 store에만 둔다. 검색 칸은 공용 `MerchantSearch`(impl-payreq)를 끼울 TODO.
 - **2026-11-29 변경(impl-search-wire)**: 검색칸을 붙였다. 검색어가 있거나 위 단계를 고르지 않은 가맹점 탭이면 공용 가맹점 검색 결과(서버 검색·50개씩 무한 스크롤, 시트 본문 기준 미리 불러오기), 아니면 단계 목록(50개까지)을 보여 준다.
 - **영향 범위**: `scope-step.tsx`, `use-list-conditions.ts`, 정산 탭 목록.
 
@@ -288,6 +288,22 @@
 - **현재 차이**: 웹 제안은 0·2 → group(가맹점 묶음), 1 → merchant, 3·4·5·9 → agency(대리점). 앱 `capabilities.ts`는 0 → 결제 있는 가맹점형, 1 → 가맹점형, 2·3·4·5·9 → 영업 계층형(결제 없음). **2(GID)가 다르다.**
 - **현재 임시 결정**: 웹은 제안 표대로 진행하되 매핑은 한 곳(`toAccountShape`)에만 두어 바꾸기 쉽게 한다.
 - **영향 범위**: 거래 탭 첫 화면 분기, 대리점 첫 화면, 앱 하단 탭 구성(앱 pending 2-7 네이티브/WebView, 2-8 5탭 구조), 홈 → 웹 딥링크(`nav.open`, 앱 pending 2-5·2-9).
+
+### 43. 정산 탭 목록을 공용 목록 틀로 옮김 (impl9, 2026-11-30)
+
+- **사용자 결정(2026-11-30)**: 거래 필터에서 고른 가맹점 범위를 정산 탭 목록에도 적용한다. 가맹점 정보 목록은 계정 전체 검색(범위 미적용).
+- **구현**: 거래 탭 목록 틀(요약 줄 + [필터 N] → 합계 카드 → 날짜별 묶음 목록, 필터 시트 하나)을 `entities/scoped-list`로 옮겨 정산내역(`/settlement/history`)·선지급 내역(`/settlement/prepayments`)이 같이 쓴다. 종류 설정은 `features/settlement/list/list-kinds.ts`.
+- **결정할 내용과 현재 임시 결정**
+  - **정산내역 필터**: 가맹점 → 기간(입금일 기준) → 상태(입금예정/입금완료/보류, entity `SETTLEMENT_STATUSES` 그대로) → 금액(입금액). 결제수단 묶음은 뺐다(입금은 결제수단별로 나뉘지 않음). 배지는 입금예정·보류에만.
+  - **매출일 기준 조회를 뺐다**: 이전 화면의 [입금일 기준 / 매출일 기준] 칩은 공용 틀에 자리가 없어 입금일 기준만 남겼다. 매출일 기준이 필요하면 틀의 선택 묶음에 "조회 기준"을 더할지 정해야 한다.
+  - **정산내역 합계 카드**: "입금액 합계" = 조건에 맞는 입금 전체(입금예정·보류 포함)의 합. 보류를 뺄지, 이전 요약 카드(다음 입금·이번 달 입금 합계·아직 안 들어온 돈)를 되살릴지 미정. 이전 요약 API(`fetchSettlementSummary`)는 보류 배너용 `fetchSettlementHolds(scope)`(`{ holds }`)로 줄였다.
+  - **보류 배너**: 기간과 상관없이 고른 범위 안의 보류를 목록 위에 계속 보인다. 여러 가맹점을 볼 때만 가맹점 이름을 붙인다.
+  - **선지급 내역 필터**: 가맹점 → 기간(신청일 기준) → 상태(신청됨/지급완료/상환중/상환완료, entity `PREPAYMENT_STATUSES` 그대로. 이전 "진행 중" 묶음 필터는 없앰) → 금액(선지급 금액). 배지는 상환완료 외에만.
+  - **선지급 기본 기간 1주**: 선지급은 드물어서 기본 1주면 진행 중인 오래된 선지급이 안 보일 수 있다. 이전 요약 카드("남은 상환 금액", 다음 차감일, 진행 중 건수)는 공용 틀에 없어 뺐다. 되살릴지, 선지급만 기본 기간을 길게 할지 미정.
+  - **선지급 합계 카드**: "선지급 합계" = 조건에 맞는 선지급 금액 합(이용료·상환 제외).
+  - **API 계약(가정)**: 정산·선지급 목록 응답에 `merchantId`·`merchantName`과 `total { count, amount, canceledCount: 0 }`을 더하고, 조회 파라미터 `from`·`to`·`scopeLevel`·`scopeId`·`status`·`minAmount`·`maxAmount`를 받는다고 가정했다. 정산은 MID별로 입금이 따로 생긴다고 가정했다(더미: 앞 30곳 × 영업일).
+  - **입금 리포트·부가세는 범위 미적용**: 이번 작업 범위 밖이라 계정 전체 합계 그대로다(입금 리포트의 같은 날 입금이 여러 가맹점이면 상세 링크 없음).
+- **영향 범위**: `entities/scoped-list`, `features/settlement/list/list-kinds.ts`, `entities/settlement/api/*`, i18n `settle.*`.
 
 ## 결정됨
 
