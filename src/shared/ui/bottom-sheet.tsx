@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from 'react'
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 
 import { useT } from '@/shared/i18n'
+import { useKeepFocusedFieldVisible } from '@/shared/lib/use-keep-focused-field-visible'
 import { useKeyboardInset } from '@/shared/lib/use-keyboard-inset'
 import { cn } from '@/shared/lib/utils'
 
@@ -117,7 +118,25 @@ export function BottomSheetContent({
   const [editing, setEditing] = useState(false)
   const { keyboardOpen, lift, covered } = useKeyboardInset()
   const raised = editing && keyboardOpen
-  useKeepSheetFieldVisible(raised, contentRef, lift)
+  // 포커스한 칸이 시트 본문(가장 가까운 스크롤 칸) 안에 보이게 본문만 스크롤한다. 문서·window는 스크롤하지 않는다
+  // (시트는 고정 위치라 문서를 움직여도 칸이 따라오지 않고, `scrollIntoView`는 iOS에서 보이는 영역까지 움직인다).
+  useKeepFocusedFieldVisible(raised, (field) => {
+    const content = contentRef.current
+    if (!content?.contains(field)) return null
+    let scroller = field.parentElement
+    while (scroller && scroller !== content && !isScrollable(scroller)) scroller = scroller.parentElement
+    if (!scroller || scroller === content) return null
+    const box = scroller.getBoundingClientRect()
+    const target = scroller
+    return {
+      top: box.top,
+      // 시트는 이미 보이는 영역 아래 끝(innerHeight − lift)에 붙어 있지만, 어긋난 순간값이면 그 선을 넘지 않게 한 번 더 자른다.
+      bottom: Math.min(box.bottom, window.innerHeight - lift),
+      scrollBy: (dy) => {
+        target.scrollTop += dy
+      },
+    }
+  })
 
   return (
     <SheetContent
@@ -150,59 +169,6 @@ export function BottomSheetContent({
       <BackCloseRegistration />
     </SheetContent>
   )
-}
-
-/** 포커스한 칸과 본문 스크롤 영역 끝 사이에 남길 여유(하단 바와 같음). */
-const FOCUS_GAP_PX = 16
-
-/**
- * 시트를 올린 동안 포커스한 입력칸이 시트 본문(스크롤 칸) 안에 보이게 본문만 스크롤한다. 문서·window는 스크롤하지 않는다
- * (시트는 고정 위치라 문서를 움직여도 칸이 따라오지 않고, `scrollIntoView`는 iOS에서 보이는 영역까지 움직인다).
- * 하단 바(`useKeepFocusedFieldVisible`)와 같이 사용자 스크롤을 끌어당기지 않도록 올린 순간·포커스 이동·
- * 보이는 영역/레이아웃 크기 변화 때만, 키보드 애니메이션 뒤 값이 자리 잡도록 두 프레임 뒤에 맞춘다(스크롤 이벤트에는 하지 않음).
- */
-function useKeepSheetFieldVisible(raised: boolean, contentRef: RefObject<HTMLDivElement | null>, lift: number) {
-  const liftRef = useRef(lift)
-  useEffect(() => {
-    liftRef.current = lift
-  }, [lift])
-  useEffect(() => {
-    const viewport = window.visualViewport
-    if (!raised || !viewport) return
-    let frame = 0
-    const schedule = () => {
-      cancelAnimationFrame(frame)
-      frame = requestAnimationFrame(() => {
-        frame = requestAnimationFrame(reveal)
-      })
-    }
-    function reveal() {
-      const content = contentRef.current
-      const field = document.activeElement
-      if (!content || !isTextInput(field) || !(field instanceof HTMLElement) || !content.contains(field)) return
-      // 칸을 담은 가장 가까운 스크롤 칸(시트 본문). 넘치지 않으면 움직일 것이 없다.
-      let scroller = field.parentElement
-      while (scroller && scroller !== content && !isScrollable(scroller)) scroller = scroller.parentElement
-      if (!scroller || scroller === content) return
-      const box = scroller.getBoundingClientRect()
-      // 시트는 이미 보이는 영역 아래 끝(innerHeight − lift)에 붙어 있지만, 어긋난 순간값이면 그 선을 넘지 않게 한 번 더 자른다.
-      const bottom = Math.min(box.bottom, window.innerHeight - liftRef.current) - FOCUS_GAP_PX
-      const top = box.top + FOCUS_GAP_PX
-      const rect = field.getBoundingClientRect()
-      if (rect.bottom > bottom) scroller.scrollTop += rect.bottom - bottom
-      else if (rect.top < top) scroller.scrollTop -= top - rect.top
-    }
-    schedule()
-    viewport.addEventListener('resize', schedule)
-    window.addEventListener('resize', schedule)
-    document.addEventListener('focusin', schedule)
-    return () => {
-      cancelAnimationFrame(frame)
-      viewport.removeEventListener('resize', schedule)
-      window.removeEventListener('resize', schedule)
-      document.removeEventListener('focusin', schedule)
-    }
-  }, [raised, contentRef])
 }
 
 function isScrollable(el: HTMLElement): boolean {
