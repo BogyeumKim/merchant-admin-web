@@ -199,7 +199,7 @@ function FilterBody({ kind, applied, merchantScope, titleRef, onApply }: FilterB
         />
       </div>
 
-      <SheetFooter className={cn(SHEET_FOOTER_CLASS, 'flex-row')}>
+      <SheetFooter className={SHEET_FOOTER_CLASS}>
         {/* 초기화는 기본값으로만 되돌리고 시트는 닫지 않는다. */}
         <Button variant="secondary" size="lg" className="flex-1" onClick={() => setDraft(defaultConditions(kind))}>
           {t('txList.filter.reset')}
