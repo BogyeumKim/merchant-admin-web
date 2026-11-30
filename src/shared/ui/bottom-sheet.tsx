@@ -37,17 +37,24 @@ import { SheetClose, SheetContent, SheetHeader, SheetTitle } from './sheet'
 export const BOTTOM_SHEET_CLASS =
   'inset-x-0 mx-auto w-full max-w-[640px] max-h-[88dvh] gap-0 rounded-t-3xl border-t-0 bg-card pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_32px_rgb(25_30_40/0.12)]'
 
+/**
+ * 시트의 세로 여백(머리 위아래·본문 아래·하단 줄 위아래)은 rem으로 두되 기본 글자(16px)의 px를 넘지 않게 한다
+ * (`min(Nrem, Npx)`): 큰 글씨(200% 이상)에서 여백까지 커지면 머리·하단 줄이 시트를 차지해 키보드를 띄웠을 때
+ * 본문이 칸 하나보다 낮아진다. 글자·버튼·[닫기](44px 이상) 크기는 그대로 커진다. 100% 글자에서는 지금과 같다.
+ */
+
 /** 헤더: 제목 왼쪽, [닫기] 오른쪽 한 줄. */
-export const SHEET_HEADER_CLASS = 'flex-row items-center gap-2 px-6 pt-5 pb-3'
+export const SHEET_HEADER_CLASS = 'flex-row items-center gap-2 px-6 pt-[min(1.25rem,20px)] pb-[min(0.75rem,12px)]'
 
 /** 제목(17 굵게, 앱 시트 제목과 같은 단계). 단계 전환 때 제목에 초점을 옮길 수 있게 외곽선은 끈다. */
 export const SHEET_TITLE_CLASS = 'min-w-0 flex-1 text-lg font-bold outline-none'
 
 /** 본문: 넘치면 이 칸만 스크롤한다(헤더·하단 버튼은 고정, 큰 글씨에서도 버튼이 화면 밖으로 밀리지 않게). */
-export const SHEET_BODY_CLASS = 'flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-6 pb-6'
+export const SHEET_BODY_CLASS =
+  'flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-6 pb-[min(1.5rem,24px)]'
 
-/** 하단 버튼 줄(`SheetFooter`에 붙인다). 본문과 위 테두리로 나눈다. */
-export const SHEET_FOOTER_CLASS = 'border-t px-6'
+/** 하단 버튼 줄(`SheetFooter`에 붙인다). 본문과 위 테두리로 나눈다(세로 여백은 원본 p-4를 상한 있는 값으로 덮는다). */
+export const SHEET_FOOTER_CLASS = 'border-t px-6 py-[min(1rem,16px)]'
 
 /**
  * 시트 안 선택 토글(`ToggleGroupItem`) 모양: 회색 채움 알약, 고르면 ink 채움 + card 글자

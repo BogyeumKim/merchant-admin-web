@@ -99,7 +99,7 @@ export function PeriodStep({ initial, titleRef, onBack, onDone }: PeriodStepProp
         <SheetDescription className="sr-only">{t('txList.period.help')}</SheetDescription>
       </SheetHeader>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-[min(1rem,16px)] pt-1 pb-6">
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-[min(1rem,16px)] pt-1 pb-[min(1.5rem,24px)]">
         {/* 날짜 칸은 숫자라 줄바꿈되지 않는다. 줄 폭이 17rem보다 좁으면(좁은 화면·큰 글씨) 위아래로 쌓는다. */}
         <div className="@container">
           <div className="grid grid-cols-1 gap-2 @min-[17rem]:grid-cols-2" aria-live="polite">
