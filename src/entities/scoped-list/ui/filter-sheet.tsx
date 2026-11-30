@@ -6,7 +6,7 @@ import { useT } from '@/shared/i18n'
 import { PERIOD_PRESETS, type PeriodPreset } from '@/shared/lib/date'
 import { cn } from '@/shared/lib/utils'
 import { useLocale } from '@/shared/model/prefs-store'
-import { AmountField } from '@/shared/ui/amount-field'
+import { FilledAmountField } from '@/shared/ui/amount-field'
 import {
   BottomSheetContent,
   BottomSheetHeader,
@@ -288,8 +288,7 @@ function AmountRange({ min, max, invalid, onMin, onMax }: AmountRangeProps) {
       <legend className="mb-2 text-base font-bold">{t('txList.section.amount')}</legend>
       <div className="@container">
         <div className="grid grid-cols-1 gap-2 @min-[17rem]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] @min-[17rem]:items-center">
-          <AmountField
-            variant="filled"
+          <FilledAmountField
             label={t('txList.amount.minShort')}
             aria-label={t('txList.amount.min')}
             aria-describedby={messageId}
@@ -305,15 +304,14 @@ function AmountRange({ min, max, invalid, onMin, onMax }: AmountRangeProps) {
           <span aria-hidden className="hidden text-base text-muted-foreground @min-[17rem]:block">
             ~
           </span>
-          <AmountField
+          <FilledAmountField
             ref={maxRef}
-            variant="filled"
             label={t('txList.amount.maxShort')}
             aria-label={t('txList.amount.max')}
             aria-describedby={messageId}
             value={max}
             onValueChange={onMax}
-            invalid={invalid}
+            aria-invalid={invalid || undefined}
             onKeyDown={(event) => {
               if (event.key !== 'Enter') return
               event.preventDefault()
