@@ -11,7 +11,7 @@ export type FocusRevealArea = {
 }
 
 /**
- * 키보드가 열린 동안 포커스한 입력칸(input·textarea)이 보이는 영역 안에 있게 스크롤한다.
+ * 키보드가 열린 동안 포커스한 입력칸(input·textarea)과 그 설명(오류·도움말)이 보이는 영역 안에 있게 스크롤한다(`revealRect`).
  * `getArea(field)`가 맞출 영역을 돌려준다(이 화면의 칸이 아니면 `null`). 하단 바는 window를, 바텀시트는 본문 스크롤 칸을 쓴다.
  * iOS는 키보드를 띄울 때 WebView를 줄이기도(401, 381) 덮기만 하기도(678 그대로) 하고, 덮기만 한 회차에는
  * 포커스한 칸까지 스크롤하지 않아 칸이 키보드 뒤에 남는다(시뮬레이터 실측). `scrollIntoView`는 하단 바를 모르므로 직접 잰다.
@@ -36,7 +36,7 @@ export function useKeepFocusedFieldVisible(active: boolean, getArea: (field: HTM
       const area = getAreaRef.current(field)
       if (!area) return
       const limit = area.bottom - FOCUS_GAP_PX
-      const rect = field.getBoundingClientRect()
+      const rect = revealRect(field, area.bottom - area.top - FOCUS_GAP_PX * 2)
       if (rect.bottom > limit) area.scrollBy(rect.bottom - limit)
       else if (rect.top < area.top + FOCUS_GAP_PX) area.scrollBy(rect.top - area.top - FOCUS_GAP_PX)
     }
@@ -57,4 +57,26 @@ export function useKeepFocusedFieldVisible(active: boolean, getArea: (field: HTM
       document.removeEventListener('focusin', schedule)
     }
   }, [active])
+}
+
+/**
+ * 보이게 할 사각형. 큰 것부터 보이는 높이(`room`)에 들어가는 첫 번째를 고른다:
+ * 1) 칸 + 칸에 연결된 설명(`aria-describedby`가 가리키는 오류·도움말): 칸만 맞추면 칸 아래 오류 문구가 하단 버튼 뒤에 남는다.
+ * 2) 칸: 입력의 부모(라벨·단위까지 담은 상자, `index.css`가 포커스 링을 그리는 요소). 입력만 맞추면 채움형 칸 안 위의
+ *    작은 라벨이 시트 머리 뒤에 남는다.
+ * 3) 입력 자체: 큰 글씨로 칸조차 보이는 높이보다 크면 지금 글자를 넣는 줄이 우선이다.
+ */
+function revealRect(field: HTMLElement, room: number): { top: number; bottom: number } {
+  const input = field.getBoundingClientRect()
+  const box = (field.parentElement ?? field).getBoundingClientRect()
+  let top = box.top
+  let bottom = box.bottom
+  for (const id of field.getAttribute('aria-describedby')?.split(/\s+/) ?? []) {
+    const rect = id ? document.getElementById(id)?.getBoundingClientRect() : undefined
+    if (!rect || rect.height === 0) continue
+    top = Math.min(top, rect.top)
+    bottom = Math.max(bottom, rect.bottom)
+  }
+  const fits = (rect: { top: number; bottom: number }) => rect.bottom - rect.top <= room
+  return [{ top, bottom }, box].find(fits) ?? input
 }
