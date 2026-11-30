@@ -45,7 +45,8 @@ function InkDayButton({ className, ...props }: ComponentProps<typeof CalendarDay
  * - 규칙은 목록 조건과 같다: 한 번에 최대 3개월(양 끝 포함), 오늘 뒤는 고를 수 없다(다음 달로도 넘어가지 않음).
  *   종료일 차례에는 시작일 기준 3개월 안만 누를 수 있고, 시작일보다 앞을 누르면 둘을 바꿔 잡는다.
  * - [이 기간으로 설정]은 종료일이 있을 때만 누를 수 있다. 뒤로는 이 단계의 선택을 버린다.
- * - 칸 크기: 본문 좌우 여백을 16으로 줄이고 칸을 (화면 폭 − 32) / 7, 최대 44로 잡는다(344px 폭에서도 44).
+ * - 칸 크기: 본문 좌우 여백을 16으로 줄이고 칸을 (화면 폭 − 32) / 7, 최대 2.75rem(기본 글자에서 44)으로 잡는다(344px 폭에서도 44 이상).
+ *   좌우 여백은 큰 글씨에서도 16px을 넘기지 않는다(`min(1rem, 16px)`): rem대로 커지면 344px·175%에서 칸이 41px로 준다.
  *   원본 `calendar.tsx`는 고치지 않고 CSS 변수(`--cell-size`)만 사용처에서 준다.
  */
 export function PeriodStep({ initial, titleRef, onBack, onDone }: PeriodStepProps) {
@@ -98,7 +99,7 @@ export function PeriodStep({ initial, titleRef, onBack, onDone }: PeriodStepProp
         <SheetDescription className="sr-only">{t('txList.period.help')}</SheetDescription>
       </SheetHeader>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4 pt-1 pb-6">
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-[min(1rem,16px)] pt-1 pb-6">
         {/* 날짜 칸은 숫자라 줄바꿈되지 않는다. 줄 폭이 17rem보다 좁으면(좁은 화면·큰 글씨) 위아래로 쌓는다. */}
         <div className="@container">
           <div className="grid grid-cols-1 gap-2 @min-[17rem]:grid-cols-2" aria-live="polite">
@@ -139,7 +140,7 @@ export function PeriodStep({ initial, titleRef, onBack, onDone }: PeriodStepProp
           disabled={disabled}
           showOutsideDays={false}
           components={{ DayButton: InkDayButton }}
-          className="mx-auto bg-transparent p-0 [--cell-size:min(--spacing(11),calc((100vw_-_--spacing(8))/7))]"
+          className="mx-auto bg-transparent p-0 [--cell-size:min(--spacing(11),calc((100vw_-_2*min(1rem,16px))/7))]"
         />
       </div>
 
