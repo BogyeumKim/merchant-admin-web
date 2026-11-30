@@ -87,7 +87,7 @@ export function FilledTextField({ label, hint, error, suffix, className, ...inpu
     <div className={cn('flex min-w-0 flex-col gap-2', className)}>
       <label
         htmlFor={id}
-        className="grid min-h-12 min-w-0 cursor-text grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 rounded-2xl bg-secondary px-4 py-2 has-[[aria-invalid=true]]:inset-ring-2 has-[[aria-invalid=true]]:inset-ring-destructive"
+        className="grid min-h-12 min-w-0 cursor-text grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 rounded-2xl bg-secondary px-3 py-2 has-[[aria-invalid=true]]:inset-ring-2 has-[[aria-invalid=true]]:inset-ring-destructive"
       >
         <span className="col-start-1 row-start-1 text-xs text-muted-foreground">{label}</span>
         <input
