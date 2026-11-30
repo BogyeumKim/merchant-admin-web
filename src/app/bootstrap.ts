@@ -29,7 +29,9 @@ function applyPrefsToDocument() {
 
 /**
  * 히스토리를 탭 루트(맨 아래 항목)까지 되감고 주소를 탭 루트로 맞춘다. 로그아웃 뒤 다음 로그인은 늘 탭 루트에서 새로 시작한다.
- * 되감은 앞쪽 항목(상세 화면 주소·history state)은 앱에 앞으로 가기가 없어 다시 닿지 않고, 다음 이동이 덮어쓴다.
+ * 되감은 앞쪽 항목(상세 화면 주소·history state)은 남지만 다음 사용자에게 닿지 않는다: 앱은 로그아웃하면 탭 WebView를
+ * 탭 네비게이터째 내리고(다음 로그인은 back-forward 목록이 빈 새 WebView), iOS 앞으로 가기 스와이프도 그 WebView와 함께 사라진다.
+ * 같은 WebView가 살아 있는 동안에도 다음 이동이 앞쪽 항목을 덮어쓴다.
  * 라우터는 화면(RouterProvider)이 내려가 있어도 주소 변화를 따라가므로 다시 그릴 때 탭 루트를 그린다.
  */
 async function rewindToTabRoot() {

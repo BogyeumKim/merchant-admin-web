@@ -28,3 +28,14 @@ export function goBackAndWait(go: (delta: number) => unknown, steps: number): Pr
     go(-steps)
   })
 }
+
+/**
+ * 마지막 popstate를 브라우저가 이미 화면 전환 효과와 함께 처리했는지(iOS 가장자리 스와이프 뒤로가기 등).
+ * 그때 웹이 자기 뒤로가기 효과를 또 그리면 두 번 움직여 보인다. 지원하지 않는 WebView는 속성이 없어 늘 false(효과 유지).
+ * 라우터의 popstate 처리(화면 갱신)는 이 리스너보다 늦게 그려지므로 화면은 이번 이동의 값을 읽는다.
+ */
+let popHadUAVisualTransition = false
+window.addEventListener('popstate', (event) => {
+  popHadUAVisualTransition = 'hasUAVisualTransition' in event && event.hasUAVisualTransition
+})
+export const lastPopHadUAVisualTransition = () => popHadUAVisualTransition
