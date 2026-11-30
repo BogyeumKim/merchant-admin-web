@@ -44,11 +44,12 @@ const FOCUS_GAP_PX = 16
  * 키보드를 지켜보는 쪽만 visualViewport를 구독한다(폼이 아닌 화면은 구독하지 않게 컴포넌트를 나눴다).
  * 키보드가 열리면 WebView가 줄었든(Android, iOS 실기기) 덮였든 safe-area 여백을 빼고, 보이는 영역 밖으로 나간 만큼
  * (`lift`: 키보드나 iOS 입력 액세서리 바에 덮인 높이) 올린다.
- * 같은 높이를 아래 margin으로도 둔다: iOS가 WebView를 줄이지 않고 키보드로 덮기만 하면 문서 높이는 그대로라
- * 맨 아래 칸까지 스크롤할 길이가 모자란다(실측: 최대 scrollY 237, 휴대폰칸이 키보드 뒤에 남음).
+ * 키보드가 덮은 높이(`covered`)는 아래 margin으로 둔다: iOS가 WebView를 줄이지 않고 키보드로 덮기만 하면 문서 높이는
+ * 그대로라 맨 아래 칸까지 스크롤할 길이가 모자란다(실측: 최대 scrollY 237, 휴대폰칸이 키보드 뒤에 남음).
+ * margin은 스크롤 위치와 무관한 `covered`로 둔다. 스크롤마다 바뀌는 `lift`를 쓰면 문서 높이가 스크롤 중에 바뀐다.
  */
 function KeyboardAwareBar({ children }: { children: ReactNode }) {
-  const { keyboardOpen, lift } = useKeyboardInset()
+  const { keyboardOpen, lift, covered } = useKeyboardInset()
   const barRef = useRef<HTMLDivElement>(null)
   const liftRef = useRef(lift)
   useEffect(() => {
@@ -60,7 +61,7 @@ function KeyboardAwareBar({ children }: { children: ReactNode }) {
       ref={barRef}
       data-slot="bottom-action-bar"
       className={BAR_ON_KEYBOARD_CLASS}
-      style={lift > 0 ? { bottom: lift, marginBottom: lift } : undefined}
+      style={covered > 0 ? { bottom: lift, marginBottom: covered } : undefined}
     >
       {children}
     </div>
@@ -75,8 +76,10 @@ function KeyboardAwareBar({ children }: { children: ReactNode }) {
  * 키보드가 열린 동안 포커스한 입력칸이 보이는 영역 안, 들어 올린 하단 바 위에 있게 한다.
  * iOS는 키보드를 띄울 때 WebView를 줄이기도(401, 381) 덮기만 하기도(678 그대로) 하고, 덮기만 한 회차에는
  * 포커스한 칸까지 스크롤하지 않아 칸이 키보드 뒤에 남는다(시뮬레이터 실측). `scrollIntoView`는 바를 모르므로 직접 잰다.
- * 사용자가 스크롤하는 중에 끌어당기지 않도록 키보드가 열린 순간·포커스 이동·보이는 영역 크기 변화 때만 맞춘다
- * (스크롤 이벤트에는 하지 않는다). 키보드 애니메이션 뒤 값이 자리 잡도록 두 프레임 뒤에 잰다.
+ * 사용자가 스크롤하는 중에 끌어당기지 않도록 키보드가 열린 순간·포커스 이동·보이는 영역 크기 변화·레이아웃 높이 변화
+ * (window `resize`: 키보드가 열린 채 iOS가 줄였던 WebView를 되돌리면 칸이 바 뒤로 들어간다, 시뮬레이터 실측) 때만 맞춘다.
+ * 스크롤 이벤트에는 하지 않는다(사용자가 칸을 화면 밖으로 보낸 건 그대로 둔다). 키보드 애니메이션 뒤 값이 자리 잡도록
+ * 두 프레임 뒤에 잰다.
  */
 function useKeepFocusedFieldVisible(
   keyboardOpen: boolean,
@@ -110,10 +113,12 @@ function useKeepFocusedFieldVisible(
     }
     schedule()
     viewport.addEventListener('resize', schedule)
+    window.addEventListener('resize', schedule)
     document.addEventListener('focusin', schedule)
     return () => {
       cancelAnimationFrame(frame)
       viewport.removeEventListener('resize', schedule)
+      window.removeEventListener('resize', schedule)
       document.removeEventListener('focusin', schedule)
     }
   }, [keyboardOpen, barRef, liftRef])

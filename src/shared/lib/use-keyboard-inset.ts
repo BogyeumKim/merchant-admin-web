@@ -17,11 +17,20 @@ const isEditing = () => {
 export type KeyboardInset = {
   /** 화면 키보드가 떠 있다: 홈 인디케이터는 키보드 뒤에 있으므로 아래 safe-area 여백을 빼야 한다. */
   keyboardOpen: boolean
-  /** `sticky bottom-0` 요소를 키보드(와 iOS 입력 액세서리 바) 위로 올릴 px. 레이아웃이 이미 보이는 영역과 같으면 0. */
+  /**
+   * `sticky bottom-0` 요소를 보이는 영역 아래 끝(키보드와 iOS 입력 액세서리 바 위)으로 올릴 px.
+   * iOS 오버레이에서는 보이는 영역이 스크롤에 따라 레이아웃 안에서 움직이므로(`offsetTop`) 스크롤마다 바뀐다.
+   */
   lift: number
+  /**
+   * 키보드(와 액세서리 바)가 레이아웃 높이에서 덮은 px(`innerHeight − visualViewport.height`). 스크롤 위치와 무관하다.
+   * 맨 아래 칸까지 스크롤할 길이를 늘리는 데 쓴다: `lift`처럼 스크롤마다 바뀌는 값을 쓰면 스크롤할 때마다 문서 높이가
+   * 바뀌어 스크롤이 튀거나 막힌다(iOS 시뮬레이터: offsetTop 85에서 scrollY가 331에 멈춤).
+   */
+  covered: number
 }
 
-const CLOSED: KeyboardInset = { keyboardOpen: false, lift: 0 }
+const CLOSED: KeyboardInset = { keyboardOpen: false, lift: 0, covered: 0 }
 
 /**
  * 화면 키보드 상태. 플랫폼 감지 없이 여기 한 곳에서 판단한다.
@@ -31,7 +40,9 @@ const CLOSED: KeyboardInset = { keyboardOpen: false, lift: 0 }
  *   그래서 `lift` = `innerHeight − visualViewport.height`로 그 차이만 올린다. 이 상태의 `offsetTop`(277: 277+341 > 401)은
  *   어긋난 값이라 쓰지 않는다. Android는 줄어든 WebView에서 두 값이 같아 `lift` 0.
  * - WebView는 그대로이고 visualViewport만 줄어드는 경우(iOS 오버레이): `sticky bottom-0` 버튼이 키보드 뒤로 숨으므로
- *   보이는 영역 아래 끝까지의 차이(`innerHeight − height − offsetTop`)만큼 올린다.
+ *   보이는 영역 아래 끝까지의 차이(`innerHeight − height − offsetTop`)만큼 올린다. 이때 덮인 높이(`covered`)는
+ *   `innerHeight − height`로 따로 둔다(`offsetTop`은 보이는 영역이 레이아웃 안에서 내려간 만큼이라 바 위치에만 쓴다).
+ * 키보드가 열린 채 둘 사이를 오가도(iOS가 줄였던 WebView를 되돌림: 401→669) window `resize`에서 다시 판정한다.
  * 어느 쪽이든 키보드가 열려 있으면 `keyboardOpen`.
  * "줄었다"는 지금 폭에서 본 가장 큰 `innerHeight`보다 지금 값이 작다는 뜻이다. 핀치 확대(scale > 1)도
  * visualViewport를 줄이므로 입력칸에 포커스가 있고 확대하지 않았을 때만 키보드로 본다.
@@ -52,13 +63,19 @@ export function useKeyboardInset(): KeyboardInset {
         fullHeight = window.innerHeight
       }
       const resized = window.innerHeight < fullHeight - RESIZE_TOLERANCE_PX
-      const lift = resized
-        ? resizedLift(viewport)
-        : Math.max(0, Math.round(window.innerHeight - viewport.height - viewport.offsetTop))
+      const covered = resized ? resizedLift(viewport) : Math.max(0, Math.round(window.innerHeight - viewport.height))
+      // 줄어든 WebView의 offsetTop은 어긋나므로 쓰지 않는다(덮인 만큼이 곧 올릴 만큼).
+      const lift = resized ? covered : Math.max(0, covered - Math.round(viewport.offsetTop))
       const next =
-        isEditing() && viewport.scale <= 1.01 && (resized || lift > 0) ? { keyboardOpen: true, lift } : CLOSED
+        isEditing() && viewport.scale <= 1.01 && (resized || covered > 0)
+          ? { keyboardOpen: true, lift, covered }
+          : CLOSED
       // 스크롤마다 불리므로 값이 같으면 이전 객체를 그대로 둬 다시 그리지 않는다.
-      setState((prev) => (prev.keyboardOpen === next.keyboardOpen && prev.lift === next.lift ? prev : next))
+      setState((prev) =>
+        prev.keyboardOpen === next.keyboardOpen && prev.lift === next.lift && prev.covered === next.covered
+          ? prev
+          : next,
+      )
     }
     update()
     viewport.addEventListener('resize', update)
