@@ -85,7 +85,7 @@ WebView에서 여는 주소(개발): iOS 시뮬레이터 `http://localhost:5173`
 - 이 WebView의 탭 루트(첫 주소의 첫 조각: `/transactions`·`/settlement`·`/menu`) 아래만 받는다. 다른 탭 경로는 거부.
 - 허용 모양은 메뉴 카탈로그(`MENU_CATALOG`)에서 자동으로 나온다: `/<tab>`, `/<tab>/<menuId>`, `/<tab>/<menuId>/<itemId>`. menuId는 그 탭의 화면 메뉴(설정·로그아웃 같은 동작 메뉴 제외), itemId는 `[A-Za-z0-9_-]{1,64}`. 메뉴를 카탈로그에 추가하면 바로 열 수 있다.
 - 512자 이하, RFC 3986 문자만. `//`, `#`, `\`, 공백·제어 문자, 점 세그먼트, 인코딩 우회(`%2e`·`%2f`·`%5c`·`%25`·`%00`~`%1f`·`%7f`, 대소문자 무시)는 거부. 경로 부분에는 `%`·`.`를 받지 않는다.
-- 쿼리는 `period=today|week|month`만 남기고 나머지 키는 버린다(범위는 URL이 아니라 `scope`로만 온다).
+- 쿼리는 `period=today|week|month`와 `status=<영문 소문자로 시작하는 영문 32자 이하>`만 이 순서로 남기고 나머지 키는 버린다(범위는 URL이 아니라 `scope`로만 온다). `status`는 모양만 보고, 그 목록의 상태 값인지는 목록 화면이 다시 걸러 모르는 값은 무시한다(예: `/transactions/cancel-requests?status=processing`).
 - 받으면: 열린 시트를 닫고 연타 잠금을 푼다 → 지금 경로와 같으면 replace, 아니면 탭 루트까지 되감은 뒤 push(어디서 열었든 뒤로가기 한 번이면 탭 루트). 라우터가 준비되기 전(토큰 대기 중)에 오면 마지막 하나만 보관했다가 실행한다.
 - 경로는 console·`error.report`·쿼리 키 어디에도 남기지 않는다.
 
@@ -172,5 +172,5 @@ WebView에서 여는 주소(개발): iOS 시뮬레이터 `http://localhost:5173`
 12. `nav.openNative { screen }`: `settings`면 `router.push('/settings')`(비밀번호 변경, 알림 설정). 모르는 `screen`은 무시한다.
 13. 초기 표시값: WebView URL에 `?theme=<light|dark>&lang=<ko|en>`을 붙인다(예: `/transactions?theme=dark&lang=en`). 언어는 앱 안 설정 → OS 언어 → `'ko'` 순, 테마는 OS(`useColorScheme`). `auth.token.locale`도 같은 값이어야 한다.
 14. WebView `backgroundColor`를 canvas 색(라이트 `#F2F4F8`, 다크 `#0B0F19`)으로 정해 웹이 뜨기 전 흰 화면을 없앤다.
-15. `nav.open { path }`(앱 홈 바로가기 등): `path`는 웹 메뉴 카탈로그에 있는 경로(WEB_PATHS)만, 해당 탭 WebView에만 보낸다. 쿼리는 `period=today|week|month`만, 범위 ID(`merchant` 등)는 URL에 넣지 않는다. 시점: 그 탭 WebView가 없으면 메시지 대신 첫 주소로 연다(`<path>` + 13번 쿼리, 예: `/transactions/history?period=today&theme=dark&lang=ko`). 웹이 준비 전이면 `bridge.ready` 뒤 `auth.token` → `prefs` → `scope` 다음에 보낸다. 준비됐으면 바로 보낸다. 웹이 거부해도 응답이 없으니 기다리지 않는다. 경로를 앱 로그에 남기지 않는다.
+15. `nav.open { path }`(앱 홈 바로가기 등): `path`는 웹 메뉴 카탈로그에 있는 경로(WEB_PATHS)만, 해당 탭 WebView에만 보낸다. 쿼리는 `period=today|week|month`와 목록 상태 `status`(예: `status=processing`)만, 범위 ID(`merchant` 등)는 URL에 넣지 않는다. 시점: 그 탭 WebView가 없으면 메시지 대신 첫 주소로 연다(`<path>` + 13번 쿼리, 예: `/transactions/history?period=today&theme=dark&lang=ko`). 웹이 준비 전이면 `bridge.ready` 뒤 `auth.token` → `prefs` → `scope` 다음에 보낸다. 준비됐으면 바로 보낸다. 웹이 거부해도 응답이 없으니 기다리지 않는다. 경로를 앱 로그에 남기지 않는다.
 16. `scope.select { path }` / `scope { path }`: 받은 `path`를 같은 형식(`"all"` 또는 `"<단계>:<ID>"`, 128자 이하, `[A-Za-z0-9_\-:]`)으로 검증하고 틀리면 버린다. 메모리에만 두고 열린 모든 탭 WebView(보낸 탭 포함)에 `scope`로 보낸다. `bridge.ready` 때는 `auth.token` → `prefs` → `scope`(값이 있을 때만) 순. `auth.cleared`·로그아웃·재실행 때 지운다. URL·로그·기기 저장소에 넣지 않는다. 앱 홈은 늘 계정 전체(범위 미적용), 범위 이름표는 "전체 가맹점" / 상호.
