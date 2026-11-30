@@ -25,9 +25,16 @@ export function TabMenuList({ tab, onAction }: TabMenuListProps) {
   const { data: scope, error, refetch } = useAccountScopeData()
   const openUnavailableSheet = useOpenUnavailableSheet()
 
-  if (error) return <ErrorState error={error} onRetry={() => void refetch()} />
+  // 오류·로딩 때도 격자는 둔다: 격자가 빠지면 `Page` 폭 상한이 좁아져 응답 전후로 큰 제목이 옆으로 움직인다.
+  if (error) {
+    return (
+      <CardGrid>
+        <ErrorState className="col-span-full" error={error} onRetry={() => void refetch()} />
+      </CardGrid>
+    )
+  }
   // 기능 상태 없이 그리면 배지가 늦게 붙어 보인다. 더미는 즉시 응답이라 로딩 표시를 두지 않는다.
-  if (!scope) return null
+  if (!scope) return <CardGrid />
 
   return (
     // 폰은 1칸, 펼친 폴더블은 2칸(큰 글씨면 1칸). 규칙은 `CardGrid` 한 곳에 있어 세 탭 루트가 같이 따른다.

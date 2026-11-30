@@ -87,7 +87,8 @@ export function Section({ title, action, padding = 'default', className, childre
  * - `min(100%, …)`: 아주 큰 글씨의 좁은 폰에서 20rem이 격자보다 넓어 가로로 넘치는 것을 막는다.
  * 높이가 다른 카드가 옆에 놓이면 짧은 쪽을 늘리지 않고 위에 붙인다(`items-start`, 빈 흰 카드가 생기지 않게).
  * 읽는 순서는 DOM 순서(왼→오, 위→아래)라 화면 읽기 순서와 같다.
- * `data-slot`으로 `Page`가 이 격자를 알아보고 카드가 둘 이상이면 폭 상한을 넓힌다(하나면 42rem 그대로라 저절로 1칸).
+ * `data-slot`으로 `Page`가 이 격자를 알아보고 폭 상한을 넓힌다(카드 수와 무관: 탭마다 제목 위치가 같게).
+ * `auto-fill`이라 카드가 하나여도 빈 칸이 남아 카드는 첫 칸 폭만 쓴다(64rem 전체로 늘어나지 않는다).
  */
 export function CardGrid({ className, ...props }: ComponentProps<'div'>) {
   return (
