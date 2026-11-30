@@ -3,6 +3,12 @@ import { useEffect, useState } from 'react'
 /** 주소창·툴바 높이 변화 같은 작은 흔들림은 "WebView가 줄었다"로 보지 않는다(키보드는 이보다 훨씬 크다). */
 const RESIZE_TOLERANCE_PX = 80
 
+/**
+ * WebView가 줄어든 뒤 남는 차이는 액세서리 바 정도(실측 60px)다. 레이아웃 높이의 절반을 넘으면 키보드를 두 번 센
+ * 비정상 값(애니메이션 중 순간값 등)으로 보고 올리지 않는다: 덜 올라가 조금 덮이는 편이 버튼이 화면 위로 튀는 것보다 낫다.
+ */
+const MAX_RESIZED_LIFT_RATIO = 0.5
+
 const isEditing = () => {
   const el = document.activeElement
   return el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement
@@ -11,7 +17,7 @@ const isEditing = () => {
 export type KeyboardInset = {
   /** 화면 키보드가 떠 있다: 홈 인디케이터는 키보드 뒤에 있으므로 아래 safe-area 여백을 빼야 한다. */
   keyboardOpen: boolean
-  /** `sticky bottom-0` 요소를 키보드 위로 올릴 px. WebView가 이미 줄어든 경우는 0. */
+  /** `sticky bottom-0` 요소를 키보드(와 iOS 입력 액세서리 바) 위로 올릴 px. 레이아웃이 이미 보이는 영역과 같으면 0. */
   lift: number
 }
 
@@ -19,11 +25,14 @@ const CLOSED: KeyboardInset = { keyboardOpen: false, lift: 0 }
 
 /**
  * 화면 키보드 상태. 플랫폼 감지 없이 여기 한 곳에서 판단한다.
- * - WebView가 줄어드는 경우(Android adjustResize, 일부 iOS WKWebView 실기기: `innerHeight`가 669→435처럼 준다):
- *   레이아웃이 이미 키보드 위로 올라왔으므로 올리지 않는다(`lift` 0, 올리면 두 번 올라간다). 이때 visualViewport 값은
- *   `offsetTop + height`가 `innerHeight`를 넘는 등 믿을 수 없어 쓰지 않는다. 키보드는 열려 있으므로 `keyboardOpen`.
- * - WebView는 그대로이고 visualViewport만 줄어드는 경우(iOS WKWebView 일반): `sticky bottom-0` 버튼이 키보드 뒤로
- *   숨으므로 그 차이만큼 올린다(`lift` = 차이, `keyboardOpen`).
+ * - WebView가 줄어드는 경우(Android adjustResize, iOS WKWebView 실기기: `innerHeight`가 669→401처럼 준다):
+ *   레이아웃은 이미 키보드 위로 올라왔다. 다만 iOS는 줄어든 레이아웃이 입력 액세서리 바(∧ ∨ ✓, 반투명) 뒤까지 포함해
+ *   보이는 영역(`visualViewport.height` 341)이 그만큼(약 60px) 작고, 맨 아래 버튼이 액세서리 바에 덮인다(실기기 측정).
+ *   그래서 `lift` = `innerHeight − visualViewport.height`로 그 차이만 올린다. 이 상태의 `offsetTop`(277: 277+341 > 401)은
+ *   어긋난 값이라 쓰지 않는다. Android는 줄어든 WebView에서 두 값이 같아 `lift` 0.
+ * - WebView는 그대로이고 visualViewport만 줄어드는 경우(iOS 오버레이): `sticky bottom-0` 버튼이 키보드 뒤로 숨으므로
+ *   보이는 영역 아래 끝까지의 차이(`innerHeight − height − offsetTop`)만큼 올린다.
+ * 어느 쪽이든 키보드가 열려 있으면 `keyboardOpen`.
  * "줄었다"는 지금 폭에서 본 가장 큰 `innerHeight`보다 지금 값이 작다는 뜻이다. 핀치 확대(scale > 1)도
  * visualViewport를 줄이므로 입력칸에 포커스가 있고 확대하지 않았을 때만 키보드로 본다.
  * 보통은 직접 쓰지 않고 `<BottomActionBar liftAboveKeyboard>`로 쓴다.
@@ -43,7 +52,9 @@ export function useKeyboardInset(): KeyboardInset {
         fullHeight = window.innerHeight
       }
       const resized = window.innerHeight < fullHeight - RESIZE_TOLERANCE_PX
-      const lift = resized ? 0 : Math.max(0, Math.round(window.innerHeight - viewport.height - viewport.offsetTop))
+      const lift = resized
+        ? resizedLift(viewport)
+        : Math.max(0, Math.round(window.innerHeight - viewport.height - viewport.offsetTop))
       const next =
         isEditing() && viewport.scale <= 1.01 && (resized || lift > 0) ? { keyboardOpen: true, lift } : CLOSED
       // 스크롤마다 불리므로 값이 같으면 이전 객체를 그대로 둬 다시 그리지 않는다.
@@ -64,4 +75,10 @@ export function useKeyboardInset(): KeyboardInset {
     }
   }, [])
   return state
+}
+
+/** WebView가 줄어든 상태에서 보이는 영역이 레이아웃보다 작은 만큼(iOS 액세서리 바). `offsetTop`은 어긋나므로 쓰지 않는다. */
+function resizedLift(viewport: VisualViewport): number {
+  const lift = Math.max(0, Math.round(window.innerHeight - viewport.height))
+  return lift > window.innerHeight * MAX_RESIZED_LIFT_RATIO ? 0 : lift
 }
