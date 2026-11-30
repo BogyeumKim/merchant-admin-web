@@ -28,9 +28,16 @@ export type KeyboardInset = {
    * 바뀌어 스크롤이 튀거나 막힌다(iOS 시뮬레이터: offsetTop 85에서 scrollY가 331에 멈춤).
    */
   covered: number
+  /**
+   * 키보드 위로 보이는 높이 px(`innerHeight − covered`, 레이아웃 높이와 같은 기준). 스크롤 위치와 무관하다.
+   * `lift`만큼 올린 요소의 최대 높이로 쓰면 위 끝이 보이는 영역 위로 나가지 않는다: 덮기만 하는 iOS는
+   * 위 끝 = offsetTop(≥ 0), WebView가 줄어든 경우는 0. CSS `dvh`는 키보드 애니메이션 중 `innerHeight`와 어긋날 수 있어
+   * (실기기: 보이는 높이 601에서 시트 위 끝 −54) 같은 기준의 이 값을 쓴다.
+   */
+  visibleHeight: number
 }
 
-const CLOSED: KeyboardInset = { keyboardOpen: false, lift: 0, covered: 0 }
+const CLOSED: KeyboardInset = { keyboardOpen: false, lift: 0, covered: 0, visibleHeight: 0 }
 
 /**
  * 화면 키보드 상태. 플랫폼 감지 없이 여기 한 곳에서 판단한다.
@@ -68,11 +75,14 @@ export function useKeyboardInset(): KeyboardInset {
       const lift = resized ? covered : Math.max(0, covered - Math.round(viewport.offsetTop))
       const next =
         isEditing() && viewport.scale <= 1.01 && (resized || covered > 0)
-          ? { keyboardOpen: true, lift, covered }
+          ? { keyboardOpen: true, lift, covered, visibleHeight: Math.round(window.innerHeight) - covered }
           : CLOSED
       // 스크롤마다 불리므로 값이 같으면 이전 객체를 그대로 둬 다시 그리지 않는다.
       setState((prev) =>
-        prev.keyboardOpen === next.keyboardOpen && prev.lift === next.lift && prev.covered === next.covered
+        prev.keyboardOpen === next.keyboardOpen &&
+        prev.lift === next.lift &&
+        prev.covered === next.covered &&
+        prev.visibleHeight === next.visibleHeight
           ? prev
           : next,
       )

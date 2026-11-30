@@ -101,8 +101,9 @@ const isTextInput = (el: EventTarget | null) => el instanceof HTMLInputElement |
  * 시트는 화면 아래에 고정(fixed)이라 iOS처럼 키보드가 덮기만 하면 아래쪽(금액 칸, 하단 버튼)이 키보드 뒤에 남는다.
  * - `bottom`은 하단 바와 같은 `lift`(보이는 영역 아래 끝까지): 덮기만 하는 iOS에서는 보이는 영역이 레이아웃 안에서
  *   내려간 만큼(offsetTop)을 빼야 키보드 바로 위에 붙는다. WebView가 줄어드는 경우는 입력 액세서리 바만큼만 올라간다.
- * - 최대 높이는 스크롤 위치와 무관한 `covered`로 줄인다(보이는 높이 − 위 safe-area): 올린 시트의 위 끝이 화면 위
- *   safe-area 밖으로 나가지 않게. offsetTop은 높이에 쓰지 않는다(스크롤마다 시트 높이가 흔들린다).
+ * - 최대 높이는 보이는 높이(`visibleHeight`, `bottom`과 같은 레이아웃 기준 px) − 위 safe-area: 올린 시트의 위 끝이
+ *   늘 보이는 영역 위 끝 아래에 있다. offsetTop은 높이에 쓰지 않는다(스크롤마다 시트 높이가 흔들린다).
+ *   `100dvh − covered`는 키보드 애니메이션 중 dvh가 innerHeight와 어긋나 위 끝이 화면 밖으로 나갔다(실기기 −54).
  * - 홈 인디케이터는 키보드 뒤에 있으므로 아래 safe-area 여백은 뺀다.
  * 시트 밖 입력칸(화면의 폼)에 포커스가 있을 때는 올리지 않는다(그쪽은 `BottomActionBar`가 맡는다).
  */
@@ -116,7 +117,7 @@ export function BottomSheetContent({
 }: Omit<ComponentProps<typeof SheetContent>, 'ref'>) {
   const contentRef = useRef<HTMLDivElement>(null)
   const [editing, setEditing] = useState(false)
-  const { keyboardOpen, lift, covered } = useKeyboardInset()
+  const { keyboardOpen, lift, visibleHeight } = useKeyboardInset()
   const raised = editing && keyboardOpen
   // 포커스한 칸이 시트 본문(가장 가까운 스크롤 칸) 안에 보이게 본문만 스크롤한다. 문서·window는 스크롤하지 않는다
   // (시트는 고정 위치라 문서를 움직여도 칸이 따라오지 않고, `scrollIntoView`는 iOS에서 보이는 영역까지 움직인다).
@@ -150,7 +151,7 @@ export function BottomSheetContent({
               ...style,
               bottom: lift,
               paddingBottom: 0,
-              maxHeight: `min(88dvh, calc(100dvh - ${covered}px - max(env(safe-area-inset-top), 0.75rem)))`,
+              maxHeight: `min(88dvh, calc(${visibleHeight}px - max(env(safe-area-inset-top), 0.75rem)))`,
             }
           : style
       }
