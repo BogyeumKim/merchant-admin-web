@@ -8,20 +8,28 @@ const isEditing = () => {
   return el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement
 }
 
+export type KeyboardInset = {
+  /** 화면 키보드가 떠 있다: 홈 인디케이터는 키보드 뒤에 있으므로 아래 safe-area 여백을 빼야 한다. */
+  keyboardOpen: boolean
+  /** `sticky bottom-0` 요소를 키보드 위로 올릴 px. WebView가 이미 줄어든 경우는 0. */
+  lift: number
+}
+
+const CLOSED: KeyboardInset = { keyboardOpen: false, lift: 0 }
+
 /**
- * 화면 키보드가 가린 아래쪽 높이(px). 보정이 필요한지는 여기 한 곳에서 플랫폼 감지 없이 판단한다.
- * - iOS WKWebView: 키보드가 올라와도 레이아웃 뷰포트(`innerHeight`)는 그대로이고 visualViewport만 줄어 `sticky bottom-0`
- *   버튼이 키보드 뒤로 숨는다 → 그 차이만큼 올린다.
- * - Android 앱(adjustResize): WebView 자체가 줄어 `innerHeight`가 함께 준다. 레이아웃이 이미 키보드 위로 올라왔으므로
- *   보정하지 않는다(올리면 두 번 올라간다). 줄어든 WebView 안에서 visualViewport가 더 작게 잡히는 경우(키보드 inset을
- *   visualViewport에도 반영하는 WebView)에도 같다.
- * 그래서 "키보드가 없을 때의 `innerHeight`보다 지금 `innerHeight`가 줄었으면 → 이미 줄어든 것(보정 0)"으로 나눈다.
- * 기준 높이는 지금 폭에서 본 가장 큰 `innerHeight`다. 핀치 확대(scale > 1)도 visualViewport를 줄이므로
- * 입력칸에 포커스가 있고 확대하지 않았을 때만 키보드로 본다.
+ * 화면 키보드 상태. 플랫폼 감지 없이 여기 한 곳에서 판단한다.
+ * - WebView가 줄어드는 경우(Android adjustResize, 일부 iOS WKWebView 실기기: `innerHeight`가 669→435처럼 준다):
+ *   레이아웃이 이미 키보드 위로 올라왔으므로 올리지 않는다(`lift` 0, 올리면 두 번 올라간다). 이때 visualViewport 값은
+ *   `offsetTop + height`가 `innerHeight`를 넘는 등 믿을 수 없어 쓰지 않는다. 키보드는 열려 있으므로 `keyboardOpen`.
+ * - WebView는 그대로이고 visualViewport만 줄어드는 경우(iOS WKWebView 일반): `sticky bottom-0` 버튼이 키보드 뒤로
+ *   숨으므로 그 차이만큼 올린다(`lift` = 차이, `keyboardOpen`).
+ * "줄었다"는 지금 폭에서 본 가장 큰 `innerHeight`보다 지금 값이 작다는 뜻이다. 핀치 확대(scale > 1)도
+ * visualViewport를 줄이므로 입력칸에 포커스가 있고 확대하지 않았을 때만 키보드로 본다.
  * 보통은 직접 쓰지 않고 `<BottomActionBar liftAboveKeyboard>`로 쓴다.
  */
-export function useKeyboardInset(): number {
-  const [inset, setInset] = useState(0)
+export function useKeyboardInset(): KeyboardInset {
+  const [state, setState] = useState(CLOSED)
   useEffect(() => {
     const viewport = window.visualViewport
     if (!viewport) return
@@ -35,11 +43,11 @@ export function useKeyboardInset(): number {
         fullHeight = window.innerHeight
       }
       const resized = window.innerHeight < fullHeight - RESIZE_TOLERANCE_PX
-      setInset(
-        isEditing() && !resized && viewport.scale <= 1.01
-          ? Math.max(0, Math.round(window.innerHeight - viewport.height - viewport.offsetTop))
-          : 0,
-      )
+      const lift = resized ? 0 : Math.max(0, Math.round(window.innerHeight - viewport.height - viewport.offsetTop))
+      const next =
+        isEditing() && viewport.scale <= 1.01 && (resized || lift > 0) ? { keyboardOpen: true, lift } : CLOSED
+      // 스크롤마다 불리므로 값이 같으면 이전 객체를 그대로 둬 다시 그리지 않는다.
+      setState((prev) => (prev.keyboardOpen === next.keyboardOpen && prev.lift === next.lift ? prev : next))
     }
     update()
     viewport.addEventListener('resize', update)
@@ -55,5 +63,5 @@ export function useKeyboardInset(): number {
       document.removeEventListener('focusout', update)
     }
   }, [])
-  return inset
+  return state
 }

@@ -15,7 +15,8 @@ type BottomActionBarProps = {
   children: ReactNode
   /**
    * 입력 폼 화면이면 켠다: iOS처럼 키보드가 화면을 덮기만 하면 키보드 바로 위로 올라간다(`useKeyboardInset`).
-   * Android(adjustResize)는 WebView가 줄어 이미 키보드 위에 있으므로 올리지 않는다(판단은 `useKeyboardInset` 한 곳).
+   * WebView가 줄어드는 경우(Android adjustResize, 일부 iOS)는 이미 키보드 위에 있으므로 올리지 않고 safe-area 여백만 뺀다
+   * (판단은 `useKeyboardInset` 한 곳).
    */
   liftAboveKeyboard?: boolean
 }
@@ -33,11 +34,14 @@ export function BottomActionBar({ children, liftAboveKeyboard = false }: BottomA
   )
 }
 
-/** 키보드를 지켜보는 쪽만 visualViewport를 구독한다(폼이 아닌 화면은 구독하지 않게 컴포넌트를 나눴다). */
+/**
+ * 키보드를 지켜보는 쪽만 visualViewport를 구독한다(폼이 아닌 화면은 구독하지 않게 컴포넌트를 나눴다).
+ * 키보드가 열리면 WebView가 줄었든(Android, 일부 iOS) 덮였든 safe-area 여백을 빼고, 덮인 경우에만 `lift`만큼 올린다.
+ */
 function KeyboardAwareBar({ children }: { children: ReactNode }) {
-  const inset = useKeyboardInset()
-  return inset > 0 ? (
-    <div className={BAR_ON_KEYBOARD_CLASS} style={{ bottom: inset }}>
+  const { keyboardOpen, lift } = useKeyboardInset()
+  return keyboardOpen ? (
+    <div className={BAR_ON_KEYBOARD_CLASS} style={lift > 0 ? { bottom: lift } : undefined}>
       {children}
     </div>
   ) : (
