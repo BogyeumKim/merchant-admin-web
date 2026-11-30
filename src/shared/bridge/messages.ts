@@ -44,7 +44,11 @@ const authTokenPayload = z
 
 const prefsPayload = z.object({
   hideAmounts: z.boolean(),
-  /** iOS Dynamic Type 배율. Android는 WebView `textZoom`이 처리하므로 보내지 않는다(이중 적용 방지). */
+  /**
+   * 시스템 글꼴 배율(iOS Dynamic Type, Android 글꼴 크기). 두 플랫폼 모두 보내고 웹이 루트 font-size로만 적용한다:
+   * rem이 함께 커져야 큰 화면 격자(`CardGrid`)·줄바꿈 기준이 큰 글꼴에서 1칸으로 떨어진다. Android `textZoom`은 100으로
+   * 고정한다(글자만 키우면 rem 기준이 안 바뀌고, 함께 쓰면 두 번 커진다).
+   */
   fontScale: z.number().min(0.5).max(3).optional(),
   /** 앱이 강제한 테마. 없거나 `null`이면 시스템(`prefers-color-scheme`)을 따른다. */
   colorScheme: z.enum(['light', 'dark']).nullable().optional(),
