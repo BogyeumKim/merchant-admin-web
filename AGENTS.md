@@ -38,6 +38,7 @@ npm run format     # prettier
 - UI 상태는 zustand: `combine(initial, set => ({ actions }))`, store는 export하지 않고 선택자 훅만 export, 상태는 판별 가능한 모양으로.
 - 메뉴는 `entities/menu/model/catalog.ts` 한 곳에서 정의한다(서버로 받지 않음). 메뉴 목록은 데이터를 조회하지 않는다: 정적 카탈로그 + 기능 상태만으로 그리고 건수·"N곳"·가맹점 수 문구를 두지 않는다. 기능 상태(`available | unavailable | suspended | notApplicable`)는 서버가 판단하고 여러 가맹점 합치기는 `combineFeatureCounts` 한 곳. **계정 종류(userType)로 화면을 나누지 않는다**: 화면은 범위 `{ levels, merchantCount, selectable, selected }`(`useMerchantScope`)와 기능 상태(`useAccountScopeData`, `useFeatureGate`)만 본다(지금은 더미 `fetchAccountScope`, 이전 userType별 API 코드는 TODO로 남김). 고른 범위는 메모리 store(`useSelectScope`)에만 둔다. **쓸 수 없는 메뉴도 숨기지 않는다**: 글자 보통, 아이콘만 흐림, 부제 줄에 배지(미사용/이용 정지/자물쇠 이용 불가)와 이유, 오른쪽 화살표, 누르면 이유 시트(X만, 하단 버튼 없음, 사실만). disabled 하지 않는다. 순서는 카탈로그 그대로. 요청 메뉴의 발송 내역도 같은 `requires`를 둔다. 직접 URL로 연 화면은 `MenuItemGate`/`FeatureGate`. 개발 중 시나리오 전환은 `?devScenario=`(README).
 - 화면 문자열은 `useT()`로만. 새 키는 `en.ts`(기준)와 `ko.ts`에 함께 추가한다(빠지면 컴파일 에러). `{name}` 자리는 `t(key, { name })`로 채우고(자리 값이 빠지면 컴파일 에러), 자리에 요소(`Amount` 등)를 끼울 때는 `<Message k="..." vars={{ ... }} />`. 화면마다 `fill()` 같은 보간 함수를 만들지 않는다.
+- 큰 글씨 상태는 하나: 앱 글꼴 배율 ≥ 1.3이면 `<html data-text-size="large">`(bootstrap), CSS는 `large-text:` variant(`index.css`). 폭(rem·컨테이너 쿼리)으로 가를 수 없는 배치에만 쓰고 화면마다 배율 기준을 따로 두지 않는다.
 - 크기는 rem, 높이 고정 금지(큰 글씨), 색·간격·반경은 `src/index.css`의 CSS 변수 토큰. 다크 모드는 `dark:` variant(시스템 + `data-theme`).
 - 새 링크/버튼이 이동·앱 메시지를 시작하면 `tryAcquireNavigation()`으로 연타를 막는다.
 - `any`, non-null 단언, 인라인 `eslint-disable`/`@ts-ignore` 금지. 주석은 한글로 "왜"를 쓴다. 파일명 kebab-case.

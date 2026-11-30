@@ -279,7 +279,8 @@ type AmountRangeProps = {
  * 줄바꿈은 화면 폭이 아니라 칸 폭으로 정한다: [최소 ~]과 [최대]가 각각 최소 9rem·8rem(flex-basis)에서 시작해 남는 폭을
  * 나눠 갖고(두 칸 폭이 같다), 한 줄에 안 들어가면 [최대]가 다음 줄로 내려가 한 줄을 다 쓴다. 물결은 최소 칸에 붙여 혼자
  * 줄에 남지 않게 한다. rem이라 글자가 커지면 같은 화면에서도 자연스럽게 쌓이고, 폰 기본 글자(344px 폭, 본문 296px
- * = 18.5rem ≥ 9 + 8 + 간격 0.5)에서는 한 줄이다.
+ * = 18.5rem ≥ 9 + 8 + 간격 0.5)에서는 한 줄이다. 큰 글씨(`large-text:`)에서는 폭과 무관하게 늘 위아래로 쌓는다:
+ * 펼친 640 폭 + 1.79배는 rem으로 재면 폰보다 넓어(≈20.7rem) 폭 기준으로는 한 줄에 남고 칸이 120px로 좁아진다.
  * 키보드: 최소의 다음 키 → 최대로, 최대의 완료 키 → 키보드만 닫는다(적용은 사용자가 버튼으로).
  */
 function AmountRange({ min, max, invalid, onMin, onMax }: AmountRangeProps) {
@@ -290,7 +291,7 @@ function AmountRange({ min, max, invalid, onMin, onMax }: AmountRangeProps) {
     <fieldset className="flex min-w-0 flex-col gap-2 pb-2">
       <legend className="mb-2 text-base font-bold">{t('txList.section.amount')}</legend>
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex min-w-0 flex-[1_1_9rem] items-center gap-2">
+        <div className="flex min-w-0 flex-[1_1_9rem] items-center gap-2 large-text:basis-full">
           <FilledAmountField
             className="min-w-0 flex-1"
             label={t('txList.amount.minShort')}
@@ -311,7 +312,7 @@ function AmountRange({ min, max, invalid, onMin, onMax }: AmountRangeProps) {
         </div>
         <FilledAmountField
           ref={maxRef}
-          className="min-w-0 flex-[1_1_8rem]"
+          className="min-w-0 flex-[1_1_8rem] large-text:basis-full"
           label={t('txList.amount.maxShort')}
           aria-label={t('txList.amount.max')}
           aria-describedby={messageId}
