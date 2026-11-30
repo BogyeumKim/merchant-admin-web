@@ -276,11 +276,10 @@ type AmountRangeProps = {
  * 금액: `<fieldset>` + 제목 하나, [최소 ___원] ~ [최대 ___원] 한 줄(채움형 칸). 도움말·오류는 줄 아래에 한 번만 두고
  * 두 칸이 같이 가리킨다(`aria-describedby`). 최소 > 최대면 입력 중에도 바로 이유를 보여 준다: [적용]이 왜 꺼졌는지
  * 보이게(칸에서 벗어나야 보이면 꺼진 버튼만 남는다).
- * 줄바꿈은 화면 폭이 아니라 칸 폭으로 정한다: [최소 ~]과 [최대]가 각각 최소 9rem·8rem(flex-basis)에서 시작해 남는 폭을
- * 나눠 갖고(두 칸 폭이 같다), 한 줄에 안 들어가면 [최대]가 다음 줄로 내려가 한 줄을 다 쓴다. 물결은 최소 칸에 붙여 혼자
- * 줄에 남지 않게 한다. rem이라 글자가 커지면 같은 화면에서도 자연스럽게 쌓이고, 폰 기본 글자(344px 폭, 본문 296px
- * = 18.5rem ≥ 9 + 8 + 간격 0.5)에서는 한 줄이다. 큰 글씨(`large-text:`)에서는 폭과 무관하게 늘 위아래로 쌓는다:
- * 펼친 640 폭 + 1.79배는 rem으로 재면 폰보다 넓어(≈20.7rem) 폭 기준으로는 한 줄에 남고 칸이 120px로 좁아진다.
+ * 한 줄은 줄 폭(컨테이너, rem)이 17rem 이상이고 큰 글씨(`large-text:`)가 아닐 때만. 17rem은 칸 최소 폭에서 나온 값이다:
+ * 칸 = (줄 폭 − 물결·간격 약 1.6rem) / 2 ≥ 7.7rem(100%에서 123px). rem이라 글자가 커지면 같은 화면에서도 쌓이고,
+ * 폰 기본 글자(344px 폭, 본문 296px = 18.5rem)에서는 한 줄(칸 134px). 큰 글씨는 펼친 640 폭에서도 rem으로 재면 폰보다
+ * 넓어(1.79배 ≈ 20.7rem) 폭으로는 가를 수 없어 늘 쌓는다. 쌓이면 물결은 숨긴다(칸 안 라벨 "최소·최대"가 범위를 알려 준다).
  * 키보드: 최소의 다음 키 → 최대로, 최대의 완료 키 → 키보드만 닫는다(적용은 사용자가 버튼으로).
  */
 function AmountRange({ min, max, invalid, onMin, onMax }: AmountRangeProps) {
@@ -290,10 +289,9 @@ function AmountRange({ min, max, invalid, onMin, onMax }: AmountRangeProps) {
   return (
     <fieldset className="flex min-w-0 flex-col gap-2 pb-2">
       <legend className="mb-2 text-base font-bold">{t('txList.section.amount')}</legend>
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="flex min-w-0 flex-[1_1_9rem] items-center gap-2 large-text:basis-full">
+      <div className="@container">
+        <div className="grid gap-2 @min-[17rem]:not-large-text:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] @min-[17rem]:not-large-text:items-center">
           <FilledAmountField
-            className="min-w-0 flex-1"
             label={t('txList.amount.minShort')}
             aria-label={t('txList.amount.min')}
             aria-describedby={messageId}
@@ -306,25 +304,24 @@ function AmountRange({ min, max, invalid, onMin, onMax }: AmountRangeProps) {
               maxRef.current?.focus()
             }}
           />
-          <span aria-hidden className="shrink-0 text-base text-muted-foreground">
+          <span aria-hidden className="hidden text-base text-muted-foreground @min-[17rem]:not-large-text:block">
             ~
           </span>
+          <FilledAmountField
+            ref={maxRef}
+            label={t('txList.amount.maxShort')}
+            aria-label={t('txList.amount.max')}
+            aria-describedby={messageId}
+            value={max}
+            onValueChange={onMax}
+            aria-invalid={invalid || undefined}
+            onKeyDown={(event) => {
+              if (event.key !== 'Enter') return
+              event.preventDefault()
+              event.currentTarget.blur()
+            }}
+          />
         </div>
-        <FilledAmountField
-          ref={maxRef}
-          className="min-w-0 flex-[1_1_8rem] large-text:basis-full"
-          label={t('txList.amount.maxShort')}
-          aria-label={t('txList.amount.max')}
-          aria-describedby={messageId}
-          value={max}
-          onValueChange={onMax}
-          aria-invalid={invalid || undefined}
-          onKeyDown={(event) => {
-            if (event.key !== 'Enter') return
-            event.preventDefault()
-            event.currentTarget.blur()
-          }}
-        />
       </div>
       <div id={messageId} aria-live="polite">
         {invalid ? (
