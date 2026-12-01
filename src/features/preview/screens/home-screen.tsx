@@ -81,12 +81,14 @@ export function HomeScreen({ scenario }: ScreenProps) {
           )}
         </Card>
 
-        {/* 큰 글씨로 타일이 좁아지면 한 줄에 하나씩 쌓는다(금액을 줄바꿈하지 않게). */}
-        <div className="@container">
-          <div className="grid grid-cols-2 gap-3 @max-[18rem]:grid-cols-1">
-            <Tile label="입금 예정" sub="내일" value={Math.round(todayAmount * 0.97)} />
-            <Tile label="이번 달 매출" sub="11월 1일부터" value={todayAmount * 23} />
-          </div>
+        {/*
+          타일 두 개는 높이가 같고(grid 기본 stretch), 한 칸이 10rem보다 좁아지면 한 줄에 하나씩 쌓는다(금액을 줄이거나
+          줄바꿈하지 않게). 10rem = 17px 굵은 10자리 금액("1,632,034,600원" 약 114px) + 좌우 여백 32px에 여유를 둔 값.
+          rem이라 큰 글씨에서는 같은 화면에서도 쌓인다. 실측(100% 글꼴): 320·360px는 쌓이고 390·412px는 2칸.
+        */}
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-3">
+          <Tile label="입금 예정" sub="내일" value={Math.round(todayAmount * 0.97)} />
+          <Tile label="이번 달 매출" sub="11월 1일부터" value={todayAmount * 23} />
         </div>
 
         {scenario.home.prepayBanner && (

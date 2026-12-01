@@ -65,9 +65,11 @@ export const SHEET_FOOTER_CLASS =
  * (라이트 #2D3640/#FFFFFF 12.3:1, 다크 #F2F6FF/#1D2433 14.3:1). 원본의 선택색 `accent`는 tonal(#EEF1F6)이라
  * 회색 바탕과 구분되지 않아 사용처에서 ink를 준다. 빨강(action)은 주 버튼 전용이라 쓰지 않는다.
  * 높이는 고정하지 않고 최소 44(큰 글씨에서 늘어난다).
+ * 넘치면 묶음(`flex-wrap`)이 먼저 다음 줄로 내리고, 한 줄을 혼자 차지해도 넘치는 긴 이름(큰 글씨의 영어
+ * "Canceled (incl. partial)", 320px·175%에서 55px 넘침 실측)만 알약 안에서 줄바꿈한다(`max-w-full whitespace-normal`).
  */
 export const SHEET_TOGGLE_ITEM_CLASS =
-  'h-auto min-h-11 rounded-full border-0 bg-secondary px-4 py-2 text-base font-medium text-foreground shadow-none hover:bg-muted hover:text-foreground data-[state=on]:bg-ink data-[state=on]:font-semibold data-[state=on]:text-card data-[state=on]:hover:bg-ink data-[state=on]:hover:text-card'
+  'h-auto min-h-11 max-w-full rounded-full whitespace-normal border-0 bg-secondary px-4 py-2 text-base font-medium text-foreground shadow-none hover:bg-muted hover:text-foreground data-[state=on]:bg-ink data-[state=on]:font-semibold data-[state=on]:text-card data-[state=on]:hover:bg-ink data-[state=on]:hover:text-card'
 
 /**
  * 지금 열린 시트의 닫기 함수. 시트는 겹쳐 열지 않으므로 보통 하나이고, 닫히는 애니메이션과 다음 시트가 잠깐 겹칠 때만 둘이다

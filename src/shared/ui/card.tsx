@@ -23,7 +23,10 @@ export function Card({ className, padding = 'default', ...props }: ComponentProp
   )
 }
 
-/** 카드 안 굵은 제목(17, 앱 headline). 오른쪽에 "전체보기" 같은 링크를 둘 수 있다. */
+/**
+ * 카드 안 굵은 제목(17, 앱 headline). 오른쪽에 "전체보기" 같은 링크를 둘 수 있다.
+ * 제목 칸은 최소 10rem: 좁은 화면·큰 글씨에서 제목을 짜부라뜨리지 않고 오른쪽 요소를 다음 줄로 내린다.
+ */
 export function CardTitle({
   children,
   action,
@@ -36,11 +39,11 @@ export function CardTitle({
   id?: string
 }) {
   return (
-    <div className="flex items-center gap-2">
-      <Heading id={id} className="min-w-0 flex-1 text-lg font-semibold">
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+      <Heading id={id} className="min-w-0 flex-[1_1_10rem] text-lg font-semibold">
         {children}
       </Heading>
-      {action}
+      {action && <div className="ml-auto shrink-0">{action}</div>}
     </div>
   )
 }
@@ -55,15 +58,18 @@ type SectionProps = {
   children: ReactNode
 }
 
-/** 묶음 하나 = 카드 하나. 제목은 카드 바깥 위에 작은 회색 글씨로 둔다(토스 혜택 탭, 앱 메뉴와 같은 구성). */
+/**
+ * 묶음 하나 = 카드 하나. 제목은 카드 바깥 위에 작은 회색 글씨로 둔다(토스 혜택 탭, 앱 메뉴와 같은 구성).
+ * 제목 줄은 `CardTitle`과 같이 제목 칸 최소 10rem을 지키고, 모자라면 오른쪽 요소를 다음 줄 오른쪽으로 내린다.
+ */
 export function Section({ title, action, padding = 'default', className, children }: SectionProps) {
   const titleId = useId()
   return (
     <section aria-labelledby={title ? titleId : undefined} className={cn('flex flex-col gap-2', className)}>
       {(title !== undefined || action !== undefined) && (
-        <div className="flex items-end gap-2 px-1">
+        <div className="flex flex-wrap items-end gap-x-2 gap-y-0.5 px-1">
           {title && (
-            <h2 id={titleId} className="min-w-0 flex-1 text-sm font-medium text-muted-foreground">
+            <h2 id={titleId} className="min-w-0 flex-[1_1_10rem] text-sm font-medium text-muted-foreground">
               {title}
             </h2>
           )}
