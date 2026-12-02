@@ -82,12 +82,14 @@ export async function bootstrap() {
         applyScopeFromApp(message.payload.path)
         break
       case 'prefs': {
-        const { hideAmounts, fontScale, colorScheme, locale } = message.payload
+        // 생략된 선택 필드는 이전 값을 그대로 둔다(앱은 바뀐 값만 다시 보낼 수 있고, 이전 앱은 아예 보내지 않는다).
+        const { hideAmounts, fontScale, colorScheme, locale, biometric } = message.payload
         updatePrefs({
           hideAmounts,
           ...(fontScale !== undefined && { fontScale }),
           ...(colorScheme !== undefined && { colorScheme }),
           ...(locale !== undefined && { locale }),
+          ...(biometric !== undefined && { biometric }),
         })
         break
       }

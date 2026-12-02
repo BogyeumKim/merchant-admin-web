@@ -26,6 +26,8 @@ import type { FeatureKey } from '@/entities/merchant'
 import { env } from '@/shared/config/env'
 import type { MessageKey } from '@/shared/i18n'
 
+import type { AppStatusSource } from './app-status'
+
 /**
  * 탭별 메뉴 정의(정적). DB·API로 받지 않으며 바꾸면 웹을 다시 배포한다.
  * 메뉴 추가·순서 변경은 이 파일만 고친다. 화면 라우트는 `/<tab>/<item id>`로 자동 연결된다.
@@ -55,6 +57,11 @@ export type PageMenuItem = MenuItemBase & {
 export type ActionMenuItem = MenuItemBase & {
   kind: 'action'
   action: 'openBiometric' | 'openSettings' | 'signOut'
+  /**
+   * 부제 줄에 보여 줄 앱 상태(앱이 `prefs`로 알려 주는 표시 전용 값). 값을 모르면 부제 없이 그린다.
+   * 누름 동작·흐림과 무관하다: 앱 화면이 모든 상태를 맡는다.
+   */
+  appStatus?: AppStatusSource
 }
 
 /**
@@ -200,6 +207,7 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
             titleKey: 'menu.biometric',
             icon: Fingerprint,
             action: 'openBiometric',
+            appStatus: 'biometric',
           },
           { kind: 'action', id: 'settings', titleKey: 'menu.settings', icon: Settings, action: 'openSettings' },
           { kind: 'action', id: 'sign-out', titleKey: 'menu.signOut', icon: LogOut, action: 'signOut' },

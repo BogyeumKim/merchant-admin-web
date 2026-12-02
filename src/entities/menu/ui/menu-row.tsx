@@ -5,10 +5,12 @@ import { useT } from '@/shared/i18n'
 import { IconBadge } from '@/shared/ui/icon-badge'
 import { ListRow } from '@/shared/ui/list-row'
 
+import { useAppStatus } from '../model/app-status'
 import { blockedReason } from '../model/availability'
 import type { MenuItem } from '../model/catalog'
 import { useBlockedText } from '../model/use-blocked-text'
 
+import { AppStatusBadge } from './app-status-badge'
 import { BlockedBadge } from './blocked-badge'
 
 type MenuRowProps = {
@@ -30,6 +32,7 @@ export function MenuRow({ item, status, to, onPress }: MenuRowProps) {
   const text = useBlockedText()
   const title = t(item.titleKey)
   const reason = blockedReason(status)
+  const appStatus = useAppStatus(item.kind === 'action' ? item.appStatus : undefined)
 
   if (item.kind === 'external') {
     if (item.href === null) {
@@ -55,8 +58,15 @@ export function MenuRow({ item, status, to, onPress }: MenuRowProps) {
 
   if (!reason) {
     if (to) return <ListRow icon={item.icon} title={title} to={to} />
-    // 액션(로그아웃 등)은 화살표 없음.
-    return <ListRow icon={item.icon} title={title} onClick={onPress} />
+    // 액션(로그아웃 등)은 화살표 없음. 앱 상태(생체 인증 등)는 막힌 배지와 같은 자리(제목 아래 줄)에 보여 주기만 한다.
+    return (
+      <ListRow
+        icon={item.icon}
+        title={title}
+        description={appStatus && <AppStatusBadge status={appStatus} />}
+        onClick={onPress}
+      />
+    )
   }
 
   const badge = text.badge(reason)

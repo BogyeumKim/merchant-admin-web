@@ -47,6 +47,10 @@ export const ko: Messages = {
   'menu.externalLinkLabel': '{title}, 외부 링크',
   'menu.externalUnavailable': '아직 준비 중이에요',
   'menu.biometric': '생체 인증 로그인',
+  'menu.biometricStatus.on': '사용 중',
+  'menu.biometricStatus.off': '사용 안 함',
+  'menu.biometricStatus.reenroll': '다시 등록 필요',
+  'menu.biometricStatus.unavailable': '사용할 수 없음',
   'menu.settings': '설정',
   'menu.signOut': '로그아웃',
 
