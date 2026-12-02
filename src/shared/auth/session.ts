@@ -14,6 +14,12 @@ let appInfo: { version: string; platform: AppPlatform } | null = null
 
 type Waiter = { resolve: (token: string) => void; reject: (reason: Error) => void }
 const waiters = new Set<Waiter>()
+/**
+ * 세션이 끝났는지(`auth.cleared`, 401). 끝난 뒤의 `getToken`은 기다리지 않고 바로 실패한다:
+ * 기다리게 두면 다음 계정의 토큰이 오는 순간 이전 계정 화면에서 시작한 요청(신호 없는 뮤테이션 등)이 실행된다.
+ * 처음 토큰을 받기 전은 끝난 것이 아니라 기다린다.
+ */
+let ended = false
 
 type SessionEndListener = () => void
 const sessionEndListeners = new Set<SessionEndListener>()
@@ -34,6 +40,7 @@ export function adoptToken(next: {
   if (next.gen < generation) return
   token = next.token
   generation = next.gen
+  ended = false
   appInfo = next.appVersion && next.appPlatform ? { version: next.appVersion, platform: next.appPlatform } : null
   for (const waiter of waiters) waiter.resolve(next.token)
   waiters.clear()
@@ -42,6 +49,10 @@ export function adoptToken(next: {
 
 function endSession(): void {
   token = null
+  ended = true
+  const error = new Error('SESSION_ENDED')
+  for (const waiter of waiters) waiter.reject(error)
+  waiters.clear()
   setAuthStatus('ended')
   for (const listener of sessionEndListeners) listener()
 }
@@ -61,9 +72,10 @@ export function reportUnauthorized(code: string, gen: number): void {
   postToApp('auth.unauthorized', { code, gen })
 }
 
-/** 토큰이 올 때까지 기다린다. `signal`이 중단되면(쿼리 취소) 대기를 끝낸다. */
+/** 토큰이 올 때까지 기다린다. `signal`이 중단되거나(쿼리 취소) 세션이 끝나면 실패한다. */
 export function getToken(signal?: AbortSignal): Promise<string> {
   if (token !== null) return Promise.resolve(token)
+  if (ended) return Promise.reject(new Error('SESSION_ENDED'))
   return new Promise((resolve, reject) => {
     const waiter: Waiter = { resolve, reject }
     waiters.add(waiter)

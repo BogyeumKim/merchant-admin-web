@@ -145,11 +145,11 @@ WebView에서 여는 주소(개발): iOS 시뮬레이터 `http://localhost:5173`
 
 ## 보안
 
-- 운영 빌드의 `index.html`에 CSP meta를 넣는다(`vite.config.ts`의 `cspPlugin`): `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' [API 출처]; object-src 'none'; base-uri 'self'; form-action 'self'`. `style-src`의 `'unsafe-inline'`은 Radix Dialog 스크롤 잠금이 `<style>`을 넣기 때문이다(스크립트 인라인은 허용하지 않음). 외부 스크립트·폰트·분석·오류 리포팅 SDK는 없다.
+- 운영 빌드의 `index.html`에 CSP meta를 넣는다(`vite.config.ts`의 `cspPlugin`): `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' [API 출처]; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'`. `style-src`의 `'unsafe-inline'`은 Radix Dialog 스크롤 잠금이 `<style>`을 넣기 때문이다(스크립트 인라인은 허용하지 않음). 외부 스크립트·폰트·분석·오류 리포팅 SDK는 없다.
 - `VITE_API_BASE_URL`을 다른 주소로 바꾸면 그 출처가 `connect-src`에 자동으로 더해진다. 이때 서버에 CORS(Authorization 헤더 preflight) 설정이 필요하다.
 - `VITE_KAKAO_CHANNEL_URL`(전체메뉴 "카카오톡 상담")은 `https://pf.kakao.com/`으로 시작할 때만 쓴다. 일반 링크(target 없음)라 앱 WebView가 이 호스트를 외부로 열어야 한다. 비우면 행이 "준비 중" 안내가 된다.
 - **운영 서빙 방식은 미정**이다(서버가 `dist/`를 직접 서빙하거나 별도 주소). 어느 쪽이든 **서빙하는 쪽**이 다음 헤더를 붙인다:
-  - CSP 응답 헤더(meta와 같은 값 + meta로는 안 되는 `frame-ancestors 'none'`)
+  - CSP 응답 헤더(meta와 같은 값(`frame-src 'none'` 포함) + meta로는 안 되는 `frame-ancestors 'none'`). **배포 TODO**: 서빙 방식이 정해지면 반드시 넣는다(다른 사이트가 이 웹을 iframe으로 싸서 브리지를 흉내 내지 못하게)
   - `index.html`: `Cache-Control: no-cache` (매번 재검증해 새 배포를 바로 받는다)
   - `/assets/*`(파일명에 해시): `Cache-Control: public, max-age=31536000, immutable`
   - SPA fallback: 모르는 경로는 `index.html`을 돌려준다(`/transactions/history` 같은 딥링크)

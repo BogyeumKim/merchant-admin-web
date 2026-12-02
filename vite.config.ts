@@ -24,6 +24,8 @@ function cspPlugin(apiBaseUrl: string): Plugin {
     "font-src 'self'",
     `connect-src 'self'${apiOrigin ? ` ${apiOrigin}` : ''}`,
     "object-src 'none'",
+    // 웹은 iframe을 쓰지 않는다. 다른 창이 브리지 메시지를 흉내 낼 틀을 아예 만들지 못하게 한다.
+    "frame-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
   ].join('; ')

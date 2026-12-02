@@ -43,8 +43,11 @@ export function receiveRaw(raw: unknown): void {
 
 const onMessageEvent = (event: Event) => {
   if (!(event instanceof MessageEvent)) return
-  // 다른 창(iframe 등)이 보낸 메시지는 받지 않는다. RN WebView 주입 메시지는 source가 null이다.
+  // 다른 창(iframe 등)이 보낸 메시지는 받지 않는다. RN WebView 주입 메시지는 source가 null이고 origin이 ''(네이티브가
+  // 만든 이벤트) 또는 이 페이지 출처(페이지 안에서 부른 postMessage)다. source만 보면 보낸 직후 지운 iframe도 null이
+  // 되므로 origin까지 함께 본다(다른 출처 창은 origin이 그 출처라 걸러진다).
   if (event.source !== null && event.source !== window) return
+  if (event.origin !== '' && event.origin !== window.location.origin) return
   receiveRaw(event.data)
 }
 
