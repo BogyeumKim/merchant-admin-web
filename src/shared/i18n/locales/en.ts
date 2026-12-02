@@ -45,6 +45,7 @@ export const en = {
   'menu.kakaoChannel': 'Chat on KakaoTalk',
   'menu.externalLinkLabel': '{title}, opens outside the app',
   'menu.externalUnavailable': 'Not available yet',
+  'menu.biometric': 'Biometric sign-in',
   'menu.settings': 'Settings',
   'menu.signOut': 'Sign out',
 

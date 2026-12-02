@@ -5,6 +5,7 @@ import {
   CircleX,
   CreditCard,
   FileText,
+  Fingerprint,
   HandCoins,
   History,
   type LucideIcon,
@@ -53,7 +54,7 @@ export type PageMenuItem = MenuItemBase & {
 
 export type ActionMenuItem = MenuItemBase & {
   kind: 'action'
-  action: 'openSettings' | 'signOut'
+  action: 'openBiometric' | 'openSettings' | 'signOut'
 }
 
 /**
@@ -193,6 +194,13 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
         id: 'account',
         titleKey: 'section.account',
         items: [
+          {
+            kind: 'action',
+            id: 'biometric',
+            titleKey: 'menu.biometric',
+            icon: Fingerprint,
+            action: 'openBiometric',
+          },
           { kind: 'action', id: 'settings', titleKey: 'menu.settings', icon: Settings, action: 'openSettings' },
           { kind: 'action', id: 'sign-out', titleKey: 'menu.signOut', icon: LogOut, action: 'signOut' },
         ],

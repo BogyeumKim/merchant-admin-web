@@ -46,6 +46,7 @@ export const ko: Messages = {
   'menu.kakaoChannel': '카카오톡 상담',
   'menu.externalLinkLabel': '{title}, 외부 링크',
   'menu.externalUnavailable': '아직 준비 중이에요',
+  'menu.biometric': '생체 인증 로그인',
   'menu.settings': '설정',
   'menu.signOut': '로그아웃',
 
