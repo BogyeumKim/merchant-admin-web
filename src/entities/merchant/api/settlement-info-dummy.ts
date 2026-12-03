@@ -24,6 +24,7 @@ export function buildSettlementInfo(mid: string) {
   const step = (min: number, max: number) => random.int(min, max) * 0.05
   return {
     merchantId: merchant.merchantId,
+    merchantName: merchant.merchantName,
     bankCode: DUMMY_BANK_CODE,
     accountNumberMasked: `***-****-${DUMMY_ACCOUNT_LAST4}`,
     // 정산 더미(입금 내역·달력)와 같은 D+1 영업일 주기. 가맹점마다 다르게 두면 내역의 매출일과 어긋난다.

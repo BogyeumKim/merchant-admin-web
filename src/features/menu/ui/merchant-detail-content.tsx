@@ -16,6 +16,8 @@ import { ErrorState } from '@/shared/ui/error-state'
 import { ListRow, RowList } from '@/shared/ui/list-row'
 import { Skeleton } from '@/shared/ui/skeleton'
 
+import { MerchantHeading, MerchantHeadingSkeleton } from './merchant-heading'
+
 /** 결제 서비스 상태 배지. 막힌 상태의 이름은 메뉴 배지와 같은 문구(`unavailable.*.badge`)를 쓴다. */
 const FEATURE_BADGE: Record<FeatureStatus, { key: MessageKey; tone: BadgeTone }> = {
   available: { key: 'merchantInfo.featureStatus.available', tone: 'success' },
@@ -57,11 +59,7 @@ function MerchantDetailView({ merchant }: { merchant: MerchantDetail }) {
   return (
     <>
       <Card>
-        <div className="flex flex-col gap-1">
-          {/* 상호는 말줄임하지 않는다(긴 상호는 줄바꿈). 상호가 없으면 MID를 제목으로. */}
-          <h2 className="text-2xl font-bold break-words">{merchant.merchantName ?? merchant.merchantId}</h2>
-          <p className="text-sm text-muted-foreground tabular-nums">{merchant.merchantId}</p>
-        </div>
+        <MerchantHeading merchantId={merchant.merchantId} merchantName={merchant.merchantName} />
         <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 text-base">
           <dt className="text-muted-foreground">{t('merchantInfo.status')}</dt>
           <dd className="flex justify-end text-right font-medium">
@@ -115,8 +113,7 @@ export function MerchantDetailSkeleton() {
     <div role="status" aria-busy className="flex flex-col gap-6">
       <span className="sr-only">{t('common.loading')}</span>
       <Card>
-        <Skeleton className="h-7 w-3/5" />
-        <Skeleton className="h-4 w-1/3" />
+        <MerchantHeadingSkeleton />
         <Skeleton className="mt-2 h-4 w-full" />
         <Skeleton className="h-4 w-full" />
       </Card>

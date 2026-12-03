@@ -12,6 +12,8 @@ import { ErrorState } from '@/shared/ui/error-state'
 import { Notice } from '@/shared/ui/notice'
 import { Skeleton } from '@/shared/ui/skeleton'
 
+import { MerchantHeading, MerchantHeadingSkeleton } from './merchant-heading'
+
 const FEE_LABEL = {
   credit: 'settlementInfo.fee.credit',
   check: 'settlementInfo.fee.check',
@@ -49,7 +51,12 @@ function SettlementInfoView({ info }: { info: SettlementInfo }) {
 
   return (
     <>
-      {/* 서버 계약 전이라 모든 값이 가짜다. 실제 계좌로 오해하지 않게 맨 위에 둔다. */}
+      {/* 어느 가맹점의 계좌·수수료인지 먼저 보인다(가맹점 정보 상세와 같은 머리). */}
+      <Card>
+        <MerchantHeading merchantId={info.merchantId} merchantName={info.merchantName} />
+      </Card>
+
+      {/* 서버 계약 전이라 모든 값이 가짜다. 실제 계좌로 오해하지 않게 값보다 먼저 둔다. */}
       <Notice tone="warning" title={t('settlementInfo.sample.title')}>
         {t('settlementInfo.sample.body')}
       </Notice>
@@ -96,6 +103,9 @@ export function SettlementInfoSkeleton() {
   return (
     <div role="status" aria-busy className="flex flex-col gap-6">
       <span className="sr-only">{t('common.loading')}</span>
+      <Card>
+        <MerchantHeadingSkeleton />
+      </Card>
       <Skeleton className="h-16 w-full rounded-lg" />
       {[3, 4].map((rows) => (
         <Card key={rows} className="gap-5">
