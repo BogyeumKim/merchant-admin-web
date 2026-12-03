@@ -67,7 +67,7 @@ function DetailBody({ detail }: { detail: SettlementDetail }) {
           />
           <DetailRow
             label={t('settle.detail.transactions')}
-            value={t('settle.count', { n: detail.transactionCount })}
+            value={t('settle.count', { count: detail.transactionCount })}
           />
         </DetailRows>
       </Card>
@@ -100,7 +100,7 @@ function DetailBody({ detail }: { detail: SettlementDetail }) {
             <li key={row.method}>
               <ListRow
                 title={t(`settle.method.${row.method}`)}
-                description={t('settle.count', { n: row.count })}
+                description={t('settle.count', { count: row.count })}
                 value={<Amount value={row.amount} />}
               />
             </li>
@@ -114,7 +114,7 @@ function DetailBody({ detail }: { detail: SettlementDetail }) {
             <li key={row.issuer}>
               <ListRow
                 title={row.issuer}
-                description={t('settle.count', { n: row.count })}
+                description={t('settle.count', { count: row.count })}
                 value={<Amount value={row.amount} />}
               />
             </li>

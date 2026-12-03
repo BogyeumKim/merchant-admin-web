@@ -3,10 +3,6 @@ import type { Translate } from '@/shared/i18n'
 import { toDateKey } from '@/shared/lib/date'
 import { formatNumber, formatTime } from '@/shared/lib/format'
 
-/** "12건" / "12 txns" */
-export const formatCount = (t: Translate, count: number, locale: Locale) =>
-  t('tx.count', { count: formatNumber(count, locale) })
-
 /** 0 → "일시불", 3 → "3개월" */
 export const formatInstallment = (t: Translate, months: number, locale: Locale) =>
   months === 0 ? t('tx.installment.lumpSum') : t('tx.installment.months', { count: formatNumber(months, locale) })

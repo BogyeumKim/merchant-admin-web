@@ -65,7 +65,7 @@ function SettlementInfoView({ info }: { info: SettlementInfo }) {
             {
               label: t('settlementInfo.cycle'),
               value: t('settlementInfo.cycleValue', { days: info.cycleDays }),
-              hint: t('settlementInfo.cycleHint', { days: info.cycleDays }),
+              hint: t('settlementInfo.cycleHint', { count: info.cycleDays }),
             },
           ]}
         />

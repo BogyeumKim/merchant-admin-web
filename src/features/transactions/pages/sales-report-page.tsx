@@ -20,7 +20,7 @@ import { ScopePicker } from '@/entities/scoped-list'
 import { Message, useT, type Translate } from '@/shared/i18n'
 import type { Locale } from '@/shared/bridge'
 import { addDays, todayKey } from '@/shared/lib/date'
-import { formatMonthDay, formatNumber, formatPercent, formatWeekday, formatYearMonth } from '@/shared/lib/format'
+import { formatMonthDay, formatPercent, formatWeekday, formatYearMonth } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
@@ -145,7 +145,6 @@ type ReportBodyProps = { report: SalesReport; periodName: string; offset: number
 
 function ReportBody({ report, periodName: name, offset, busy }: ReportBodyProps) {
   const t = useT()
-  const locale = useLocale()
   const format = useAmountFormat()
   const partial = report.asOf < report.to
   const basis = t(`report.compareWith.${report.unit}.${partial ? 'partial' : 'full'}`)
@@ -158,9 +157,7 @@ function ReportBody({ report, periodName: name, offset, busy }: ReportBodyProps)
       <Card className="col-span-full gap-1" aria-live="polite" aria-atomic>
         <p className="text-sm font-medium text-muted-foreground">{t('report.total', { period: name })}</p>
         <Amount size="hero" value={report.total} />
-        <p className="text-base font-semibold tabular-nums">
-          {t('tx.count', { count: formatNumber(report.count, locale) })}
-        </p>
+        <p className="text-base font-semibold tabular-nums">{t('tx.count', { count: report.count })}</p>
         <ChangeLine change={change} basis={basis} />
         {report.asOf === todayKey() && <p className="text-sm text-muted-foreground">{t('report.asOfToday')}</p>}
       </Card>

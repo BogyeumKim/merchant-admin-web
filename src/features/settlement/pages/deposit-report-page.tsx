@@ -87,7 +87,7 @@ export function DepositReportPage() {
               <div className="flex flex-col gap-1">
                 <p className="text-sm font-medium text-muted-foreground">{t(`settle.report.total.${data.kind}`)}</p>
                 <Amount size="hero" value={data.total} />
-                <p className="text-sm text-muted-foreground">{t('settle.report.days', { n: data.days.length })}</p>
+                <p className="text-sm text-muted-foreground">{t('settle.report.days', { count: data.days.length })}</p>
               </div>
             </Card>
 
@@ -104,7 +104,7 @@ export function DepositReportPage() {
                         to={day.settlementId ? `/settlement/history/${day.settlementId}` : undefined}
                         title={formatDayHeading(day.date, locale)}
                         badge={day.held ? <Badge tone="danger">{t('settle.status.held')}</Badge> : undefined}
-                        description={t('settle.count', { n: day.transactionCount })}
+                        description={t('settle.count', { count: day.transactionCount })}
                         value={<Amount value={day.amount} />}
                       />
                     </li>

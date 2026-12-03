@@ -12,7 +12,8 @@ import { messageTemplate, type MessageVars, type TemplateKey } from './i18n'
 export function Message<K extends TemplateKey>({ k, vars }: { k: K; vars: MessageVars<K, ReactNode> }) {
   const locale = useLocale()
   const values: Partial<Record<string, ReactNode>> = vars
-  const parts = messageTemplate(locale, k).split(/\{(\w+)\}/)
+  // 복수형 키면 `count`(숫자)로 문장을 고른다. 문자열 키에서는 쓰이지 않는다.
+  const parts = messageTemplate(locale, k, Number(values.count)).split(/\{(\w+)\}/)
   return (
     <>
       {parts.map((part, index) => (

@@ -11,7 +11,7 @@ import {
 } from '@/entities/settlement'
 import { useT } from '@/shared/i18n'
 import { todayKey } from '@/shared/lib/date'
-import { formatDayHeading, formatNumber } from '@/shared/lib/format'
+import { formatDayHeading } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
@@ -194,7 +194,7 @@ function DayDeposits({ day, scope }: { day: string; scope: ScopeFilter | undefin
       action={
         total && total.count > 0 ? (
           <span className="text-sm text-muted-foreground tabular-nums">
-            {t('settle.cal.dayCount', { n: formatNumber(total.count, locale) })}
+            {t('settle.cal.dayCount', { count: total.count })}
           </span>
         ) : undefined
       }

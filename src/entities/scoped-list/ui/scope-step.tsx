@@ -263,9 +263,7 @@ function LevelList({ level, parent, draft, allName, allSelected, onChooseAll, on
               <ScopeOption
                 name={node.name}
                 // 가맹점은 MID(가짜 값), 상위 단계는 아래 가맹점 수.
-                sub={
-                  node.level === 'mid' ? node.id : t('txList.scope.merchantCount', { count: count(node.merchantCount) })
-                }
+                sub={node.level === 'mid' ? node.id : t('txList.scope.merchantCount', { count: node.merchantCount })}
                 selected={draft?.level === node.level && draft.id === node.id}
                 drill={node.level !== 'mid'}
                 onPress={() => onChoose(node)}

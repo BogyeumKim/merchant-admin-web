@@ -90,7 +90,7 @@ export const en = {
   'merchant.search.noMatchFeatureHint':
     'Try part of the name or the start of the MID. Merchants that can’t use this feature aren’t listed.',
   'merchant.search.emptyTitle': 'No merchants to choose from',
-  'merchant.search.end': 'All {count} merchants loaded',
+  'merchant.search.end': { one: '{count} merchant loaded', other: 'All {count} merchants loaded' },
   'merchant.search.selected': 'Selected',
   'merchant.status.suspended': 'Suspended',
 
@@ -105,7 +105,7 @@ export const en = {
   'error.UNKNOWN': 'Something went wrong. Try again in a moment.',
   'error.notFound': 'This screen doesn’t exist.',
 
-  'tx.count': '{count} txns',
+  'tx.count': { one: '{count} txn', other: '{count} txns' },
   'tx.selected': 'Selected',
   'tx.installment.lumpSum': 'Lump sum',
   'tx.installment.months': '{count} months',
@@ -249,7 +249,7 @@ export const en = {
   'txList.scope.current': 'Now: {name}',
   'txList.scope.tabs': 'Level',
   'txList.scope.listLabel': '{level} list',
-  'txList.scope.merchantCount': '{count} merchants',
+  'txList.scope.merchantCount': { one: '{count} merchant', other: '{count} merchants' },
   'txList.scope.selected': 'Selected',
   'txList.scope.done': 'Use this scope',
   'txList.scope.empty': 'Nothing to show here.',
@@ -295,7 +295,10 @@ export const en = {
   'settlementInfo.accountMaskedHint': 'Only the last 4 digits are shown.',
   'settlementInfo.cycle': 'Payout schedule',
   'settlementInfo.cycleValue': 'D+{days}',
-  'settlementInfo.cycleHint': 'Paid {days} business day(s) after the payment date.',
+  'settlementInfo.cycleHint': {
+    one: 'Paid {count} business day after the payment date.',
+    other: 'Paid {count} business days after the payment date.',
+  },
   'settlementInfo.fees': 'Fee rates by payment method',
   'settlementInfo.feeVatHint': 'VAT not included',
   'settlementInfo.fee.credit': 'Credit card',
@@ -417,7 +420,7 @@ export const en = {
   'settle.method.transfer': 'Bank transfer',
   'settle.account': '{bank} ****{last4}',
   'settle.accountLabel': '{bank} account ending in {last4}',
-  'settle.count': '{n} payments',
+  'settle.count': { one: '{count} payment', other: '{count} payments' },
   'settle.bankNotice': 'The deposit date may shift by a day or two depending on the bank.',
 
   'settle.history.sales': 'Sales {range}',
@@ -478,7 +481,7 @@ export const en = {
   'settle.report.kind.completed': 'Completed',
   'settle.report.total.scheduled': 'Scheduled total',
   'settle.report.total.completed': 'Deposited total',
-  'settle.report.days': '{n} days',
+  'settle.report.days': { one: '{count} day', other: '{count} days' },
   'settle.report.empty.scheduled': 'No deposits scheduled this month',
   'settle.report.empty.completed': 'No deposits this month',
 
@@ -532,7 +535,7 @@ export const en = {
   'settle.cal.todayLabel': 'Go to today',
   'settle.cal.gridLabel': '{month} settlement calendar',
   'settle.cal.dayLabel': '{date}, {status}',
-  'settle.cal.dayCount': '{n} deposits',
+  'settle.cal.dayCount': { one: '{count} deposit', other: '{count} deposits' },
   'settle.cal.dayEmpty': 'No deposits on this day',
   'settle.cal.pickDay': 'Tap a date to see its deposits.',
 
@@ -672,4 +675,8 @@ export const en = {
 } as const
 
 export type MessageKey = keyof typeof en
-export type Messages = Record<MessageKey, string>
+
+/** 복수형 문장: CLDR 범주(`Intl.PluralRules`)별 문장. `other`는 꼭 둔다. */
+export type PluralMessage = Partial<Record<Intl.LDMLPluralRule, string>> & { other: string }
+/** 기준 사전과 같은 키. 기준이 복수형인 키는 다른 언어도 복수형 객체로 둔다. */
+export type Messages = { [K in MessageKey]: (typeof en)[K] extends string ? string : PluralMessage }

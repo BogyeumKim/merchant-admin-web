@@ -18,7 +18,7 @@ export {
   type TransactionStatus,
   type TransactionStatusFilter,
 } from './model/codes'
-export { cardLast4, formatCount, formatInstallment, formatShortDate, paymentSummaryItems } from './model/text'
+export { cardLast4, formatInstallment, formatShortDate, paymentSummaryItems } from './model/text'
 export { TRANSACTION_QUERY_KEYS } from './queries/query-keys'
 export { useCancelRequestData } from './queries/use-cancel-request-data'
 export { useCancelRequestsData } from './queries/use-cancel-requests-data'

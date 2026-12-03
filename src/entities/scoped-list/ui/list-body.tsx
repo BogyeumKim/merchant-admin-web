@@ -178,7 +178,7 @@ export function ListBody<T>({ kind, state, query, getTime, getKey, renderRow, em
 function TotalCard({ kind, total, busy }: { kind: ListKind; total: ListTotal; busy: boolean }) {
   const t = useT()
   const locale = useLocale()
-  const count = t('tx.count', { count: formatNumber(total.count, locale) })
+  const count = t('tx.count', { count: total.count })
 
   return (
     <Card

@@ -89,7 +89,7 @@ export const ko: Messages = {
   'merchant.search.noMatchFeatureHint':
     '상호 일부나 MID 앞자리로 다시 찾아 주세요. 이 기능을 쓸 수 없는 가맹점은 목록에 나오지 않아요.',
   'merchant.search.emptyTitle': '고를 수 있는 가맹점이 없어요',
-  'merchant.search.end': '{count}곳을 모두 불러왔어요',
+  'merchant.search.end': { other: '{count}곳을 모두 불러왔어요' },
   'merchant.search.selected': '선택됨',
   'merchant.status.suspended': '이용 정지',
 
@@ -103,7 +103,7 @@ export const ko: Messages = {
   'error.UNKNOWN': '문제가 생겼어요. 잠시 후 다시 시도해 주세요.',
   'error.notFound': '찾을 수 없는 화면이에요.',
 
-  'tx.count': '{count}건',
+  'tx.count': { other: '{count}건' },
   'tx.selected': '선택됨',
   'tx.installment.lumpSum': '일시불',
   'tx.installment.months': '{count}개월',
@@ -247,7 +247,7 @@ export const ko: Messages = {
   'txList.scope.current': '지금: {name}',
   'txList.scope.tabs': '찾는 단계',
   'txList.scope.listLabel': '{level} 목록',
-  'txList.scope.merchantCount': '{count}곳',
+  'txList.scope.merchantCount': { other: '{count}곳' },
   'txList.scope.selected': '선택됨',
   'txList.scope.done': '이 범위로 고르기',
   'txList.scope.empty': '보여 줄 항목이 없어요.',
@@ -293,7 +293,7 @@ export const ko: Messages = {
   'settlementInfo.accountMaskedHint': '계좌번호는 끝 4자리만 보여 드려요.',
   'settlementInfo.cycle': '정산 주기',
   'settlementInfo.cycleValue': 'D+{days}',
-  'settlementInfo.cycleHint': '결제일로부터 영업일 {days}일 뒤에 입금돼요.',
+  'settlementInfo.cycleHint': { other: '결제일로부터 영업일 {count}일 뒤에 입금돼요.' },
   'settlementInfo.fees': '결제수단별 수수료율',
   'settlementInfo.feeVatHint': '부가세 별도',
   'settlementInfo.fee.credit': '신용카드',
@@ -414,7 +414,7 @@ export const ko: Messages = {
   'settle.method.transfer': '계좌이체',
   'settle.account': '{bank} ****{last4}',
   'settle.accountLabel': '{bank} 계좌, 끝자리 {last4}',
-  'settle.count': '{n}건',
+  'settle.count': { other: '{count}건' },
   'settle.bankNotice': '입금일은 은행 사정으로 하루 이틀 달라질 수 있어요',
 
   'settle.history.sales': '매출 {range}',
@@ -474,7 +474,7 @@ export const ko: Messages = {
   'settle.report.kind.completed': '완료',
   'settle.report.total.scheduled': '입금 예정 합계',
   'settle.report.total.completed': '입금 완료 합계',
-  'settle.report.days': '{n}일',
+  'settle.report.days': { other: '{count}일' },
   'settle.report.empty.scheduled': '이 달에는 입금 예정이 없어요',
   'settle.report.empty.completed': '이 달에는 들어온 돈이 없어요',
 
@@ -526,7 +526,7 @@ export const ko: Messages = {
   'settle.cal.todayLabel': '오늘로 이동',
   'settle.cal.gridLabel': '{month} 정산 달력',
   'settle.cal.dayLabel': '{date}, {status}',
-  'settle.cal.dayCount': '입금 {n}건',
+  'settle.cal.dayCount': { other: '입금 {count}건' },
   'settle.cal.dayEmpty': '이날은 입금이 없어요',
   'settle.cal.pickDay': '날짜를 누르면 그날 입금 내역이 보여요.',
 

@@ -205,7 +205,7 @@ export function MerchantResults({
           isFetchingNextPage={query.isFetchingNextPage}
           isFetchNextPageError={query.isFetchNextPageError}
           onLoadMore={() => void query.fetchNextPage()}
-          endLabel={t('merchant.search.end', { count })}
+          endLabel={t('merchant.search.end', { count: total })}
           skeletonIcon
           scrollRoot={scrollRoot}
         />
