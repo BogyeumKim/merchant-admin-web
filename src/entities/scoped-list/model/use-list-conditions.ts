@@ -18,6 +18,7 @@ import {
   type DateRange,
   type PeriodPreset,
 } from '@/shared/lib/date'
+import { useReplaceListSearch } from '@/shared/ui/list-detail'
 
 import type { ListKind } from './list-kind'
 
@@ -120,9 +121,11 @@ export type ListConditionsState = {
  * 상세에 갔다 뒤로 와도(WebView 뒤로가기) 그대로다. 기본값인 항목은 주소에서 뺀다.
  * 가맹점 범위는 URL에 넣지 않고(브리지 계약: 범위 id는 URL 금지) 메모리 store(`useScopeSelection`)를 쓴다.
  * 바꿀 때는 히스토리를 쌓지 않는다(replace): 뒤로가기가 조건 단계를 하나씩 되감지 않게.
+ * 넓은 창 목록·상세에서는 묶음 표시를 이어 받고 열린 상세를 닫는다(`useReplaceListSearch`).
  */
 export function useListConditions(kind: ListKind): ListConditionsState {
-  const [params, setParams] = useSearchParams()
+  const [params] = useSearchParams()
+  const replaceSearch = useReplaceListSearch()
   const { scope: merchantScope } = useMerchantScope()
   const selectScope = useSelectScope()
   const selected = merchantScope?.selected ?? null
@@ -148,25 +151,21 @@ export function useListConditions(kind: ListKind): ListConditionsState {
   }
 
   const apply = (next: ListConditions) => {
-    setParams(
-      (prev) => {
-        const result = new URLSearchParams(prev)
-        for (const key of ['period', 'from', 'to', 'status', 'method', 'min', 'max']) result.delete(key)
-        if (next.period.type === 'custom') {
-          result.set('period', 'custom')
-          result.set('from', next.period.from)
-          result.set('to', next.period.to)
-        } else if (next.period.preset !== fallback) {
-          result.set('period', next.period.preset)
-        }
-        if (next.status !== undefined) result.set('status', next.status)
-        if (next.method !== undefined) result.set('method', next.method)
-        if (next.min !== null) result.set('min', String(next.min))
-        if (next.max !== null) result.set('max', String(next.max))
-        return result
-      },
-      { replace: true },
-    )
+    const result = new URLSearchParams(params)
+    for (const key of ['period', 'from', 'to', 'status', 'method', 'min', 'max']) result.delete(key)
+    if (next.period.type === 'custom') {
+      result.set('period', 'custom')
+      result.set('from', next.period.from)
+      result.set('to', next.period.to)
+    } else if (next.period.preset !== fallback) {
+      result.set('period', next.period.preset)
+    }
+    if (next.status !== undefined) result.set('status', next.status)
+    if (next.method !== undefined) result.set('method', next.method)
+    if (next.min !== null) result.set('min', String(next.min))
+    if (next.max !== null) result.set('max', String(next.max))
+    const search = result.toString()
+    replaceSearch(search ? `?${search}` : '')
     if (!sameScope(next.scope, selected)) selectScope(next.scope)
   }
 

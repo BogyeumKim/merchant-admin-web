@@ -20,7 +20,8 @@ let navOpenQueue: Promise<void> = Promise.resolve()
  * - `tab.reselect`: 열린 시트를 닫고, 탭 루트면 맨 위로 스크롤, 아니면 탭 루트로 되돌린다.
  * - `nav.open`(검증은 `app/nav-open.ts`): 열린 시트를 닫고 연타 잠금을 푼 뒤 연다. 지금 경로와 같으면 replace,
  *   아니면 탭 루트까지 되감은 뒤 push한다(어디서 열었든 뒤로가기 한 번이면 탭 루트). 화면 안 시트는 화면이 다시 마운트되며
- *   닫힌다(`RootLayout`이 `location.key`로 화면을 새로 그린다). 요청은 하나씩 차례로 처리한다.
+ *   닫힌다(`RootLayout`이 화면 키(`screenKeyOf`)로 화면을 새로 그린다. 앱이 연 주소는 묶음 표시가 없어 새 화면이다).
+ *   요청은 하나씩 차례로 처리한다.
  */
 export function useBridgeNavigation() {
   const location = useLocation()

@@ -1,3 +1,5 @@
+import { z } from 'zod'
+
 /**
  * 현재 히스토리 항목의 위치. React Router(BrowserRouter 계열)가 `history.state.idx`에 기록한다.
  * WebView는 탭 루트 URL로 열리므로 0이면 더 돌아갈 웹 화면이 없다(앱이 네이티브 뒤로가기를 한다).
@@ -39,3 +41,25 @@ window.addEventListener('popstate', (event) => {
   popHadUAVisualTransition = 'hasUAVisualTransition' in event && event.hasUAVisualTransition
 })
 export const lastPopHadUAVisualTransition = () => popHadUAVisualTransition
+
+/**
+ * 넓은 창 목록·상세 한 묶음의 히스토리 표시(`location.state.split`). 목록 칸의 링크가 붙인다(`useListPaneLink`).
+ * - `key`: 묶음에 들어온 첫 항목(목록, 또는 바로 열린 상세)의 `location.key`. 상세를 바꿔도 같아서 넓은 창에서는
+ *   화면을 다시 그리지 않고(목록 스크롤·필터·무한 목록 유지) 스크롤 위치도 한 화면으로 다룬다.
+ * - `depth`: 묶음이 첫 항목 위에 쌓은 히스토리 수. 목록에서 처음 고르면 push(1), 상세가 열린 채 다른 항목을 고르면
+ *   replace(그대로). 목록 칸의 뒤로 버튼이 `1 + depth`칸을 되감아 묶음 밖으로 나간다.
+ * 경로·범위 값은 싣지 않는다(키는 라우터가 만든 무작위 값).
+ */
+export type SplitEntry = { key: string; depth: number }
+
+const splitStateSchema = z.object({ split: z.object({ key: z.string(), depth: z.number().int().min(0) }) })
+
+/** 이 히스토리 항목이 속한 묶음. 표시가 없으면 자기 자신이 묶음의 첫 항목이다. */
+export function splitEntryOf(location: { key: string; state: unknown }): SplitEntry {
+  const parsed = splitStateSchema.safeParse(location.state)
+  return parsed.success ? parsed.data.split : { key: location.key, depth: 0 }
+}
+
+/** 화면 하나를 가리키는 키(전환 효과·스크롤 복원 단위). 좁은 창은 히스토리 항목마다, 넓은 창은 목록·상세 묶음 하나가 한 화면이다. */
+export const screenKeyOf = (location: { key: string; state: unknown }, expanded: boolean): string =>
+  expanded ? splitEntryOf(location).key : location.key

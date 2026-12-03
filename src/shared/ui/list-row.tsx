@@ -6,6 +6,7 @@ import { tryAcquireNavigation } from '@/shared/lib/navigation-lock'
 import { cn } from '@/shared/lib/utils'
 
 import { IconBadge } from './icon-badge'
+import { useListPaneLink } from './list-detail'
 
 type ListRowProps = {
   /** 왼쪽 원형 아이콘 배지. 다른 모양이 필요하면 `leading`. */
@@ -57,6 +58,12 @@ type ListRowProps = {
 const rowClass =
   '@container flex min-h-18 w-full min-w-0 items-center gap-4 px-6 py-4 text-left outline-none transition-colors focus-visible:bg-muted/60'
 const pressableClass = 'active:bg-muted hover:bg-muted/60'
+/**
+ * 넓은 창 목록·상세에서 상세 칸에 연 행(`aria-current="page"`): 면을 깔고 왼쪽에 ink 막대를 둔다.
+ * 색 하나에만 기대지 않게 막대 모양을 같이 쓴다. 빨강은 주 버튼·링크 전용이라 쓰지 않는다.
+ */
+const selectedClass =
+  'relative aria-[current=page]:bg-muted aria-[current=page]:after:absolute aria-[current=page]:after:inset-y-3 aria-[current=page]:after:left-0 aria-[current=page]:after:w-1 aria-[current=page]:after:rounded-r-full aria-[current=page]:after:bg-ink'
 
 /**
  * 목록 한 줄: [아이콘 배지] 제목/부제/캡션 [값] [trailing] [>]. 카드(`Card padding="list"`) 안의 `RowList > li`에 둔다.
@@ -83,6 +90,8 @@ export function ListRow({
   ...aria
 }: ListRowProps) {
   const showChevron = chevron ?? to !== undefined
+  // 목록·상세 묶음의 목록 칸이면 이동 방법(push/replace)과 선택 표시를 칸이 정한다. 밖이면 보통 링크.
+  const paneLink = useListPaneLink(to)
   const lead = leading ?? (icon && <IconBadge icon={icon} muted={muted} />)
   const hasValue = value !== undefined || valueDescription !== undefined
 
@@ -120,7 +129,14 @@ export function ListRow({
       if (!tryAcquireNavigation()) event.preventDefault()
     }
     return (
-      <Link data-slot="list-row" to={to} onClick={guard} className={cn(classes, pressableClass)} {...aria}>
+      <Link
+        data-slot="list-row"
+        to={to}
+        onClick={guard}
+        className={cn(classes, pressableClass, selectedClass)}
+        {...paneLink}
+        {...aria}
+      >
         {content}
       </Link>
     )

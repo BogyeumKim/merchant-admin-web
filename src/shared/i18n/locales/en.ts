@@ -5,6 +5,9 @@ export const en = {
   'common.retry': 'Try again',
   'common.preparing': 'This screen is coming soon.',
   'common.loading': 'Loading',
+  'listDetail.detailPane': 'Details',
+  'listDetail.placeholderTitle': 'Select an item',
+  'listDetail.placeholderBody': 'Details of the item you select in the list appear here.',
 
   'amount.unit': 'KRW',
   'amount.hidden': '••••••',

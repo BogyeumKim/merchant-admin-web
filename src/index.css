@@ -86,6 +86,8 @@
   /* 화면 전환 */
   --animate-page-push: page-push var(--motion-page) var(--ease-out-quart) both;
   --animate-page-pop: page-pop var(--motion-page) var(--ease-out-quart) both;
+  /* 넓은 창 상세 칸: 칸 안 내용만 바뀌므로 미끄러지지 않고 옅게 나타난다(Material 목록·상세의 fade). */
+  --animate-pane-enter: pane-enter var(--motion-page) var(--ease-out-quart) both;
 }
 
 /*
@@ -329,6 +331,12 @@ textarea:focus-visible {
   from {
     opacity: 0;
     transform: translateX(-1.5rem);
+  }
+}
+
+@keyframes pane-enter {
+  from {
+    opacity: 0;
   }
 }
 
