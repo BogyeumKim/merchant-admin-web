@@ -1,6 +1,6 @@
 import { postToApp, type AppPlatform } from '@/shared/bridge'
 
-import { setAuthStatus } from './auth-status-store'
+import { setAuthStatus, useAuthStatus } from './auth-status-store'
 import { decodeUserType, type UserType } from './user-type'
 
 /**
@@ -10,7 +10,9 @@ import { decodeUserType, type UserType } from './user-type'
 let token: string | null = null
 /** 마지막으로 받은 세션 세대. 401 보고와 늦게 온 메시지를 구분하는 데 쓴다. */
 let generation = -1
-let appInfo: { version: string; platform: AppPlatform } | null = null
+/** 앱이 `auth.token`에 실어 준 앱 버전·플랫폼. 개인정보는 아니지만 로그에 싣지 않는다(헤더·앱 정보 화면 전용). */
+export type AppInfo = { version: string; platform: AppPlatform }
+let appInfo: AppInfo | null = null
 
 type Waiter = { resolve: (token: string) => void; reject: (reason: Error) => void }
 const waiters = new Set<Waiter>()
@@ -102,4 +104,16 @@ export const getUserType = (): UserType | null => (token === null ? null : decod
 export function getAppVersionHeaders(): Record<string, string> {
   if (!appInfo) return {}
   return { 'X-App-Version': appInfo.version, 'X-App-Platform': appInfo.platform }
+}
+
+/** 앱 버전·플랫폼(읽기 전용). 옛 앱·브라우저 개발처럼 앱이 보내지 않았으면 `null`. */
+export const getAppInfo = (): AppInfo | null => appInfo
+
+/**
+ * 화면용 앱 정보. 값은 `auth.token`이 올 때만 바뀌므로 인증 상태가 바뀔 때 다시 읽으면 된다
+ * (첫 토큰보다 화면이 먼저 그려져도 토큰이 오면 다시 그린다).
+ */
+export function useAppInfo(): AppInfo | null {
+  useAuthStatus()
+  return appInfo
 }

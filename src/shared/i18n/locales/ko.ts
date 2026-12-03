@@ -337,6 +337,10 @@ export const ko: Messages = {
 
   'appInfo.version': '버전',
   'appInfo.appVersionHint': '앱 버전은 설정에서 볼 수 있어요.',
+  'appInfo.appVersion': '앱 버전',
+  'appInfo.appVersionValue': '{version} ({platform})',
+  'appInfo.platform.IOS': 'iOS',
+  'appInfo.platform.ANDROID': 'Android',
   'appInfo.openSource': '오픈소스 라이선스',
   'appInfo.openSourcePreparing': '사용한 오픈소스 소프트웨어 목록은 준비 중이에요.',
 

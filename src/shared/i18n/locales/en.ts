@@ -340,6 +340,10 @@ export const en = {
 
   'appInfo.version': 'Version',
   'appInfo.appVersionHint': 'The app version is shown in Settings.',
+  'appInfo.appVersion': 'App version',
+  'appInfo.appVersionValue': '{version} ({platform})',
+  'appInfo.platform.IOS': 'iOS',
+  'appInfo.platform.ANDROID': 'Android',
   'appInfo.openSource': 'Open-source licenses',
   'appInfo.openSourcePreparing': 'We’ll list the open-source software we use here soon.',
 
