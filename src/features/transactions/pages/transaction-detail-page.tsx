@@ -7,6 +7,7 @@ import { CashReceiptsPage } from './cash-receipts-page'
 import { FailedTransactionsPage } from './failed-transactions-page'
 import { PaymentRequestHistoryPage } from './payment-request-history-page'
 import { PaymentRequestPage } from './payment-request-page'
+import { SalesReportPage } from './sales-report-page'
 import { TransactionHistoryPage } from './transaction-history-page'
 
 /**
@@ -32,5 +33,6 @@ function MenuScreen({ menuId }: { menuId: string | undefined }) {
   if (menuId === 'kakao-request') return <PaymentRequestPage key={menuId} channel="kakao" />
   if (menuId === 'sms-history') return <PaymentRequestHistoryPage key={menuId} channel="sms" />
   if (menuId === 'kakao-history') return <PaymentRequestHistoryPage key={menuId} channel="kakao" />
+  if (menuId === 'sales-report') return <SalesReportPage />
   return <MenuPlaceholderPage tab="transactions" itemId={menuId} />
 }

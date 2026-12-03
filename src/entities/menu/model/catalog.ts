@@ -1,6 +1,7 @@
 import {
   BadgePercent,
   CalendarClock,
+  ChartColumn,
   CircleHelp,
   CircleX,
   CreditCard,
@@ -92,7 +93,8 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
   transactions: {
     titleKey: 'tab.transactions',
     layout: 'grid',
-    // 시안(`src/features/preview/screens/transactions-screen.tsx`)과 같은 세 묶음. 묶음은 비지 않는다(막힌 행도 그린다).
+    // 시안(`src/features/preview/screens/transactions-screen.tsx`)의 세 묶음 + 리포트. 넓은 화면 2칸에서 2×2로 맞는다.
+    // 묶음은 비지 않는다(막힌 행도 그린다).
     sections: [
       {
         id: 'inquiry',
@@ -152,6 +154,16 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
             icon: FileText,
             requires: 'cashReceipt',
           },
+        ],
+      },
+      // 차트 메뉴(거래 데이터 집계). 새 리포트는 이 묶음에 `<name>-report` 항목을 더하고 화면은 `shared/ui/chart`로 조립한다.
+      // 기능 상태와 무관한 조회라 `requires`가 없다(모든 계정이 같은 메뉴를 본다).
+      {
+        id: 'reports',
+        titleKey: 'section.reports',
+        items: [
+          // 앱이 이 경로(`/transactions/sales-report`)로 바로 연다. id를 바꾸면 앱도 고쳐야 한다.
+          { kind: 'page', id: 'sales-report', titleKey: 'menu.salesReport', icon: ChartColumn },
         ],
       },
     ],
