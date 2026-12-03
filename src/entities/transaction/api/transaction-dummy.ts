@@ -1,4 +1,10 @@
-import { dummyMerchantIdsInScope, getDummyMerchants, type ScopeFilter } from '@/entities/merchant'
+import {
+  dummyAccountDailySales,
+  dummyMerchantIdsInScope,
+  getDummyMerchants,
+  splitDummyAmount,
+  type ScopeFilter,
+} from '@/entities/merchant'
 import {
   ApiError,
   createSeededRandom,
@@ -26,10 +32,16 @@ import type { Transaction, TransactionFilters } from './transaction-api'
  * 값은 모두 가짜다: 상점명 "테스트상점 n호점", 상품명 "샘플 상품 A", 카드사 "샘플카드 A",
  * 카드번호 앞자리는 실제 발급사 번호(BIN)로 쓰이지 않는 9999로 시작한다.
  * 첫 호출 때 오늘 기준 100일 치를 한 번 만들고 그 뒤로는 같은 목록을 자른다(커서가 겹치거나 빠지지 않게).
+ * 날짜마다 계정 전체 합계(승인 - 취소)는 공용 매출 더미(`dummyAccountDailySales`, 앱 홈·매출 리포트와 같은 값)와 정확히 같다:
+ * 건수와 상태를 먼저 정하고 그날 합계를 건마다 나눈다. 오늘은 앱 홈과 같이 승인 38건 1,250,000원(취소 없음)이고,
+ * 시각은 지금까지(9시부터, 아직 10시 전이면 0시부터)에 고루 놓는다.
  */
 
 const SEED = 20261129
 const DAYS = 100
+/** 오늘 승인 건수(앱 홈 더미와 같음). */
+const TODAY_COUNT = 38
+const AVERAGE_TICKET = 33_000
 
 /** 가맹점 구성은 가맹점 더미(개발 계정 시나리오 `?devScenario=`)를 따른다: 단말기 시나리오면 1곳, 그룹이면 22곳. */
 const dummyMerchants = () => getDummyMerchants()
@@ -78,6 +90,16 @@ const minutes = (iso: string, delta: number) => new Date(new Date(iso).getTime()
 const earlier = (a: string, b: string) => (new Date(a).getTime() <= new Date(b).getTime() ? a : b)
 const pad = (value: number) => String(value).padStart(2, '0')
 
+const round100 = (value: number) => Math.max(100, Math.round(value / 100) * 100)
+const pad3 = (value: number) => String(value).padStart(3, '0')
+
+/** 오늘 거래 시각: 9시(아직 10시 전이면 0시)부터 지금까지 고루. 지금보다 뒤 시각은 만들지 않는다. */
+function timeToday(now: Date, random: SeededRandom): string {
+  const start = new Date(`${todayKey(now)}T00:00:00+09:00`).getTime()
+  const from = now.getTime() - start < 10 * 3_600_000 ? start : start + 9 * 3_600_000
+  return new Date(from + Math.floor(random.next() * (now.getTime() - from))).toISOString()
+}
+
 function timeOn(dateKey: string, random: SeededRandom): string {
   const hour = random.int(9, 22)
   return new Date(`${dateKey}T${pad(hour)}:${pad(random.int(0, 59))}:${pad(random.int(0, 59))}+09:00`).toISOString()
@@ -101,37 +123,59 @@ function buildStore(now: Date): Store {
 
   for (let day = 0; day < DAYS; day += 1) {
     const dateKey = addDays(today, -day)
-    for (const merchant of merchants) {
-      const count = random.int(0, 7)
-      for (let index = 0; index < count; index += 1) {
-        const approvedAt = timeOn(dateKey, random)
-        const method = random.pick(METHODS)
-        const card = cardFields(random, method)
-        const amount = random.int(10, 3000) * 100
-        const supplyAmount = Math.round(amount / 1.1)
-        const roll = random.next()
-        const status: TransactionStatus = roll < 0.08 ? 'canceled' : roll < 0.12 ? 'partiallyCanceled' : 'approved'
-        const canceledAmount =
-          status === 'canceled' ? amount : status === 'partiallyCanceled' ? Math.round((amount * 0.4) / 100) * 100 : 0
-        if (approvedAt > nowIso) continue
-        transactions.push({
-          id: `TX${dateKey.replaceAll('-', '')}${merchant.id.slice(-4)}${pad(index)}`,
-          merchantId: merchant.id,
-          merchantName: merchant.name,
-          approvedAt,
-          approvalNumber: String(random.int(10_000_000, 99_999_999)),
-          method,
-          ...card,
-          productName: random.pick(PRODUCTS),
-          amount,
-          supplyAmount,
-          vatAmount: amount - supplyAmount,
-          status,
-          canceledAt: status === 'approved' ? null : earlier(minutes(approvedAt, random.int(5, 900)), nowIso),
-          canceledAmount,
-        })
-      }
+    const target = dummyAccountDailySales(dateKey, today)
+    const count =
+      day === 0 ? TODAY_COUNT : Math.max(1, Math.round((target / AVERAGE_TICKET) * (0.9 + 0.2 * random.next())))
+    const statuses = Array.from({ length: count }, (): TransactionStatus => {
+      if (day === 0) return 'approved'
+      const roll = random.next()
+      return roll < 0.08 ? 'canceled' : roll < 0.12 ? 'partiallyCanceled' : 'approved'
+    })
+    // 소액이 많고 고액이 드문 모양. 부분취소는 40%가 취소돼 60%만 남는다.
+    const weights = statuses.map(() => 0.3 + 3 * random.next() ** 2)
+    const kept = splitDummyAmount(
+      target,
+      statuses.map((status, index) =>
+        status === 'approved'
+          ? (weights[index] ?? 0)
+          : status === 'partiallyCanceled'
+            ? (weights[index] ?? 0) * 0.6
+            : 0,
+      ),
+    )
+    const meanWeight = weights.reduce((acc, weight) => acc + weight, 0) / count
+    statuses.forEach((status, index) => {
+      const merchant = random.pick(merchants)
+      const approvedAt = day === 0 ? timeToday(now, random) : timeOn(dateKey, random)
+      const method = random.pick(METHODS)
+      const card = cardFields(random, method)
+      const net = kept[index] ?? 0
+      const amount =
+        status === 'approved'
+          ? net
+          : status === 'partiallyCanceled'
+            ? round100(net / 0.6)
+            : round100((target * (weights[index] ?? 0)) / meanWeight / count)
+      const supplyAmount = Math.round(amount / 1.1)
+      transactions.push({
+        id: `TX${dateKey.replaceAll('-', '')}${pad3(index)}`,
+        merchantId: merchant.id,
+        merchantName: merchant.name,
+        approvedAt,
+        approvalNumber: String(random.int(10_000_000, 99_999_999)),
+        method,
+        ...card,
+        productName: random.pick(PRODUCTS),
+        amount,
+        supplyAmount,
+        vatAmount: amount - supplyAmount,
+        status,
+        canceledAt: status === 'approved' ? null : earlier(minutes(approvedAt, random.int(5, 900)), nowIso),
+        canceledAmount: amount - net,
+      })
+    })
 
+    for (const merchant of merchants) {
       const failedCount = random.chance(0.45) ? random.int(1, 2) : 0
       for (let index = 0; index < failedCount; index += 1) {
         const attemptedAt = timeOn(dateKey, random)
