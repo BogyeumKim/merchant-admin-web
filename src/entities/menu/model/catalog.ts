@@ -57,9 +57,21 @@ export type PageMenuItem = MenuItemBase & {
   requires?: FeatureKey
 }
 
+/**
+ * 액션 메뉴가 하는 일. `opensScreen`이면 누른 뒤 다른 화면(앱 네이티브 화면 포함)으로 들어가므로 행에 화살표(>)를 단다
+ * (iOS·Android 목록 관례: 화살표 = 다음 화면). 로그아웃처럼 그 자리에서 끝나는 동작은 화살표가 없다.
+ * 항목 id가 아니라 동작에 붙여 두면 같은 동작을 다른 묶음에 놓아도 모양이 같다.
+ */
+export const MENU_ACTIONS = {
+  openSettings: { opensScreen: true },
+  signOut: { opensScreen: false },
+} as const satisfies Record<string, { opensScreen: boolean }>
+
+export type MenuAction = keyof typeof MENU_ACTIONS
+
 export type ActionMenuItem = MenuItemBase & {
   kind: 'action'
-  action: 'openSettings' | 'signOut'
+  action: MenuAction
 }
 
 /**

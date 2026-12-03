@@ -6,7 +6,7 @@ import { IconBadge } from '@/shared/ui/icon-badge'
 import { ListRow } from '@/shared/ui/list-row'
 
 import { blockedReason } from '../model/availability'
-import type { MenuItem } from '../model/catalog'
+import { MENU_ACTIONS, type MenuItem } from '../model/catalog'
 import { useBlockedText } from '../model/use-blocked-text'
 
 import { BlockedBadge } from './blocked-badge'
@@ -55,8 +55,9 @@ export function MenuRow({ item, status, to, onPress }: MenuRowProps) {
 
   if (!reason) {
     if (to) return <ListRow icon={item.icon} title={title} to={to} />
-    // 액션(로그아웃 등)은 화살표 없음.
-    return <ListRow icon={item.icon} title={title} onClick={onPress} />
+    // 액션은 다른 화면을 여는 것(설정)만 화살표를 단다. 그 자리에서 끝나는 동작(로그아웃)은 화살표 없음.
+    const chevron = item.kind === 'action' && MENU_ACTIONS[item.action].opensScreen
+    return <ListRow icon={item.icon} title={title} onClick={onPress} chevron={chevron} />
   }
 
   const badge = text.badge(reason)
