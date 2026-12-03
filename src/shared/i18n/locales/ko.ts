@@ -495,4 +495,9 @@ export const ko: Messages = {
   'paylink.detail.paidAt': '결제 시각',
   'paylink.detail.approvalNumber': '승인번호',
   'paylink.detail.card': '카드',
+
+  'chart.showTable': '표로 보기',
+  'chart.hideTable': '표 숨기기',
+  'chart.roleDescription': '차트',
+
 }

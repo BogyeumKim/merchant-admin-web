@@ -62,6 +62,11 @@
   --color-info-surface: var(--info-surface);
   /* 카드 안 행 구분선: hairline보다 한 단계 진하게(흰 카드 위에서 확실히 보이게). */
   --color-separator: var(--separator);
+  /* 차트 색(`shared/ui/chart`). 글자에는 쓰지 않는다(값·축·범례 글자는 글자 토큰). */
+  --color-chart-1: var(--chart-1);
+  --color-chart-1-muted: var(--chart-1-muted);
+  --color-chart-2: var(--chart-2);
+  --color-chart-grid: var(--chart-grid);
 
   /*
    * 반경(앱 `radius.ts`와 같은 값, rem): md 12 = 작은 버튼·칩·입력, lg 16 = 작은 카드·오류 박스,
@@ -159,6 +164,20 @@
   --warning-surface: #fff1e0;
   --info-surface: #f6f7fa;
   --separator: #d3d9e2;
+
+  /*
+   * 차트(dataviz 기본 팔레트의 범주 1·2번 칸, 검사 스크립트로 확인). 브랜드 빨강은 쓰지 않는다:
+   * 빨강은 주 버튼 전용이고, 국내 금융 관습(빨강 = 상승)·오류 색과 겹쳐 매출 막대가 "경고"로 읽힌다.
+   * - chart-1: 주 계열(이번 기간·강조 막대). 흰 카드 위 4.1:1.
+   * - chart-1-muted: 같은 계열의 덜 강조된 막대(가장 큰 값만 chart-1). 같은 파랑의 밝은 단계, 흰 카드 위 2.06:1(순서 막대 하한 2:1).
+   * - chart-2: 비교 계열(이전 기간). 주황, 흰 카드 위 2.88:1로 3:1에 못 미쳐 점선·범례·표 보기를 함께 둔다(색만으로 구분하지 않음).
+   *   chart-1·2 쌍: 색약 ΔE 26.6, 일반 ΔE 35.2.
+   * - chart-grid: 기준선·눈금선(hairline). 행 구분선과 같은 값.
+   */
+  --chart-1: #257de0;
+  --chart-1-muted: #84b9f3;
+  --chart-2: #f47230;
+  --chart-grid: #d3d9e2;
 }
 
 /* 다크 토큰은 두 조건(강제 다크, 시스템 다크)에서 같은 값을 쓴다. 바꿀 때 두 곳을 함께 고친다. */
@@ -194,6 +213,11 @@
   --warning-surface: #2d2113;
   --info-surface: #151b29;
   --separator: #3a4560;
+  /* 차트 다크 단계(card #1D2433 기준): chart-1 4.5:1, chart-1-muted 2.21:1(순서 막대 하한 2:1, 강조 막대와 더 벌림), chart-2 4.68:1, 쌍 색약 ΔE 27.5. */
+  --chart-1: #338ced;
+  --chart-1-muted: #1757ac;
+  --chart-2: #e76624;
+  --chart-grid: #3a4560;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -228,6 +252,10 @@
     --warning-surface: #2d2113;
     --info-surface: #151b29;
     --separator: #3a4560;
+    --chart-1: #338ced;
+    --chart-1-muted: #1757ac;
+    --chart-2: #e76624;
+    --chart-grid: #3a4560;
   }
 }
 

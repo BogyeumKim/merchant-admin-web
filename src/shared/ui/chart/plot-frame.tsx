@@ -1,0 +1,182 @@
+import { useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+
+import { useT } from '@/shared/i18n'
+import { cn } from '@/shared/lib/utils'
+
+import { useChartCardIds } from './chart-card'
+import { tickPriority, toPercent, valueTicks, type TickPriority, type TickStep } from './chart-scale'
+
+/**
+ * 막대·선 차트가 같이 쓰는 틀: [읽기 줄] → [값 축 | 그림 영역(눈금선 + 커서 + 그림)] → [가로 눈금].
+ * 칸(category) 수 `count`로 그림 영역을 똑같이 나누고, 막대는 칸 가운데, 선의 점도 칸 가운데에 둔다(눈금 글자가 같은 자리).
+ *
+ * 높이: 그림 영역은 10rem이다. 차트는 글이 아니라 줄바꿈으로 늘어날 수 없어 높이가 필요하다. px가 아니라 rem이라
+ * 큰 글씨에서는 글자와 함께 커진다(축 글자와 막대 비율이 유지된다).
+ *
+ * 값 읽기(툴팁 대신): 손가락·마우스를 칸 위에 두거나 키보드 ←/→로 칸을 옮기면 위 읽기 줄이 그 칸 값을 보여 준다.
+ * 아무것도 고르지 않았으면 `defaultIndex`(보통 가장 큰 값)를 보여 줘 읽기 줄이 비지 않는다(높이가 튀지 않음).
+ * 읽기 줄은 표·요약 문장의 보조다: 같은 값은 표 보기에 늘 있다.
+ */
+
+/**
+ * 숨기는 눈금도 칸은 남긴다(`invisible`): `hidden`이면 격자 칸이 빠져 남은 글자가 앞 칸으로 몰린다.
+ * `roomy`는 그림 영역이 14rem 이상일 때만 보인다: 360px 폰 기본 글자(약 15rem)에서는 보이고, 큰 글씨(약 12rem)에서는 숨는다.
+ */
+const PRIORITY_CLASS: Record<TickPriority, string> = {
+  always: '',
+  roomy: 'invisible @min-[14rem]/plot:visible',
+  never: 'invisible',
+}
+
+/**
+ * 숫자 글자 만들기. 차트는 값이 금액인지 건수인지 모르고, 금액 숨김(`prefs.hideAmounts`)도 부르는 쪽이 정한다.
+ * - `value`: 읽기 줄·표의 값(값이 없으면 `null`: 보통 "-")
+ * - `axis`: 값 축 눈금(좁은 칸: "120만")
+ */
+export type ChartFormat = {
+  value: (value: number | null) => string
+  axis: (value: number) => string
+}
+
+export type PlotFrameProps = {
+  /** 칸 수(시간대 24, 요일 7, 날짜 28~31 …) */
+  count: number
+  /** 값 축 위 끝(`niceMax`로 맞춘 값) */
+  top: number
+  /** 칸마다 가로 눈금 글자(짧게: "12", "월") */
+  ticks: readonly string[]
+  tickStep: TickStep
+  format: ChartFormat
+  /** 처음·손을 뗐을 때 읽기 줄이 보여 줄 칸 */
+  defaultIndex: number
+  /** 고른 칸 표시: 막대는 칸 전체 옅은 띠, 선은 세로 hairline */
+  cursor: 'band' | 'line'
+  /** 칸 번호 → 읽기 줄 내용 */
+  renderReadout: (index: number) => ReactNode
+  /** 그림(그림 영역을 가득 채우는 absolute 요소). 고른 칸을 받는다. */
+  children: (active: number) => ReactNode
+}
+
+export function PlotFrame({
+  count,
+  top,
+  ticks,
+  tickStep,
+  format,
+  defaultIndex,
+  cursor,
+  renderReadout,
+  children,
+}: PlotFrameProps) {
+  const t = useT()
+  const ids = useChartCardIds()
+  const [picked, setPicked] = useState<number | null>(null)
+  const active = Math.min(picked ?? defaultIndex, count - 1)
+  const columns: CSSProperties = { gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }
+
+  const pick = (event: PointerEvent<HTMLDivElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect()
+    if (rect.width <= 0) return
+    const index = Math.floor(((event.clientX - rect.left) / rect.width) * count)
+    setPicked(Math.max(0, Math.min(count - 1, index)))
+  }
+
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const next =
+      event.key === 'ArrowRight' || event.key === 'ArrowUp'
+        ? active + 1
+        : event.key === 'ArrowLeft' || event.key === 'ArrowDown'
+          ? active - 1
+          : event.key === 'Home'
+            ? 0
+            : event.key === 'End'
+              ? count - 1
+              : null
+    if (next === null) return
+    event.preventDefault()
+    setPicked(Math.max(0, Math.min(count - 1, next)))
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      {/* 값이 앞, 이름이 뒤(읽는 사람은 이미 무엇을 보는지 안다). 키보드로 옮기면 스크린리더가 읽는다. */}
+      <div aria-live="polite" className="min-h-6 text-sm tabular-nums">
+        {renderReadout(active)}
+      </div>
+
+      {/* 2×2 격자: [값 축 | 그림] / [빈칸 | 가로 눈금]. 값 축 높이가 그림 높이와 같아야 눈금선에 글자가 맞는다. */}
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 gap-y-2">
+        {/* 값 축: 글자 가운데를 눈금선에 맞추려고 위아래로 줄 높이 절반(0.5rem)씩 넘친다. */}
+        <div
+          aria-hidden
+          className="-my-2 flex flex-col-reverse justify-between text-right text-xs text-muted-foreground tabular-nums"
+        >
+          {valueTicks(top).map((value) => (
+            <span key={value}>{format.axis(value)}</span>
+          ))}
+        </div>
+
+        <div
+          role="group"
+          tabIndex={0}
+          aria-labelledby={ids?.titleId}
+          aria-describedby={ids?.takeawayId}
+          aria-roledescription={t('chart.roleDescription')}
+          onPointerDown={pick}
+          onPointerMove={pick}
+          onPointerLeave={(event) => {
+            // 마우스가 나가면 기본 칸으로. 손가락은 떼도 마지막 값을 남겨 둔다(떼는 순간 사라지면 읽을 수 없다).
+            if (event.pointerType === 'mouse') setPicked(null)
+          }}
+          onKeyDown={onKeyDown}
+          // 세로 스크롤은 그대로 두고 가로 움직임만 차트가 받는다.
+          className="relative h-40 touch-pan-y rounded-sm"
+        >
+          {valueTicks(top).map((value) => (
+            <div
+              key={value}
+              aria-hidden
+              className="absolute inset-x-0 h-px bg-chart-grid"
+              style={{ bottom: `${toPercent(value, top)}%` }}
+            />
+          ))}
+          <div
+            aria-hidden
+            className={cn('absolute inset-y-0', cursor === 'band' ? 'rounded-sm bg-muted' : 'flex justify-center')}
+            style={{ left: `${(active / count) * 100}%`, width: `${100 / count}%` }}
+          >
+            {cursor === 'line' && <div className="h-full w-px bg-muted-foreground/60" />}
+          </div>
+          {children(active)}
+        </div>
+
+        <span aria-hidden />
+        {/* 눈금 줄의 폭 = 그림 폭. 이 폭을 rem으로 재서(컨테이너 쿼리) 눈금 수를 줄인다. */}
+        <div aria-hidden className="@container/plot min-w-0">
+          <div className="grid text-xs text-muted-foreground tabular-nums" style={columns}>
+            {ticks.map((tick, index) => (
+              <span
+                key={index}
+                className={cn('flex justify-center whitespace-nowrap', PRIORITY_CLASS[tickPriority(index, tickStep)])}
+              >
+                {tick}
+              </span>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** 읽기 줄 한 계열: 짧은 표식 + 굵은 값 + 이름. */
+export function ReadoutValue({ marker, value, label }: { marker?: ReactNode; value: string; label: string }) {
+  return (
+    // 표식·값은 붙여 두고(nowrap), 이름은 넘치면 다음 줄로(큰 글씨 영어에서 카드 밖으로 나가지 않게).
+    <span className="inline-flex flex-wrap items-center gap-x-1.5">
+      {marker}
+      <span className="font-semibold whitespace-nowrap text-foreground">{value}</span>
+      <span className="text-muted-foreground">{label}</span>
+    </span>
+  )
+}

@@ -38,8 +38,8 @@ type ScopeStepProps = {
   /** 필터 시트 초안의 범위 */
   value: ScopeSelection | null
   titleRef: RefObject<HTMLHeadingElement | null>
-  /** 고르지 않고 조건 화면으로 돌아간다(이 단계의 선택은 버린다). */
-  onBack: () => void
+  /** 고르지 않고 조건 화면으로 돌아간다(이 단계의 선택은 버린다). 없으면 [뒤로]를 두지 않는다(범위만 고르는 시트: 닫기만). */
+  onBack?: () => void
   /** 고른 범위를 초안에 넣고 조건 화면으로 돌아간다. */
   onDone: (scope: ScopeSelection | null) => void
 }
@@ -107,15 +107,17 @@ export function ScopeStep({ levels, value, titleRef, onBack, onDone }: ScopeStep
   return (
     <>
       <SheetHeader className={SHEET_HEADER_CLASS}>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="-ml-3 shrink-0"
-          aria-label={t('txList.scope.back')}
-          onClick={onBack}
-        >
-          <ChevronLeft className="size-6" aria-hidden />
-        </Button>
+        {onBack && (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="-ml-3 shrink-0"
+            aria-label={t('txList.scope.back')}
+            onClick={onBack}
+          >
+            <ChevronLeft className="size-6" aria-hidden />
+          </Button>
+        )}
         <SheetTitle ref={titleRef} tabIndex={-1} className={SHEET_TITLE_CLASS}>
           {t('txList.section.merchant')}
         </SheetTitle>

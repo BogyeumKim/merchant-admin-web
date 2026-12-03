@@ -85,3 +85,47 @@ export function formatDayHeading(dateKey: string, locale: Locale): string {
   const [year, month, day] = dateKey.split('-').map(Number)
   return dayHeading(locale).format(new Date(Date.UTC(year ?? 1970, (month ?? 1) - 1, day ?? 1)))
 }
+
+// ---- 차트·리포트용 짧은 표기 ----
+
+const compactNumber = perLocale((tag) => new Intl.NumberFormat(tag, { notation: 'compact', maximumFractionDigits: 1 }))
+const percentFormat = perLocale((tag) => new Intl.NumberFormat(tag, { style: 'percent', maximumFractionDigits: 1 }))
+const keyMonthDay = perLocale((tag) =>
+  tag === 'ko-KR'
+    ? new Intl.DateTimeFormat(tag, { timeZone: 'UTC', month: 'long', day: 'numeric' })
+    : new Intl.DateTimeFormat(tag, { timeZone: 'UTC', month: 'short', day: 'numeric' }),
+)
+const keyYearMonth = perLocale(
+  (tag) => new Intl.DateTimeFormat(tag, { timeZone: 'UTC', year: 'numeric', month: 'long' }),
+)
+type WeekdayWidth = 'narrow' | 'short' | 'long'
+const weekdayFormat: Record<WeekdayWidth, ReturnType<typeof perLocale<Intl.DateTimeFormat>>> = {
+  narrow: perLocale((tag) => new Intl.DateTimeFormat(tag, { timeZone: 'UTC', weekday: 'narrow' })),
+  short: perLocale((tag) => new Intl.DateTimeFormat(tag, { timeZone: 'UTC', weekday: 'short' })),
+  long: perLocale((tag) => new Intl.DateTimeFormat(tag, { timeZone: 'UTC', weekday: 'long' })),
+}
+
+/** 날짜 키(YYYY-MM-DD) → UTC 자정. 키는 이미 한국 날짜이므로 UTC로 만들어 UTC로 읽는다(시간대 이중 변환 방지). */
+function keyToUtcDate(dateKey: string): Date {
+  const [year, month, day] = dateKey.split('-').map(Number)
+  return new Date(Date.UTC(year ?? 1970, (month ?? 1) - 1, day ?? 1))
+}
+
+/** 축 눈금처럼 좁은 칸의 숫자. ko "120만", en "1.2M" (금액 단위 글자는 붙이지 않는다) */
+export const formatCompactNumber = (value: number, locale: Locale) => compactNumber(locale).format(value)
+
+/** 비율(0.123 → "12.3%"). 부호는 붙이지 않는다(방향은 부르는 쪽이 글자로 붙인다). */
+export const formatPercent = (ratio: number, locale: Locale) => percentFormat(locale).format(ratio)
+
+/** 날짜 키 → ko "12월 3일", en "Dec 3" (요일 없이 짧게: 기간·축 표기용) */
+export const formatMonthDay = (dateKey: string, locale: Locale) => keyMonthDay(locale).format(keyToUtcDate(dateKey))
+
+/** 날짜 키(그 달 아무 날) → ko "2026년 12월", en "December 2026" */
+export const formatYearMonth = (dateKey: string, locale: Locale) => keyYearMonth(locale).format(keyToUtcDate(dateKey))
+
+/**
+ * 날짜 키의 요일. ko는 "월"·"월"·"월요일", en은 "M"·"Mon"·"Monday".
+ * `narrow`는 차트 눈금처럼 칸이 좁을 때(영어 "Mon"은 큰 글씨 7칸에서 서로 겹친다).
+ */
+export const formatWeekday = (dateKey: string, locale: Locale, width: WeekdayWidth = 'short') =>
+  weekdayFormat[width](locale).format(keyToUtcDate(dateKey))

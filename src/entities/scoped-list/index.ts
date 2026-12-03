@@ -5,3 +5,4 @@
 export { exceptionBadge, type ListKind, type ListOption } from './model/list-kind'
 export { useListConditions, type ListConditions, type ListConditionsState } from './model/use-list-conditions'
 export { ListBody, type RowContext } from './ui/list-body'
+export { ScopePicker } from './ui/scope-picker'

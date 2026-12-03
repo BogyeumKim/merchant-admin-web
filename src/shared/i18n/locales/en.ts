@@ -498,6 +498,11 @@ export const en = {
   'paylink.detail.paidAt': 'Paid at',
   'paylink.detail.approvalNumber': 'Approval number',
   'paylink.detail.card': 'Card',
+
+  'chart.showTable': 'Show as table',
+  'chart.hideTable': 'Hide table',
+  'chart.roleDescription': 'chart',
+
 } as const
 
 export type MessageKey = keyof typeof en
