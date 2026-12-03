@@ -24,6 +24,7 @@ export {
 export { applyScopeFromApp, clearScope, useScopeSelection, useSelectScope } from './model/scope-store'
 export { useMerchantScope } from './model/use-merchant-scope'
 export { dummyMerchantIdsInScope, dummyScopeName, getDummyMerchants } from './api/merchant-dummy'
+export { dummyAccountDailySales, splitDummyAmount } from './api/account-sales-dummy'
 export {
   fetchMerchants,
   MERCHANT_LIST_MAX_SIZE,
