@@ -120,7 +120,7 @@ export const formatPercent = (ratio: number, locale: Locale) => percentFormat(lo
 /** 날짜 키 → ko "12월 3일", en "Dec 3" (요일 없이 짧게: 기간·축 표기용) */
 export const formatMonthDay = (dateKey: string, locale: Locale) => keyMonthDay(locale).format(keyToUtcDate(dateKey))
 
-/** 날짜 키(그 달 아무 날) → ko "2026년 12월", en "December 2026" */
+/** 날짜 키(그 달 아무 날) 또는 달 키(`YYYY-MM`) → ko "2026년 12월", en "December 2026" */
 export const formatYearMonth = (dateKey: string, locale: Locale) => keyYearMonth(locale).format(keyToUtcDate(dateKey))
 
 /**

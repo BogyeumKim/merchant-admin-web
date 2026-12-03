@@ -1,3 +1,4 @@
+export { DocumentIssuePage } from './pages/document-issue-page'
 export { MenuDetailPage } from './pages/menu-detail-page'
 export { MerchantInfoDetailPage } from './pages/merchant-info-page'
 export { MenuPage } from './pages/menu-page'

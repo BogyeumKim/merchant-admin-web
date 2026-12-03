@@ -83,3 +83,19 @@ export function dateKeyToCalendarDate(key: string): Date {
 
 export const calendarDateToKey = (date: Date): string =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+
+/** 날짜 키의 달 키(`YYYY-MM`). */
+export const monthKeyOf = (dateKey: string) => dateKey.slice(0, 7)
+
+/** 오늘이 든 달부터 거슬러 `count`개의 달 키(최근 달이 먼저). */
+export function recentMonthKeys(count: number, today: string = todayKey()): string[] {
+  const first = `${monthKeyOf(today)}-01`
+  return Array.from({ length: count }, (_, index) => monthKeyOf(addMonths(first, -index)))
+}
+
+/** 한 달의 날짜 범위(양 끝 포함). 진행 중인 달은 오늘까지(앞으로의 날짜를 조회·발급하지 않게). */
+export function monthRange(monthKey: string, today: string = todayKey()): DateRange {
+  const from = `${monthKey}-01`
+  const last = addDays(addMonths(from, 1), -1)
+  return { from, to: last < today ? last : today }
+}
