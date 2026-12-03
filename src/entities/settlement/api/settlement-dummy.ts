@@ -364,41 +364,54 @@ export function buildSettlementCalendar({ month, scope }: SettlementCalendarPara
 // ---- 부가세 ----
 
 function vatAmount(total: number): VatAmount {
-  // 부가세 포함 금액을 공급가액과 부가세(10%)로 나눈다. 끝자리는 공급가액 쪽에서 버린다.
+  // 부가세 포함 금액을 공급가액(합계 ÷ 1.1)과 부가세(공급가액의 10%)로 나눈다. 끝자리는 공급가액 쪽에서 버린다.
   const supply = Math.floor(total / 1.1)
   return { total, supply, vat: total - supply }
 }
 
+const addVat = (a: VatAmount, b: VatAmount): VatAmount => ({
+  total: a.total + b.total,
+  supply: a.supply + b.supply,
+  vat: a.vat + b.vat,
+})
+const ZERO_VAT: VatAmount = { total: 0, supply: 0, vat: 0 }
+/** 화면에 보이는 수단 순서(API의 `VAT_METHODS`와 같다. 더미가 API 파일의 값을 import하면 서로 물려 타입만 가져온다). */
+const VAT_METHOD_ORDER = ['card', 'cashReceipt', 'other'] as const satisfies readonly VatMethod[]
+
+/**
+ * 부가세 신고 자료. 달 매출은 매출 공용 더미(`dummyAccountDailySales`)의 그달 날짜별 매출 합이라 매출 리포트·거래 내역과
+ * 같은 크기다(주 400~600만, 달 약 2,200만, 반기 약 1.3억). 이번 달은 오늘까지만 들어간다(오늘 뒤 매출은 0).
+ * 결제수단 몫은 달마다 고정 시드로 조금씩 흔든다: 카드 84~90%, 현금영수증 3~6%, 나머지는 기타(계좌이체·간편결제).
+ * 공급가액·부가세는 달 × 수단 칸마다 나눈 뒤 더한다: 그래야 월별 표의 합과 수단별 합, 전체 합계가 원 단위까지 같다.
+ */
 export function buildVatReport({ year, half }: VatReportParams) {
   const today = todayKey()
   const currentMonth = monthOf(today)
-  const totals: Record<VatMethod, number> = { card: 0, cashReceipt: 0, other: 0 }
-  const months: { month: string; total: number; supply: number; vat: number }[] = []
+  const byMethodSum: Record<VatMethod, VatAmount> = { card: ZERO_VAT, cashReceipt: ZERO_VAT, other: ZERO_VAT }
+  const months: ({ month: string } & VatAmount)[] = []
 
   for (let m = half === 1 ? 1 : 7; m <= (half === 1 ? 6 : 12); m += 1) {
     const month = `${year}-${String(m).padStart(2, '0')}`
     if (month > currentMonth) break
+    let sales = 0
+    for (let day = `${month}-01`; monthOf(day) === month; day = addDays(day, 1)) {
+      sales += dummyAccountDailySales(day, today)
+    }
     // 달마다 시드를 고정해 연도·기간을 바꿔 다시 와도 같은 값이 나온다.
     const rand = createSeededRandom(year * 100 + m)
-    // 이번 달은 오늘까지만 쌓인 것으로 줄인다.
-    const ratio = month === currentMonth ? Number(today.slice(8, 10)) / 30 : 1
-    const card = round10(rand.int(28_000_000, 46_000_000) * ratio)
-    const cashReceipt = round10(rand.int(1_200_000, 3_800_000) * ratio)
-    const other = round10(rand.int(2_000_000, 7_000_000) * ratio)
-    totals.card += card
-    totals.cashReceipt += cashReceipt
-    totals.other += other
-    months.push({ month, ...vatAmount(card + cashReceipt + other) })
+    const card = 84 + rand.int(0, 6)
+    const cashReceipt = 3 + rand.int(0, 3)
+    const shares = splitDummyAmount(sales, [card, cashReceipt, 100 - card - cashReceipt], 10)
+    let monthSum = ZERO_VAT
+    VAT_METHOD_ORDER.forEach((method, index) => {
+      const cell = vatAmount(shares[index] ?? 0)
+      byMethodSum[method] = addVat(byMethodSum[method], cell)
+      monthSum = addVat(monthSum, cell)
+    })
+    months.push({ month, ...monthSum })
   }
 
-  const byMethod = (['card', 'cashReceipt', 'other'] as const).map((method) => ({
-    method,
-    ...vatAmount(totals[method]),
-  }))
-  // 합계는 수단별 공급가액·부가세를 더한 값(행 합과 맞게).
-  const total = byMethod.reduce(
-    (acc, row) => ({ total: acc.total + row.total, supply: acc.supply + row.supply, vat: acc.vat + row.vat }),
-    { total: 0, supply: 0, vat: 0 },
-  )
+  const byMethod = VAT_METHOD_ORDER.map((method) => ({ method, ...byMethodSum[method] }))
+  const total = byMethod.reduce<VatAmount>(addVat, ZERO_VAT)
   return { year, half, byMethod, total, months }
 }
