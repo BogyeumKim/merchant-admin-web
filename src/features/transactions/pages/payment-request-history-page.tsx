@@ -17,6 +17,7 @@ import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
 import { Button } from '@/shared/ui/button'
 import { ListRow } from '@/shared/ui/list-row'
+import { MetaLine } from '@/shared/ui/meta-line'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 
 import { LIST_KINDS } from '../list/list-kinds'
@@ -88,9 +89,10 @@ function HistoryBody({ channel }: { channel: PaymentRequestChannel }) {
           title={item.productName}
           description={
             <span className="flex flex-col gap-1">
-              <span className="tabular-nums">
-                {item.maskedCustomerName} · {item.maskedPhone} · {formatTime(item.sentAt, locale)}
-              </span>
+              <MetaLine
+                className="tabular-nums"
+                items={[item.maskedCustomerName, item.maskedPhone, formatTime(item.sentAt, locale)]}
+              />
               <DeliveryNote channel={channel} delivery={item.delivery} />
             </span>
           }

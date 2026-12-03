@@ -6,6 +6,7 @@ import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
 import { Badge } from '@/shared/ui/badge'
 import { ListRow } from '@/shared/ui/list-row'
+import { MetaLine } from '@/shared/ui/meta-line'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 
 import { LIST_KINDS } from '../list/list-kinds'
@@ -63,9 +64,10 @@ function CashReceiptRow({ receipt }: { receipt: CashReceiptSummary }) {
       to={`/transactions/cash-receipts/${encodeURIComponent(receipt.id)}`}
       title={<span className="tabular-nums">{receipt.maskedIdentifier}</span>}
       description={
-        <span className="tabular-nums">
-          {t(PURPOSE_LABEL[receipt.purpose])} · {formatTime(receipt.issuedAt, locale)}
-        </span>
+        <MetaLine
+          className="tabular-nums"
+          items={[t(PURPOSE_LABEL[receipt.purpose]), formatTime(receipt.issuedAt, locale)]}
+        />
       }
       value={<Amount value={receipt.amount} canceled={receipt.status === 'canceled'} />}
       // 상태 배지는 예외 상태(취소)에만 붙인다. 발행은 표의 평상 상태라 표시하지 않는다.

@@ -15,6 +15,7 @@ import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
 import { Badge } from '@/shared/ui/badge'
 import { ListRow } from '@/shared/ui/list-row'
+import { MetaLine } from '@/shared/ui/meta-line'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 
 import { LIST_KINDS } from '../list/list-kinds'
@@ -53,10 +54,14 @@ export function CancelRequestsPage() {
         iconLabel={t(PAYMENT_METHOD_LABEL[item.method])}
         title={item.issuer ?? t(PAYMENT_METHOD_LABEL[item.method])}
         // "요청 06:04 · 원거래 11.28": 요청일은 묶음 제목이 알려 주므로 시각만, 원거래는 날짜만.
-        description={[
-          t('tx.cancel.requestedInline', { time: formatTime(item.requestedAt, locale) }),
-          t('tx.cancel.originalInline', { time: formatShortDate(item.transactionApprovedAt, locale) }),
-        ].join(' · ')}
+        description={
+          <MetaLine
+            items={[
+              t('tx.cancel.requestedInline', { time: formatTime(item.requestedAt, locale) }),
+              t('tx.cancel.originalInline', { time: formatShortDate(item.transactionApprovedAt, locale) }),
+            ]}
+          />
+        }
         caption={showMerchant ? item.merchantName : undefined}
         value={<Amount value={item.cancelAmount} />}
         valueDescription={

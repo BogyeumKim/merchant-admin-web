@@ -9,6 +9,7 @@ import { Section } from '@/shared/ui/card'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { ErrorState } from '@/shared/ui/error-state'
 import { ListRow, RowList } from '@/shared/ui/list-row'
+import { MetaLine } from '@/shared/ui/meta-line'
 import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { ListSkeleton } from '@/shared/ui/skeleton'
@@ -80,10 +81,13 @@ function RecentDocuments() {
                 // 서류 번호는 문의할 때 불러 줘야 하는 값이라 말줄임하는 캡션 줄이 아니라 줄바꿈되는 보조 줄 안에 둔다.
                 description={
                   <>
-                    {formatYearMonth(monthKeyOf(doc.from), locale)} · {doc.scopeName ?? t('doc.allMerchants')}
-                    <span className="block text-xs break-all tabular-nums">
-                      {t('doc.number', { number: doc.documentNumber })} · {formatDate(doc.issuedAt, locale)}
-                    </span>
+                    <MetaLine
+                      items={[formatYearMonth(monthKeyOf(doc.from), locale), doc.scopeName ?? t('doc.allMerchants')]}
+                    />
+                    <MetaLine
+                      className="text-xs break-all tabular-nums"
+                      items={[t('doc.number', { number: doc.documentNumber }), formatDate(doc.issuedAt, locale)]}
+                    />
                   </>
                 }
               />

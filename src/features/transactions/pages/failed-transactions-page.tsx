@@ -5,7 +5,7 @@ import {
   PAYMENT_METHOD_ICON,
   PAYMENT_METHOD_LABEL,
   PAYMENT_METHODS,
-  paymentSummary,
+  paymentSummaryItems,
   useFailedTransactionsData,
   type FailedTransaction,
 } from '@/entities/transaction'
@@ -14,6 +14,7 @@ import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
 import { Badge } from '@/shared/ui/badge'
 import { ListRow } from '@/shared/ui/list-row'
+import { MetaLine } from '@/shared/ui/meta-line'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 
 import { LIST_KINDS } from '../list/list-kinds'
@@ -57,10 +58,14 @@ export function FailedTransactionsPage() {
               icon={PAYMENT_METHOD_ICON[item.method]}
               iconLabel={t(PAYMENT_METHOD_LABEL[item.method])}
               title={t(FAILURE_REASON_TEXT[item.reason].title)}
-              description={[
-                paymentSummary(t, locale, { time: item.attemptedAt, ...item }),
-                t('tx.failed.codeInline', { code: item.responseCode }),
-              ].join(' · ')}
+              description={
+                <MetaLine
+                  items={[
+                    ...paymentSummaryItems(t, locale, { time: item.attemptedAt, ...item }),
+                    t('tx.failed.codeInline', { code: item.responseCode }),
+                  ]}
+                />
+              }
               caption={showMerchant ? item.merchantName : undefined}
               value={<Amount value={item.amount} />}
               // 실패 내역은 모든 행이 예외 상태라 배지를 둔다(표의 plainStatuses가 비어 있음).

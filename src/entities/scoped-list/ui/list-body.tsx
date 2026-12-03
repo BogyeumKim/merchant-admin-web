@@ -15,6 +15,7 @@ import { EmptyState } from '@/shared/ui/empty-state'
 import { ErrorState } from '@/shared/ui/error-state'
 import { LoadMoreFooter } from '@/shared/ui/load-more-footer'
 import { Notice } from '@/shared/ui/notice'
+import { MetaLine } from '@/shared/ui/meta-line'
 import { ListSkeleton, Skeleton } from '@/shared/ui/skeleton'
 
 import { summaryParts } from '../model/condition-text'
@@ -84,9 +85,7 @@ export function ListBody<T>({ kind, state, query, getTime, getKey, renderRow, em
         aria-label={summaryLabel}
         className="-mx-1 flex min-h-12 flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl py-1 pr-1 pl-2 text-left transition-colors outline-none hover:bg-card/60 active:bg-card"
       >
-        <span className="min-w-0 flex-[1_1_10rem] text-base font-semibold break-words tabular-nums">
-          {parts.join(' · ')}
-        </span>
+        <MetaLine className="min-w-0 flex-[1_1_10rem] text-base font-semibold break-words tabular-nums" items={parts} />
         <span className="ml-auto inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-card px-4 text-sm font-semibold shadow-[0_1px_2px_rgb(25_30_40/0.08)]">
           <SlidersHorizontal className="size-4" aria-hidden />
           {t('txList.filter.button')}

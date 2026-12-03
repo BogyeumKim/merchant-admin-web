@@ -16,6 +16,7 @@ import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
 import { usePaneLink } from '@/shared/ui/list-detail'
 import { ListRow } from '@/shared/ui/list-row'
+import { MetaLine } from '@/shared/ui/meta-line'
 import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 
@@ -99,10 +100,13 @@ function HoldBanner({ holds, showMerchant }: { holds: SettlementHolds['holds']; 
       <ul className="flex flex-col gap-2">
         {holds.map((hold) => (
           <li key={hold.id} className="flex flex-col gap-0.5">
-            <span>
-              {formatDayHeading(hold.depositDate, locale)}
-              {showMerchant && ` · ${hold.merchantName}`} · <Amount value={hold.amount} />
-            </span>
+            <MetaLine
+              items={[
+                formatDayHeading(hold.depositDate, locale),
+                showMerchant && hold.merchantName,
+                <Amount key="amount" value={hold.amount} />,
+              ]}
+            />
             <span>{t('settle.hold.reason', { reason: t(`settle.hold.${hold.reason}`) })}</span>
             <HoldDetailLink id={hold.id} />
           </li>
