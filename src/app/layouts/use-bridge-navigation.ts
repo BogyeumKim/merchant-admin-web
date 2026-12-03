@@ -8,6 +8,7 @@ import { releaseNavigationLock } from '@/shared/lib/navigation-lock'
 import { closeOpenBottomSheet } from '@/shared/ui/bottom-sheet'
 
 import { registerNavOpenExecutor } from '../nav-open'
+import { forgetScrollPositions } from './scroll-key'
 
 /** `nav.open`을 하나씩 차례로 처리한다(되감기 중에 온 다음 요청이 끼어들지 않게). */
 let navOpenQueue: Promise<void> = Promise.resolve()
@@ -17,7 +18,8 @@ let navOpenQueue: Promise<void> = Promise.resolve()
  * - 웹 경로가 바뀔 때마다 `nav.state`를 보낸다(Android WebView는 pushState를 앱이 안정적으로 감지하지 못한다).
  * - `nav.back`: 열린 바텀시트(어느 화면의 것이든, `closeOpenBottomSheet`)가 있으면 그것만 닫는다. 없으면 웹 히스토리를
  *   하나 되감고, 더 갈 곳이 없으면 같은 `id`로 canGoBack=false를 답해 앱이 네이티브 뒤로가기를 한다.
- * - `tab.reselect`: 열린 시트를 닫고, 탭 루트면 맨 위로 스크롤, 아니면 탭 루트로 되돌린다.
+ * - `tab.reselect`: 열린 시트를 닫고, 탭 루트면 맨 위로 부드럽게 스크롤, 아니면 탭 루트로 되돌린다. 되돌린 루트는
+ *   떠날 때 위치가 아니라 맨 위에서 보여 준다(저장한 스크롤 위치를 버린다, `forgetScrollPositions`).
  * - `nav.open`(검증은 `app/nav-open.ts`): 열린 시트를 닫고 연타 잠금을 푼 뒤 연다. 지금 경로와 같으면 replace,
  *   아니면 탭 루트까지 되감은 뒤 push한다(어디서 열었든 뒤로가기 한 번이면 탭 루트). 화면 안 시트는 화면이 다시 마운트되며
  *   닫힌다(`RootLayout`이 화면 키(`screenKeyOf`)로 화면을 새로 그린다. 앱이 연 주소는 묶음 표시가 없어 새 화면이다).
@@ -77,6 +79,7 @@ export function useBridgeNavigation() {
       return
     }
     // 히스토리를 쌓지 않고 처음 항목(탭 루트)으로 되감는다. 처음부터 상세로 열렸으면 루트로 교체한다.
+    forgetScrollPositions()
     const index = historyIndex()
     if (index > 0) void navigate(-index)
     else void navigate(root, { replace: true })

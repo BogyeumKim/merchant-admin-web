@@ -144,7 +144,7 @@ WebView에서 여는 주소(개발): iOS 시뮬레이터 `http://localhost:5173`
 화면 전환은 **Stackflow(@stackflow/react)를 쓰지 않고** React Router + CSS로 만들었다. Stackflow는 하이브리드 앱용 스택(스크롤 유지, 스와이프 뒤로가기, history-sync 플러그인)을 잘 지원하지만 URL 라우팅과 별개의 activity 모델을 들여와 두 개의 이동 모델을 맞춰야 한다. 이 앱은 탭마다 WebView가 따로 있고 깊이가 1~2단계이며, 스와이프·하드웨어 뒤로가기는 앱이 받아 `nav.back`으로 넘긴다. 그래서:
 
 - 들어오는 화면만 220ms 미끄러진다(PUSH는 오른쪽, POP은 왼쪽, REPLACE·첫 화면은 없음). `prefers-reduced-motion`이면 0ms.
-- `ScrollRestoration`이 화면별 스크롤을 되돌린다(스택처럼 느껴지게).
+- `ScrollRestoration`이 화면별 스크롤을 되돌린다(스택처럼 느껴지게). 키는 `app/layouts/scroll-key.ts`의 `scrollKeyOf` = 세대 + 배치(넓은/좁은 창) + 화면 키: 접기·펼치기 전 배치에서 잰 위치는 되살리지 않고, `tab.reselect`로 되감은 루트는 세대를 올려 맨 위에서 보여 준다. 이동 없이 배치만 바뀌어 다른 화면이 되면(묶음 ↔ 좁은 창 상세) `RootLayout`이 맨 위로 둔다.
 - **넓은 창 목록 → 상세(두 칸)**: 루트 폭이 52.5rem(Material 3 Expanded 840dp, rem이라 큰 글씨면 한 칸) 이상이면 거래·정산 탭의 목록 메뉴(거래내역·실패·취소 요청·현금영수증·문자/카카오톡 발송 내역·정산내역·선지급)와 전체메뉴 탭을 왼쪽 목록 + 오른쪽 상세 칸으로 그린다(`shared/ui/list-detail.tsx`). 좁은 창은 예전과 같다.
   - 주소는 바뀌지 않는다: 목록 `/<tab>/<menuId>`, 상세 `/<tab>/<menuId>/<itemId>`(메뉴 라우트의 자식). 딥링크(`nav.open`·첫 주소)·`resolveNavPath`·`nav.state`·`nav.back`·`tab.reselect`는 그대로 동작한다.
   - 목록에서 처음 고르면 push, 상세가 열린 채 다른 항목을 고르면 replace(뒤로가기 = 상세 닫기 → 한 번 더 = 탭 루트). 목록 칸의 [뒤로]는 묶음 밖(탭 루트)으로 나간다. 상세 칸에는 [뒤로]가 없다.
@@ -155,7 +155,7 @@ WebView에서 여는 주소(개발): iOS 시뮬레이터 `http://localhost:5173`
     - 아무것도 고르지 않은 `/menu`는 카탈로그 첫 화면 항목(가맹점 정보)을 오른쪽에 보여 주고 그 행을 선택 표시한다. 주소는 `/menu` 그대로라 `nav.state`는 `canGoBack: false`다. 그 행을 다시 눌러도 히스토리를 쌓지 않는다.
     - 기본 상태에서 처음 고르면 push, 다른 항목으로 바꾸면 replace(칸 안에서 더 들어가 있었으면 항목 첫 화면까지 되감은 뒤). 그래서 뒤로가기는 칸 안 화면 → 기본 상태(`/menu`) → 앱 순서다.
     - 설정(`nav.openNative`)·로그아웃(`auth.signOutRequest`)·카카오톡 상담(외부 링크)은 목록에서 바로 실행되고 오른쪽 칸을 바꾸지 않는다.
-- `history.state.idx`로 `canGoBack`을 계산해 경로가 바뀔 때마다 `nav.state`를 보낸다. `tab.reselect`는 `navigate(-idx)`로 히스토리를 쌓지 않고 루트로 되감는다.
+- `history.state.idx`로 `canGoBack`을 계산해 경로가 바뀔 때마다 `nav.state`를 보낸다. `tab.reselect`는 `navigate(-idx)`로 히스토리를 쌓지 않고 루트로 되감고(루트는 맨 위), 이미 루트면 맨 위로 부드럽게 스크롤한다(동작 줄이기 설정이면 바로).
 
 ## 보안
 
