@@ -67,12 +67,10 @@ export async function bootstrap() {
         // 세션 UI 상태를 모두 여기 한 곳에서 지운다(다음 사용자에게 이어지지 않게, 화면마다 리셋을 두지 않는다).
         // - 토큰과 TanStack Query 캐시: clearSession → onSessionEnd(아래)
         // - 고른 범위(메모리 store): clearScope
-        // - 계정마다 다른 표시 값(생체 인증 상태): biometric을 null로. 숨김·테마·언어는 기기 설정이라 둔다
         // - 화면 안 상태(입력값·검색어·열린 시트): 세션이 끝나면 AuthGate가 라우터째 내려 함께 사라진다
         // - 주소·기록에 남는 상태(목록 조건 쿼리, 결제 요청에서 고른 가맹점의 history state): 탭 루트로 되감는다
         clearSession()
         clearScope()
-        updatePrefs({ biometric: null })
         dropPendingNavOpen()
         void rewindToTabRoot()
         break
@@ -84,14 +82,12 @@ export async function bootstrap() {
         applyScopeFromApp(message.payload.path)
         break
       case 'prefs': {
-        // 생략된 선택 필드는 이전 값을 그대로 둔다(앱은 바뀐 값만 다시 보낼 수 있고, 이전 앱은 아예 보내지 않는다).
-        const { hideAmounts, fontScale, colorScheme, locale, biometric } = message.payload
+        const { hideAmounts, fontScale, colorScheme, locale } = message.payload
         updatePrefs({
           hideAmounts,
           ...(fontScale !== undefined && { fontScale }),
           ...(colorScheme !== undefined && { colorScheme }),
           ...(locale !== undefined && { locale }),
-          ...(biometric !== undefined && { biometric }),
         })
         break
       }

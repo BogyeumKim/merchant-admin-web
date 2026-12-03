@@ -6,9 +6,7 @@ import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 
 /**
  * 전체메뉴 탭 루트. 액션 메뉴는 앱에 요청만 한다.
- * - 생체 인증 로그인·설정: 앱 네이티브 화면이라 `nav.openNative`로 열어 달라고 한다.
- *   생체 인증의 등록·해제·대상 여부 판단은 앱 화면이 맡는다. 행의 상태 배지는 앱이 `prefs.biometric`으로 알려 준
- *   표시 전용 값이고(카탈로그 `appStatus`), 웹은 그 값으로 아무것도 판단하지 않는다.
+ * - 설정: 비밀번호 변경·알림 설정은 앱 네이티브 화면이라 `nav.openNative`로 열어 달라고 한다.
  * - 로그아웃: 앱이 확인 대화상자 → 서버 로그아웃 → `auth.cleared`.
  */
 export function MenuPage() {
@@ -23,9 +21,6 @@ export function MenuPage() {
           onAction={(action) => {
             if (!tryAcquireNavigation()) return
             switch (action) {
-              case 'openBiometric':
-                postToApp('nav.openNative', { screen: 'biometric' })
-                return
               case 'openSettings':
                 postToApp('nav.openNative', { screen: 'settings' })
                 return

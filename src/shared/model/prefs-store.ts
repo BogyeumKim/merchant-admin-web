@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { combine } from 'zustand/middleware'
 
-import type { BiometricStatus, Locale } from '@/shared/bridge'
+import type { Locale } from '@/shared/bridge'
 
 /**
  * 앱이 보내는 표시 설정(`prefs`, `auth.token.locale`, 첫 화면용 URL 쿼리 `theme`·`lang`).
@@ -14,11 +14,6 @@ export type Prefs = {
   fontScale: number
   /** `null`이면 시스템 설정(`prefers-color-scheme`)을 따른다. */
   colorScheme: 'light' | 'dark' | null
-  /**
-   * 생체 인증 로그인 상태. 전체메뉴 행 표시 전용이라 어떤 판단에도 쓰지 않고 로그에 남기지 않는다.
-   * `null` = 아직 모름(이전 앱은 보내지 않는다): 행에 상태를 그리지 않는다.
-   */
-  biometric: BiometricStatus | null
 }
 
 const initialState: Prefs = {
@@ -26,7 +21,6 @@ const initialState: Prefs = {
   hideAmounts: false,
   fontScale: 1,
   colorScheme: null,
-  biometric: null,
 }
 
 const usePrefsStore = create(
@@ -39,13 +33,12 @@ const usePrefsStore = create(
 
 export const useLocale = () => usePrefsStore((store) => store.locale)
 export const useHideAmounts = () => usePrefsStore((store) => store.hideAmounts)
-export const useBiometricStatus = () => usePrefsStore((store) => store.biometric)
 
 /** React 밖(브리지, API 클라이언트)에서 쓰는 접근자. */
 export const getLocale = (): Locale => usePrefsStore.getState().locale
 export const getPrefs = (): Prefs => {
-  const { locale, hideAmounts, fontScale, colorScheme, biometric } = usePrefsStore.getState()
-  return { locale, hideAmounts, fontScale, colorScheme, biometric }
+  const { locale, hideAmounts, fontScale, colorScheme } = usePrefsStore.getState()
+  return { locale, hideAmounts, fontScale, colorScheme }
 }
 export const updatePrefs = (next: Partial<Prefs>) => usePrefsStore.getState().actions.update(next)
 export const subscribePrefs = (listener: (prefs: Prefs) => void) => usePrefsStore.subscribe(listener)

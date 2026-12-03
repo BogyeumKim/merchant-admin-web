@@ -11,13 +11,6 @@ export const BRIDGE_VERSION = 1
 export const LOCALES = ['ko', 'en'] as const
 export type Locale = (typeof LOCALES)[number]
 
-/**
- * 생체 인증 로그인 상태(앱이 판단). 웹은 전체메뉴 행에 보여 주기만 하고 어떤 판단에도 쓰지 않는다(메모리에만, 로그 금지).
- * `reenroll` = 기기 생체 정보가 바뀌어 다시 등록해야 함, `unavailable` = 기기가 지원하지 않거나 대상이 아님.
- */
-export const BIOMETRIC_STATUSES = ['on', 'off', 'reenroll', 'unavailable'] as const
-export type BiometricStatus = (typeof BIOMETRIC_STATUSES)[number]
-
 export const APP_PLATFORMS = ['IOS', 'ANDROID'] as const
 export type AppPlatform = (typeof APP_PLATFORMS)[number]
 
@@ -61,8 +54,6 @@ const prefsPayload = z.object({
   colorScheme: z.enum(['light', 'dark']).nullable().optional(),
   /** 앱 언어를 바꾼 경우. 처음 언어는 `auth.token`의 `locale`로 온다. */
   locale: z.enum(LOCALES).optional(),
-  /** 생체 인증 로그인 상태(표시 전용). 이전 앱은 보내지 않는다: 없으면 행에 상태를 그리지 않는다. */
-  biometric: z.enum(BIOMETRIC_STATUSES).optional(),
 })
 
 const emptyPayload = z.object({}).strict()
@@ -111,7 +102,7 @@ export type InboundOf<T extends InboundType> = Extract<InboundMessage, { type: T
 export type BlockingCode = 'MAINTENANCE' | 'UPDATE_REQUIRED'
 
 /** 웹이 열어 달라고 요청할 수 있는 앱 네이티브 화면(허용 목록). 앱은 모르는 값을 무시한다. */
-export const NATIVE_SCREENS = ['settings', 'biometric'] as const
+export const NATIVE_SCREENS = ['settings'] as const
 export type NativeScreen = (typeof NATIVE_SCREENS)[number]
 
 type OutboundPayloads = {
@@ -121,10 +112,7 @@ type OutboundPayloads = {
   'auth.signOutRequest': Record<string, never>
   'session.activity': { at: number }
   'nav.state': { path: string; canGoBack: boolean }
-  /**
-   * 웹에 없는 네이티브 화면을 앱에 열어 달라고 요청한다. `settings` = 비밀번호 변경·알림 설정,
-   * `biometric` = 생체 인증 로그인(등록·해제·대상 아님 안내를 앱 화면이 모두 맡는다. 웹은 `prefs.biometric`을 행에 보여 주기만 한다).
-   */
+  /** 웹에 없는 네이티브 화면(예: 설정 = 비밀번호 변경·알림 설정)을 앱에 열어 달라고 요청한다. */
   'nav.openNative': { screen: NativeScreen }
   /** 웹은 점검·필수 업데이트를 직접 그리지 않고 앱의 차단 화면 흐름으로 넘긴다. */
   'api.blocking': {
