@@ -87,10 +87,10 @@ const STATUS_TONE: Record<string, BadgeTone> = {
 const NEGATIVE = new Set(['취소'])
 
 /** 토글 글자와 요약 글자. 최대 조회 기간은 3개월(사용자 결정)이라 그 이상 프리셋은 두지 않는다. */
-const PRESET_LABELS: Record<PeriodPreset, string> = { today: '오늘', week: '1주', month: '1개월', threeMonths: '3개월' }
+const PRESET_LABELS: Record<PeriodPreset, string> = { today: '오늘', week: '7일', month: '1개월', threeMonths: '3개월' }
 const PRESET_SUMMARY: Record<PeriodPreset, string> = {
   today: '오늘',
-  week: '최근 1주',
+  week: '최근 7일',
   month: '최근 1개월',
   threeMonths: '최근 3개월',
 }

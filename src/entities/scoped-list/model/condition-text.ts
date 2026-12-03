@@ -6,7 +6,11 @@ import { formatNumber, formatWon } from '@/shared/lib/format'
 import type { ListKind } from './list-kind'
 import type { ListConditions, Period } from './use-list-conditions'
 
-/** 요약 줄의 기간 글자("최근 1주"). 토글 글자("1주")와 다르다. */
+/**
+ * 요약 줄의 기간 글자("최근 7일"). 토글 글자("7일")와 다르다.
+ * `week`는 지난 달력 주가 아니라 오늘 포함 7일이라 "지난주"가 아닌 "최근 7일"로 쓴다. `month`도 en "Last month"는
+ * 지난달(달력 달)로 읽혀 "Past month"로 쓴다. 값(`week`·`month`)은 앱 딥링크가 쓰므로 그대로 둔다.
+ */
 const PRESET_SUMMARY = {
   today: 'txList.period.summary.today',
   week: 'txList.period.summary.week',

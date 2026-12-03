@@ -22,7 +22,7 @@ import { useReplaceListSearch } from '@/shared/ui/list-detail'
 
 import type { ListKind } from './list-kind'
 
-/** 기간: 프리셋(오늘·1주·1개월·3개월) 또는 직접 설정(양 끝 포함 한국 날짜 키). */
+/** 기간: 프리셋(오늘·7일·1개월·3개월) 또는 직접 설정(양 끝 포함 한국 날짜 키). */
 export type Period = { type: 'preset'; preset: PeriodPreset } | { type: 'custom'; from: string; to: string }
 
 /** 목록 조건(필터 시트의 초안과 적용값이 같은 모양). 상태·결제수단은 `undefined`면 전체. */
@@ -36,7 +36,7 @@ export type ListConditions = {
   scope: ScopeSelection | null
 }
 
-/** 종류의 기본 기간 프리셋(설정이 없으면 1주). */
+/** 종류의 기본 기간 프리셋(설정이 없으면 최근 7일). */
 const defaultPreset = (kind: ListKind): PeriodPreset => kind.defaultPeriod ?? 'week'
 
 /** 기본값: 종류의 기본 기간, 상태·결제수단 전체, 금액 없음, 범위 전체. [초기화]가 이 값으로 되돌린다. */

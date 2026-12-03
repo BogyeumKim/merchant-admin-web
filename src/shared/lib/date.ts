@@ -45,7 +45,7 @@ export const PERIOD_PRESETS = ['today', 'week', 'month', 'threeMonths'] as const
 export type PeriodPreset = (typeof PERIOD_PRESETS)[number]
 export type DateRange = { from: string; to: string }
 
-/** 오늘을 포함한 기간(양 끝 포함). 1주 = 오늘 포함 7일, 1개월 = 한 달 전 다음 날부터. */
+/** 오늘을 포함한 기간(양 끝 포함). week = 오늘 포함 7일("최근 7일"), month = 한 달 전 다음 날부터. */
 export function periodRange(preset: PeriodPreset, now: Date = new Date()): DateRange {
   const to = todayKey(now)
   switch (preset) {

@@ -29,7 +29,7 @@ export type ListKind = {
   inset: 'icon' | 'none'
   /** 끝까지 불러왔을 때 문구. 없으면 공용 기본 문구. */
   endLabel?: MessageKey
-  /** 기본 조회 기간. 없으면 1주. [초기화]·주소에 기간이 없을 때 이 값으로 연다(선지급 내역은 3개월, 사용자 결정). */
+  /** 기본 조회 기간. 없으면 최근 7일. [초기화]·주소에 기간이 없을 때 이 값으로 연다(선지급 내역은 3개월, 사용자 결정). */
   defaultPeriod?: PeriodPreset
 }
 
