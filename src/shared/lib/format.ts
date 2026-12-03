@@ -129,3 +129,14 @@ export const formatYearMonth = (dateKey: string, locale: Locale) => keyYearMonth
  */
 export const formatWeekday = (dateKey: string, locale: Locale, width: WeekdayWidth = 'short') =>
   weekdayFormat[width](locale).format(keyToUtcDate(dateKey))
+
+/**
+ * 일요일부터 7개 요일 이름(달력 머리). `narrow`는 칸에 보이는 글자(ko "일", en "S"), `long`은 스크린리더용.
+ * 2023-01-01이 일요일이라 그날부터 하루씩 더한다.
+ */
+export function weekdayNames(locale: Locale): { narrow: string; long: string }[] {
+  return Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(Date.UTC(2023, 0, 1 + index))
+    return { narrow: weekdayFormat.narrow(locale).format(date), long: weekdayFormat.long(locale).format(date) }
+  })
+}

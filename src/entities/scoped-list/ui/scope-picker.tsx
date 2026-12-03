@@ -3,17 +3,16 @@ import { ChevronDown, Store } from 'lucide-react'
 
 import { useMerchantScope, useSelectScope } from '@/entities/merchant'
 import { useT } from '@/shared/i18n'
+import { tryAcquireNavigation } from '@/shared/lib/navigation-lock'
 import { BottomSheetContent } from '@/shared/ui/bottom-sheet'
 import { Sheet } from '@/shared/ui/sheet'
 
 import { ScopeStep } from './scope-step'
 
 /**
- * 목록이 아닌 화면(리포트 등)의 범위 고르기: [가게 아이콘 범위 이름 ▾] 한 줄 + 범위 시트(필터 시트의 가맹점 단계와 같은 내용).
- * 고른 범위는 목록과 같은 메모리 store라 거래·정산 목록과 서로 이어진다(앱을 거쳐 다른 탭도 맞춘다).
- * 목록 필터 시트와 달리 [적용] 단계가 없다: 범위 하나만 고르므로 [완료]가 곧 적용이다.
- * 고를 수 없는 범위(가맹점 1곳)면 아무것도 그리지 않는다(계정 종류를 보지 않고 `selectable`만 본다).
- * 이미 같은 값이면 `useSelectScope`가 앱에 다시 보내지 않으므로 [완료] 연타로 메시지가 겹치지 않는다.
+ * 기간·상태 필터가 없는 화면(정산 달력처럼 달을 넘겨 보는 화면)의 가맹점 범위 고르기.
+ * 목록 필터 시트의 가맹점 단계(`ScopeStep`)를 시트 하나로 그대로 쓴다: 고른 값은 같은 메모리 store라 목록 화면과 이어진다.
+ * 고를 수 없는 계정(1곳)이면 아무것도 그리지 않는다.
  */
 export function ScopePicker() {
   const t = useT()
@@ -27,19 +26,18 @@ export function ScopePicker() {
 
   return (
     <>
+      {/* 목록 화면의 [필터] 알약과 같은 모양. 이름이 길면 알약 안에서 줄바꿈한다(큰 글씨에서 가로로 넘치지 않게). */}
       <button
         type="button"
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
         aria-label={t('txList.scope.pick', { name })}
-        // 목록 요약 줄과 같은 바탕 위 한 줄 버튼(카드보다 한 단계 아래 위계). 이름은 말줄임하지 않고 줄바꿈한다.
-        className="-mx-1 flex min-h-12 items-center gap-2 self-start rounded-2xl px-2 py-1 text-left text-base font-semibold transition-colors outline-none hover:bg-card/60 active:bg-card"
+        className="inline-flex min-h-11 w-fit max-w-full items-center gap-2 self-start rounded-full bg-card px-4 py-2 text-left text-sm font-semibold shadow-[0_1px_2px_rgb(25_30_40/0.08)] transition-colors outline-none hover:bg-card/60 active:bg-muted"
       >
-        <Store className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+        <Store className="size-4 shrink-0 text-muted-foreground" aria-hidden />
         <span className="min-w-0 break-words">{name}</span>
-        <ChevronDown className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+        <ChevronDown className="size-4 shrink-0 text-muted-foreground" aria-hidden />
       </button>
-
       <Sheet open={open} onOpenChange={setOpen}>
         <BottomSheetContent
           // 검색칸이 자동 포커스되면 키보드가 올라와 목록을 가린다. 제목에 포커스를 둔다.
@@ -53,6 +51,8 @@ export function ScopePicker() {
             value={scope.selected}
             titleRef={titleRef}
             onDone={(next) => {
+              // 범위를 바꾸면 앱에 `scope.select`를 보낸다: 연타로 메시지가 겹치지 않게 잠근다.
+              if (!tryAcquireNavigation()) return
               selectScope(next)
               setOpen(false)
             }}

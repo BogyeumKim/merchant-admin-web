@@ -26,6 +26,8 @@ export const ko: Messages = {
   'section.merchant': '가맹점',
   'section.support': '고객지원',
   'section.account': '계정',
+  'section.deposit': '입금',
+  'section.settlementReport': '리포트·신고',
 
   'menu.transactionHistory': '거래내역',
   'menu.failedTransactions': '거래 실패 내역',
@@ -41,6 +43,7 @@ export const ko: Messages = {
   'menu.prepayments': '선지급 내역',
   'menu.depositReport': '입금 리포트',
   'menu.vatReport': '부가세 신고 자료',
+  'menu.settlementCalendar': '정산 달력',
   'menu.notices': '공지사항',
   'menu.faq': '자주 묻는 질문',
   'menu.terms': '약관 및 정책',
@@ -233,6 +236,7 @@ export const ko: Messages = {
   'txList.scope.pick': '가맹점 고르기, 지금 {name}',
   'txList.scope.back': '조회 조건으로 돌아가기',
   'txList.scope.description': '가맹점을 고르면 조회 조건으로 돌아가요',
+  'txList.scope.pickDescription': '볼 가맹점을 골라요.',
   'txList.scope.current': '지금: {name}',
   'txList.scope.tabs': '찾는 단계',
   'txList.scope.listLabel': '{level} 목록',
@@ -444,6 +448,18 @@ export const ko: Messages = {
     '개인 일반과세자와 직전 기 공급가액 1억 5천만 원 미만 법인은 예정신고 대신 고지된 세액을 내요.',
   'settle.vat.schedule.note.simplified': '간이과세자는 1년에 한 번, 다음 해 1월 1일~25일에 신고해요.',
   'settle.vat.schedule.note.hometax': '정확한 일정과 대상은 국세청 홈택스에서 확인하세요.',
+
+  'settle.cal.total': '{month} 입금 합계',
+  'settle.cal.paid': '입금 완료',
+  'settle.cal.scheduled': '입금 예정',
+  'settle.cal.held': '보류',
+  'settle.cal.today': '오늘',
+  'settle.cal.todayLabel': '오늘로 이동',
+  'settle.cal.gridLabel': '{month} 정산 달력',
+  'settle.cal.dayLabel': '{date}, {status}',
+  'settle.cal.dayCount': '입금 {n}건',
+  'settle.cal.dayEmpty': '이날은 입금이 없어요',
+  'settle.cal.pickDay': '날짜를 누르면 그날 입금 내역이 보여요.',
 
   // 문자·카카오톡 결제 요청(payment-request)
   'paylink.channel.sms': '문자',

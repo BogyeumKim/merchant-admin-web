@@ -25,6 +25,8 @@ export const en = {
   'section.merchant': 'Store',
   'section.support': 'Support',
   'section.account': 'Account',
+  'section.deposit': 'Deposits',
+  'section.settlementReport': 'Reports and tax',
 
   'menu.transactionHistory': 'Transaction history',
   'menu.failedTransactions': 'Failed transactions',
@@ -40,6 +42,7 @@ export const en = {
   'menu.prepayments': 'Prepayment history',
   'menu.depositReport': 'Deposit report',
   'menu.vatReport': 'VAT filing data',
+  'menu.settlementCalendar': 'Settlement calendar',
   'menu.notices': 'Notices',
   'menu.faq': 'FAQ',
   'menu.terms': 'Terms and policies',
@@ -235,6 +238,7 @@ export const en = {
   'txList.scope.pick': 'Choose merchant, now {name}',
   'txList.scope.back': 'Back to search conditions',
   'txList.scope.description': 'Choose a merchant to go back to search conditions.',
+  'txList.scope.pickDescription': 'Choose a merchant to view.',
   'txList.scope.current': 'Now: {name}',
   'txList.scope.tabs': 'Level',
   'txList.scope.listLabel': '{level} list',
@@ -449,6 +453,18 @@ export const en = {
   'settle.vat.schedule.note.simplified':
     'Simplified businesses file once a year, from Jan 1 to Jan 25 of the next year.',
   'settle.vat.schedule.note.hometax': 'Check the exact schedule and who must file on Hometax.',
+
+  'settle.cal.total': '{month} total',
+  'settle.cal.paid': 'Deposited',
+  'settle.cal.scheduled': 'Scheduled',
+  'settle.cal.held': 'On hold',
+  'settle.cal.today': 'Today',
+  'settle.cal.todayLabel': 'Go to today',
+  'settle.cal.gridLabel': '{month} settlement calendar',
+  'settle.cal.dayLabel': '{date}, {status}',
+  'settle.cal.dayCount': '{n} deposits',
+  'settle.cal.dayEmpty': 'No deposits on this day',
+  'settle.cal.pickDay': 'Tap a date to see its deposits.',
 
   // 문자·카카오톡 결제 요청(payment-request)
   'paylink.channel.sms': 'Text message',

@@ -4,11 +4,13 @@ import type { ScopeFilter } from '@/entities/merchant'
 
 import {
   fetchDepositReport,
+  fetchSettlementCalendar,
   fetchSettlementDetail,
   fetchSettlementHolds,
   fetchSettlements,
   fetchVatReport,
   type DepositReportParams,
+  type SettlementCalendarParams,
   type SettlementFilters,
   type VatReportParams,
 } from '../api/settlement-api'
@@ -64,5 +66,15 @@ export function useVatReportData(params: VatReportParams) {
     queryFn: ({ signal }) => fetchVatReport(params, signal),
     placeholderData: keepPreviousData,
     staleTime: VAT_STALE_TIME_MS,
+  })
+}
+
+/** 정산 달력. 달을 넘기는 동안 이전 달을 흐리게 남겨 둔다(칸이 비었다 채워지며 튀지 않게). */
+export function useSettlementCalendarData(params: SettlementCalendarParams) {
+  return useQuery({
+    queryKey: [...SETTLEMENT_QUERY_KEYS.calendar, params],
+    queryFn: ({ signal }) => fetchSettlementCalendar(params, signal),
+    placeholderData: keepPreviousData,
+    staleTime: STALE_TIME_MS,
   })
 }

@@ -1,6 +1,7 @@
 import {
   BadgePercent,
   CalendarClock,
+  CalendarDays,
   ChartColumn,
   CircleHelp,
   CircleX,
@@ -171,13 +172,23 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
   settlement: {
     titleKey: 'tab.settlement',
     layout: 'list',
+    // 두 묶음: 돈이 들어오는 흐름(입금) / 기간 단위로 모아 보는 자료(리포트·신고).
     sections: [
       {
-        id: 'general',
+        id: 'deposit',
+        titleKey: 'section.deposit',
         items: [
           // 정산 내역은 필수 항목이라 늘 맨 위.
           { kind: 'page', id: 'history', titleKey: 'menu.settlementHistory', icon: Wallet },
+          // 앱 딥링크(`nav.open`)가 `/settlement/calendar`를 연다. id를 바꾸면 앱도 고쳐야 한다.
+          { kind: 'page', id: 'calendar', titleKey: 'menu.settlementCalendar', icon: CalendarDays },
           { kind: 'page', id: 'prepayments', titleKey: 'menu.prepayments', icon: HandCoins },
+        ],
+      },
+      {
+        id: 'report',
+        titleKey: 'section.settlementReport',
+        items: [
           { kind: 'page', id: 'deposit-report', titleKey: 'menu.depositReport', icon: CalendarClock },
           { kind: 'page', id: 'vat-report', titleKey: 'menu.vatReport', icon: BadgePercent },
         ],

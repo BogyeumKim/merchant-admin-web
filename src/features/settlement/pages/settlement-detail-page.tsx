@@ -5,12 +5,14 @@ import { MenuPlaceholderPage } from '@/entities/menu'
 
 import { DepositReportPage } from './deposit-report-page'
 import { PrepaymentsPage } from './prepayments-page'
+import { SettlementCalendarPage } from './settlement-calendar-page'
 import { SettlementHistoryPage } from './settlement-history-page'
 import { VatReportPage } from './vat-report-page'
 
 /** 메뉴 id → 전용 화면. 화면이 생기면 한 줄씩 더한다. 없는 id는 준비 중 화면. */
 const PAGES: Partial<Record<string, ComponentType>> = {
   history: SettlementHistoryPage,
+  calendar: SettlementCalendarPage,
   prepayments: PrepaymentsPage,
   'deposit-report': DepositReportPage,
   'vat-report': VatReportPage,

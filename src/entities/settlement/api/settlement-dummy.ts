@@ -14,6 +14,7 @@ import type {
   DepositReportParams,
   HoldReason,
   PaymentMethod,
+  SettlementCalendarParams,
   SettlementDetail,
   SettlementFilters,
   VatAmount,
@@ -234,6 +235,23 @@ export function buildDepositReport({ month, kind }: DepositReportParams) {
     settlementId: ids.length === 1 ? (ids[0] ?? null) : null,
   }))
   return { month, kind, total: list.reduce((acc, day) => acc + day.amount, 0), days: list }
+}
+
+export function buildSettlementCalendar({ month, scope }: SettlementCalendarParams) {
+  const merchantIds = dummyMerchantIdsInScope(scope)
+  const totals = { paid: 0, scheduled: 0, held: 0 }
+  const days = new Map<string, { date: string; paid: number; scheduled: number; held: number; count: number }>()
+  for (const row of allSettlements()) {
+    if (monthOf(row.depositDate) !== month) continue
+    if (merchantIds !== null && !merchantIds.has(row.merchantId)) continue
+    const day = days.get(row.depositDate) ?? { date: row.depositDate, paid: 0, scheduled: 0, held: 0, count: 0 }
+    day[row.status] += row.amount
+    day.count += 1
+    totals[row.status] += row.amount
+    days.set(row.depositDate, day)
+  }
+  // 전체 목록이 최근순이라 뒤집어 날짜순으로 준다.
+  return { month, totals, days: [...days.values()].reverse() }
 }
 
 // ---- 부가세 ----

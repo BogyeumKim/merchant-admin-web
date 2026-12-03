@@ -10,6 +10,8 @@ export {
   type DepositReportParams,
   type HoldReason,
   type PaymentMethod,
+  type SettlementCalendar,
+  type SettlementCalendarAmounts,
   type SettlementDetail,
   type SettlementFilters,
   type SettlementItem,
@@ -30,6 +32,7 @@ export {
 export { SETTLEMENT_QUERY_KEYS } from './queries/query-keys'
 export {
   useDepositReportData,
+  useSettlementCalendarData,
   useSettlementDetailData,
   useSettlementHoldsData,
   useSettlementsData,

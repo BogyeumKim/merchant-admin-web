@@ -5,6 +5,7 @@ import { cursorPageWithTotalSchema, dummyResponse, type CursorPageParams, type C
 
 import {
   buildDepositReport,
+  buildSettlementCalendar,
   buildSettlementDetail,
   buildSettlementHolds,
   buildSettlementPage,
@@ -164,6 +165,35 @@ export type DepositReport = z.infer<typeof depositReportSchema>
 /** 한 달치라 페이지를 나누지 않는다(평일 최대 23행). */
 export function fetchDepositReport(params: DepositReportParams, signal?: AbortSignal): Promise<DepositReport> {
   return dummyResponse(depositReportSchema, () => buildDepositReport(params), { signal })
+}
+
+// ---- 정산 달력 ----
+
+/** 한 달 달력. 범위는 목록과 같은 메모리 store 값(없으면 계정 전체). */
+export type SettlementCalendarParams = { month: string; scope?: ScopeFilter }
+
+/** 입금 상태별 금액(원). 입금예정은 오늘 입금 포함. */
+const calendarAmountsSchema = z.object({ paid: won, scheduled: won, held: won })
+export type SettlementCalendarAmounts = z.infer<typeof calendarAmountsSchema>
+
+export const settlementCalendarSchema = z.object({
+  month: monthKeySchema,
+  /** 달 합계(입금일 기준). */
+  totals: calendarAmountsSchema,
+  /** 입금이 있는 날만, 날짜순. `count`는 그날 입금 건수(가맹점별 정산 건). */
+  days: z.array(calendarAmountsSchema.extend({ date: dateKeySchema, count: z.number().int().nonnegative() })),
+})
+export type SettlementCalendar = z.infer<typeof settlementCalendarSchema>
+
+/**
+ * 한 달치라 페이지를 나누지 않는다(평일 최대 23칸). 그날 내역은 목록 API(`fetchSettlements`, from = to = 그날)를 쓴다.
+ * 서버가 생기면 `apiJson(\`/api/settlements/calendar${toQueryString({ month, scopeLevel, scopeId })}\`, ...)`로 바꾼다.
+ */
+export function fetchSettlementCalendar(
+  params: SettlementCalendarParams,
+  signal?: AbortSignal,
+): Promise<SettlementCalendar> {
+  return dummyResponse(settlementCalendarSchema, () => buildSettlementCalendar(params), { signal })
 }
 
 // ---- 부가세 신고 자료 ----

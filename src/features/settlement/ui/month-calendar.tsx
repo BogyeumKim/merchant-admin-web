@@ -1,0 +1,158 @@
+import type { SettlementCalendar } from '@/entities/settlement'
+import { useT, type MessageKey } from '@/shared/i18n'
+import { formatCompactNumber, formatDayHeading, weekdayNames } from '@/shared/lib/format'
+import { cn } from '@/shared/lib/utils'
+import { useHideAmounts, useLocale } from '@/shared/model/prefs-store'
+
+type CalendarDay = SettlementCalendar['days'][number]
+
+/** 날짜 칸 표시 종류. 한 날에 여럿이면 보류 → 예정 → 완료 순으로 하나만 고른다(손이 가야 하는 것을 먼저). */
+export type DepositMarkKind = 'held' | 'scheduled' | 'paid'
+
+const markOf = (day: CalendarDay): DepositMarkKind => (day.held > 0 ? 'held' : day.scheduled > 0 ? 'scheduled' : 'paid')
+
+/**
+ * 종류마다 모양이 다르다(색만으로 나누지 않음): 완료 = 꽉 찬 원, 예정 = 빈 원, 보류 = 마름모(위험색).
+ * 합계 카드의 이름 앞에도 같은 표시를 둬서 범례를 따로 두지 않는다.
+ */
+const MARK_CLASS: Record<DepositMarkKind, string> = {
+  paid: 'rounded-full bg-foreground',
+  scheduled: 'rounded-full border-[1.5px] border-foreground',
+  held: 'rotate-45 bg-destructive',
+}
+
+/** 칸 안 짧은 금액 색. 예정은 아직 들어오지 않은 돈이라 한 단계 흐리게, 보류는 위험색. */
+const AMOUNT_CLASS: Record<DepositMarkKind, string> = {
+  paid: 'text-foreground',
+  scheduled: 'text-muted-foreground',
+  held: 'text-destructive',
+}
+
+const MARK_LABEL: Record<DepositMarkKind, MessageKey> = {
+  paid: 'settle.cal.paid',
+  scheduled: 'settle.cal.scheduled',
+  held: 'settle.cal.held',
+}
+
+function DepositMark({ kind }: { kind: DepositMarkKind }) {
+  return <span aria-hidden className={cn('inline-block size-1.5 shrink-0', MARK_CLASS[kind])} />
+}
+
+/** 표시 + 이름(합계 카드 줄 이름). 달력 칸과 같은 표시라 범례를 겸한다. */
+export function DepositMarkLabel({ kind }: { kind: DepositMarkKind }) {
+  const t = useT()
+  return (
+    <span className="inline-flex items-center gap-2">
+      <DepositMark kind={kind} />
+      {t(MARK_LABEL[kind])}
+    </span>
+  )
+}
+
+/** 월 키 → 일요일 시작 주 배열. 달 밖 칸은 `null`. 날짜 키는 UTC로 계산한다(기기 시간대 영향 없음). */
+function weeksOf(month: string): (string | null)[][] {
+  const [year = 1970, mon = 1] = month.split('-').map(Number)
+  const lead = new Date(Date.UTC(year, mon - 1, 1)).getUTCDay()
+  const length = new Date(Date.UTC(year, mon, 0)).getUTCDate()
+  const cells: (string | null)[] = [
+    ...Array.from({ length: lead }, () => null),
+    ...Array.from({ length }, (_, index) => `${month}-${String(index + 1).padStart(2, '0')}`),
+  ]
+  while (cells.length % 7 !== 0) cells.push(null)
+  return Array.from({ length: cells.length / 7 }, (_, week) => cells.slice(week * 7, week * 7 + 7))
+}
+
+type MonthCalendarProps = {
+  month: string
+  today: string
+  selected: string | null
+  days: readonly CalendarDay[]
+  onSelect: (date: string) => void
+  /** 표 이름(예: "2026년 12월 정산 달력") */
+  label: string
+}
+
+/**
+ * 한 달 달력(일요일 시작). 칸 = 날짜 + 표시(●완료 ○예정 ◆보류) + 짧은 금액(ko "123만", en "1.2M").
+ * react-day-picker(shadcn Calendar)는 칸이 정사각형 고정 크기라 금액 줄을 넣을 수 없어 표로 직접 그린다.
+ * - 짧은 금액은 칸 폭이 2.5rem 이상일 때만 보인다(컨테이너 쿼리). 큰 글씨나 좁은 화면이면 표시만 남고
+ *   금액은 아래 그날 내역·위 합계 카드에서 읽는다. 금액 숨기기(prefs)여도 표시만 남긴다.
+ * - 모든 날짜가 버튼이다(입금 없는 날도 눌러 "입금 없음"을 확인). 스크린리더는 "12월 3일 (목), 입금 예정"처럼 읽고
+ *   금액은 읽지 않는다(숨기기 설정을 지키고, 정확한 금액은 아래 내역이 읽는다).
+ */
+export function MonthCalendar({ month, today, selected, days, onSelect, label }: MonthCalendarProps) {
+  const t = useT()
+  const locale = useLocale()
+  const hideAmounts = useHideAmounts()
+  const byDate = new Map(days.map((day) => [day.date, day]))
+
+  return (
+    <table className="w-full table-fixed border-collapse" aria-label={label}>
+      <thead>
+        <tr>
+          {weekdayNames(locale).map((name) => (
+            <th key={name.long} scope="col" className="pb-1 text-xs font-medium text-muted-foreground">
+              <span aria-hidden>{name.narrow}</span>
+              <span className="sr-only">{name.long}</span>
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {weeksOf(month).map((week) => (
+          <tr key={week.find((date) => date !== null) ?? month}>
+            {week.map((date, index) => {
+              if (date === null) return <td key={`empty-${index}`} />
+              const day = byDate.get(date)
+              const mark = day ? markOf(day) : null
+              const isToday = date === today
+              const heading = formatDayHeading(date, locale)
+              return (
+                <td key={date} className="p-0 align-top">
+                  <button
+                    type="button"
+                    onClick={() => onSelect(date)}
+                    aria-pressed={date === selected}
+                    aria-current={isToday ? 'date' : undefined}
+                    aria-label={
+                      mark ? t('settle.cal.dayLabel', { date: heading, status: t(MARK_LABEL[mark]) }) : heading
+                    }
+                    className={cn(
+                      '@container flex min-h-14 w-full flex-col items-center gap-1 rounded-xl py-1.5 transition-colors outline-none hover:bg-muted/60 active:bg-muted',
+                      date === selected && 'bg-secondary hover:bg-secondary',
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        'inline-flex size-7 items-center justify-center rounded-full text-sm tabular-nums',
+                        isToday && 'bg-ink font-bold text-card',
+                        date === selected && !isToday && 'font-bold',
+                      )}
+                    >
+                      {Number(date.slice(8))}
+                    </span>
+                    {day && mark && (
+                      <>
+                        <DepositMark kind={mark} />
+                        {!hideAmounts && (
+                          <span
+                            className={cn(
+                              'text-xs tracking-tight whitespace-nowrap tabular-nums @max-[2.5rem]:hidden',
+                              AMOUNT_CLASS[mark],
+                            )}
+                          >
+                            {formatCompactNumber(day.paid + day.scheduled + day.held, locale)}
+                          </span>
+                        )}
+                      </>
+                    )}
+                  </button>
+                </td>
+              )
+            })}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}

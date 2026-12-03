@@ -38,7 +38,10 @@ type ScopeStepProps = {
   /** 필터 시트 초안의 범위 */
   value: ScopeSelection | null
   titleRef: RefObject<HTMLHeadingElement | null>
-  /** 고르지 않고 조건 화면으로 돌아간다(이 단계의 선택은 버린다). 없으면 [뒤로]를 두지 않는다(범위만 고르는 시트: 닫기만). */
+  /**
+   * 고르지 않고 조건 화면으로 돌아간다(이 단계의 선택은 버린다).
+   * 없으면 이 단계가 시트 전부다(`ScopePicker`): [뒤로]를 두지 않고 닫기는 X로만 한다.
+   */
   onBack?: () => void
   /** 고른 범위를 초안에 넣고 조건 화면으로 돌아간다. */
   onDone: (scope: ScopeSelection | null) => void
@@ -122,7 +125,9 @@ export function ScopeStep({ levels, value, titleRef, onBack, onDone }: ScopeStep
           {t('txList.section.merchant')}
         </SheetTitle>
         <SheetCloseButton />
-        <SheetDescription className="sr-only">{t('txList.scope.description')}</SheetDescription>
+        <SheetDescription className="sr-only">
+          {t(onBack ? 'txList.scope.description' : 'txList.scope.pickDescription')}
+        </SheetDescription>
       </SheetHeader>
 
       <div ref={bodyRef} className="@container min-h-0 flex-1 overflow-y-auto overscroll-contain">
