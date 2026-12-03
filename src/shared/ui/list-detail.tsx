@@ -193,6 +193,9 @@ type DefaultDetail = {
  *   고른 항목이 없으면 `defaultDetail`(설정형 목록: Android 12L 설정처럼 첫 항목), 없으면 안내.
  *   상세를 바꿔도 목록은 그대로 있다(스크롤·필터·무한 목록 유지). 상세 칸만 짧게 나타난다.
  * 폭 상한은 64rem(`CardGrid`가 있는 탭 루트와 같은 틀): 탭 루트 큰 제목과 목록 칸 왼쪽 끝이 같다.
+ * 칸 폭은 Material 3 목록·상세 기준: 목록 칸은 고정 폭(360~412dp 사이 24rem = 384px), 상세 칸이 나머지를 갖는다.
+ * 비율로 나누면 창이 좁을수록 목록이 줄어 가맹점명·금액이 잘린다. 넓은 창 기준(52.5rem = 840px)에서도 상세 칸이
+ * 28.5rem(456px) 남아 폰 한 화면보다 넓다. rem이라 글꼴 배율을 따라가고, 큰 글씨는 이미 한 칸 배치다.
  */
 export function ListDetailLayout({ children, defaultDetail }: { children: ReactNode; defaultDetail?: DefaultDetail }) {
   const t = useT()
@@ -226,7 +229,7 @@ export function ListDetailLayout({ children, defaultDetail }: { children: ReactN
   if (!expanded) return detail ? <PaneContext value={detailPane}>{detail}</PaneContext> : list
 
   return (
-    <main className="mx-auto grid w-full max-w-5xl grid-cols-[minmax(20rem,2fr)_minmax(0,3fr)] items-start">
+    <main className="mx-auto grid w-full max-w-5xl grid-cols-[24rem_minmax(0,1fr)] items-start">
       <div className="min-w-0">{list}</div>
       {/* 주소마다 칸을 새로 그려 상세 스크롤을 맨 위에서 시작한다. */}
       <section

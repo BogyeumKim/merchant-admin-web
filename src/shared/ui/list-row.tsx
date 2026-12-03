@@ -22,7 +22,10 @@ type ListRowProps = {
   badge?: ReactNode
   /** 제목 아래 보조 줄(14, 회색). 예: "14:07 · *1234" */
   description?: ReactNode
-  /** 보조 줄 아래 작은 한 줄(12, 회색, 넘치면 말줄임). 예: 가맹점명 */
+  /**
+   * 보조 줄 아래 작은 줄(12, 회색). 예: 가맹점명. 이름 끝(지점 번호)이 가장 중요한 구분자라 한 줄 말줄임으로 자르지 않고
+   * 낱말 단위로 두 줄까지 꺾고, 그래도 넘치면 말줄임한다.
+   */
   caption?: ReactNode
   /** 오른쪽 값(금액·건수 등). `Amount`나 짧은 글자. */
   value?: ReactNode
@@ -108,7 +111,9 @@ export function ListRow({
             {badge}
           </span>
           {description && <span className="text-sm text-muted-foreground">{description}</span>}
-          {caption && <span className="truncate text-xs text-muted-foreground">{caption}</span>}
+          {caption && (
+            <span className="line-clamp-2 text-xs wrap-break-word break-keep text-muted-foreground">{caption}</span>
+          )}
         </span>
         {hasValue && (
           <span className="flex shrink-0 flex-col items-end gap-0.5 text-right @max-[15rem]:flex-row @max-[15rem]:flex-wrap @max-[15rem]:items-center @max-[15rem]:gap-x-2 @max-[15rem]:text-left">
