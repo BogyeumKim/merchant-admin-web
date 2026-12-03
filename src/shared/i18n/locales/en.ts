@@ -429,6 +429,27 @@ export const en = {
   'settle.vat.inProgress': 'This period isn’t over yet, so only payments up to today are included.',
   'settle.vat.empty': 'No filing data for this period',
 
+  'settle.vat.schedule.title': 'Filing deadlines',
+  'settle.vat.schedule.prelim1': '{year} Period 1 preliminary return',
+  'settle.vat.schedule.final1': '{year} Period 1 final return',
+  'settle.vat.schedule.prelim2': '{year} Period 2 preliminary return',
+  'settle.vat.schedule.final2': '{year} Period 2 final return',
+  'settle.vat.schedule.prelim1.target': 'Jan–Mar sales · Corporations',
+  'settle.vat.schedule.final1.target': 'Jan–Jun sales (Apr–Jun for corporations) · Corporations, general businesses',
+  'settle.vat.schedule.prelim2.target': 'Jul–Sep sales · Corporations',
+  'settle.vat.schedule.final2.target': 'Jul–Dec sales (Oct–Dec for corporations) · Corporations, general businesses',
+  'settle.vat.schedule.range': '{from} – {to}',
+  'settle.vat.schedule.next': 'Next · D-{days}',
+  'settle.vat.schedule.open': 'Filing now · D-{days}',
+  'settle.vat.schedule.dueToday': 'Due today',
+  'settle.vat.schedule.note.holiday':
+    'If a deadline falls on a weekend or public holiday, it moves to the next business day.',
+  'settle.vat.schedule.note.notice':
+    'Individual general businesses, and corporations with under ₩150 million in supply value last period, pay the amount on their tax notice instead of filing a preliminary return.',
+  'settle.vat.schedule.note.simplified':
+    'Simplified businesses file once a year, from Jan 1 to Jan 25 of the next year.',
+  'settle.vat.schedule.note.hometax': 'Check the exact schedule and who must file on Hometax.',
+
   // 문자·카카오톡 결제 요청(payment-request)
   'paylink.channel.sms': 'Text message',
   'paylink.channel.kakao': 'KakaoTalk',

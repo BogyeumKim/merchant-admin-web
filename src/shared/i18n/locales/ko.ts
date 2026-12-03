@@ -426,6 +426,25 @@ export const ko: Messages = {
   'settle.vat.inProgress': '아직 끝나지 않은 기간이라 오늘까지의 결제만 들어 있어요.',
   'settle.vat.empty': '이 기간에는 신고 자료가 없어요',
 
+  'settle.vat.schedule.title': '신고 기간 안내',
+  'settle.vat.schedule.prelim1': '{year}년 1기 예정신고',
+  'settle.vat.schedule.final1': '{year}년 1기 확정신고',
+  'settle.vat.schedule.prelim2': '{year}년 2기 예정신고',
+  'settle.vat.schedule.final2': '{year}년 2기 확정신고',
+  'settle.vat.schedule.prelim1.target': '1~3월분 · 법인',
+  'settle.vat.schedule.final1.target': '1~6월분(법인은 4~6월분) · 법인, 개인 일반과세자',
+  'settle.vat.schedule.prelim2.target': '7~9월분 · 법인',
+  'settle.vat.schedule.final2.target': '7~12월분(법인은 10~12월분) · 법인, 개인 일반과세자',
+  'settle.vat.schedule.range': '{from} ~ {to}',
+  'settle.vat.schedule.next': '다음 마감 D-{days}',
+  'settle.vat.schedule.open': '신고 기간 · D-{days}',
+  'settle.vat.schedule.dueToday': '오늘 마감',
+  'settle.vat.schedule.note.holiday': '마감일이 주말·공휴일이면 다음 영업일까지예요.',
+  'settle.vat.schedule.note.notice':
+    '개인 일반과세자와 직전 기 공급가액 1억 5천만 원 미만 법인은 예정신고 대신 고지된 세액을 내요.',
+  'settle.vat.schedule.note.simplified': '간이과세자는 1년에 한 번, 다음 해 1월 1일~25일에 신고해요.',
+  'settle.vat.schedule.note.hometax': '정확한 일정과 대상은 국세청 홈택스에서 확인하세요.',
+
   // 문자·카카오톡 결제 요청(payment-request)
   'paylink.channel.sms': '문자',
   'paylink.channel.kakao': '카카오톡',
