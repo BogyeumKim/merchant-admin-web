@@ -31,7 +31,8 @@ import type {
 
 /**
  * 정산 더미 생성기. 서버 API가 생기면 이 파일을 지운다.
- * 일정산 D+2(평일 입금, 주말 매출은 월요일 입금에 합침)를 가정하고 오늘 기준 약 7개월 전부터 오늘까지의 매출이 들어갈 입금일까지 만든다.
+ * 일정산 D+1 영업일을 가정한다: 영업일 D의 입금은 직전 영업일 매출이고, 월요일 입금은 금·토·일 매출을 합친다
+ * (그래서 입금일 하루 전까지가 매출 기간 끝이다). 오늘 기준 약 7개월 전부터 오늘까지의 매출이 들어갈 입금일까지 만든다.
  * 가맹점마다 입금이 따로 생긴다(가맹점 구성은 개발 계정 시나리오 `?devScenario=`를 따른다).
  * 값은 모두 가짜다(테스트상점, 샘플은행, 샘플카드 A …).
  * 입금일마다 계정 전체 입금액을 먼저 정하고(아래) 가맹점 몫으로 나눈 뒤, 각 정산 행의 매출·취소·수수료를 입금액에서 거꾸로
@@ -51,8 +52,8 @@ const MAX_SETTLEMENT_MERCHANTS = 30
 
 /**
  * 오늘로부터 며칠 전(0 = 오늘, 입금 예정) → 계정 전체 입금액. 금요일인 2026-12-04에 열면 앱 홈 더미와 같다:
- * 12/1 640,000 · 12/2 680,000 · 12/3 600,000 입금 완료, 오늘 12/4 1,110,000 입금 예정,
- * 월요일 11/30은 주말 매출까지 합친 2,390,000(이번 주 합계 5,420,000).
+ * 12/1 640,000 · 12/2 680,000 · 12/3 600,000 입금 완료, 오늘 12/4 1,110,000 입금 예정(12/3 매출 1,110,000),
+ * 월요일 11/30은 11/27(금)~11/29(일) 매출을 합친 2,390,000(이번 주 합계 5,420,000).
  * 다른 날에 열어 그 칸이 주말이면 입금일이 아니라 건너뛴다.
  */
 const HOME_ALIGNED_DEPOSITS: ReadonlyMap<number, number> = new Map([
@@ -211,12 +212,12 @@ function build(): { rows: SettlementDetail[]; holds: DummyPayoutHold[] } {
   const merchantSizes = merchants.map((_, index) => 0.5 + createSeededRandom(SEED + index).next())
   const days: SettlementDetail[][] = []
   const start = addDays(today, -DAYS_BACK)
-  let salesFrom = addDays(start, -2)
+  let salesFrom = addDays(start, -1)
   // 매출이 하루라도 있는 입금일까지 만든다(오늘 뒤 매출은 0이라 그 뒤 입금은 없다).
   for (let day = start; salesFrom <= today; day = addDays(day, 1)) {
     if (isWeekend(day)) continue
-    const salesTo = addDays(day, -2)
-    if (salesTo < salesFrom) continue
+    // 입금일 전날까지의 매출(월요일이면 금요일부터 일요일까지)을 이번 입금에 담는다.
+    const salesTo = addDays(day, -1)
     const amount = accountDepositOn(day, salesFrom, salesTo, today)
     const shares = splitDummyAmount(
       amount,

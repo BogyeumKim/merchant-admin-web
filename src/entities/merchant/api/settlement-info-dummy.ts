@@ -26,7 +26,8 @@ export function buildSettlementInfo(mid: string) {
     merchantId: merchant.merchantId,
     bankName: DUMMY_BANK_NAME,
     accountNumberMasked: `***-****-${DUMMY_ACCOUNT_LAST4}`,
-    cycleDays: random.int(1, 2),
+    // 정산 더미(입금 내역·달력)와 같은 D+1 영업일 주기. 가맹점마다 다르게 두면 내역의 매출일과 어긋난다.
+    cycleDays: 1,
     fees: [
       { method: 'credit', ratePercent: step(30, 50) },
       { method: 'check', ratePercent: step(20, 30) },
