@@ -26,9 +26,14 @@ const PAGES = new Map<string, ReactNode>([
   ['app-info', <AppInfoPage />],
 ])
 
-/** `/menu/:menuId`. 만든 화면만 전용 페이지로 보내고 나머지는 자리표시. */
-export function MenuDetailPage() {
-  const { menuId } = useParams()
+/** 메뉴 항목 화면. 만든 화면만 전용 페이지로 보내고 나머지는 자리표시. 넓은 창의 기본 항목(`MenuTabPage`)도 이것으로 그린다. */
+export function MenuItemScreen({ menuId }: { menuId: string | undefined }) {
   const page = menuId === undefined ? undefined : PAGES.get(menuId)
   return page ?? <MenuPlaceholderPage tab="menu" itemId={menuId} />
+}
+
+/** `/menu/:menuId`(전체메뉴 탭 루트 `MenuTabPage`의 자식: 넓은 창에서는 오른쪽 칸). */
+export function MenuDetailPage() {
+  const { menuId } = useParams()
+  return <MenuItemScreen menuId={menuId} />
 }

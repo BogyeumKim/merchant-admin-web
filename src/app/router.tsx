@@ -9,6 +9,7 @@ import { NotFoundPage, RouteErrorPage } from './route-error-page'
  * 메뉴 항목 경로(`/<tab>/<id>`)는 `entities/menu`의 `MENU_CATALOG`가 정한다.
  * 거래·정산 탭의 항목 상세는 `/<tab>/<menuId>/<itemId>` 하나로, 메뉴 화면 라우트의 자식이다(목록·상세 두 칸이 목록을
  * 다시 마운트하지 않게). 어느 메뉴가 목록·상세인지는 각 feature의 `LIST_DETAIL` 표가 정한다.
+ * 전체메뉴 탭은 탭 루트 `/menu` 자체가 목록이고 `/menu/...` 전부가 자식이다(설정형 목록·상세).
  */
 const routes: RouteObject[] = [
   {
@@ -56,9 +57,11 @@ const routes: RouteObject[] = [
         ],
       },
       {
+        // 전체메뉴 탭 루트(메뉴 목록)가 메뉴 화면들의 목록 칸이다. 메뉴 화면과 그 안의 하위 화면은 모두 자식이라
+        // 넓은 창에서 오른쪽 칸 안에서 열리고 왼쪽 목록은 다시 마운트되지 않는다(`MenuTabPage`). 주소는 그대로다.
         path: 'menu',
+        lazy: async () => ({ Component: (await import('@/features/menu')).MenuTabPage }),
         children: [
-          { index: true, lazy: async () => ({ Component: (await import('@/features/menu')).MenuPage }) },
           { path: ':menuId', lazy: async () => ({ Component: (await import('@/features/menu')).MenuDetailPage }) },
           {
             path: 'notices/:noticeId',

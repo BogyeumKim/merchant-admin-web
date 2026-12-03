@@ -1,6 +1,6 @@
 import { useState, type ComponentType } from 'react'
 import { Store } from 'lucide-react'
-import { NavigationType, useNavigate, useNavigationType, useParams } from 'react-router'
+import { NavigationType, useNavigationType, useParams } from 'react-router'
 
 import {
   MerchantSearch,
@@ -16,6 +16,7 @@ import { Card } from '@/shared/ui/card'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { ErrorState } from '@/shared/ui/error-state'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
+import { usePaneNavigate } from '@/shared/ui/list-detail'
 import { ListSkeleton } from '@/shared/ui/skeleton'
 
 /**
@@ -85,7 +86,8 @@ let lastKeyword = ''
 
 /** 여러 곳: 공용 가맹점 검색(서버 검색·50개씩 무한 스크롤). 행을 누르면 그 가맹점 상세로 간다. */
 function MerchantList({ basePath }: { basePath: string }) {
-  const navigate = useNavigate()
+  // 넓은 창 전체메뉴에서는 오른쪽 칸 안에서 넘어간다(왼쪽 메뉴 목록 유지).
+  const navigate = usePaneNavigate()
   // 뒤로가기(POP)로 돌아왔을 때만 이전 검색어를 잇는다. 메뉴에서 새로 들어오면(PUSH) 빈 검색칸.
   const navigationType = useNavigationType()
   const [keyword, setKeyword] = useState(() => {
@@ -98,7 +100,7 @@ function MerchantList({ basePath }: { basePath: string }) {
   }
   const open = (merchant: MerchantListItem) => {
     if (!tryAcquireNavigation()) return
-    void navigate(`${basePath}/${encodeURIComponent(merchant.merchantId)}`)
+    navigate(`${basePath}/${encodeURIComponent(merchant.merchantId)}`)
   }
   return (
     <MerchantSearch
