@@ -1,5 +1,4 @@
 import { Landmark } from 'lucide-react'
-import { useParams } from 'react-router'
 
 import { useSettlementDetailData, type SettlementDetail } from '@/entities/settlement'
 import { Message, useT } from '@/shared/i18n'
@@ -17,10 +16,9 @@ import { accountText, formatDateRange } from '../lib/settlement-format'
 import { DetailDivider, DetailRow, DetailRows } from '../ui/detail-rows'
 import { SettlementStatusBadge } from '../ui/status-badges'
 
-/** `/settlement/history/:id`: 입금 한 건. 계산식(매출 → 취소 → 수수료 → 조정 = 입금액)과 그 안의 매출 구성. */
-export function SettlementHistoryDetailPage() {
+/** `/settlement/history/:itemId`: 입금 한 건. 계산식(매출 → 취소 → 수수료 → 조정 = 입금액)과 그 안의 매출 구성. */
+export function SettlementHistoryDetailPage({ id }: { id: string }) {
   const t = useT()
-  const { id = '' } = useParams()
   const { data, error, isPending, refetch } = useSettlementDetailData(id)
 
   return (

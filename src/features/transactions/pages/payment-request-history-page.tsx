@@ -44,6 +44,9 @@ export function PaymentRequestHistoryPage({ channel }: { channel: PaymentRequest
   )
 }
 
+export const SmsHistoryPage = () => <PaymentRequestHistoryPage channel="sms" />
+export const KakaoHistoryPage = () => <PaymentRequestHistoryPage channel="kakao" />
+
 function HistoryBody({ channel }: { channel: PaymentRequestChannel }) {
   const t = useT()
   const locale = useLocale()

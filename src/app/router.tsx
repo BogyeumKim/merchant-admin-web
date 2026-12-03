@@ -7,6 +7,8 @@ import { NotFoundPage, RouteErrorPage } from './route-error-page'
  * 탭마다 WebView 하나가 자기 탭 루트(`/transactions`, `/settlement`, `/menu`)로 연다.
  * 탭(feature)별로 코드를 나눠 받는다: 거래 탭 WebView는 정산 코드를 내려받지 않는다.
  * 메뉴 항목 경로(`/<tab>/<id>`)는 `entities/menu`의 `MENU_CATALOG`가 정한다.
+ * 거래·정산 탭의 항목 상세는 `/<tab>/<menuId>/<itemId>` 하나로, 메뉴 화면 라우트의 자식이다(목록·상세 두 칸이 목록을
+ * 다시 마운트하지 않게). 어느 메뉴가 목록·상세인지는 각 feature의 `LIST_DETAIL` 표가 정한다.
  */
 const routes: RouteObject[] = [
   {
@@ -22,25 +24,15 @@ const routes: RouteObject[] = [
             lazy: async () => ({ Component: (await import('@/features/transactions')).TransactionsPage }),
           },
           {
+            // 메뉴 화면. 목록 메뉴는 상세(자식)와 한 묶음이라 넓은 창에서 두 칸으로 그린다(`ListDetailLayout`).
             path: ':menuId',
             lazy: async () => ({ Component: (await import('@/features/transactions')).TransactionDetailPage }),
-          },
-          {
-            path: 'cash-receipts/:receiptId',
-            lazy: async () => ({ Component: (await import('@/features/transactions')).CashReceiptDetailPage }),
-          },
-          {
-            // 고정 경로(cash-receipts/:receiptId, sms-history/:requestId 등)가 동적 경로보다 우선한다(React Router 순위 규칙).
-            path: ':menuId/:itemId',
-            lazy: async () => ({ Component: (await import('@/features/transactions')).TransactionItemPage }),
-          },
-          {
-            path: 'sms-history/:requestId',
-            lazy: async () => ({ Component: (await import('@/features/transactions')).SmsRequestDetailPage }),
-          },
-          {
-            path: 'kakao-history/:requestId',
-            lazy: async () => ({ Component: (await import('@/features/transactions')).KakaoRequestDetailPage }),
+            children: [
+              {
+                path: ':itemId',
+                lazy: async () => ({ Component: (await import('@/features/transactions')).TransactionItemPage }),
+              },
+            ],
           },
         ],
       },
@@ -54,14 +46,12 @@ const routes: RouteObject[] = [
           {
             path: ':menuId',
             lazy: async () => ({ Component: (await import('@/features/settlement')).SettlementDetailPage }),
-          },
-          {
-            path: 'history/:id',
-            lazy: async () => ({ Component: (await import('@/features/settlement')).SettlementHistoryDetailPage }),
-          },
-          {
-            path: 'prepayments/:id',
-            lazy: async () => ({ Component: (await import('@/features/settlement')).PrepaymentDetailPage }),
+            children: [
+              {
+                path: ':itemId',
+                lazy: async () => ({ Component: (await import('@/features/settlement')).SettlementItemPage }),
+              },
+            ],
           },
         ],
       },

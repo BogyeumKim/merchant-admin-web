@@ -1,5 +1,4 @@
 import { Landmark } from 'lucide-react'
-import { useParams } from 'react-router'
 
 import { usePrepaymentDetailData, type PrepaymentDetail } from '@/entities/settlement'
 import { useT } from '@/shared/i18n'
@@ -19,10 +18,9 @@ import { accountText, formatMonthDay } from '../lib/settlement-format'
 import { DetailDivider, DetailRow, DetailRows } from '../ui/detail-rows'
 import { PrepaymentStatusBadge } from '../ui/status-badges'
 
-/** `/settlement/prepayments/:id`: 선지급 한 건. 금액·이용료·상환 진행과 정산금 차감 일정. */
-export function PrepaymentDetailPage() {
+/** `/settlement/prepayments/:itemId`: 선지급 한 건. 금액·이용료·상환 진행과 정산금 차감 일정. */
+export function PrepaymentDetailPage({ id }: { id: string }) {
   const t = useT()
-  const { id = '' } = useParams()
   const { data, error, isPending, refetch } = usePrepaymentDetailData(id)
 
   return (

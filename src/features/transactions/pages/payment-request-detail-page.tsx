@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react'
 import { SearchX } from 'lucide-react'
-import { useParams } from 'react-router'
 
 import { FeatureGate } from '@/entities/menu'
 import {
@@ -24,26 +23,25 @@ import { ListSkeleton } from '@/shared/ui/skeleton'
 import { CHANNEL_CONFIG, historyPath } from '../payment-request/channel'
 
 /**
- * `/transactions/{sms|kakao}-history/:requestId`. 발송 1건의 링크 상태·전달 상태·연결된 거래.
+ * `/transactions/{sms|kakao}-history/:itemId`. 발송 1건의 링크 상태·전달 상태·연결된 거래.
  * "다시 보내기"·"요청 취소"는 서버 계약이 없어 두지 않는다(docs/pending-decisions.md).
  */
-export function PaymentRequestDetailPage({ channel }: { channel: PaymentRequestChannel }) {
+export function PaymentRequestDetailPage({ channel, id }: { channel: PaymentRequestChannel; id: string }) {
   const t = useT()
-  const { requestId = '' } = useParams()
   return (
     <Page>
       <PageHeader title={t('paylink.detail.title')} backTo={historyPath(channel)} />
       <PageContent>
         <FeatureGate feature={CHANNEL_CONFIG[channel].feature}>
-          <DetailBody channel={channel} id={requestId} />
+          <DetailBody channel={channel} id={id} />
         </FeatureGate>
       </PageContent>
     </Page>
   )
 }
 
-export const SmsRequestDetailPage = () => <PaymentRequestDetailPage channel="sms" />
-export const KakaoRequestDetailPage = () => <PaymentRequestDetailPage channel="kakao" />
+export const SmsRequestDetailPage = ({ id }: { id: string }) => <PaymentRequestDetailPage channel="sms" id={id} />
+export const KakaoRequestDetailPage = ({ id }: { id: string }) => <PaymentRequestDetailPage channel="kakao" id={id} />
 
 const FAILURE_REASON: Record<DeliveryFailureReason, MessageKey> = {
   invalidNumber: 'paylink.failure.invalidNumber',
