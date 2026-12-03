@@ -28,6 +28,8 @@ import type {
  * 일정산 D+2(평일 입금, 주말 매출은 월요일 입금에 합침)를 가정하고 오늘 기준 약 7개월 전부터 일주일 뒤까지 만든다.
  * 가맹점마다 입금이 따로 생긴다(가맹점 구성은 개발 계정 시나리오 `?devScenario=`를 따른다).
  * 값은 모두 가짜다(테스트상점, 샘플은행, 샘플카드 A …).
+ * 크기는 앱 홈·매출 리포트 더미와 맞춘다: 계정 전체 하루 매출(평일 80만~140만, 주말 45만~95만)을 가맹점 수로 나눠
+ * 한 달 입금이 수천만 원(매출 - 수수료)이 되게 한다. 시나리오(가맹점 수)가 달라도 계정 합계는 같은 크기다.
  */
 
 const SEED = 20261129
@@ -35,6 +37,8 @@ const DAYS_BACK = 220
 const DAYS_AHEAD = 7
 const FEE_RATE = 0.021
 const AVERAGE_TICKET = 23_000
+/** 계정 전체 하루 매출 범위(원). */
+const ACCOUNT_DAILY_SALES = { weekday: [800_000, 1_400_000], weekend: [450_000, 950_000] } as const
 /** 입금을 만들 가맹점 수 상한(대리점 1,284곳을 모두 만들면 첫 응답이 멈춘다). 거래 더미와 같은 값. */
 const MAX_SETTLEMENT_MERCHANTS = 30
 
@@ -59,6 +63,7 @@ function split(total: number, weights: readonly number[]): number[] {
 
 function buildDetail(
   rand: SeededRandom,
+  merchantCount: number,
   id: string,
   merchant: { id: string; name: string },
   depositDate: string,
@@ -68,14 +73,16 @@ function buildDetail(
 ): SettlementDetail {
   let grossSales = 0
   for (let day = salesFrom; day <= salesTo; day = addDays(day, 1)) {
-    grossSales += round10(rand.int(isWeekend(day) ? 200_000 : 450_000, isWeekend(day) ? 1_400_000 : 2_600_000))
+    const [min, max] = ACCOUNT_DAILY_SALES[isWeekend(day) ? 'weekend' : 'weekday']
+    grossSales += round10(rand.int(min, max) / merchantCount)
   }
   const cancelAmount = rand.chance(0.45) ? round10(grossSales * (0.01 + rand.next() * 0.05)) : 0
   const net = grossSales - cancelAmount
   const fee = Math.round(net * FEE_RATE)
   const feeVat = Math.round(fee * 0.1)
   // 상계: 이전 정산 뒤에 들어온 취소를 이번 입금에서 뺀다. 가끔만 생긴다.
-  const adjustment = rand.chance(0.12) ? -rand.int(1, 9) * 5_000 : 0
+  // 입금액보다 커지지 않게 매출의 1~5%로 둔다.
+  const adjustment = rand.chance(0.12) ? -round10((net * rand.int(1, 5)) / 100) : 0
   const transactionCount = Math.max(1, Math.round(grossSales / AVERAGE_TICKET))
 
   const methodShares = [70 + rand.int(0, 15), 10 + rand.int(0, 10), 3 + rand.int(0, 5)]
@@ -123,6 +130,7 @@ function buildDetail(
 /**
  * 미입금·지급보류 예시(가맹점 순번, 그 가맹점의 지난 입금 중 최근부터 몇 번째, 사유, 상태, 해제일).
  * 첫 가맹점에도 두 건을 둬서 1곳 계정·한 가맹점을 골랐을 때도 보류 배너와 내역 화면이 비지 않게 한다.
+ * 지금 보류 중(held)은 한 건만 둔다(앱 홈 더미의 "지급 보류 1건"과 맞춤). 미입금·해제 건은 따로 남긴다.
  * - held·unpaid: 정산 상태를 보류로 바꾼다(보류 배너·정산 상세에 같은 사유가 보인다).
  * - released: 풀려서 들어온 건. 정산 상태는 입금완료 그대로다.
  * 해제일: `ahead`는 오늘 기준 다음 달 3일(월 정산 한도 갱신 뒤), `after`는 원래 입금일 n일 뒤, `null`은 미정.
@@ -138,7 +146,7 @@ type HoldPlan = {
 const HOLD_PLANS: readonly HoldPlan[] = [
   { merchantIndex: 0, nth: 2, reason: 'limitExceeded', status: 'held', release: { type: 'ahead' } },
   { merchantIndex: 0, nth: 25, reason: 'insuranceExpired', status: 'released', release: { type: 'after', days: 9 } },
-  { merchantIndex: 1, nth: 4, reason: 'garnishment', status: 'held', release: null },
+  { merchantIndex: 1, nth: 4, reason: 'garnishment', status: 'released', release: { type: 'after', days: 5 } },
   { merchantIndex: 2, nth: 1, reason: 'accountError', status: 'unpaid', release: null },
   { merchantIndex: 3, nth: 40, reason: 'cardReviewPending', status: 'released', release: { type: 'after', days: 6 } },
   { merchantIndex: 1, nth: 58, reason: 'accountError', status: 'released', release: { type: 'after', days: 3 } },
@@ -182,7 +190,16 @@ function build(): { rows: SettlementDetail[]; holds: DummyPayoutHold[] } {
     if (salesTo < salesFrom) continue
     days.push(
       merchants.map((merchant, index) =>
-        buildDetail(rand, `stl-${day}-${String(index + 1).padStart(2, '0')}`, merchant, day, salesFrom, salesTo, today),
+        buildDetail(
+          rand,
+          merchants.length,
+          `stl-${day}-${String(index + 1).padStart(2, '0')}`,
+          merchant,
+          day,
+          salesFrom,
+          salesTo,
+          today,
+        ),
       ),
     )
     salesFrom = addDays(salesTo, 1)

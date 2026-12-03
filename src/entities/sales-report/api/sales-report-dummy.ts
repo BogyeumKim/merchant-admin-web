@@ -1,6 +1,6 @@
 import { dummyMerchantIdsInScope, getDummyMerchants } from '@/entities/merchant'
 import { createSeededRandom } from '@/shared/api'
-import { todayKey } from '@/shared/lib/date'
+import { addDays, todayKey } from '@/shared/lib/date'
 import { BUSINESS_TIME_ZONE } from '@/shared/lib/format'
 
 import { daysOf, mondayIndex, previousPeriod, reportPeriod } from '../model/report-period'
@@ -12,14 +12,21 @@ import type { SalesReport, SalesReportParams } from './sales-report-api'
  * 날짜·시간 칸마다 날짜로 시드를 정한 난수를 써서(`createSeededRandom`) 같은 날은 언제 열어도 같은 값이다
  * (기간을 오가도 숫자가 바뀌지 않는다). 가맹점 구성은 다른 더미와 같은 앞 30곳(`?devScenario=`를 따른다).
  * 모양: 점심(12시)·저녁(18~19시)에 몰리는 음식점형, 금·토가 높은 요일 흐름.
+ * 크기는 앱 홈 더미와 맞춘다(계정 전체 이번 주 약 420만 · 지난주 같은 기간 약 375만 · 한 달 약 3천만).
+ * 계정 전체 매출을 정해 두고 가맹점마다 몫을 나누므로 시나리오(가맹점 수)가 달라도 계정 합계는 같은 크기다.
  */
 
 const DAY_SEED = 20261203
 const MERCHANT_SEED = 7_301
 /** 다른 더미와 같은 상한(대리점 1,284곳을 모두 계산하지 않는다). */
 const MAX_REPORT_MERCHANTS = 30
-/** 가맹점 1곳의 보통 하루 매출(원). */
-const BASE_DAILY = 1_300_000
+/** 계정 전체의 보통 하루 매출(원). 요일 크기 평균이 약 1.07이라 한 주 약 750만·한 달 약 3,200만. */
+const BASE_DAILY = 1_000_000
+/**
+ * 이번 주(월요일~오늘) 배율. 앱 홈 더미의 "이번 주 420만 · 지난주 같은 기간 375만"(약 1.12배)처럼
+ * 이번 주가 지난주보다 늘어난 흐름을 늘 보이게 한다(하루 흔들림만으로는 방향이 날마다 바뀐다).
+ */
+const THIS_WEEK_LIFT = 1.12
 const AVERAGE_TICKET = 23_000
 
 /** 월~일 상대 크기. */
@@ -38,21 +45,33 @@ const hourFormat = new Intl.DateTimeFormat('en-US', { timeZone: BUSINESS_TIME_ZO
 /** 지금 한국 시각의 시(0~23). 오늘은 이 시 앞까지만 집계한다(진행 중인 하루). */
 const currentHour = () => Number(hourFormat.format(new Date()))
 
-/** 범위 안 가맹점들의 규모 합(가맹점마다 0.5~1.5배). 범위에 가맹점이 없으면 0. */
+/**
+ * 범위 안 가맹점들이 계정 전체에서 차지하는 몫(0~1, 가맹점마다 규모 0.5~1.5배). 계정 전체(범위 없음)면 1,
+ * 범위에 가맹점이 없으면 0.
+ */
 function scopeScale(params: SalesReportParams): number {
   const inScope = dummyMerchantIdsInScope(params.scope)
-  return getDummyMerchants()
+  let all = 0
+  let selected = 0
+  getDummyMerchants()
     .slice(0, MAX_REPORT_MERCHANTS)
-    .reduce((sum, merchant, index) => {
-      if (inScope && !inScope.has(merchant.id)) return sum
-      return sum + 0.5 + createSeededRandom(MERCHANT_SEED + index).next()
-    }, 0)
+    .forEach((merchant, index) => {
+      const weight = 0.5 + createSeededRandom(MERCHANT_SEED + index).next()
+      all += weight
+      if (!inScope || inScope.has(merchant.id)) selected += weight
+    })
+  return all > 0 ? selected / all : 0
 }
+
+/** 날짜 키의 그 주 월요일. */
+const mondayOf = (dateKey: string) => addDays(dateKey, -mondayIndex(dateKey))
 
 /** 하루 24칸 매출. `hours`보다 뒤 칸은 0(오늘 아직 오지 않은 시간). */
 function hourlySales(dateKey: string, scale: number, hours = 24): number[] {
   const random = createSeededRandom(DAY_SEED + dayNumber(dateKey))
-  const dayFactor = (WEEKDAY_FACTOR[mondayIndex(dateKey)] ?? 1) * (0.8 + 0.4 * random.next())
+  const lift = dateKey >= mondayOf(todayKey()) ? THIS_WEEK_LIFT : 1
+  // 하루 흔들림은 ±5%: 배율 1.12와 합쳐도 이번 주가 늘 1.01~1.24배라 비교 방향이 날마다 뒤집히지 않는다.
+  const dayFactor = (WEEKDAY_FACTOR[mondayIndex(dateKey)] ?? 1) * lift * (0.95 + 0.1 * random.next())
   return HOUR_SHAPE.map((shape, hour) => {
     const noise = 0.85 + 0.3 * random.next()
     return hour < hours ? round100(((BASE_DAILY * scale * dayFactor * shape) / HOUR_SHAPE_SUM) * noise) : 0
