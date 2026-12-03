@@ -43,6 +43,7 @@ export const en = {
   'menu.depositReport': 'Deposit report',
   'menu.vatReport': 'VAT filing data',
   'menu.settlementCalendar': 'Settlement calendar',
+  'menu.payoutHolds': 'Unpaid and held payouts',
   'menu.notices': 'Notices',
   'menu.faq': 'FAQ',
   'menu.terms': 'Terms and policies',
@@ -339,6 +340,8 @@ export const en = {
   'settle.hold.limitExceeded': 'Monthly settlement limit exceeded',
   'settle.hold.insuranceExpired': 'Surety insurance expired',
   'settle.hold.cardReviewPending': 'Card issuer review in progress',
+  'settle.hold.accountError': 'Deposit account error',
+  'settle.hold.garnishment': 'Seizure or provisional seizure',
   'settle.hold.bannerTitle': 'A settlement is on hold',
   'settle.hold.reason': 'Reason: {reason}',
   'settle.hold.viewDetail': 'View details',
@@ -465,6 +468,21 @@ export const en = {
   'settle.cal.dayCount': '{n} deposits',
   'settle.cal.dayEmpty': 'No deposits on this day',
   'settle.cal.pickDay': 'Tap a date to see its deposits.',
+
+  'settle.payoutHold.status.held': 'On hold',
+  'settle.payoutHold.status.unpaid': 'Unpaid',
+  'settle.payoutHold.status.released': 'Released',
+  'settle.payoutHold.total': 'Total amount',
+  'settle.payoutHold.empty': 'No unpaid or held payouts',
+  'settle.payoutHold.listNotice': 'Grouped by the original deposit date. Released payouts are included.',
+  'settle.payoutHold.releaseOn': 'Expected release {date}',
+  'settle.payoutHold.releasedOn': 'Deposited {date}',
+  'settle.payoutHold.releaseUnknown': 'Release date not set yet',
+  'settle.payoutHold.guideTitle': 'What is a payout hold?',
+  'settle.payoutHold.guideBody':
+    'A payout hold pauses a deposit for a reason such as exceeding the monthly settlement limit, an expired surety insurance or a seizure order. Unpaid means we tried to deposit but couldn’t, for example because of an account error. Once the reason is resolved, the money arrives within 2–3 business days.',
+  'settle.payoutHold.guideAction': 'To find out how to resolve it, contact customer support.',
+  'settle.payoutHold.contactMenu': 'You can reach us from All menu > {menu}.',
 
   // 문자·카카오톡 결제 요청(payment-request)
   'paylink.channel.sms': 'Text message',

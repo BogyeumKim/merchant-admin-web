@@ -4,6 +4,7 @@ import { useParams } from 'react-router'
 import { MenuPlaceholderPage } from '@/entities/menu'
 
 import { DepositReportPage } from './deposit-report-page'
+import { PayoutHoldsPage } from './payout-holds-page'
 import { PrepaymentsPage } from './prepayments-page'
 import { SettlementCalendarPage } from './settlement-calendar-page'
 import { SettlementHistoryPage } from './settlement-history-page'
@@ -13,6 +14,7 @@ import { VatReportPage } from './vat-report-page'
 const PAGES: Partial<Record<string, ComponentType>> = {
   history: SettlementHistoryPage,
   calendar: SettlementCalendarPage,
+  'payout-holds': PayoutHoldsPage,
   prepayments: PrepaymentsPage,
   'deposit-report': DepositReportPage,
   'vat-report': VatReportPage,

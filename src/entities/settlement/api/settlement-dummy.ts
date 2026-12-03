@@ -7,15 +7,16 @@ import {
   type ListTotal,
   type SeededRandom,
 } from '@/shared/api'
-import { addDays, todayKey } from '@/shared/lib/date'
+import { addDays, addMonths, todayKey } from '@/shared/lib/date'
 
+import type { PayoutHoldStatus } from './payout-hold-api'
 import type {
   DepositAccount,
   DepositReportParams,
   HoldReason,
   PaymentMethod,
-  SettlementCalendarParams,
   SettlementDetail,
+  SettlementCalendarParams,
   SettlementFilters,
   VatAmount,
   VatMethod,
@@ -119,19 +120,56 @@ function buildDetail(
   }
 }
 
-/** 보류 예시: 첫 가맹점의 최근 지난 입금 하나(한도 초과). 보류 배너·상세 안내가 화면에 드러나게 고정한다. */
-const HELD_INDEX_FROM_TODAY = 2
-const HELD_REASON: HoldReason = 'limitExceeded'
+/**
+ * 미입금·지급보류 예시(가맹점 순번, 그 가맹점의 지난 입금 중 최근부터 몇 번째, 사유, 상태, 해제일).
+ * 첫 가맹점에도 두 건을 둬서 1곳 계정·한 가맹점을 골랐을 때도 보류 배너와 내역 화면이 비지 않게 한다.
+ * - held·unpaid: 정산 상태를 보류로 바꾼다(보류 배너·정산 상세에 같은 사유가 보인다).
+ * - released: 풀려서 들어온 건. 정산 상태는 입금완료 그대로다.
+ * 해제일: `ahead`는 오늘 기준 다음 달 3일(월 정산 한도 갱신 뒤), `after`는 원래 입금일 n일 뒤, `null`은 미정.
+ */
+type HoldRelease = { type: 'ahead' } | { type: 'after'; days: number } | null
+type HoldPlan = {
+  merchantIndex: number
+  nth: number
+  reason: HoldReason
+  status: PayoutHoldStatus
+  release: HoldRelease
+}
+const HOLD_PLANS: readonly HoldPlan[] = [
+  { merchantIndex: 0, nth: 2, reason: 'limitExceeded', status: 'held', release: { type: 'ahead' } },
+  { merchantIndex: 0, nth: 25, reason: 'insuranceExpired', status: 'released', release: { type: 'after', days: 9 } },
+  { merchantIndex: 1, nth: 4, reason: 'garnishment', status: 'held', release: null },
+  { merchantIndex: 2, nth: 1, reason: 'accountError', status: 'unpaid', release: null },
+  { merchantIndex: 3, nth: 40, reason: 'cardReviewPending', status: 'released', release: { type: 'after', days: 6 } },
+  { merchantIndex: 1, nth: 58, reason: 'accountError', status: 'released', release: { type: 'after', days: 3 } },
+]
 
-let cache: { today: string; rows: SettlementDetail[] } | null = null
+/** 미입금·지급보류 한 건(정산 행 + 계획). 내역 API 더미(`payout-hold-dummy.ts`)가 쓴다. */
+export type DummyPayoutHold = {
+  settlement: SettlementDetail
+  reason: HoldReason
+  status: PayoutHoldStatus
+  releaseDate: string | null
+}
+
+let cache: { today: string; rows: SettlementDetail[]; holds: DummyPayoutHold[] } | null = null
+
+function releaseDateOf(release: HoldRelease, depositDate: string, today: string): string | null {
+  if (release === null) return null
+  let date =
+    release.type === 'after' ? addDays(depositDate, release.days) : addDays(addMonths(`${today.slice(0, 7)}-01`, 1), 2)
+  // 입금은 평일에만 된다(주말이면 월요일로).
+  while (isWeekend(date)) date = addDays(date, 1)
+  return date
+}
 
 /**
  * 입금일 내림차순 전체 목록(같은 날은 가맹점 순). 날짜가 바뀌면 다시 만든다(오늘 기준 상태가 바뀌므로).
  * id에는 MID를 넣지 않고 가맹점 순번만 쓴다(id가 상세 주소에 들어가므로).
  */
-function allSettlements(): SettlementDetail[] {
+function build(): { rows: SettlementDetail[]; holds: DummyPayoutHold[] } {
   const today = todayKey()
-  if (cache?.today === today) return cache.rows
+  if (cache?.today === today) return cache
 
   const rand = createSeededRandom(SEED)
   const merchants = getDummyMerchants().slice(0, MAX_SETTLEMENT_MERCHANTS)
@@ -151,17 +189,33 @@ function allSettlements(): SettlementDetail[] {
   }
   const rows = days.reverse().flat()
 
-  // 첫 가맹점의 지난 입금 하나만 보류로 둔다(1곳 계정에서도, 그 가맹점을 골라도 보이게).
-  const firstId = merchants[0]?.id
-  const held = rows.filter((row) => row.depositDate < today && row.merchantId === firstId)[HELD_INDEX_FROM_TODAY]
-  if (held) {
-    held.status = 'held'
-    held.holdReason = HELD_REASON
+  const holds: DummyPayoutHold[] = []
+  for (const plan of HOLD_PLANS) {
+    const merchantId = merchants[plan.merchantIndex]?.id
+    const settlement = rows.filter((row) => row.depositDate < today && row.merchantId === merchantId)[plan.nth]
+    if (!settlement) continue
+    if (plan.status !== 'released') {
+      settlement.status = 'held'
+      settlement.holdReason = plan.reason
+    }
+    holds.push({
+      settlement,
+      reason: plan.reason,
+      status: plan.status,
+      releaseDate: releaseDateOf(plan.release, settlement.depositDate, today),
+    })
   }
+  // 원래 입금일 최근순(목록 정렬과 같게).
+  holds.sort((a, b) => b.settlement.depositDate.localeCompare(a.settlement.depositDate))
 
-  cache = { today, rows }
-  return rows
+  cache = { today, rows, holds }
+  return cache
 }
+
+const allSettlements = () => build().rows
+
+/** 미입금·지급보류 전체(원래 입금일 최근순). */
+export const allPayoutHolds = () => build().holds
 
 const monthOf = (key: string) => key.slice(0, 7)
 
@@ -175,7 +229,7 @@ export function buildSettlementHolds(scope: ScopeFilter | undefined) {
         merchantName: row.merchantName,
         depositDate: row.depositDate,
         amount: row.amount,
-        reason: row.holdReason ?? HELD_REASON,
+        reason: row.holdReason ?? 'limitExceeded',
       })),
   }
 }

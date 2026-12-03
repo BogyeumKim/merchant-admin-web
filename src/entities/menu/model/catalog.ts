@@ -4,6 +4,7 @@ import {
   CalendarDays,
   ChartColumn,
   CircleHelp,
+  CirclePause,
   CircleX,
   CreditCard,
   FileText,
@@ -180,8 +181,9 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
         items: [
           // 정산 내역은 필수 항목이라 늘 맨 위.
           { kind: 'page', id: 'history', titleKey: 'menu.settlementHistory', icon: Wallet },
-          // 앱 딥링크(`nav.open`)가 `/settlement/calendar`를 연다. id를 바꾸면 앱도 고쳐야 한다.
+          // 앱 딥링크(`nav.open`)가 `/settlement/calendar`·`/settlement/payout-holds`를 연다. id를 바꾸면 앱도 고쳐야 한다.
           { kind: 'page', id: 'calendar', titleKey: 'menu.settlementCalendar', icon: CalendarDays },
+          { kind: 'page', id: 'payout-holds', titleKey: 'menu.payoutHolds', icon: CirclePause },
           { kind: 'page', id: 'prepayments', titleKey: 'menu.prepayments', icon: HandCoins },
         ],
       },

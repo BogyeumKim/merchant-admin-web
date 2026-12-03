@@ -44,6 +44,7 @@ export const ko: Messages = {
   'menu.depositReport': '입금 리포트',
   'menu.vatReport': '부가세 신고 자료',
   'menu.settlementCalendar': '정산 달력',
+  'menu.payoutHolds': '미입금·지급보류 내역',
   'menu.notices': '공지사항',
   'menu.faq': '자주 묻는 질문',
   'menu.terms': '약관 및 정책',
@@ -337,6 +338,8 @@ export const ko: Messages = {
   'settle.hold.limitExceeded': '월 정산한도 초과',
   'settle.hold.insuranceExpired': '보증보험 만료',
   'settle.hold.cardReviewPending': '카드사 심사 진행 중',
+  'settle.hold.accountError': '입금 계좌 오류',
+  'settle.hold.garnishment': '압류·가압류',
   'settle.hold.bannerTitle': '정산이 잠시 멈췄어요',
   'settle.hold.reason': '사유: {reason}',
   'settle.hold.viewDetail': '자세히 보기',
@@ -460,6 +463,21 @@ export const ko: Messages = {
   'settle.cal.dayCount': '입금 {n}건',
   'settle.cal.dayEmpty': '이날은 입금이 없어요',
   'settle.cal.pickDay': '날짜를 누르면 그날 입금 내역이 보여요.',
+
+  'settle.payoutHold.status.held': '지급보류',
+  'settle.payoutHold.status.unpaid': '미입금',
+  'settle.payoutHold.status.released': '해제됨',
+  'settle.payoutHold.total': '금액 합계',
+  'settle.payoutHold.empty': '미입금·지급보류된 정산이 없어요',
+  'settle.payoutHold.listNotice': '원래 입금 예정일로 묶어 보여요. 해제된 건도 함께 있어요.',
+  'settle.payoutHold.releaseOn': '{date} 해제 예정',
+  'settle.payoutHold.releasedOn': '{date} 입금됨',
+  'settle.payoutHold.releaseUnknown': '해제일 미정',
+  'settle.payoutHold.guideTitle': '지급보류란?',
+  'settle.payoutHold.guideBody':
+    '월 정산한도 초과, 보증보험 만료, 압류 같은 사유로 입금을 잠시 멈춘 상태예요. 미입금은 입금 계좌 오류 등으로 입금하지 못한 건이에요. 사유가 해결되면 2~3영업일 안에 입금돼요.',
+  'settle.payoutHold.guideAction': '해결 방법은 고객센터에 문의해 주세요.',
+  'settle.payoutHold.contactMenu': '전체메뉴 > {menu}에서 문의할 수 있어요.',
 
   // 문자·카카오톡 결제 요청(payment-request)
   'paylink.channel.sms': '문자',

@@ -1,7 +1,7 @@
-import { HandCoins, Wallet } from 'lucide-react'
+import { CirclePause, HandCoins, Wallet } from 'lucide-react'
 
 import type { ListKind } from '@/entities/scoped-list'
-import { PREPAYMENT_STATUSES, SETTLEMENT_STATUSES } from '@/entities/settlement'
+import { PAYOUT_HOLD_STATUSES, PREPAYMENT_STATUSES, SETTLEMENT_STATUSES } from '@/entities/settlement'
 
 /**
  * 정산 탭 목록 종류 설정(틀은 `entities/scoped-list`, 거래 탭 목록과 같은 필터 시트·합계 카드).
@@ -35,6 +35,21 @@ export const SETTLEMENT_LIST_KINDS = {
     notice: 'settle.pre.applyHint',
     inset: 'none',
     // 선지급은 건이 드물어 1주로는 대개 비어 보인다(사용자 결정 2026-11-30: 기본 최근 3개월).
+    defaultPeriod: 'threeMonths',
+  },
+  payoutHolds: {
+    title: 'menu.payoutHolds',
+    statusTitle: 'txList.section.status',
+    statuses: PAYOUT_HOLD_STATUSES.map((value) => ({ value, label: `settle.payoutHold.status.${value}` as const })),
+    // 이 목록은 상태 자체가 정보라(멈춤·미입금·해제) 모든 행에 배지를 둔다.
+    plainStatuses: [],
+    methods: [],
+    total: { type: 'amount', label: 'settle.payoutHold.total' },
+    empty: 'settle.payoutHold.empty',
+    emptyIcon: CirclePause,
+    notice: 'settle.payoutHold.listNotice',
+    inset: 'none',
+    // 보류는 드물어 1주로는 대개 비어 보인다(선지급 내역과 같은 이유로 3개월).
     defaultPeriod: 'threeMonths',
   },
 } as const satisfies Record<string, ListKind>

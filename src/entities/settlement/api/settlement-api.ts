@@ -26,8 +26,17 @@ const won = z.number().int()
 export const SETTLEMENT_STATUSES = ['scheduled', 'paid', 'held'] as const
 export type SettlementStatus = (typeof SETTLEMENT_STATUSES)[number]
 
-/** 보류 사유(docs/references.md 6절). 서버 코드가 정해지면 맞춘다(docs/pending-decisions.md). */
-export const HOLD_REASONS = ['limitExceeded', 'insuranceExpired', 'cardReviewPending'] as const
+/**
+ * 보류 사유(docs/references.md 6절). 서버 코드가 정해지면 맞춘다(docs/pending-decisions.md).
+ * `accountError`(입금 계좌 오류로 입금 실패)와 `garnishment`(채권 압류·가압류)는 미입금·지급보류 내역과 함께 더했다.
+ */
+export const HOLD_REASONS = [
+  'limitExceeded',
+  'insuranceExpired',
+  'cardReviewPending',
+  'accountError',
+  'garnishment',
+] as const
 export type HoldReason = (typeof HOLD_REASONS)[number]
 
 export const PAYMENT_METHODS = ['card', 'easyPay', 'transfer'] as const

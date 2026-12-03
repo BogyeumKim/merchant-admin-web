@@ -1,4 +1,4 @@
-import type { PrepaymentStatus, SettlementStatus } from '@/entities/settlement'
+import type { PayoutHoldStatus, PrepaymentStatus, SettlementStatus } from '@/entities/settlement'
 import { useT, type MessageKey } from '@/shared/i18n'
 import { Badge, type BadgeTone } from '@/shared/ui/badge'
 
@@ -24,6 +24,19 @@ const PREPAYMENT: Record<PrepaymentStatus, { key: MessageKey; tone: BadgeTone }>
   paid: { key: 'settle.pre.status.paid', tone: 'success' },
   repaying: { key: 'settle.pre.status.repaying', tone: 'warning' },
   repaid: { key: 'settle.pre.status.repaid', tone: 'neutral' },
+}
+
+/** 지급보류는 돈이 멈춘 상태라 danger, 미입금은 계좌만 고치면 풀리는 대기라 warning, 해제는 끝난 건이라 success. */
+const PAYOUT_HOLD: Record<PayoutHoldStatus, { key: MessageKey; tone: BadgeTone }> = {
+  held: { key: 'settle.payoutHold.status.held', tone: 'danger' },
+  unpaid: { key: 'settle.payoutHold.status.unpaid', tone: 'warning' },
+  released: { key: 'settle.payoutHold.status.released', tone: 'success' },
+}
+
+export function PayoutHoldStatusBadge({ status }: { status: PayoutHoldStatus }) {
+  const t = useT()
+  const { key, tone } = PAYOUT_HOLD[status]
+  return <Badge tone={tone}>{t(key)}</Badge>
 }
 
 export function PrepaymentStatusBadge({ status }: { status: PrepaymentStatus }) {
