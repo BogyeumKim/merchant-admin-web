@@ -1,16 +1,17 @@
-import { createContext, use, type ReactNode } from 'react'
+import { createContext, use, type MouseEvent, type ReactNode } from 'react'
 import { PanelLeft } from 'lucide-react'
-import { useLocation, useNavigate, useOutlet, useResolvedPath } from 'react-router'
+import { useLocation, useNavigate, useOutlet, useResolvedPath, type To } from 'react-router'
 
 import { useT } from '@/shared/i18n'
 import { goBackAndWait, splitEntryOf, type SplitEntry } from '@/shared/lib/history'
+import { tryAcquireNavigation } from '@/shared/lib/navigation-lock'
 import { useIsExpandedLayout } from '@/shared/lib/use-expanded-layout'
 
 import { EmptyState } from './empty-state'
 
 /**
- * 지금 그리는 칸. 목록 칸은 좁은 창에서도 둔다(고른 항목 링크가 묶음 표시를 붙여야 접기·펼치기 뒤에도 맞게 돌아간다).
- * 상세 칸은 넓은 창 두 칸 배치에서만 있다.
+ * 지금 그리는 칸. 두 칸 모두 좁은 창에서도 둔다: 칸 안의 링크가 묶음 표시(`state.split`)를 붙여야
+ * 좁은 창에서 쌓은 히스토리도 펼친 뒤 한 묶음(한 화면)으로 이어진다.
  */
 type Pane =
   | {
@@ -19,53 +20,131 @@ type Pane =
       split: boolean
       /** 지금 주소가 묶음의 어느 항목인지(`location.state.split`). */
       entry: SplitEntry
-      /** 상세 칸에 연 항목의 경로(두 칸이고 상세가 열렸을 때만). 목록 행의 선택 표시에 쓴다. */
-      selectedPath: string | null
+      /** 목록 화면 경로(상세를 닫을 때 돌아갈 곳, 묶음 안 주소의 기준). */
+      listPath: string
       /** 지금 주소의 쿼리(목록 조건). 상세로 가도 이어 붙여 두 칸의 목록 조건이 그대로 남게 한다. */
       search: string
-      /** 목록 화면 경로(상세를 닫을 때 돌아갈 곳). */
-      listPath: string
+      /** 상세 칸에 주소로 연 항목이 있다(두 칸일 때만). 없으면 기본 항목이나 안내를 보여 주는 중이다. */
+      detailOpen: boolean
+      /** 선택 표시할 행의 경로(두 칸일 때만): 열린 항목, 아니면 기본 항목. */
+      selectedPath: string | null
     }
-  | { pane: 'detail' }
+  | {
+      pane: 'detail'
+      split: boolean
+      entry: SplitEntry
+      listPath: string
+      /** 항목 첫 화면 위에 칸 안에서 더 들어간 화면이다(예: 공지 목록 → 공지 상세). 칸 안 [뒤로]를 둔다. */
+      nested: boolean
+    }
 
 const PaneContext = createContext<Pane | null>(null)
 
-const DETAIL_PANE: Pane = { pane: 'detail' }
-
 /** 두 칸 배치 안의 칸이면 `Page`는 `<main>` 대신 칸 틀(`div`)이 된다(랜드마크 `main`은 두 칸 전체 하나). */
 export function useInSplitPane(): boolean {
-  const pane = use(PaneContext)
-  return pane !== null && (pane.pane === 'detail' || pane.split)
+  return use(PaneContext)?.split === true
 }
 
 /**
- * 화면 머리의 뒤로 버튼. 목록 칸은 묶음이 쌓은 만큼 더 되감아 묶음 밖으로 나가고(`1 + depth`), 두 칸의 상세 칸은
- * 뒤로 버튼을 두지 않는다(목록이 옆에 보이므로. 앱 뒤로가기는 웹 히스토리로 상세를 닫는다).
+ * 화면 머리의 뒤로 버튼이 되감을 칸 수(`null`이면 버튼 없음).
+ * - 목록 칸: 묶음이 쌓은 만큼 더 되감아 묶음 밖으로 나간다(`1 + depth`).
+ * - 두 칸의 상세 칸: 항목 첫 화면에는 두지 않는다(목록이 옆에 보이므로. 앱 뒤로가기는 웹 히스토리로 상세를 닫는다).
+ *   칸 안에서 더 들어간 화면이면 한 칸(칸 안에서 되돌아간다).
+ * - 그 밖(좁은 창 상세 포함): 한 칸.
  */
 export function usePaneBackSteps(): number | null {
   const pane = use(PaneContext)
-  if (pane?.pane === 'detail') return null
-  return 1 + (pane?.entry.depth ?? 0)
+  if (pane === null) return 1
+  if (pane.pane === 'list') return 1 + pane.entry.depth
+  if (!pane.split) return 1
+  return pane.nested ? 1 : null
+}
+
+/** 주소가 이 묶음 안(목록 경로 아래)인지. 묶음 밖(다른 메뉴)으로 가는 링크는 보통 이동이다. */
+const isInside = (listPath: string, to: string) => to.startsWith(`${listPath}/`)
+
+/** 묶음 안 주소의 항목 첫 화면 경로: 목록 경로 바로 아래 한 조각(`/menu/notices/7` → `/menu/notices`). */
+function itemRootOf(listPath: string, pathname: string): string {
+  const [first = ''] = pathname.slice(listPath.length + 1).split('/')
+  return `${listPath}/${first}`
+}
+
+const guardNavigation = (event: MouseEvent) => {
+  if (!tryAcquireNavigation()) event.preventDefault()
+}
+
+type PaneLinkProps = {
+  to: To
+  replace?: boolean
+  state?: { split: SplitEntry }
+  'aria-current'?: 'page'
+  onClick: (event: MouseEvent) => void
 }
 
 /**
- * 목록 칸 안에서 상세로 가는 링크의 이동 방법. 목록 칸 밖이면 `undefined`(보통 링크).
- * - 상세가 열린 두 칸에서 다른 항목을 고르면 replace: 뒤로가기가 본 항목을 하나씩 되밟지 않고 목록으로 돌아간다
- *   (Material 목록·상세). 처음 고를 때(그리고 좁은 창)는 push.
- * - 묶음 표시(`state.split`)를 붙여 넓은 창에서 목록을 다시 그리지 않게 한다.
- * - 지금 쿼리(목록 조건: 기간·상태 등)를 상세 주소에 이어 붙인다: 두 칸에서는 목록이 지금 주소의 쿼리를 읽으므로
- *   상세를 바꿔도 조건이 풀리지 않고, 좁은 창에서 상세를 연 채 펼쳐도 같은 조건의 목록이 나온다.
- * - 두 칸에서 지금 상세에 연 항목이면 `aria-current="page"`(행이 선택 모양을 그린다).
+ * 화면 이동 링크(`Link`)의 속성. 연타 잠금(`tryAcquireNavigation`)이 들어 있고, 목록·상세 묶음 안이면 칸이 이동 방법을 정한다.
+ * 목록 칸:
+ * - 처음 고르면(기본 항목을 보여 주는 중 포함) push, 상세가 열린 채 다른 항목을 고르면 replace(Material 목록·상세: 뒤로가기가
+ *   본 항목을 하나씩 되밟지 않고 목록으로 돌아간다). 칸 안에서 더 들어가 있었으면(depth > 1) 항목 첫 화면까지 되감은 뒤 바꾼다.
+ * - 기본 항목을 보여 주는 중에 그 행을 다시 누르면 주소를 그대로 둔다(같은 화면을 히스토리에 한 번 더 쌓지 않게).
+ * - 지금 쿼리(목록 조건)를 상세 주소에 이어 붙이고, 선택된 행이면 `aria-current="page"`(행이 선택 모양을 그린다).
+ * 상세 칸: 묶음 안 주소면 push + 묶음 표시(목록을 다시 그리지 않고 칸 안에서 넘어간다). 묶음 밖이면 보통 링크.
  */
-export function useListPaneLink(to: string | undefined) {
+export function usePaneLink(to: string): PaneLinkProps
+export function usePaneLink(to: string | undefined): PaneLinkProps | undefined
+export function usePaneLink(to: string | undefined): PaneLinkProps | undefined {
   const pane = use(PaneContext)
-  if (to === undefined || pane?.pane !== 'list') return undefined
-  const replace = pane.selectedPath !== null
+  const navigate = useNavigate()
+  if (to === undefined) return undefined
+  if (pane === null || !isInside(pane.listPath, to) || pane.pane === 'detail') {
+    const state = pane?.pane === 'detail' && isInside(pane.listPath, to) ? pushState(pane.entry) : undefined
+    return { to, state, onClick: guardNavigation }
+  }
+
+  const { entry, listPath, search, detailOpen, selectedPath } = pane
+  const current = selectedPath === to ? ('page' as const) : undefined
+  if (current && !detailOpen) {
+    return {
+      to: { pathname: listPath, search },
+      replace: true,
+      state: { split: entry },
+      'aria-current': current,
+      onClick: guardNavigation,
+    }
+  }
+  if (!detailOpen) {
+    return { to: { pathname: to, search }, state: pushState(entry), 'aria-current': current, onClick: guardNavigation }
+  }
+  const state = { split: { key: entry.key, depth: Math.min(entry.depth, 1) } }
   return {
-    to: { pathname: to, search: pane.search },
-    replace,
-    state: { split: { key: pane.entry.key, depth: replace ? pane.entry.depth : pane.entry.depth + 1 } },
-    'aria-current': pane.selectedPath === to ? ('page' as const) : undefined,
+    to: { pathname: to, search },
+    replace: true,
+    state,
+    'aria-current': current,
+    onClick: (event) => {
+      guardNavigation(event)
+      if (event.defaultPrevented || entry.depth <= 1) return
+      event.preventDefault()
+      void (async () => {
+        await goBackAndWait((delta) => navigate(delta), entry.depth - 1)
+        await navigate({ pathname: to, search }, { replace: true, state })
+      })()
+    },
+  }
+}
+
+const pushState = (entry: SplitEntry) => ({ split: { key: entry.key, depth: entry.depth + 1 } })
+
+/**
+ * 코드로 하는 화면 이동(행 선택 콜백 등)에 칸 규칙을 붙인다. 상세 칸에서 묶음 안 주소로 가면 묶음 표시를 붙여 칸 안에서 넘어간다.
+ * 연타 잠금은 부르는 쪽이 한다(`tryAcquireNavigation`).
+ */
+export function usePaneNavigate(): (to: string) => void {
+  const pane = use(PaneContext)
+  const navigate = useNavigate()
+  return (to) => {
+    const state = pane !== null && isInside(pane.listPath, to) ? pushState(pane.entry) : undefined
+    void navigate(to, { state })
   }
 }
 
@@ -86,9 +165,9 @@ export function useReplaceListSearch(): (search: string) => void {
       void navigate({ pathname: location.pathname, search }, { replace: true, state })
       return
     }
-    const { entry, listPath, selectedPath } = pane
+    const { entry, listPath, detailOpen } = pane
     const state = { split: { key: entry.key, depth: 0 } }
-    if (selectedPath === null) {
+    if (!detailOpen) {
       void navigate({ pathname: location.pathname, search }, { replace: true, state: { split: entry } })
       return
     }
@@ -99,31 +178,52 @@ export function useReplaceListSearch(): (search: string) => void {
   }
 }
 
+type DefaultDetail = {
+  /** 기본 항목의 주소. 목록에서 이 행을 선택 표시한다. 주소는 바꾸지 않는다(목록 주소 그대로). */
+  path: string
+  element: ReactNode
+}
+
 /**
  * 목록 → 상세 화면 묶음(canonical list-detail). 목록 화면(`children`)의 라우트 요소로 두고, 상세는 자식 라우트(`Outlet`)다.
- * 주소는 그대로다: 목록 `/…/history`, 상세 `/…/history/:id`.
+ * 주소는 그대로다: 목록 `/…/history`, 상세 `/…/history/:id`. 상세 칸 안에서 더 들어가는 주소(`/menu/notices/:id`)도
+ * 같은 묶음의 자식 라우트면 칸 안에서 열린다.
  * - 좁은 창(52.5rem 미만, 큰 글씨 포함): 지금과 같다. 상세 주소면 상세 화면만, 아니면 목록 화면만 그린다.
- * - 넓은 창: 왼쪽 목록(창 스크롤) + 오른쪽 상세 칸(화면 높이에 붙어 따로 스크롤). 고른 항목이 없으면 안내.
+ * - 넓은 창: 왼쪽 목록(창 스크롤) + 오른쪽 상세 칸(화면 높이에 붙어 따로 스크롤).
+ *   고른 항목이 없으면 `defaultDetail`(설정형 목록: Android 12L 설정처럼 첫 항목), 없으면 안내.
  *   상세를 바꿔도 목록은 그대로 있다(스크롤·필터·무한 목록 유지). 상세 칸만 짧게 나타난다.
- * 폭 상한은 64rem(`CardGrid`가 있는 탭 루트와 같은 틀): 거래 탭 루트 큰 제목과 목록 칸 왼쪽 끝이 같다.
+ * 폭 상한은 64rem(`CardGrid`가 있는 탭 루트와 같은 틀): 탭 루트 큰 제목과 목록 칸 왼쪽 끝이 같다.
  */
-export function ListDetailLayout({ children }: { children: ReactNode }) {
+export function ListDetailLayout({ children, defaultDetail }: { children: ReactNode; defaultDetail?: DefaultDetail }) {
   const t = useT()
   const expanded = useIsExpandedLayout()
   const detail = useOutlet()
   const location = useLocation()
   const listPath = useResolvedPath('.').pathname
-  const listPane: Pane = {
-    pane: 'list',
-    split: expanded,
-    entry: splitEntryOf(location),
-    selectedPath: expanded && detail !== null ? location.pathname : null,
-    search: location.search,
-    listPath,
-  }
-  const list = <PaneContext value={listPane}>{children}</PaneContext>
+  const entry = splitEntryOf(location)
+  const detailOpen = expanded && detail !== null
+  const selectedPath = !expanded
+    ? null
+    : detail !== null
+      ? itemRootOf(listPath, location.pathname)
+      : (defaultDetail?.path ?? null)
 
-  if (!expanded) return detail ?? list
+  const list = (
+    <PaneContext
+      value={{ pane: 'list', split: expanded, entry, listPath, search: location.search, detailOpen, selectedPath }}
+    >
+      {children}
+    </PaneContext>
+  )
+  const detailPane: Pane = {
+    pane: 'detail',
+    split: expanded,
+    entry,
+    listPath,
+    nested: detail !== null && location.pathname !== itemRootOf(listPath, location.pathname),
+  }
+
+  if (!expanded) return detail ? <PaneContext value={detailPane}>{detail}</PaneContext> : list
 
   return (
     <main className="mx-auto grid w-full max-w-5xl grid-cols-[minmax(20rem,2fr)_minmax(0,3fr)] items-start">
@@ -134,7 +234,7 @@ export function ListDetailLayout({ children }: { children: ReactNode }) {
         aria-label={t('listDetail.detailPane')}
         className="sticky top-0 h-dvh min-w-0 animate-pane-enter overflow-y-auto overscroll-contain border-l border-border"
       >
-        <PaneContext value={DETAIL_PANE}>{detail ?? <DetailPlaceholder />}</PaneContext>
+        <PaneContext value={detailPane}>{detail ?? defaultDetail?.element ?? <DetailPlaceholder />}</PaneContext>
       </section>
     </main>
   )

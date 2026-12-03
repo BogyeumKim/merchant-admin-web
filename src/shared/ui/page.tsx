@@ -55,7 +55,7 @@ type PageHeaderProps = {
  * 탭 루트: 왼쪽 정렬 큰 제목(28, 스크롤과 함께 올라간다).
  * 상세: 위에 붙는 헤더. [뒤로] 가운데 제목(17) [trailing]. 네이티브 내비게이션 바처럼 바탕은 canvas와 같고
  * 제목은 양쪽 칸 너비를 같게 잡아 정확히 가운데 둔다. 긴 제목은 줄바꿈한다(큰 글씨에서 잘리지 않게).
- * 뒤로 몇 칸 가는지는 칸이 정한다(`usePaneBackSteps`): 보통 1, 넓은 창 목록 칸은 상세를 연 만큼 더, 상세 칸은 버튼 없음.
+ * 뒤로 몇 칸 가는지는 칸이 정한다(`usePaneBackSteps`): 보통 1, 넓은 창 목록 칸은 상세를 연 만큼 더, 상세 칸은 항목 첫 화면이면 버튼 없음(칸 안에서 더 들어간 화면은 1).
  */
 export function PageHeader({ title, backTo, trailing }: PageHeaderProps) {
   const t = useT()

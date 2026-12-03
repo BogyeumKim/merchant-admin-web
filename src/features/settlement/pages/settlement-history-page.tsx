@@ -12,10 +12,9 @@ import {
 import { useT } from '@/shared/i18n'
 import { addDays, todayKey } from '@/shared/lib/date'
 import { formatDayHeading } from '@/shared/lib/format'
-import { tryAcquireNavigation } from '@/shared/lib/navigation-lock'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
-import { useListPaneLink } from '@/shared/ui/list-detail'
+import { usePaneLink } from '@/shared/ui/list-detail'
 import { ListRow } from '@/shared/ui/list-row'
 import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
@@ -116,16 +115,11 @@ function HoldBanner({ holds, showMerchant }: { holds: SettlementHolds['holds']; 
 /** 보류 건 상세 링크. 목록 행과 같이 목록·상세 칸의 이동 방법(넓은 창 replace·선택 표시)을 따른다. */
 function HoldDetailLink({ id }: { id: string }) {
   const t = useT()
-  const to = `/settlement/history/${id}`
-  const paneLink = useListPaneLink(to)
+  const link = usePaneLink(`/settlement/history/${id}`)
   return (
     <Link
-      to={to}
-      onClick={(event) => {
-        if (!tryAcquireNavigation()) event.preventDefault()
-      }}
       className="-my-2 inline-flex min-h-11 w-fit items-center font-semibold text-action-text underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-      {...paneLink}
+      {...link}
     >
       {t('settle.hold.viewDetail')}
     </Link>

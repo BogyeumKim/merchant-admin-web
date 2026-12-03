@@ -6,7 +6,7 @@ import { tryAcquireNavigation } from '@/shared/lib/navigation-lock'
 import { cn } from '@/shared/lib/utils'
 
 import { IconBadge } from './icon-badge'
-import { useListPaneLink } from './list-detail'
+import { usePaneLink } from './list-detail'
 
 type ListRowProps = {
   /** 왼쪽 원형 아이콘 배지. 다른 모양이 필요하면 `leading`. */
@@ -90,8 +90,8 @@ export function ListRow({
   ...aria
 }: ListRowProps) {
   const showChevron = chevron ?? to !== undefined
-  // 목록·상세 묶음의 목록 칸이면 이동 방법(push/replace)과 선택 표시를 칸이 정한다. 밖이면 보통 링크.
-  const paneLink = useListPaneLink(to)
+  // 목록·상세 묶음 안이면 이동 방법(push/replace)과 선택 표시를 칸이 정한다. 밖이면 보통 링크(연타 잠금만).
+  const link = usePaneLink(to)
   const lead = leading ?? (icon && <IconBadge icon={icon} muted={muted} />)
   const hasValue = value !== undefined || valueDescription !== undefined
 
@@ -124,19 +124,9 @@ export function ListRow({
 
   const classes = cn(rowClass, className)
 
-  if (to !== undefined) {
-    const guard = (event: MouseEvent) => {
-      if (!tryAcquireNavigation()) event.preventDefault()
-    }
+  if (link !== undefined) {
     return (
-      <Link
-        data-slot="list-row"
-        to={to}
-        onClick={guard}
-        className={cn(classes, pressableClass, selectedClass)}
-        {...paneLink}
-        {...aria}
-      >
+      <Link data-slot="list-row" className={cn(classes, pressableClass, selectedClass)} {...link} {...aria}>
         {content}
       </Link>
     )
