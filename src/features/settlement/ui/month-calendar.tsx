@@ -1,6 +1,6 @@
 import type { SettlementCalendar } from '@/entities/settlement'
 import { useT, type MessageKey } from '@/shared/i18n'
-import { formatCompactNumber, formatDayHeading, weekdayNames } from '@/shared/lib/format'
+import { formatCompactApprox, formatDayHeading, weekdayNames } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
 import { useHideAmounts, useLocale } from '@/shared/model/prefs-store'
 
@@ -73,10 +73,13 @@ type MonthCalendarProps = {
 }
 
 /**
- * 한 달 달력(일요일 시작). 칸 = 날짜 + 표시(●완료 ○예정 ◆보류) + 짧은 금액(ko "123만", en "1.2M").
+ * 한 달 달력(일요일 시작). 칸 = 날짜 + 표시(●완료 ○예정 ◆보류) + 그날 합계 어림 금액 하나(ko "1901만", en "19M").
  * react-day-picker(shadcn Calendar)는 칸이 정사각형 고정 크기라 금액 줄을 넣을 수 없어 표로 직접 그린다.
- * - 짧은 금액은 칸 폭이 2.5rem 이상일 때만 보인다(컨테이너 쿼리). 큰 글씨나 좁은 화면이면 표시만 남고
- *   금액은 아래 그날 내역·위 합계 카드에서 읽는다. 금액 숨기기(prefs)여도 표시만 남긴다.
+ * - 칸에는 금액을 하나만 둔다(완료·예정·보류 합). 종류별 금액은 위 합계 카드와 아래 그날 내역이 정확히 알려 준다.
+ * - 어림 금액은 칸 자기 폭(컨테이너 쿼리, rem)이 가장 긴 표기("9999만" 약 2.45rem)에 양옆 틈을 더한 2.75rem 이상일 때만 보인다.
+ *   모자라면(좁은 폰·큰 글씨) 표시만 남긴다: 금액이 칸 밖으로 넘쳐 옆 칸 금액과 붙어 읽히는 일("1900.5만3628.2만")이 없게.
+ *   화면 폭이 아니라 칸 폭으로 재므로 넓은 창 두 칸·큰 글씨(rem이 커짐)에도 같은 규칙이 맞는다.
+ * - 금액 숨기기(prefs)여도 표시만 남긴다.
  * - 모든 날짜가 버튼이다(입금 없는 날도 눌러 "입금 없음"을 확인). 스크린리더는 "12월 3일 (목), 입금 예정"처럼 읽고
  *   금액은 읽지 않는다(숨기기 설정을 지키고, 정확한 금액은 아래 내역이 읽는다).
  */
@@ -137,11 +140,11 @@ export function MonthCalendar({ month, today, selected, days, onSelect, label }:
                         {!hideAmounts && (
                           <span
                             className={cn(
-                              'text-xs tracking-tight whitespace-nowrap tabular-nums @max-[2.5rem]:hidden',
+                              'text-xs tracking-tight whitespace-nowrap tabular-nums @max-[2.75rem]:hidden',
                               AMOUNT_CLASS[mark],
                             )}
                           >
-                            {formatCompactNumber(day.paid + day.scheduled + day.held, locale)}
+                            {formatCompactApprox(day.paid + day.scheduled + day.held, locale)}
                           </span>
                         )}
                       </>

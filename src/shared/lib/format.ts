@@ -89,6 +89,8 @@ export function formatDayHeading(dateKey: string, locale: Locale): string {
 // ---- 차트·리포트용 짧은 표기 ----
 
 const compactNumber = perLocale((tag) => new Intl.NumberFormat(tag, { notation: 'compact', maximumFractionDigits: 1 }))
+// 반올림 자릿수를 주지 않으면 Intl 기본(정수부는 그대로, 2자리 미만일 때만 소수 한 자리)이라 가장 짧다.
+const compactApprox = perLocale((tag) => new Intl.NumberFormat(tag, { notation: 'compact' }))
 const percentFormat = perLocale((tag) => new Intl.NumberFormat(tag, { style: 'percent', maximumFractionDigits: 1 }))
 const keyMonthDay = perLocale((tag) =>
   tag === 'ko-KR'
@@ -113,6 +115,13 @@ function keyToUtcDate(dateKey: string): Date {
 
 /** 축 눈금처럼 좁은 칸의 숫자. ko "120만", en "1.2M" (금액 단위 글자는 붙이지 않는다) */
 export const formatCompactNumber = (value: number, locale: Locale) => compactNumber(locale).format(value)
+
+/**
+ * 달력 칸처럼 아주 좁은 자리의 어림 금액. ko "1901만"·"125만"·"1.2억", en "19M"·"1.3M"·"450K".
+ * 정확한 값은 옆이나 아래(합계·내역)가 알려 줄 때만 쓴다. 축 눈금은 값이 정확해야 하므로 `formatCompactNumber`
+ * (예: 1,250만 눈금이 en "13M"으로 바뀌면 안 된다).
+ */
+export const formatCompactApprox = (value: number, locale: Locale) => compactApprox(locale).format(value)
 
 /** 비율(0.123 → "12.3%"). 부호는 붙이지 않는다(방향은 부르는 쪽이 글자로 붙인다). */
 export const formatPercent = (ratio: number, locale: Locale) => percentFormat(locale).format(ratio)
