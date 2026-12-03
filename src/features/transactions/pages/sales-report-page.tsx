@@ -77,7 +77,9 @@ function stepperLabel(t: Translate, locale: Locale, unit: ReportUnit, from: stri
  * [범위] → [주간|월간] → [< 기간 >] → 격자(합계·증감 카드 / 시간대별 / 요일별 / 전 기간 비교) → 기준 안내.
  * 기간은 URL에 두지 않는다(앱이 쿼리 없이 이 경로로 바로 연다, nav.open 허용 쿼리를 늘리지 않음): 화면 안 상태로만 둔다.
  * 범위는 목록과 같은 메모리 store(`ScopePicker`)라 거래·정산 목록에서 고른 범위가 그대로 적용된다.
- * 펼친 폴더블에서는 카드 넷이 2×2(`CardGrid`), 폰·큰 글씨는 한 열.
+ * 펼친 폴더블(`CardGrid` 2칸)은 대시보드 표준 배치: 합계 카드가 맨 위 전체 폭, 높이가 비슷한 막대 차트 둘(시간대·요일)이
+ * 나란히, 누적 비교 선 차트는 아래 전체 폭. 짧은 합계 카드를 차트 옆에 두면 큰 빈칸이 생기고, 선 차트는 짝이 없어서다.
+ * 폰·큰 글씨는 한 열(`col-span-full`은 한 칸이면 아무것도 바꾸지 않는다).
  */
 export function SalesReportPage() {
   const t = useT()
@@ -153,7 +155,7 @@ function ReportBody({ report, periodName: name, offset, busy }: ReportBodyProps)
 
   return (
     <CardGrid aria-busy={busy} className={cn('transition-opacity motion-reduce:transition-none', busy && 'opacity-60')}>
-      <Card className="gap-1" aria-live="polite" aria-atomic>
+      <Card className="col-span-full gap-1" aria-live="polite" aria-atomic>
         <p className="text-sm font-medium text-muted-foreground">{t('report.total', { period: name })}</p>
         <Amount size="hero" value={report.total} />
         <p className="text-base font-semibold tabular-nums">
@@ -168,6 +170,7 @@ function ReportBody({ report, periodName: name, offset, busy }: ReportBodyProps)
           <HourChart key={`hour-${chartKey}`} report={report} format={format} />
           <WeekdayChart key={`weekday-${chartKey}`} report={report} format={format} />
           <CompareChart
+            className="col-span-full"
             key={`compare-${chartKey}`}
             report={report}
             format={format}
@@ -178,7 +181,7 @@ function ReportBody({ report, periodName: name, offset, busy }: ReportBodyProps)
           />
         </>
       ) : (
-        <Card padding="none">
+        <Card padding="none" className="col-span-full">
           <EmptyState icon={ChartColumn} title={t('report.empty')} />
         </Card>
       )}
@@ -297,6 +300,7 @@ function WeekdayChart({ report, format }: ChartProps) {
 }
 
 type CompareChartProps = ChartProps & {
+  className?: string
   periodName: string
   offset: number
   basis: string
@@ -307,7 +311,7 @@ type CompareChartProps = ChartProps & {
  * 이번 기간 vs 이전 기간 누적 매출(실선 vs 점선). 날짜가 아니라 "몇째 날"로 맞춰 겹친다(주는 요일, 달은 1일~31일).
  * 누적이라 진행 중인 기간도 "지금 이 시점에 앞서는지"가 바로 보인다(Shopify 비교 차트와 같은 방식).
  */
-function CompareChart({ report, format, periodName: name, offset, basis, change }: CompareChartProps) {
+function CompareChart({ className, report, format, periodName: name, offset, basis, change }: CompareChartProps) {
   const t = useT()
   const locale = useLocale()
   const previousName = periodName(t, locale, report.unit, offset - 1, previousPeriod(report).from)
@@ -337,6 +341,7 @@ function CompareChart({ report, format, periodName: name, offset, basis, change 
 
   return (
     <ChartCard
+      className={className}
       title={t(UNIT_TEXT[report.unit].compareTitle)}
       takeaway={takeaway}
       legend={
