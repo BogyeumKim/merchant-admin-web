@@ -6,7 +6,11 @@ import { useHideAmounts, useLocale } from '@/shared/model/prefs-store'
 
 type CalendarDay = SettlementCalendar['days'][number]
 
-/** 날짜 칸 표시 종류. 한 날에 여럿이면 보류 → 예정 → 완료 순으로 하나만 고른다(손이 가야 하는 것을 먼저). */
+/**
+ * 날짜 칸 표시 종류. 한 날에 여럿이면 보류 → 예정 → 완료 순으로 하나만 고른다(손이 가야 하는 것을 먼저).
+ * 칸 안 금액도 이 종류의 금액만 쓴다: 보류 표시 칸에 그날 전체 입금을 적으면 위 합계 카드의 "보류" 금액과 어긋난다
+ * (같은 날 다른 가맹점은 입금 완료). 그날의 나머지 입금은 날짜를 누르면 아래 목록에 나온다.
+ */
 export type DepositMarkKind = 'held' | 'scheduled' | 'paid'
 
 const markOf = (day: CalendarDay): DepositMarkKind => (day.held > 0 ? 'held' : day.scheduled > 0 ? 'scheduled' : 'paid')
@@ -144,7 +148,7 @@ export function MonthCalendar({ month, today, selected, days, onSelect, label }:
                               AMOUNT_CLASS[mark],
                             )}
                           >
-                            {formatCompactApprox(day.paid + day.scheduled + day.held, locale)}
+                            {formatCompactApprox(day[mark], locale)}
                           </span>
                         )}
                       </>

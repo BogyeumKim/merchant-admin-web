@@ -1,4 +1,10 @@
-import { dummyMerchantIdsInScope, getDummyMerchants, type ScopeFilter } from '@/entities/merchant'
+import {
+  dummyAccountDailySales,
+  dummyMerchantIdsInScope,
+  getDummyMerchants,
+  splitDummyAmount,
+  type ScopeFilter,
+} from '@/entities/merchant'
 import {
   ApiError,
   createSeededRandom,
@@ -25,24 +31,40 @@ import type {
 
 /**
  * 정산 더미 생성기. 서버 API가 생기면 이 파일을 지운다.
- * 일정산 D+2(평일 입금, 주말 매출은 월요일 입금에 합침)를 가정하고 오늘 기준 약 7개월 전부터 일주일 뒤까지 만든다.
+ * 일정산 D+2(평일 입금, 주말 매출은 월요일 입금에 합침)를 가정하고 오늘 기준 약 7개월 전부터 오늘까지의 매출이 들어갈 입금일까지 만든다.
  * 가맹점마다 입금이 따로 생긴다(가맹점 구성은 개발 계정 시나리오 `?devScenario=`를 따른다).
  * 값은 모두 가짜다(테스트상점, 샘플은행, 샘플카드 A …).
- * 크기는 앱 홈·매출 리포트 더미와 맞춘다: 계정 전체 하루 매출(평일 80만~140만, 주말 45만~95만)을 가맹점 수로 나눠
- * 한 달 입금이 수천만 원(매출 - 수수료)이 되게 한다. 시나리오(가맹점 수)가 달라도 계정 합계는 같은 크기다.
+ * 입금일마다 계정 전체 입금액을 먼저 정하고(아래) 가맹점 몫으로 나눈 뒤, 각 정산 행의 매출·취소·수수료를 입금액에서 거꾸로
+ * 만든다. 그래서 계정 합계는 시나리오(가맹점 수)와 상관없이 같고, 달력·입금 리포트의 날짜 합계가 정해 둔 값과 정확히 같다.
+ * - 최근 입금일(오늘로부터 며칠 전)은 앱 홈 더미와 같은 값으로 고정한다(`HOME_ALIGNED_DEPOSITS`).
+ * - 그 밖의 날은 매출 공용 더미(`dummyAccountDailySales`)의 매출 기간 합에서 수수료만큼 뺀 값이다.
  */
 
 const SEED = 20261129
 const DAYS_BACK = 220
-const DAYS_AHEAD = 7
 const FEE_RATE = 0.021
-const AVERAGE_TICKET = 23_000
-/** 계정 전체 하루 매출 범위(원). */
-const ACCOUNT_DAILY_SALES = { weekday: [800_000, 1_400_000], weekend: [450_000, 950_000] } as const
+/** 수수료 + 수수료 부가세가 매출에서 차지하는 몫(입금액 ≈ 매출 × (1 - 이 값)). */
+const DEDUCTION_RATE = FEE_RATE * 1.1
+const AVERAGE_TICKET = 33_000
 /** 입금을 만들 가맹점 수 상한(대리점 1,284곳을 모두 만들면 첫 응답이 멈춘다). 거래 더미와 같은 값. */
 const MAX_SETTLEMENT_MERCHANTS = 30
 
-export const DUMMY_ACCOUNT: DepositAccount = { bankName: '샘플은행', last4: '1234' }
+/**
+ * 오늘로부터 며칠 전(0 = 오늘, 입금 예정) → 계정 전체 입금액. 금요일인 2026-12-04에 열면 앱 홈 더미와 같다:
+ * 12/1 640,000 · 12/2 680,000 · 12/3 600,000 입금 완료, 오늘 12/4 1,110,000 입금 예정,
+ * 월요일 11/30은 주말 매출까지 합친 2,390,000(이번 주 합계 5,420,000).
+ * 다른 날에 열어 그 칸이 주말이면 입금일이 아니라 건너뛴다.
+ */
+const HOME_ALIGNED_DEPOSITS: ReadonlyMap<number, number> = new Map([
+  [-4, 2_390_000],
+  [-3, 640_000],
+  [-2, 680_000],
+  [-1, 600_000],
+  [0, 1_110_000],
+])
+
+/** 정산 계좌. 앱 홈 더미("샘플은행 ••0000")와 같은 계좌다. */
+export const DUMMY_ACCOUNT: DepositAccount = { bankName: '샘플은행', last4: '0000' }
 const CARD_ISSUERS = ['샘플카드 A', '샘플카드 B', '샘플카드 C', '샘플카드 D'] as const
 
 const isWeekend = (key: string) => {
@@ -52,42 +74,34 @@ const isWeekend = (key: string) => {
 
 const round10 = (value: number) => Math.round(value / 10) * 10
 
-/** `total`을 비율대로 나누고 마지막 몫에 나머지를 몰아 합이 정확히 맞게 한다. */
-function split(total: number, weights: readonly number[]): number[] {
-  const sum = weights.reduce((acc, weight) => acc + weight, 0)
-  const parts = weights.map((weight) => round10((total * weight) / sum))
-  const last = parts.length - 1
-  parts[last] = total - parts.slice(0, last).reduce((acc, part) => acc + part, 0)
-  return parts
-}
-
+/**
+ * 정산 한 건. 입금액(`amount`)을 먼저 받고 매출·취소·수수료·상계를 거꾸로 만들어 `amount`와 정확히 맞춘다
+ * (입금 = 매출 - 취소 - 수수료 - 수수료 부가세 + 상계).
+ */
 function buildDetail(
   rand: SeededRandom,
-  merchantCount: number,
   id: string,
   merchant: { id: string; name: string },
   depositDate: string,
   salesFrom: string,
   salesTo: string,
   today: string,
+  amount: number,
 ): SettlementDetail {
-  let grossSales = 0
-  for (let day = salesFrom; day <= salesTo; day = addDays(day, 1)) {
-    const [min, max] = ACCOUNT_DAILY_SALES[isWeekend(day) ? 'weekend' : 'weekday']
-    grossSales += round10(rand.int(min, max) / merchantCount)
-  }
-  const cancelAmount = rand.chance(0.45) ? round10(grossSales * (0.01 + rand.next() * 0.05)) : 0
-  const net = grossSales - cancelAmount
-  const fee = Math.round(net * FEE_RATE)
+  // 상계: 이전 정산 뒤에 들어온 취소를 이번 입금에서 뺀다. 가끔만 생기고 입금액의 1~5%로 둔다.
+  const adjustment = rand.chance(0.12) ? -round10((amount * rand.int(1, 5)) / 100) : 0
+  const estimatedNet = Math.round((amount - adjustment) / (1 - DEDUCTION_RATE))
+  const fee = Math.round(estimatedNet * FEE_RATE)
   const feeVat = Math.round(fee * 0.1)
-  // 상계: 이전 정산 뒤에 들어온 취소를 이번 입금에서 뺀다. 가끔만 생긴다.
-  // 입금액보다 커지지 않게 매출의 1~5%로 둔다.
-  const adjustment = rand.chance(0.12) ? -round10((net * rand.int(1, 5)) / 100) : 0
+  // 반올림 차이는 매출 쪽에서 맞춰 입금액이 정확히 `amount`가 되게 한다.
+  const net = amount - adjustment + fee + feeVat
+  const cancelAmount = rand.chance(0.45) ? round10(net * (0.01 + rand.next() * 0.05)) : 0
+  const grossSales = net + cancelAmount
   const transactionCount = Math.max(1, Math.round(grossSales / AVERAGE_TICKET))
 
   const methodShares = [70 + rand.int(0, 15), 10 + rand.int(0, 10), 3 + rand.int(0, 5)]
-  const methodAmounts = split(grossSales, methodShares)
-  const methodCounts = split(transactionCount, methodShares).map((count) => Math.max(0, count))
+  const methodAmounts = splitDummyAmount(grossSales, methodShares, 10)
+  const methodCounts = splitDummyAmount(transactionCount, methodShares, 1).map((count) => Math.max(0, count))
   const byMethod = (['card', 'easyPay', 'transfer'] as const satisfies readonly PaymentMethod[]).map((method, i) => ({
     method,
     amount: methodAmounts[i] ?? 0,
@@ -97,8 +111,8 @@ function buildDetail(
   const cardAmount = byMethod[0]?.amount ?? 0
   const cardCount = byMethod[0]?.count ?? 0
   const issuerShares = CARD_ISSUERS.map(() => rand.int(10, 40))
-  const issuerAmounts = split(cardAmount, issuerShares)
-  const issuerCounts = split(cardCount, issuerShares).map((count) => Math.max(0, count))
+  const issuerAmounts = splitDummyAmount(cardAmount, issuerShares, 10)
+  const issuerCounts = splitDummyAmount(cardCount, issuerShares, 1).map((count) => Math.max(0, count))
   const byCardIssuer = CARD_ISSUERS.map((issuer, i) => ({
     issuer,
     amount: issuerAmounts[i] ?? 0,
@@ -112,7 +126,7 @@ function buildDetail(
     depositDate,
     salesFrom,
     salesTo,
-    amount: net - fee - feeVat + adjustment,
+    amount,
     status: depositDate >= today ? 'scheduled' : 'paid',
     holdReason: null,
     grossSales,
@@ -130,7 +144,9 @@ function buildDetail(
 /**
  * 미입금·지급보류 예시(가맹점 순번, 그 가맹점의 지난 입금 중 최근부터 몇 번째, 사유, 상태, 해제일).
  * 첫 가맹점에도 두 건을 둬서 1곳 계정·한 가맹점을 골랐을 때도 보류 배너와 내역 화면이 비지 않게 한다.
- * 지금 보류 중(held)은 한 건만 둔다(앱 홈 더미의 "지급 보류 1건"과 맞춤). 미입금·해제 건은 따로 남긴다.
+ * 풀리지 않은 건(보류 중·미입금)은 보류 중 한 건뿐이다(앱 홈 더미의 할 일 "지급 보류 1건"과 맞춤). 나머지는 해제된 건이다.
+ * 보류 중 건은 이번 주가 아닌 날(오늘 기준 최근 지난 입금 중 11번째, 금요일 기준 2주 전 목요일)에 둔다:
+ * 이번 주 입금은 앱 홈과 같은 "입금 완료"로 보여야 한다.
  * - held·unpaid: 정산 상태를 보류로 바꾼다(보류 배너·정산 상세에 같은 사유가 보인다).
  * - released: 풀려서 들어온 건. 정산 상태는 입금완료 그대로다.
  * 해제일: `ahead`는 오늘 기준 다음 달 3일(월 정산 한도 갱신 뒤), `after`는 원래 입금일 n일 뒤, `null`은 미정.
@@ -144,10 +160,10 @@ type HoldPlan = {
   release: HoldRelease
 }
 const HOLD_PLANS: readonly HoldPlan[] = [
-  { merchantIndex: 0, nth: 2, reason: 'limitExceeded', status: 'held', release: { type: 'ahead' } },
+  { merchantIndex: 0, nth: 10, reason: 'limitExceeded', status: 'held', release: { type: 'ahead' } },
   { merchantIndex: 0, nth: 25, reason: 'insuranceExpired', status: 'released', release: { type: 'after', days: 9 } },
   { merchantIndex: 1, nth: 4, reason: 'garnishment', status: 'released', release: { type: 'after', days: 5 } },
-  { merchantIndex: 2, nth: 1, reason: 'accountError', status: 'unpaid', release: null },
+  { merchantIndex: 2, nth: 15, reason: 'accountError', status: 'released', release: { type: 'after', days: 4 } },
   { merchantIndex: 3, nth: 40, reason: 'cardReviewPending', status: 'released', release: { type: 'after', days: 6 } },
   { merchantIndex: 1, nth: 58, reason: 'accountError', status: 'released', release: { type: 'after', days: 3 } },
 ]
@@ -171,6 +187,16 @@ function releaseDateOf(release: HoldRelease, depositDate: string, today: string)
   return date
 }
 
+/** 입금일의 계정 전체 입금액: 최근 입금일은 앱 홈과 같은 고정값, 그 밖은 매출 기간 합에서 수수료를 뺀 값. */
+function accountDepositOn(depositDate: string, salesFrom: string, salesTo: string, today: string): number {
+  const offset = Math.round((Date.parse(depositDate) - Date.parse(today)) / 86_400_000)
+  const fixed = HOME_ALIGNED_DEPOSITS.get(offset)
+  if (fixed !== undefined) return fixed
+  let sales = 0
+  for (let day = salesFrom; day <= salesTo; day = addDays(day, 1)) sales += dummyAccountDailySales(day, today)
+  return round10(sales * (1 - DEDUCTION_RATE))
+}
+
 /**
  * 입금일 내림차순 전체 목록(같은 날은 가맹점 순). 날짜가 바뀌면 다시 만든다(오늘 기준 상태가 바뀌므로).
  * id에는 MID를 넣지 않고 가맹점 순번만 쓴다(id가 상세 주소에 들어가므로).
@@ -181,24 +207,33 @@ function build(): { rows: SettlementDetail[]; holds: DummyPayoutHold[] } {
 
   const rand = createSeededRandom(SEED)
   const merchants = getDummyMerchants().slice(0, MAX_SETTLEMENT_MERCHANTS)
+  // 가맹점마다 규모(0.5~1.5배)를 정해 두고 입금일마다 조금씩 흔든다.
+  const merchantSizes = merchants.map((_, index) => 0.5 + createSeededRandom(SEED + index).next())
   const days: SettlementDetail[][] = []
   const start = addDays(today, -DAYS_BACK)
   let salesFrom = addDays(start, -2)
-  for (let day = start; day <= addDays(today, DAYS_AHEAD); day = addDays(day, 1)) {
+  // 매출이 하루라도 있는 입금일까지 만든다(오늘 뒤 매출은 0이라 그 뒤 입금은 없다).
+  for (let day = start; salesFrom <= today; day = addDays(day, 1)) {
     if (isWeekend(day)) continue
     const salesTo = addDays(day, -2)
     if (salesTo < salesFrom) continue
+    const amount = accountDepositOn(day, salesFrom, salesTo, today)
+    const shares = splitDummyAmount(
+      amount,
+      merchantSizes.map((size) => size * (0.8 + 0.4 * rand.next())),
+      10,
+    )
     days.push(
       merchants.map((merchant, index) =>
         buildDetail(
           rand,
-          merchants.length,
           `stl-${day}-${String(index + 1).padStart(2, '0')}`,
           merchant,
           day,
           salesFrom,
           salesTo,
           today,
+          shares[index] ?? 0,
         ),
       ),
     )

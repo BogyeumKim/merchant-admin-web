@@ -2,8 +2,9 @@ import { createSeededRandom } from '@/shared/api'
 
 import { buildMerchantDetail } from './merchant-detail-dummy'
 
-/** 누가 봐도 가짜인 은행 이름. */
-const BANKS = ['테스트은행', '예시은행', '샘플은행'] as const
+/** 정산 계좌(누가 봐도 가짜). 앱 홈 더미("샘플은행 ••0000")·정산 더미의 입금 계좌와 같은 계좌다. */
+const DUMMY_BANK_NAME = '샘플은행'
+const DUMMY_ACCOUNT_LAST4 = '0000'
 
 /** MID마다 같은 값이 나오게 하는 시드(새로고침해도 같은 가맹점은 같은 계좌·수수료). */
 function seedOf(mid: string): number {
@@ -14,18 +15,17 @@ function seedOf(mid: string): number {
 
 /**
  * 정산 정보 더미. 가맹점은 상세 더미와 같은 목록에서 찾는다(없는 MID는 404).
- * 계좌번호는 처음부터 가린 모양으로만 만든다(원문 계좌번호를 만들지 않는다). 수수료율은 표본 값이다.
+ * 계좌번호는 처음부터 가린 모양으로만 만든다(원문 계좌번호를 만들지 않는다). 수수료율은 가맹점마다 다른 표본 값이다.
  */
 export function buildSettlementInfo(mid: string) {
   const merchant = buildMerchantDetail(mid)
   const random = createSeededRandom(seedOf(merchant.merchantId))
-  const last4 = String(random.int(0, 9999)).padStart(4, '0')
   // 0.05% 단위 표본 값. 체크카드 < 신용카드, 해외카드가 가장 높게(일반적인 순서만 흉내 낸다).
   const step = (min: number, max: number) => random.int(min, max) * 0.05
   return {
     merchantId: merchant.merchantId,
-    bankName: random.pick(BANKS),
-    accountNumberMasked: `***-****-${last4}`,
+    bankName: DUMMY_BANK_NAME,
+    accountNumberMasked: `***-****-${DUMMY_ACCOUNT_LAST4}`,
     cycleDays: random.int(1, 2),
     fees: [
       { method: 'credit', ratePercent: step(30, 50) },
