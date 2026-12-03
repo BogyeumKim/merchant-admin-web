@@ -1,0 +1,36 @@
+import { z } from 'zod'
+
+import { dummyResponse } from '@/shared/api'
+
+import { buildSettlementInfo } from './settlement-info-dummy'
+
+/** 수수료율을 보여 주는 결제수단(순서 = 화면 순서). */
+export const FEE_METHODS = ['credit', 'check', 'easyPay', 'overseas'] as const
+export type FeeMethod = (typeof FEE_METHODS)[number]
+
+/**
+ * 계좌번호는 서버가 가린 값만 받는다(`***-****-1234`처럼 끝 4자리만 숫자). 원문이 오면 화면에 그리지 않고
+ * `INVALID_RESPONSE`로 실패시킨다: 클라이언트에서 가리면 원문이 메모리·캐시에 남는다.
+ */
+const MASKED_ACCOUNT = /^[*-]*\d{4}$/
+
+export const settlementInfoSchema = z.object({
+  merchantId: z.string(),
+  bankName: z.string(),
+  accountNumberMasked: z.string().regex(MASKED_ACCOUNT),
+  /** 결제일 다음 영업일 기준 입금일(D+N의 N). */
+  cycleDays: z.number().int().min(0).max(30),
+  /** 결제수단별 수수료율(%, 부가세 별도). 서버가 주는 수단만 그린다. */
+  fees: z.array(z.object({ method: z.enum(FEE_METHODS), ratePercent: z.number().min(0).max(100) })),
+})
+export type SettlementInfo = z.infer<typeof settlementInfoSchema>
+
+/**
+ * 가맹점 한 곳의 정산 계좌·주기·수수료율(보기 전용, 변경은 고객센터).
+ * TODO(서버 계약 전): 서버가 생기면 아래 한 줄을
+ * `apiJson(\`/api/merchants/${encodeURIComponent(mid)}/settlement-info\`, settlementInfoSchema, { signal })`로 바꾸고
+ * `settlement-info-dummy.ts`를 지운다. 범위 밖이거나 없는 MID는 404로 가정한다.
+ */
+export function fetchSettlementInfo(mid: string, signal?: AbortSignal): Promise<SettlementInfo> {
+  return dummyResponse(settlementInfoSchema, () => buildSettlementInfo(mid), { signal })
+}

@@ -10,6 +10,7 @@ import {
   FileText,
   HandCoins,
   History,
+  Landmark,
   type LucideIcon,
   LogOut,
   Megaphone,
@@ -208,6 +209,8 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
         items: [
           // 앱 홈 "내 가맹점" 카드가 `nav.open`으로 이 경로(`/menu/merchant-info`)를 연다. id를 바꾸면 앱도 고쳐야 한다.
           { kind: 'page', id: 'merchant-info', titleKey: 'menu.merchantInfo', icon: Store },
+          // 계좌·수수료는 보기 전용(변경은 고객센터). 가맹점마다 달라 가맹점 정보와 같은 틀(1곳 바로, 여러 곳 목록)을 쓴다.
+          { kind: 'page', id: 'settlement-account', titleKey: 'menu.settlementAccount', icon: Landmark },
         ],
       },
       {

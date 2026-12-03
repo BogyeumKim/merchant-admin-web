@@ -23,7 +23,7 @@ export {
 } from './model/scope'
 export { applyScopeFromApp, clearScope, useScopeSelection, useSelectScope } from './model/scope-store'
 export { useMerchantScope } from './model/use-merchant-scope'
-export { dummyMerchantIdsInScope, getDummyMerchants } from './api/merchant-dummy'
+export { dummyMerchantIdsInScope, dummyScopeName, getDummyMerchants } from './api/merchant-dummy'
 export {
   fetchMerchants,
   MERCHANT_LIST_MAX_SIZE,
@@ -33,6 +33,8 @@ export {
 } from './api/merchant-list-api'
 export { fetchMerchant, type MerchantDetail } from './api/merchant-detail-api'
 export { useMerchantDetailData } from './queries/use-merchant-detail-data'
+export { FEE_METHODS, type FeeMethod, type SettlementInfo } from './api/settlement-info-api'
+export { useSettlementInfoData } from './queries/use-settlement-info-data'
 export { merchantDisplayName, merchantSearchFilters } from './model/merchant-search'
 export { useMerchantSearchData } from './queries/use-merchant-search-data'
 export {

@@ -1,0 +1,111 @@
+import { Store } from 'lucide-react'
+
+import { useSettlementInfoData, type FeeMethod, type SettlementInfo } from '@/entities/merchant'
+import { useT } from '@/shared/i18n'
+import { formatFeeRate } from '@/shared/lib/format'
+import { useLocale } from '@/shared/model/prefs-store'
+import { Card, Section } from '@/shared/ui/card'
+import { DetailList } from '@/shared/ui/detail-list'
+import { EmptyState } from '@/shared/ui/empty-state'
+import { ErrorState } from '@/shared/ui/error-state'
+import { Notice } from '@/shared/ui/notice'
+import { Skeleton } from '@/shared/ui/skeleton'
+
+const FEE_LABEL = {
+  credit: 'settlementInfo.fee.credit',
+  check: 'settlementInfo.fee.check',
+  easyPay: 'settlementInfo.fee.easyPay',
+  overseas: 'settlementInfo.fee.overseas',
+} as const satisfies Record<FeeMethod, string>
+
+/**
+ * 정산 계좌·주기·수수료율(보기 전용). 바꾸는 동작은 두지 않는다: 계좌·수수료는 계약 사항이라 고객센터를 거친다
+ * (토스페이먼츠·KG이니시스 가맹점 관리자도 조회만 열고 변경은 서류 접수로 받는다).
+ * 순서는 사장님이 가장 자주 확인하는 것부터: 돈이 들어오는 곳(계좌) → 언제(주기) → 얼마나 떼는지(수수료).
+ */
+export function SettlementInfoContent({ mid }: { mid: string }) {
+  const t = useT()
+  const query = useSettlementInfoData(mid)
+
+  if (query.isPending) return <SettlementInfoSkeleton />
+  if (query.isError) {
+    return (
+      <Card padding="none">
+        {query.error.status === 404 ? (
+          <EmptyState icon={Store} title={t('merchantInfo.notFound')} />
+        ) : (
+          <ErrorState error={query.error} onRetry={() => void query.refetch()} />
+        )}
+      </Card>
+    )
+  }
+  return <SettlementInfoView info={query.data} />
+}
+
+function SettlementInfoView({ info }: { info: SettlementInfo }) {
+  const t = useT()
+  const locale = useLocale()
+
+  return (
+    <>
+      {/* 서버 계약 전이라 모든 값이 가짜다. 실제 계좌로 오해하지 않게 맨 위에 둔다. */}
+      <Notice tone="warning" title={t('settlementInfo.sample.title')}>
+        {t('settlementInfo.sample.body')}
+      </Notice>
+
+      <Section title={t('settlementInfo.account')} padding="list">
+        <DetailList
+          items={[
+            { label: t('settlementInfo.bank'), value: info.bankName },
+            {
+              label: t('settlementInfo.accountNumber'),
+              value: info.accountNumberMasked,
+              hint: t('settlementInfo.accountMaskedHint'),
+            },
+            {
+              label: t('settlementInfo.cycle'),
+              value: t('settlementInfo.cycleValue', { days: info.cycleDays }),
+              hint: t('settlementInfo.cycleHint', { days: info.cycleDays }),
+            },
+          ]}
+        />
+      </Section>
+
+      <Section title={t('settlementInfo.fees')} action={<FeeVatHint />} padding="list">
+        <DetailList
+          items={info.fees.map((fee) => ({
+            label: t(FEE_LABEL[fee.method]),
+            value: formatFeeRate(fee.ratePercent, locale),
+          }))}
+        />
+      </Section>
+
+      <Notice title={t('settlementInfo.change.title')}>{t('settlementInfo.change.body')}</Notice>
+    </>
+  )
+}
+
+function FeeVatHint() {
+  const t = useT()
+  return <span className="text-sm text-muted-foreground">{t('settlementInfo.feeVatHint')}</span>
+}
+
+export function SettlementInfoSkeleton() {
+  const t = useT()
+  return (
+    <div role="status" aria-busy className="flex flex-col gap-6">
+      <span className="sr-only">{t('common.loading')}</span>
+      <Skeleton className="h-16 w-full rounded-lg" />
+      {[3, 4].map((rows) => (
+        <Card key={rows} className="gap-5">
+          {Array.from({ length: rows }, (_, index) => (
+            <div key={index} className="flex justify-between gap-4">
+              <Skeleton className="h-4 w-20" />
+              <Skeleton className="h-4 w-28" />
+            </div>
+          ))}
+        </Card>
+      ))}
+    </div>
+  )
+}

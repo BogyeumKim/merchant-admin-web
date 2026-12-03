@@ -10,7 +10,7 @@ import {
 } from '@/entities/merchant'
 import { useT, type MessageKey } from '@/shared/i18n'
 import { Badge, type BadgeTone } from '@/shared/ui/badge'
-import { Card, CardTitle, Section } from '@/shared/ui/card'
+import { Card, Section } from '@/shared/ui/card'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { ErrorState } from '@/shared/ui/error-state'
 import { ListRow, RowList } from '@/shared/ui/list-row'
@@ -93,10 +93,18 @@ function MerchantDetailView({ merchant }: { merchant: MerchantDetail }) {
         </RowList>
       </Section>
 
-      <Card>
-        <CardTitle>{t('merchantInfo.settlement')}</CardTitle>
-        <p className="text-sm text-muted-foreground">{t('merchantInfo.settlementPreparing')}</p>
-      </Card>
+      {/* 정산 계좌·수수료는 전체메뉴에도 따로 있는 화면이라 여기서는 그 화면으로 잇기만 한다(같은 내용을 두 곳에 그리지 않게). */}
+      <Section title={t('merchantInfo.settlement')} padding="list">
+        <RowList inset="none">
+          <li>
+            <ListRow
+              to={`/menu/settlement-account/${encodeURIComponent(merchant.merchantId)}`}
+              title={t('menu.settlementAccount')}
+              description={t('merchantInfo.settlementHint')}
+            />
+          </li>
+        </RowList>
+      </Section>
     </>
   )
 }

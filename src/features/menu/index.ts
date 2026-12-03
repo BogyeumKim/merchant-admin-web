@@ -1,5 +1,6 @@
 export { MenuDetailPage } from './pages/menu-detail-page'
-export { MerchantInfoDetailPage } from './pages/merchant-info-detail-page'
+export { MerchantInfoDetailPage } from './pages/merchant-info-page'
 export { MenuPage } from './pages/menu-page'
 export { NoticeDetailPage } from './pages/notice-detail-page'
+export { SettlementAccountDetailPage } from './pages/settlement-account-page'
 export { TermsDetailPage } from './pages/terms-detail-page'

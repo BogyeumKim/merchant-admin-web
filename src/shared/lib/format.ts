@@ -140,3 +140,11 @@ export function weekdayNames(locale: Locale): { narrow: string; long: string }[]
     return { narrow: weekdayFormat.narrow(locale).format(date), long: weekdayFormat.long(locale).format(date) }
   })
 }
+
+// 퍼센트는 소수 둘째 자리까지 늘 보여 준다(2.5%와 2.50%가 다른 값처럼 보이지 않게, 수수료율 표기 관례).
+const feeRateFormat = perLocale(
+  (tag) => new Intl.NumberFormat(tag, { style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+)
+
+/** 수수료율 퍼센트 값(2.5 = 2.5%) → "2.50%". 비율(0.123)을 받는 `formatPercent`와 다르다. */
+export const formatFeeRate = (percent: number, locale: Locale) => feeRateFormat(locale).format(percent / 100)

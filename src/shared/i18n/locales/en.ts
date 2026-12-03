@@ -56,6 +56,7 @@ export const en = {
   'menu.externalUnavailable': 'Not available yet',
   'menu.settings': 'Settings',
   'menu.signOut': 'Sign out',
+  'menu.settlementAccount': 'Settlement account and fees',
 
   'unavailable.unavailable.title': 'You haven’t signed up for this service',
   'unavailable.unavailable.badge': 'Not in use',
@@ -281,7 +282,27 @@ export const en = {
   'merchantInfo.feature.cancelRequest': 'Request cancellations',
   'merchantInfo.featureStatus.available': 'In use',
   'merchantInfo.settlement': 'Settlement',
-  'merchantInfo.settlementPreparing': 'Coming soon. We’ll show your settlement cycle and account here.',
+  // 정산 계좌·수수료 / 서류 발급 / 앱 정보(전체메뉴)
+  'merchantInfo.settlementHint': 'Account, payout schedule and fee rates',
+
+  'settlementInfo.sample.title': 'Sample values',
+  'settlementInfo.sample.body': 'The account, schedule and rates below are made up for testing.',
+  'settlementInfo.account': 'Payout account',
+  'settlementInfo.bank': 'Bank',
+  'settlementInfo.accountNumber': 'Account number',
+  'settlementInfo.accountMaskedHint': 'Only the last 4 digits are shown.',
+  'settlementInfo.cycle': 'Payout schedule',
+  'settlementInfo.cycleValue': 'D+{days}',
+  'settlementInfo.cycleHint': 'Paid {days} business day(s) after the payment date.',
+  'settlementInfo.fees': 'Fee rates by payment method',
+  'settlementInfo.feeVatHint': 'VAT not included',
+  'settlementInfo.fee.credit': 'Credit card',
+  'settlementInfo.fee.check': 'Debit card',
+  'settlementInfo.fee.easyPay': 'Easy pay',
+  'settlementInfo.fee.overseas': 'Overseas card',
+  'settlementInfo.change.title': 'To change these',
+  'settlementInfo.change.body':
+    'Account, schedule and fee changes go through customer support. You can’t change them in the app.',
 
   'notice.important': 'Important',
   'notice.unread': 'Unread',

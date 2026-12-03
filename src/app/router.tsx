@@ -72,6 +72,10 @@ const routes: RouteObject[] = [
             path: 'merchant-info/:mid',
             lazy: async () => ({ Component: (await import('@/features/menu')).MerchantInfoDetailPage }),
           },
+          {
+            path: 'settlement-account/:mid',
+            lazy: async () => ({ Component: (await import('@/features/menu')).SettlementAccountDetailPage }),
+          },
         ],
       },
       // 디자인 시안: 개발 서버에서만 등록한다. 운영 빌드는 이 분기가 false로 고정돼 시안 chunk가 생기지 않는다.

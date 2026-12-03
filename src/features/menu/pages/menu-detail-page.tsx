@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { useParams } from 'react-router'
 
 import { MenuPlaceholderPage } from '@/entities/menu'
@@ -5,14 +6,25 @@ import { MenuPlaceholderPage } from '@/entities/menu'
 import { FaqPage } from './faq-page'
 import { MerchantInfoPage } from './merchant-info-page'
 import { NoticesPage } from './notices-page'
+import { SettlementAccountPage } from './settlement-account-page'
 import { TermsPage } from './terms-page'
+
+/**
+ * 만든 화면(메뉴 id → 화면). 카탈로그에만 있고 여기 없는 메뉴는 자리표시로 그린다.
+ * 객체가 아니라 Map인 이유: 주소 조각이 `constructor` 같은 프로토타입 이름이어도 화면으로 잘못 찾지 않게.
+ * 컴포넌트가 아니라 요소를 담는다: 렌더 중에 고른 컴포넌트 변수로 그리면 React가 매번 새 컴포넌트로 볼 수 있다.
+ */
+const PAGES = new Map<string, ReactNode>([
+  ['merchant-info', <MerchantInfoPage />],
+  ['settlement-account', <SettlementAccountPage />],
+  ['notices', <NoticesPage />],
+  ['faq', <FaqPage />],
+  ['terms', <TermsPage />],
+])
 
 /** `/menu/:menuId`. 만든 화면만 전용 페이지로 보내고 나머지는 자리표시. */
 export function MenuDetailPage() {
   const { menuId } = useParams()
-  if (menuId === 'notices') return <NoticesPage />
-  if (menuId === 'faq') return <FaqPage />
-  if (menuId === 'terms') return <TermsPage />
-  if (menuId === 'merchant-info') return <MerchantInfoPage />
-  return <MenuPlaceholderPage tab="menu" itemId={menuId} />
+  const page = menuId === undefined ? undefined : PAGES.get(menuId)
+  return page ?? <MenuPlaceholderPage tab="menu" itemId={menuId} />
 }
