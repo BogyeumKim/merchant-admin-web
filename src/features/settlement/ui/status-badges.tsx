@@ -1,5 +1,6 @@
 import type { PayoutHoldStatus, PrepaymentStatus, SettlementStatus } from '@/entities/settlement'
 import { useT, type MessageKey } from '@/shared/i18n'
+import { todayKey } from '@/shared/lib/date'
 import { Badge, type BadgeTone } from '@/shared/ui/badge'
 
 /**
@@ -12,10 +13,17 @@ const SETTLEMENT: Record<SettlementStatus, { key: MessageKey; tone: BadgeTone }>
   held: { key: 'settle.status.held', tone: 'danger' },
 }
 
-export function SettlementStatusBadge({ status }: { status: SettlementStatus }) {
+/**
+ * 입금예정 중 입금일이 오늘인 건은 "오늘 입금 예정"으로 쓴다(토스 등 국내 금융 앱 관행).
+ * 돈이 실제로 들어오기 전이라 "입금완료"로 앞당기지 않고, 화면이 아니라 입금일(데이터)로 가른다.
+ */
+function settlementStatusKey(status: SettlementStatus, depositDate: string): MessageKey {
+  return status === 'scheduled' && depositDate === todayKey() ? 'settle.status.dueToday' : SETTLEMENT[status].key
+}
+
+export function SettlementStatusBadge({ status, depositDate }: { status: SettlementStatus; depositDate: string }) {
   const t = useT()
-  const { key, tone } = SETTLEMENT[status]
-  return <Badge tone={tone}>{t(key)}</Badge>
+  return <Badge tone={SETTLEMENT[status].tone}>{t(settlementStatusKey(status, depositDate))}</Badge>
 }
 
 /** 상환완료는 끝난 건이라 중립으로 둔다(진행 중인 건이 눈에 띄게). */

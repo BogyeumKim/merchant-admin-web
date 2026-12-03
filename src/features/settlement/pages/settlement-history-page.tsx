@@ -86,7 +86,11 @@ function SettlementRow({ item, showMerchant }: { item: SettlementItem; showMerch
       title={t('settle.history.sales', { range: formatDateRange(item.salesFrom, item.salesTo, locale) })}
       caption={showMerchant ? item.merchantName : undefined}
       value={<Amount value={item.amount} />}
-      valueDescription={exceptionBadge(KIND, item.status, <SettlementStatusBadge status={item.status} />)}
+      valueDescription={exceptionBadge(
+        KIND,
+        item.status,
+        <SettlementStatusBadge status={item.status} depositDate={item.depositDate} />,
+      )}
     />
   )
 }

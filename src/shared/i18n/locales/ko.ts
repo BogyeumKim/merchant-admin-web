@@ -401,6 +401,7 @@ export const ko: Messages = {
   'settle.status.scheduled': '입금예정',
   'settle.status.paid': '입금완료',
   'settle.status.held': '보류',
+  'settle.status.dueToday': '오늘 입금 예정',
   'settle.hold.limitExceeded': '월 정산한도 초과',
   'settle.hold.insuranceExpired': '보증보험 만료',
   'settle.hold.cardReviewPending': '카드사 심사 진행 중',

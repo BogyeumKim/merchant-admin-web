@@ -243,7 +243,7 @@ function DepositRow({ item, showMerchant }: { item: SettlementItem; showMerchant
       title={showMerchant ? item.merchantName : sales}
       description={showMerchant ? sales : undefined}
       value={<Amount value={item.amount} />}
-      valueDescription={<SettlementStatusBadge status={item.status} />}
+      valueDescription={<SettlementStatusBadge status={item.status} depositDate={item.depositDate} />}
     />
   )
 }

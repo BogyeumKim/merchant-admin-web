@@ -38,6 +38,10 @@ const MARK_LABEL: Record<DepositMarkKind, MessageKey> = {
   held: 'settle.cal.held',
 }
 
+/** 오늘 칸의 입금예정은 정산 배지와 같이 "오늘 입금 예정"으로 읽는다(아직 들어오지 않은 돈이라 표시는 ○ 그대로). */
+const markLabelOf = (kind: DepositMarkKind, isToday: boolean): MessageKey =>
+  kind === 'scheduled' && isToday ? 'settle.status.dueToday' : MARK_LABEL[kind]
+
 function DepositMark({ kind }: { kind: DepositMarkKind }) {
   return <span aria-hidden className={cn('inline-block size-1.5 shrink-0', MARK_CLASS[kind])} />
 }
@@ -122,7 +126,9 @@ export function MonthCalendar({ month, today, selected, days, onSelect, label }:
                     aria-pressed={date === selected}
                     aria-current={isToday ? 'date' : undefined}
                     aria-label={
-                      mark ? t('settle.cal.dayLabel', { date: heading, status: t(MARK_LABEL[mark]) }) : heading
+                      mark
+                        ? t('settle.cal.dayLabel', { date: heading, status: t(markLabelOf(mark, isToday)) })
+                        : heading
                     }
                     className={cn(
                       '@container flex min-h-14 w-full flex-col items-center gap-1 rounded-xl py-1.5 transition-colors outline-none hover:bg-muted/60 active:bg-muted',

@@ -407,6 +407,7 @@ export const en = {
   'settle.status.scheduled': 'Scheduled',
   'settle.status.paid': 'Deposited',
   'settle.status.held': 'On hold',
+  'settle.status.dueToday': 'Due today',
   'settle.hold.limitExceeded': 'Monthly settlement limit exceeded',
   'settle.hold.insuranceExpired': 'Surety insurance expired',
   'settle.hold.cardReviewPending': 'Card issuer review in progress',

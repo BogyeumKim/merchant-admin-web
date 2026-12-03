@@ -56,7 +56,7 @@ function DetailBody({ detail }: { detail: SettlementDetail }) {
 
       <Card>
         <div className="flex flex-col items-start gap-2">
-          <SettlementStatusBadge status={detail.status} />
+          <SettlementStatusBadge status={detail.status} depositDate={detail.depositDate} />
           <Amount size="hero" value={detail.amount} />
         </div>
         <DetailRows>
