@@ -3,6 +3,7 @@ import { useParams } from 'react-router'
 
 import { MenuPlaceholderPage } from '@/entities/menu'
 
+import { AppInfoPage } from './app-info-page'
 import { DocumentsPage } from './documents-page'
 import { FaqPage } from './faq-page'
 import { MerchantInfoPage } from './merchant-info-page'
@@ -22,6 +23,7 @@ const PAGES = new Map<string, ReactNode>([
   ['notices', <NoticesPage />],
   ['faq', <FaqPage />],
   ['terms', <TermsPage />],
+  ['app-info', <AppInfoPage />],
 ])
 
 /** `/menu/:menuId`. 만든 화면만 전용 페이지로 보내고 나머지는 자리표시. */

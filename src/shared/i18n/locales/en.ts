@@ -58,6 +58,7 @@ export const en = {
   'menu.signOut': 'Sign out',
   'menu.settlementAccount': 'Settlement account and fees',
   'menu.documents': 'Documents',
+  'menu.appInfo': 'App info',
 
   'unavailable.unavailable.title': 'You haven’t signed up for this service',
   'unavailable.unavailable.badge': 'Not in use',
@@ -336,6 +337,11 @@ export const en = {
   'doc.done.issuedAt': 'Issued at',
   'doc.done.noFile': 'Saving and sharing files isn’t supported yet.',
   'doc.done.confirm': 'Done',
+
+  'appInfo.version': 'Version',
+  'appInfo.appVersionHint': 'The app version is shown in Settings.',
+  'appInfo.openSource': 'Open-source licenses',
+  'appInfo.openSourcePreparing': 'We’ll list the open-source software we use here soon.',
 
   'notice.important': 'Important',
   'notice.unread': 'Unread',

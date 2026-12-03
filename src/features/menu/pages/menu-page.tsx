@@ -8,6 +8,7 @@ import { Page, PageContent, PageHeader } from '@/shared/ui/page'
  * 전체메뉴 탭 루트. 액션 메뉴는 앱에 요청만 한다.
  * - 설정: 비밀번호 변경·알림 설정은 앱 네이티브 화면이라 `nav.openNative`로 열어 달라고 한다.
  * - 로그아웃: 앱이 확인 대화상자 → 서버 로그아웃 → `auth.cleared`.
+ * 웹 버전은 맨 아래 작은 줄 대신 계정 묶음의 "앱 정보" 화면(`/menu/app-info`)에 둔다.
  */
 export function MenuPage() {
   const t = useT()
@@ -35,10 +36,6 @@ export function MenuPage() {
             }
           }}
         />
-        {/* 문의할 때 어느 배포를 보고 있는지 알 수 있게 맨 아래 작게 둔다(앱 버전은 앱 설정 화면에 있다). */}
-        <p className="px-1 text-center text-xs text-muted-foreground tabular-nums">
-          {t('menu.webVersion')} {__WEB_VERSION__}
-        </p>
       </PageContent>
     </Page>
   )

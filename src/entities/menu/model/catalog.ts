@@ -11,6 +11,7 @@ import {
   Files,
   HandCoins,
   History,
+  Info,
   Landmark,
   type LucideIcon,
   LogOut,
@@ -237,6 +238,8 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
         titleKey: 'section.account',
         items: [
           { kind: 'action', id: 'settings', titleKey: 'menu.settings', icon: Settings, action: 'openSettings' },
+          // 웹 버전·오픈소스 고지. 앱 버전·알림 설정은 앱 네이티브 설정에 있다(웹에 두지 않는다).
+          { kind: 'page', id: 'app-info', titleKey: 'menu.appInfo', icon: Info },
           { kind: 'action', id: 'sign-out', titleKey: 'menu.signOut', icon: LogOut, action: 'signOut' },
         ],
       },

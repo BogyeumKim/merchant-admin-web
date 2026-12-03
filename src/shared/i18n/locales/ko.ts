@@ -59,6 +59,7 @@ export const ko: Messages = {
   'menu.signOut': '로그아웃',
   'menu.settlementAccount': '정산 계좌·수수료',
   'menu.documents': '서류 발급',
+  'menu.appInfo': '앱 정보',
 
   'unavailable.unavailable.title': '신청하지 않은 서비스예요',
   'unavailable.unavailable.badge': '미사용',
@@ -333,6 +334,11 @@ export const ko: Messages = {
   'doc.done.issuedAt': '발급 일시',
   'doc.done.noFile': '파일 저장·공유는 아직 지원하지 않아요.',
   'doc.done.confirm': '확인',
+
+  'appInfo.version': '버전',
+  'appInfo.appVersionHint': '앱 버전은 설정에서 볼 수 있어요.',
+  'appInfo.openSource': '오픈소스 라이선스',
+  'appInfo.openSourcePreparing': '사용한 오픈소스 소프트웨어 목록은 준비 중이에요.',
 
   'notice.important': '중요',
   'notice.unread': '읽지 않음',
