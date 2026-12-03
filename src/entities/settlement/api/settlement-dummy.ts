@@ -8,6 +8,7 @@ import {
 import {
   ApiError,
   createSeededRandom,
+  dummySeed,
   paginateDummy,
   type CursorPageParams,
   type ListTotal,
@@ -206,7 +207,6 @@ function build(): { rows: SettlementDetail[]; holds: DummyPayoutHold[] } {
   const today = todayKey()
   if (cache?.today === today) return cache
 
-  const rand = createSeededRandom(SEED)
   const merchants = getDummyMerchants().slice(0, MAX_SETTLEMENT_MERCHANTS)
   // 가맹점마다 규모(0.5~1.5배)를 정해 두고 입금일마다 조금씩 흔든다.
   const merchantSizes = merchants.map((_, index) => 0.5 + createSeededRandom(SEED + index).next())
@@ -219,15 +219,18 @@ function build(): { rows: SettlementDetail[]; holds: DummyPayoutHold[] } {
     // 입금일 전날까지의 매출(월요일이면 금요일부터 일요일까지)을 이번 입금에 담는다.
     const salesTo = addDays(day, -1)
     const amount = accountDepositOn(day, salesFrom, salesTo, today)
+    // 난수는 입금일마다(몫), 입금일 × 가맹점마다(정산 행) 따로 시드를 정한다. 하나를 차례로 나눠 쓰면 "오늘"이나
+    // 가맹점 수가 바뀔 때 뒤쪽 행이 모두 밀려 같은 날의 같은 정산이 열 때마다 다른 값이 된다.
+    const dayRand = createSeededRandom(dummySeed(SEED, day))
     const shares = splitDummyAmount(
       amount,
-      merchantSizes.map((size) => size * (0.8 + 0.4 * rand.next())),
+      merchantSizes.map((size) => size * (0.8 + 0.4 * dayRand.next())),
       10,
     )
     days.push(
       merchants.map((merchant, index) =>
         buildDetail(
-          rand,
+          createSeededRandom(dummySeed(SEED, day, merchant.id)),
           `stl-${day}-${String(index + 1).padStart(2, '0')}`,
           merchant,
           day,

@@ -1,4 +1,5 @@
-import { ApiError, createSeededRandom, paginateDummy, type CursorPageParams } from '@/shared/api'
+import { ApiError, createSeededRandom, dummyNowMs, paginateDummy, type CursorPageParams } from '@/shared/api'
+import { todayKey } from '@/shared/lib/date'
 
 /** 화면 확인용 가짜 공지. 제목·본문 모두 "예시"임이 드러나게 쓴다. */
 const TOPICS = [
@@ -24,12 +25,14 @@ type DummyNotice = {
   paragraphs: string[]
 }
 
-let cache: DummyNotice[] | null = null
+let cache: { today: string; rows: DummyNotice[] } | null = null
 
+/** 게시 시각은 더미의 "지금"(오늘 9시)부터 거슬러 정한다(실제 지금 시각을 쓰면 여는 시각마다 날짜가 달라진다). */
 function allNotices(): DummyNotice[] {
-  if (cache) return cache
+  const today = todayKey()
+  if (cache?.today === today) return cache.rows
   const random = createSeededRandom(20261129)
-  let at = Date.now() - 2 * 3_600_000
+  let at = dummyNowMs(today) - 2 * 3_600_000
   const rows: DummyNotice[] = []
   for (let index = 1; index <= NOTICE_COUNT; index += 1) {
     const topic = random.pick(TOPICS)
@@ -52,7 +55,7 @@ function allNotices(): DummyNotice[] {
   }
   // 서버처럼 중요 공지를 먼저, 그다음 최신순.
   rows.sort((a, b) => Number(b.important) - Number(a.important) || b.publishedAt.localeCompare(a.publishedAt))
-  cache = rows
+  cache = { today, rows }
   return rows
 }
 

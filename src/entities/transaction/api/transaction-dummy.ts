@@ -8,6 +8,8 @@ import {
 import {
   ApiError,
   createSeededRandom,
+  dummyNowMs,
+  dummySeed,
   paginateDummy,
   type CursorPageParams,
   type ListTotal,
@@ -31,10 +33,11 @@ import type { Transaction, TransactionFilters } from './transaction-api'
  * 거래 탭 더미 데이터. 서버가 생기면 이 파일을 지운다.
  * 값은 모두 가짜다: 상점명 "테스트상점 n호점", 상품명 "샘플 상품 A", 카드사 "샘플카드 A",
  * 카드번호 앞자리는 실제 발급사 번호(BIN)로 쓰이지 않는 9999로 시작한다.
- * 첫 호출 때 오늘 기준 100일 치를 한 번 만들고 그 뒤로는 같은 목록을 자른다(커서가 겹치거나 빠지지 않게).
+ * 첫 호출 때 오늘 기준 100일 치를 한 번 만들고 그 뒤로는 같은 목록을 자른다(커서가 겹치거나 빠지지 않게. 날짜가 바뀌면 다시 만든다).
+ * 난수는 날짜마다 시드를 따로 정해 같은 날의 거래는 "오늘"이 언제든 같다.
  * 날짜마다 계정 전체 합계(승인 - 취소)는 공용 매출 더미(`dummyAccountDailySales`, 앱 홈·매출 리포트와 같은 값)와 정확히 같다:
  * 건수와 상태를 먼저 정하고 그날 합계를 건마다 나눈다. 오늘은 앱 홈과 같이 승인 38건 1,250,000원(취소 없음)이고,
- * 시각은 지금까지(9시부터, 아직 10시 전이면 0시부터)에 고루 놓는다.
+ * 시각은 0시부터 더미의 "지금"(`dummyNowMs`, 오늘 9시)까지 고루 놓는다: 실제 지금 시각을 쓰면 여는 시각마다 값이 달라진다.
  */
 
 const SEED = 20261129
@@ -84,7 +87,7 @@ type Store = {
   cancelRequests: CancelRequest[]
 }
 
-let store: Store | null = null
+let store: { today: string; data: Store } | null = null
 
 const minutes = (iso: string, delta: number) => new Date(new Date(iso).getTime() + delta * 60_000).toISOString()
 const earlier = (a: string, b: string) => (new Date(a).getTime() <= new Date(b).getTime() ? a : b)
@@ -93,11 +96,10 @@ const pad = (value: number) => String(value).padStart(2, '0')
 const round100 = (value: number) => Math.max(100, Math.round(value / 100) * 100)
 const pad3 = (value: number) => String(value).padStart(3, '0')
 
-/** 오늘 거래 시각: 9시(아직 10시 전이면 0시)부터 지금까지 고루. 지금보다 뒤 시각은 만들지 않는다. */
-function timeToday(now: Date, random: SeededRandom): string {
-  const start = new Date(`${todayKey(now)}T00:00:00+09:00`).getTime()
-  const from = now.getTime() - start < 10 * 3_600_000 ? start : start + 9 * 3_600_000
-  return new Date(from + Math.floor(random.next() * (now.getTime() - from))).toISOString()
+/** 오늘 거래 시각: 0시부터 더미의 "지금"(오늘 9시)까지 고루. */
+function timeToday(today: string, random: SeededRandom): string {
+  const start = new Date(dayStartIso(today)).getTime()
+  return new Date(start + Math.floor(random.next() * (dummyNowMs(today) - start))).toISOString()
 }
 
 function timeOn(dateKey: string, random: SeededRandom): string {
@@ -112,10 +114,8 @@ function cardFields(random: SeededRandom, method: PaymentMethod) {
   return { issuer, maskedCardNumber, installmentMonths }
 }
 
-function buildStore(now: Date): Store {
-  const random = createSeededRandom(SEED)
-  const nowIso = now.toISOString()
-  const today = todayKey(now)
+function buildStore(today: string): Store {
+  const nowIso = new Date(dummyNowMs(today)).toISOString()
   const transactions: Transaction[] = []
   const failed: FailedTransaction[] = []
   // 가맹점 수와 상관없이 앞 30곳만 쓴다(대리점 1,284곳을 날마다 다시 복사하지 않게 한 번만 자른다).
@@ -123,6 +123,7 @@ function buildStore(now: Date): Store {
 
   for (let day = 0; day < DAYS; day += 1) {
     const dateKey = addDays(today, -day)
+    const random = createSeededRandom(dummySeed(SEED, dateKey))
     const target = dummyAccountDailySales(dateKey, today)
     const count =
       day === 0 ? TODAY_COUNT : Math.max(1, Math.round((target / AVERAGE_TICKET) * (0.9 + 0.2 * random.next())))
@@ -146,7 +147,7 @@ function buildStore(now: Date): Store {
     const meanWeight = weights.reduce((acc, weight) => acc + weight, 0) / count
     statuses.forEach((status, index) => {
       const merchant = random.pick(merchants)
-      const approvedAt = day === 0 ? timeToday(now, random) : timeOn(dateKey, random)
+      const approvedAt = day === 0 ? timeToday(today, random) : timeOn(dateKey, random)
       const method = random.pick(METHODS)
       const card = cardFields(random, method)
       const net = kept[index] ?? 0
@@ -207,6 +208,7 @@ function buildStore(now: Date): Store {
 
   // 취소 요청은 거래에서 만든다: 취소된 거래 → 취소 완료, 승인 상태 일부 → 요청됨·처리 중(최근)·거절.
   const cancelRequests: CancelRequest[] = []
+  const random = createSeededRandom(dummySeed(SEED, today, 'cancel'))
   const recentFrom = dayStartIso(addDays(today, -2))
   for (const tx of transactions) {
     const base = {
@@ -252,8 +254,9 @@ function buildStore(now: Date): Store {
 }
 
 function getStore(): Store {
-  store ??= buildStore(new Date())
-  return store
+  const today = todayKey()
+  if (store?.today !== today) store = { today, data: buildStore(today) }
+  return store.data
 }
 
 /**

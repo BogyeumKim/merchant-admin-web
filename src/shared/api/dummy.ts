@@ -82,3 +82,21 @@ export function createSeededRandom(seed: number): SeededRandom {
     chance: (probability) => next() < probability,
   }
 }
+
+/**
+ * 여러 값(시드 상수, 날짜 키, 가맹점 id …)을 묶어 시드 하나로 만든다(FNV-1a).
+ * 난수 하나를 여러 날·가맹점이 차례로 나눠 쓰면 가맹점 수(개발 시나리오)나 "오늘"이 바뀔 때 뒤쪽 값이 모두 밀린다.
+ * 날짜·가맹점마다 따로 시드를 정하면 같은 날·같은 가맹점은 언제 어느 기기에서 열어도 같은 값이다.
+ */
+export function dummySeed(...parts: readonly (string | number)[]): number {
+  let hash = 0x811c9dc5
+  for (const char of parts.join('|')) hash = Math.imul(hash ^ char.charCodeAt(0), 0x01000193) >>> 0
+  return hash
+}
+
+/**
+ * 더미 데이터의 "지금": 오늘(한국 날짜 키) 9시. 실제 지금 시각(`Date.now()`)으로 만들면 여는 시각·기기마다 행 시각이 달라지고
+ * 자정 근처에서는 날짜 묶음·날짜별 합계까지 달라진다. 날짜 키만으로 정해 같은 날에는 늘 같은 값이 나오게 한다
+ * (9시 전에 열면 오늘 행 몇 개가 지금보다 조금 뒤 시각으로 보인다. 더미 한정). 한국은 서머타임이 없어 +09:00으로 고정한다.
+ */
+export const dummyNowMs = (today: string): number => new Date(`${today}T09:00:00+09:00`).getTime()

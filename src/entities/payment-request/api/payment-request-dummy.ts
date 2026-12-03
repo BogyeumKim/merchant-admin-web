@@ -1,6 +1,6 @@
 import { dummyMerchantIdsInScope, getDummyMerchants } from '@/entities/merchant'
-import { ApiError, createSeededRandom, paginateDummy, type CursorPageParams } from '@/shared/api'
-import { toDateKey } from '@/shared/lib/date'
+import { ApiError, createSeededRandom, dummyNowMs, paginateDummy, type CursorPageParams } from '@/shared/api'
+import { toDateKey, todayKey } from '@/shared/lib/date'
 
 import type {
   DeliveryFailureReason,
@@ -22,8 +22,11 @@ const PRODUCT_NAMES = ['샘플 상품 A', '샘플 상품 B', '샘플 상품 C', 
 const MASKED_NAMES = ['홍*동', '김*수', '이*영', '박*민', '최*', '정*호']
 const EXPIRY_CHOICES_HOURS = [24, 72, 168]
 
-/** 생성 기준 시각(분 단위). 한 세션 안에서는 고정이라 페이지를 넘겨도 목록이 같다. */
-const NOW = Math.floor(Date.now() / 60_000) * 60_000
+/**
+ * 생성 기준 시각: 더미의 "지금"(처음 불러온 날 9시). 실제 지금 시각을 쓰면 여는 시각·기기마다 발송 시각·만료 여부가 달라진다.
+ * 한 세션 안에서는 고정이라 페이지를 넘겨도 목록이 같다.
+ */
+const NOW = dummyNowMs(todayKey())
 
 const iso = (ms: number) => new Date(ms).toISOString()
 
