@@ -16,7 +16,8 @@ const MASKED_ACCOUNT = /^[*-]*\d{4}$/
 
 export const settlementInfoSchema = z.object({
   merchantId: z.string(),
-  bankName: z.string(),
+  /** 은행 코드. 이름은 화면 언어로 붙인다(`shared/lib/bank.ts`). */
+  bankCode: z.string(),
   accountNumberMasked: z.string().regex(MASKED_ACCOUNT),
   /** 결제일 다음 영업일 기준 입금일(D+N의 N). */
   cycleDays: z.number().int().min(0).max(30),

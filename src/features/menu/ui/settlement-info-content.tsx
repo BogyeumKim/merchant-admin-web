@@ -2,6 +2,7 @@ import { Store } from 'lucide-react'
 
 import { useSettlementInfoData, type FeeMethod, type SettlementInfo } from '@/entities/merchant'
 import { useT } from '@/shared/i18n'
+import { bankName } from '@/shared/lib/bank'
 import { formatFeeRate } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Card, Section } from '@/shared/ui/card'
@@ -56,7 +57,7 @@ function SettlementInfoView({ info }: { info: SettlementInfo }) {
       <Section title={t('settlementInfo.account')} padding="list">
         <DetailList
           items={[
-            { label: t('settlementInfo.bank'), value: info.bankName },
+            { label: t('settlementInfo.bank'), value: bankName(info.bankCode, t) },
             {
               label: t('settlementInfo.accountNumber'),
               value: info.accountNumberMasked,

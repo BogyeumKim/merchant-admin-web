@@ -42,8 +42,11 @@ export type HoldReason = (typeof HOLD_REASONS)[number]
 export const PAYMENT_METHODS = ['card', 'easyPay', 'transfer'] as const
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number]
 
-/** 입금 계좌. 계좌번호는 끝 4자리만 받는다(전체 번호를 웹에 내리지 않는다). */
-export const depositAccountSchema = z.object({ bankName: z.string(), last4: z.string().regex(/^\d{4}$/) })
+/**
+ * 입금 계좌. 계좌번호는 끝 4자리만 받는다(전체 번호를 웹에 내리지 않는다).
+ * 은행은 코드로 받고 이름은 화면 언어로 붙인다(`shared/lib/bank.ts`).
+ */
+export const depositAccountSchema = z.object({ bankCode: z.string(), last4: z.string().regex(/^\d{4}$/) })
 export type DepositAccount = z.infer<typeof depositAccountSchema>
 
 // ---- 보류 ----

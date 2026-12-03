@@ -3,7 +3,7 @@ import { createSeededRandom } from '@/shared/api'
 import { buildMerchantDetail } from './merchant-detail-dummy'
 
 /** 정산 계좌(누가 봐도 가짜). 앱 홈 더미("샘플은행 ••0000")·정산 더미의 입금 계좌와 같은 계좌다. */
-const DUMMY_BANK_NAME = '샘플은행'
+const DUMMY_BANK_CODE = 'SAMPLE'
 const DUMMY_ACCOUNT_LAST4 = '0000'
 
 /** MID마다 같은 값이 나오게 하는 시드(새로고침해도 같은 가맹점은 같은 계좌·수수료). */
@@ -24,7 +24,7 @@ export function buildSettlementInfo(mid: string) {
   const step = (min: number, max: number) => random.int(min, max) * 0.05
   return {
     merchantId: merchant.merchantId,
-    bankName: DUMMY_BANK_NAME,
+    bankCode: DUMMY_BANK_CODE,
     accountNumberMasked: `***-****-${DUMMY_ACCOUNT_LAST4}`,
     // 정산 더미(입금 내역·달력)와 같은 D+1 영업일 주기. 가맹점마다 다르게 두면 내역의 매출일과 어긋난다.
     cycleDays: 1,

@@ -35,7 +35,7 @@ import type {
  * 일정산 D+1 영업일을 가정한다: 영업일 D의 입금은 직전 영업일 매출이고, 월요일 입금은 금·토·일 매출을 합친다
  * (그래서 입금일 하루 전까지가 매출 기간 끝이다). 오늘 기준 약 7개월 전부터 오늘까지의 매출이 들어갈 입금일까지 만든다.
  * 가맹점마다 입금이 따로 생긴다(가맹점 구성은 개발 계정 시나리오 `?devScenario=`를 따른다).
- * 값은 모두 가짜다(테스트상점, 샘플은행, 샘플카드 A …).
+ * 값은 모두 가짜다(테스트상점, 샘플은행(코드 SAMPLE), 샘플카드 A …).
  * 입금일마다 계정 전체 입금액을 먼저 정하고(아래) 가맹점 몫으로 나눈 뒤, 각 정산 행의 매출·취소·수수료를 입금액에서 거꾸로
  * 만든다. 그래서 계정 합계는 시나리오(가맹점 수)와 상관없이 같고, 달력·입금 리포트의 날짜 합계가 정해 둔 값과 정확히 같다.
  * - 최근 입금일(오늘로부터 며칠 전)은 앱 홈 더미와 같은 값으로 고정한다(`HOME_ALIGNED_DEPOSITS`).
@@ -65,8 +65,8 @@ const HOME_ALIGNED_DEPOSITS: ReadonlyMap<number, number> = new Map([
   [0, 1_110_000],
 ])
 
-/** 정산 계좌. 앱 홈 더미("샘플은행 ••0000")와 같은 계좌다. */
-export const DUMMY_ACCOUNT: DepositAccount = { bankName: '샘플은행', last4: '0000' }
+/** 정산 계좌. 앱 홈 더미("샘플은행 ••0000", 영어 "Sample Bank")와 같은 계좌다. */
+export const DUMMY_ACCOUNT: DepositAccount = { bankCode: 'SAMPLE', last4: '0000' }
 const CARD_ISSUERS = ['샘플카드 A', '샘플카드 B', '샘플카드 C', '샘플카드 D'] as const
 
 const isWeekend = (key: string) => {

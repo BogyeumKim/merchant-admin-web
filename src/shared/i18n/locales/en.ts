@@ -419,6 +419,9 @@ export const en = {
   'settle.method.card': 'Card',
   'settle.method.easyPay': 'Easy pay',
   'settle.method.transfer': 'Bank transfer',
+  /** Bank names by bank code (`shared/lib/bank.ts`). `unknown` is shown for a code the app does not know yet. */
+  'bank.sample': 'Sample Bank',
+  'bank.unknown': 'Bank',
   'settle.account': '{bank} ****{last4}',
   'settle.accountLabel': '{bank} account ending in {last4}',
   'settle.count': { one: '{count} payment', other: '{count} payments' },

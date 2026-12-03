@@ -413,6 +413,8 @@ export const ko: Messages = {
   'settle.method.card': '카드',
   'settle.method.easyPay': '간편결제',
   'settle.method.transfer': '계좌이체',
+  'bank.sample': '샘플은행',
+  'bank.unknown': '은행',
   'settle.account': '{bank} ****{last4}',
   'settle.accountLabel': '{bank} 계좌, 끝자리 {last4}',
   'settle.count': { other: '{count}건' },
