@@ -67,6 +67,17 @@
   --color-chart-1-muted: var(--chart-1-muted);
   --color-chart-2: var(--chart-2);
   --color-chart-grid: var(--chart-grid);
+  /* 메뉴·서비스 아이콘 범주색(`IconBadge tone`). 아이콘 전용: 글자·링크·선택 상태·상태 표시에 쓰지 않는다. */
+  --color-category-violet: var(--category-violet);
+  --color-category-violet-surface: var(--category-violet-surface);
+  --color-category-indigo: var(--category-indigo);
+  --color-category-indigo-surface: var(--category-indigo-surface);
+  --color-category-teal: var(--category-teal);
+  --color-category-teal-surface: var(--category-teal-surface);
+  --color-category-amber: var(--category-amber);
+  --color-category-amber-surface: var(--category-amber-surface);
+  --color-category-green: var(--category-green);
+  --color-category-green-surface: var(--category-green-surface);
 
   /*
    * 반경(앱 `radius.ts`와 같은 값, rem): md 12 = 작은 버튼·칩·입력, lg 16 = 작은 카드·오류 박스,
@@ -180,6 +191,28 @@
   --chart-1-muted: #84b9f3;
   --chart-2: #f47230;
   --chart-grid: #d3d9e2;
+
+  /*
+   * 메뉴·서비스 아이콘 범주색(결정됨 2026-12-06, 앱 colors.ts와 같은 값). 연한 범주 면 + 진한 글리프(`IconBadge tone`).
+   * 레퍼런스(토스·SOL·당근)처럼 메뉴·서비스는 다색, 이동·도구(탭·상단 바·쉐브론·설정 목록)는 무채색(tone 없음).
+   * 빨강 계열은 없다(브랜드·오류와 헷갈림). 위험·실패는 destructive, 상태 표시는 warning·success를 쓰고 범주색과 섞지 않는다.
+   * 대비(비텍스트 3:1 이상, WCAG 2.x 상대 휘도) 글리프/면 · 글리프/흰 카드(넓은 창 선택 행에서 면이 card로 바뀜):
+   * - violet 6.15 · 7.10  결제·결제요청·취소요청
+   * - indigo 6.86 · 7.90  정산·입금·선지급
+   * - teal   4.85 · 5.47  세금·부가세·현금영수증·서류
+   * - amber  4.70 · 5.19  공지
+   * - green  4.85 · 5.42  혜택
+   */
+  --category-violet: #6d28d9;
+  --category-violet-surface: #f1ecfe;
+  --category-indigo: #4338ca;
+  --category-indigo-surface: #eceefe;
+  --category-teal: #0f766e;
+  --category-teal-surface: #e3f5f2;
+  --category-amber: #a15c07;
+  --category-amber-surface: #fdf3dc;
+  --category-green: #157a3a;
+  --category-green-surface: #e7f6ec;
 }
 
 /* 다크 토큰은 두 조건(강제 다크, 시스템 다크)에서 같은 값을 쓴다. 바꿀 때 두 곳을 함께 고친다. */
@@ -220,6 +253,20 @@
   --chart-1-muted: #1757ac;
   --chart-2: #e76624;
   --chart-grid: #3a4560;
+  /*
+   * 범주색 다크(앱과 같은 값). 글리프/면 · 글리프/card(#1D2433): violet 6.99·8.41, indigo 6.24·7.79,
+   * teal 7.85·10.50, amber 8.53·10.77, green 8.27·11.06.
+   */
+  --category-violet: #c4b5fd;
+  --category-violet-surface: #352b55;
+  --category-indigo: #a5b4fc;
+  --category-indigo-surface: #283062;
+  --category-teal: #5eead4;
+  --category-teal-surface: #173f3a;
+  --category-amber: #fcd34d;
+  --category-amber-surface: #40331a;
+  --category-green: #86efac;
+  --category-green-surface: #1a4029;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -258,6 +305,16 @@
     --chart-1-muted: #1757ac;
     --chart-2: #e76624;
     --chart-grid: #3a4560;
+    --category-violet: #c4b5fd;
+    --category-violet-surface: #352b55;
+    --category-indigo: #a5b4fc;
+    --category-indigo-surface: #283062;
+    --category-teal: #5eead4;
+    --category-teal-surface: #173f3a;
+    --category-amber: #fcd34d;
+    --category-amber-surface: #40331a;
+    --category-green: #86efac;
+    --category-green-surface: #1a4029;
   }
 }
 
