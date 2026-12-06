@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import type { PaymentRequestChannel } from '@/entities/payment-request'
 import type { ApiError } from '@/shared/api'
 import { useT, type MessageKey } from '@/shared/i18n'
+import { cn } from '@/shared/lib/utils'
 import { Amount } from '@/shared/ui/amount'
 import { Button } from '@/shared/ui/button'
 import { Notice } from '@/shared/ui/notice'
@@ -38,7 +39,7 @@ type ConfirmSendSheetProps = {
 }
 
 /**
- * 보내기 전 확인(공용 바텀시트: X 닫기, 하단 [보내기][수정하기]). 보내는 가맹점과 입력한 네 항목을 다시 보여 준 뒤 보낸다.
+ * 보내기 전 확인(공용 바텀시트: X 닫기, 하단 [수정하기][보내기]). 열릴 때 초점은 공용 헬퍼가 정한다(사용처에서 옮기지 않는다). 보내는 가맹점과 입력한 네 항목을 다시 보여 준 뒤 보낸다.
  * 실패하면 시트 안에 안내하고 다시 보낼 수 있다. 보내는 중에는 닫지 않는다(부르는 쪽이 `onOpenChange`를 막는다).
  */
 export function ConfirmSendSheet({
@@ -88,24 +89,38 @@ export function ConfirmSendSheet({
           )}
         </div>
 
-        <SheetFooter className={SHEET_FOOTER_CLASS}>
-          <Button size="lg" className="w-full" onClick={onConfirm} disabled={isSending} aria-busy={isSending}>
-            {isSending ? t('paylink.confirm.sending') : t(config.sendKey)}
-          </Button>
+        {/*
+          필터 시트 [초기화][조회]와 같은 가로 배치(약 1:2): 보조 동작 왼쪽(회색), 주 동작 오른쪽(빨강, 엄지가 닿는 쪽).
+          보조가 회색(secondary)인 것은 공용 버튼 위계(시트 보조 버튼 = secondary) 때문이다: 연빨강(tonal)이면 빨간 버튼이 둘로 보인다.
+          "문자 보내기"는 [조회]보다 길어 아주 큰 글씨(360px·200%)에서는 한 줄에 들어가지 않는다: 그때만 줄을 나눠
+          [보내기]가 아래 줄 전체 폭이 된다(낱말 중간에서 꺾이거나 화면 밖으로 넘치지 않게, 칸 폭은 글자 폭에서 시작).
+        */}
+        <SheetFooter className={cn(SHEET_FOOTER_CLASS, 'flex-row flex-wrap')}>
           <Button
             size="lg"
             variant="secondary"
-            className="w-full"
+            className={cn(FOOTER_BUTTON_CLASS, 'flex-[1_1_auto]')}
             onClick={() => onOpenChange(false)}
             disabled={isSending}
           >
             {t('paylink.confirm.edit')}
+          </Button>
+          <Button
+            size="lg"
+            className={cn(FOOTER_BUTTON_CLASS, 'flex-[2_1_auto]')}
+            onClick={onConfirm}
+            disabled={isSending}
+            aria-busy={isSending}
+          >
+            {isSending ? t('paylink.confirm.sending') : t(config.sendKey)}
           </Button>
         </SheetFooter>
       </BottomSheetContent>
     </Sheet>
   )
 }
+
+const FOOTER_BUTTON_CLASS = 'h-auto px-3 whitespace-normal'
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
