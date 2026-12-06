@@ -62,7 +62,8 @@ type PageHeaderProps = {
 /**
  * 탭 루트: 왼쪽 정렬 큰 제목(28, 스크롤과 함께 올라간다).
  * 상세: 위에 붙는 헤더. [뒤로] 가운데 제목(17) [trailing]. 네이티브 내비게이션 바처럼 바탕은 canvas와 같고
- * 제목은 양쪽 칸 너비를 같게 잡아 정확히 가운데 둔다. 긴 제목은 줄바꿈한다(큰 글씨에서 잘리지 않게).
+ * 제목은 양쪽 칸 너비를 같게 잡아 정확히 가운데 둔다. 바가 좁으면(큰 글씨) 제목을 왼쪽 정렬해 한 줄 폭을 넓힌다.
+ * 긴 제목은 줄바꿈한다(큰 글씨에서 잘리지 않게).
  * 상세 + `largeTitle`: [뒤로]만 있는 바(붙지 않음) 아래 큰 제목 줄. 뒤로 버튼이 없는 칸(두 칸의 상세 첫 화면)이면 바도 없다.
  * 뒤로 몇 칸 가는지는 칸이 정한다(`usePaneBackSteps`): 보통 1, 넓은 창 목록 칸은 상세를 연 만큼 더, 상세 칸은 항목 첫 화면이면 버튼 없음(칸 안에서 더 들어간 화면은 1).
  */
@@ -101,10 +102,14 @@ export function PageHeader({ title, backTo, largeTitle = false, trailing }: Page
   }
 
   return (
-    <header className="sticky top-0 z-10 grid min-h-14 grid-cols-[minmax(2.75rem,1fr)_minmax(0,auto)_minmax(2.75rem,1fr)] items-center gap-2 bg-background px-2 py-1">
-      {backButton}
-      <h1 className="text-center text-lg font-semibold">{title}</h1>
-      <div className="flex justify-self-end">{trailing}</div>
+    // 좁은 바(20rem 미만: 360px에서 글자 115% 이상)는 iOS 큰 글씨 내비게이션 바처럼 오른쪽 빈 칸을 없애고 제목을 왼쪽에 붙인다.
+    // 가운데 정렬은 양쪽 칸 폭을 같게 잡아야 해서 [뒤로] 폭만큼 오른쪽이 비고, 큰 글씨에서 "자주 / 묻는 / 질문"처럼 꺾였다.
+    <header className="@container sticky top-0 z-10 bg-background">
+      <div className="grid min-h-14 grid-cols-[minmax(2.75rem,1fr)_minmax(0,auto)_minmax(2.75rem,1fr)] items-center gap-2 px-2 py-1 @max-[20rem]:grid-cols-[auto_minmax(0,1fr)_auto]">
+        {backButton}
+        <h1 className="text-center text-lg font-semibold @max-[20rem]:px-1 @max-[20rem]:text-left">{title}</h1>
+        <div className="flex justify-self-end">{trailing}</div>
+      </div>
     </header>
   )
 }
