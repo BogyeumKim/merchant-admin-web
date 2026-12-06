@@ -10,7 +10,7 @@ import { Badge } from '@/shared/ui/badge'
 import { Card } from '@/shared/ui/card'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
-import { RefreshStatus } from '@/shared/ui/refresh-status'
+import { LoadFailedRetry } from '@/shared/ui/load-failed-retry'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { ValueUnavailable } from '@/shared/ui/value-unavailable'
 
@@ -54,7 +54,7 @@ export function NoticeDetailPage() {
             <EmptyState icon={FileQuestion} title={t('notice.notFound')} />
           </Card>
         ) : query.isError ? (
-          // 못 불러와도 같은 머리 모양: 제목·날짜 자리는 "-", 머리 아래 "불러오지 못했어요 ↻".
+          // 못 불러와도 같은 머리 모양: 제목·날짜 자리는 "-", 머리 아래 "불러오지 못했어요 [다시 시도]".
           <Card padding="none">
             <header className="flex flex-col gap-2 p-6">
               <h2 className="text-2xl leading-snug font-bold">
@@ -63,12 +63,7 @@ export function NoticeDetailPage() {
               <p className="text-sm text-muted-foreground">
                 <ValueUnavailable />
               </p>
-              <RefreshStatus
-                updatedAt={query.dataUpdatedAt}
-                refreshing={query.isFetching}
-                failed
-                onRefresh={() => void query.refetch()}
-              />
+              <LoadFailedRetry className="pt-2" retrying={query.isFetching} onRetry={() => void query.refetch()} />
             </header>
           </Card>
         ) : (

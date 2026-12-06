@@ -16,7 +16,7 @@ import { Amount } from '@/shared/ui/amount'
 import { Card } from '@/shared/ui/card'
 import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
-import { RefreshStatus } from '@/shared/ui/refresh-status'
+import { LoadFailedRetry } from '@/shared/ui/load-failed-retry'
 import { StatusMark } from '@/shared/ui/status-mark'
 
 type ReceiptQuery = ReturnType<typeof useTransactionReceiptData>
@@ -35,13 +35,13 @@ export function TransactionReceiptPage({ id }: { id: string }) {
     <Page>
       <PageHeader title={t('tx.detail.salesSlip')} backTo={`/transactions/history/${encodeURIComponent(id)}`} />
       <PageContent>
-        {query.isPending ? (
-          <DetailSkeleton />
+        {query.data ? (
+          <Receipt receipt={query.data} query={query} />
         ) : query.isError ? (
-          // 404는 빈 상태 안내, 그 밖의 실패는 값 "-" + "불러오지 못했어요 ↻"(상세 화면과 같은 규칙).
+          // 404는 빈 상태 안내, 그 밖의 실패는 값 "-" + "불러오지 못했어요 [다시 시도]"(상세 화면과 같은 규칙).
           <DetailError error={query.error} query={query} />
         ) : (
-          <Receipt receipt={query.data} query={query} />
+          <DetailSkeleton />
         )}
       </PageContent>
     </Page>
@@ -97,14 +97,10 @@ function Receipt({ receipt, query }: { receipt: TransactionReceipt; query: Recei
             ]}
           />
         </div>
-        <div className="px-6 py-4">
-          <RefreshStatus
-            updatedAt={query.dataUpdatedAt}
-            refreshing={query.isFetching}
-            failed={query.isError}
-            onRefresh={() => void query.refetch()}
-          />
-        </div>
+        {/* 상세라 "HH:mm 기준 ↻"는 두지 않는다. 다시 받기가 실패했을 때만 다시 시도 줄. */}
+        {query.isError && (
+          <LoadFailedRetry className="px-6 py-4" retrying={query.isFetching} onRetry={() => void query.refetch()} />
+        )}
       </Card>
       <Notice>{t('tx.receipt.notice')}</Notice>
     </>

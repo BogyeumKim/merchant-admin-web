@@ -5,7 +5,8 @@ import { Card } from './card'
 
 /**
  * 불러오지 못한 값 자리(사용자 지시 2026-12-06): 화면 배치는 그대로 두고 값만 "-"로 채운다.
- * 눈에는 "-", 스크린리더는 "불러오지 못함"을 읽는다. 실패 사실과 다시 불러오기는 화면 위 `RefreshStatus` 줄이 맡는다.
+ * 눈에는 "-", 스크린리더는 "불러오지 못함"을 읽는다. 실패 사실과 다시 불러오기는 목록·요약 화면이면 위 `RefreshStatus` 줄,
+ * 상세 화면이면 첫 카드 맨 아래 `LoadFailedRetry`가 맡는다.
  * 금액은 `<Amount unavailable />`가 이 부품을 쓴다. 건수·글자 값은 이 부품을 그대로 둔다.
  */
 export function ValueUnavailable({ className }: { className?: string }) {

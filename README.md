@@ -61,7 +61,7 @@ WebView에서 여는 주소(개발): iOS 시뮬레이터 `http://localhost:5173`
 - 시나리오 표와 더미 범위 계산은 `entities/merchant/api/merchant-dummy.ts`(서버 기능 규칙 재현)에 있다. 거래·정산·선지급 더미의 가맹점 구성(앞 30곳)과 mock 브리지 가짜 토큰의 `userType` 클레임도 함께 바뀐다(화면은 userType을 보지 않는다).
 - **개발 서버에서만** 동작한다. 운영 빌드에서는 이 코드가 빠지고 쿼리를 무시한다(더미는 늘 `group`).
 - 범위·기능 상태는 서버 계약이 바뀔 예정이라 **앱 안에서도 지금은 더미**(`fetchAccountScope`)를 쓴다. 이전 계약(userType별 API) 호출 코드는 TODO와 함께 남아 있다(`merchant-features-api.ts`).
-- 401: 재시도 없이 세션 종료(요청 취소, 캐시 비움, 빈 화면) + `auth.unauthorized`. 403 `FORBIDDEN`: 화면 오류(배치는 그대로, 값 자리 "-" + `RefreshStatus` "불러오지 못했어요"), 로그아웃 없음. 503 `SESSION_STORE_UNAVAILABLE`: 토큰 유지, 재시도.
+- 401: 재시도 없이 세션 종료(요청 취소, 캐시 비움, 빈 화면) + `auth.unauthorized`. 403 `FORBIDDEN`: 화면 오류(배치는 그대로, 값 자리 "-" + 목록·요약은 `RefreshStatus` "불러오지 못했어요 ↻", 상세는 `LoadFailedRetry` [다시 시도]), 로그아웃 없음. 503 `SESSION_STORE_UNAVAILABLE`: 토큰 유지, 재시도.
 - TanStack Query: persist 없음, 4xx(429 제외)·점검·`INVALID_RESPONSE`는 재시도 안 함, 그 외 최대 2번. `refetchOnWindowFocus: false`. `staleTime`은 쿼리마다 정한다.
 
 ## 앱 ↔ 웹 브리지 (version 1)

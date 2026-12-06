@@ -10,7 +10,7 @@ import { Section } from '@/shared/ui/card'
 import { ListRow, RowList } from '@/shared/ui/list-row'
 import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
-import { RefreshStatus } from '@/shared/ui/refresh-status'
+import { LoadFailedRetry } from '@/shared/ui/load-failed-retry'
 
 import { accountText, formatMonthDay } from '../lib/settlement-format'
 import {
@@ -27,23 +27,15 @@ import { PrepaymentStatusBadge } from '../ui/status-badges'
 export function PrepaymentDetailPage({ id }: { id: string }) {
   const t = useT()
   const query = usePrepaymentDetailData(id)
-  // 실패해도 같은 배치: 첫 카드 모양 그대로 값은 "-", 카드 안 "불러오지 못했어요 ↻"로 다시 부른다.
-  const refresh = (
-    <RefreshStatus
-      updatedAt={query.dataUpdatedAt}
-      refreshing={query.isFetching}
-      failed={query.isError}
-      onRefresh={() => void query.refetch()}
-      className="pt-1"
-    />
-  )
+  // 상세라 "HH:mm 기준 ↻"는 두지 않는다. 실패하면 같은 배치(값은 "-")에 첫 카드 맨 아래 [다시 시도]만 나타난다.
+  const retry = query.isError && <LoadFailedRetry retrying={query.isFetching} onRetry={() => void query.refetch()} />
 
   return (
     <Page>
       <PageHeader title={t('settle.pre.detail.title')} backTo="/settlement/prepayments" />
       <PageContent>
         {query.data ? (
-          <DetailBody detail={query.data} refresh={refresh} />
+          <DetailBody detail={query.data} retry={retry} />
         ) : query.isError && query.error.status === 404 ? (
           <DetailNotFound />
         ) : query.isError ? (
@@ -56,7 +48,7 @@ export function PrepaymentDetailPage({ id }: { id: string }) {
               t('settle.pre.detail.repaid'),
               t('settle.pre.detail.remaining'),
             ]}
-            refresh={refresh}
+            retry={retry}
           />
         ) : (
           <DetailHeroSkeleton rows={6} />
@@ -66,7 +58,7 @@ export function PrepaymentDetailPage({ id }: { id: string }) {
   )
 }
 
-function DetailBody({ detail, refresh }: { detail: PrepaymentDetail; refresh: ReactNode }) {
+function DetailBody({ detail, retry }: { detail: PrepaymentDetail; retry: ReactNode }) {
   const t = useT()
   const locale = useLocale()
   const account = accountText(detail.account, t)
@@ -76,7 +68,7 @@ function DetailBody({ detail, refresh }: { detail: PrepaymentDetail; refresh: Re
   return (
     <>
       <DetailHero
-        refresh={refresh}
+        retry={retry}
         label={t('settle.pre.detail.amount')}
         amount={detail.amount}
         status={

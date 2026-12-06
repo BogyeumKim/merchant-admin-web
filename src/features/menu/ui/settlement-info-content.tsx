@@ -10,7 +10,7 @@ import { Card, Section } from '@/shared/ui/card'
 import { DetailList } from '@/shared/ui/detail-list'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { Notice } from '@/shared/ui/notice'
-import { RefreshStatus } from '@/shared/ui/refresh-status'
+import { LoadFailedRetry } from '@/shared/ui/load-failed-retry'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { ValueUnavailable } from '@/shared/ui/value-unavailable'
 
@@ -41,17 +41,10 @@ export function SettlementInfoContent({ mid }: { mid: string }) {
     )
   }
   if (query.isError) {
-    // 못 불러와도 같은 배치: 값 자리만 "-", 첫 카드 맨 아래 "불러오지 못했어요 ↻"로 다시 부른다.
+    // 못 불러와도 같은 배치: 값 자리만 "-", 첫 카드 맨 아래 "불러오지 못했어요 [다시 시도]"로 다시 부른다.
     return (
       <SettlementInfoUnavailable
-        refresh={
-          <RefreshStatus
-            updatedAt={query.dataUpdatedAt}
-            refreshing={query.isFetching}
-            failed
-            onRefresh={() => void query.refetch()}
-          />
-        }
+        retry={<LoadFailedRetry className="pt-2" retrying={query.isFetching} onRetry={() => void query.refetch()} />}
       />
     )
   }
@@ -59,14 +52,14 @@ export function SettlementInfoContent({ mid }: { mid: string }) {
 }
 
 /** 못 불러왔을 때: 머리 카드·계좌·수수료 묶음을 그대로 두고 값만 "-". */
-function SettlementInfoUnavailable({ refresh }: { refresh: ReactNode }) {
+function SettlementInfoUnavailable({ retry }: { retry: ReactNode }) {
   const t = useT()
   const unavailable = <ValueUnavailable />
   return (
     <>
       <Card>
         <h2 className="text-2xl font-bold">{unavailable}</h2>
-        {refresh}
+        {retry}
       </Card>
       <Section title={t('settlementInfo.account')} padding="list">
         <DetailList

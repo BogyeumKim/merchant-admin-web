@@ -15,7 +15,7 @@ import { Badge, type BadgeTone } from '@/shared/ui/badge'
 import { Card, Section } from '@/shared/ui/card'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { ListRow, RowList } from '@/shared/ui/list-row'
-import { RefreshStatus } from '@/shared/ui/refresh-status'
+import { LoadFailedRetry } from '@/shared/ui/load-failed-retry'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { ValueUnavailable } from '@/shared/ui/value-unavailable'
 
@@ -46,17 +46,10 @@ export function MerchantDetailContent({ mid }: { mid: string }) {
     )
   }
   if (query.isError) {
-    // 못 불러와도 같은 배치: 값 자리만 "-", 첫 카드 맨 아래 "불러오지 못했어요 ↻"로 다시 부른다.
+    // 못 불러와도 같은 배치: 값 자리만 "-", 첫 카드 맨 아래 "불러오지 못했어요 [다시 시도]"로 다시 부른다.
     return (
       <MerchantDetailUnavailable
-        refresh={
-          <RefreshStatus
-            updatedAt={query.dataUpdatedAt}
-            refreshing={query.isFetching}
-            failed
-            onRefresh={() => void query.refetch()}
-          />
-        }
+        retry={<LoadFailedRetry className="pt-2" retrying={query.isFetching} onRetry={() => void query.refetch()} />}
       />
     )
   }
@@ -140,7 +133,7 @@ function ServiceRows({ value }: { value: (feature: FeatureKey) => ReactNode }) {
 }
 
 /** 못 불러왔을 때: 위와 같은 배치에 이름만 두고 값은 "-". 상호 자리도 "-"(어느 가맹점인지 모르므로 정산 계좌 잇기는 뺀다). */
-function MerchantDetailUnavailable({ refresh }: { refresh: ReactNode }) {
+function MerchantDetailUnavailable({ retry }: { retry: ReactNode }) {
   return (
     <>
       <Card>
@@ -148,7 +141,7 @@ function MerchantDetailUnavailable({ refresh }: { refresh: ReactNode }) {
           <ValueUnavailable />
         </h2>
         <SummaryRows status={<ValueUnavailable />} paymentType={<ValueUnavailable />} />
-        {refresh}
+        {retry}
       </Card>
       <ServiceRows value={() => <ValueUnavailable />} />
     </>

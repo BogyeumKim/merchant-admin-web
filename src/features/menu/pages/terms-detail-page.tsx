@@ -9,7 +9,7 @@ import { Card } from '@/shared/ui/card'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
-import { RefreshStatus } from '@/shared/ui/refresh-status'
+import { LoadFailedRetry } from '@/shared/ui/load-failed-retry'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { ValueUnavailable } from '@/shared/ui/value-unavailable'
 
@@ -46,7 +46,7 @@ export function TermsDetailPage() {
             <EmptyState icon={FileQuestion} title={t('terms.notFound')} />
           </Card>
         ) : query.isError ? (
-          // 못 불러와도 같은 머리 모양: 제목·시행일 자리는 "-", 머리 아래 "불러오지 못했어요 ↻".
+          // 못 불러와도 같은 머리 모양: 제목·시행일 자리는 "-", 머리 아래 "불러오지 못했어요 [다시 시도]".
           <Card>
             <header className="flex flex-col gap-2">
               <h2 className="text-2xl leading-snug font-bold">
@@ -55,12 +55,7 @@ export function TermsDetailPage() {
               <p className="text-sm text-muted-foreground">
                 {t('terms.effectiveDate')} <ValueUnavailable />
               </p>
-              <RefreshStatus
-                updatedAt={query.dataUpdatedAt}
-                refreshing={query.isFetching}
-                failed
-                onRefresh={() => void query.refetch()}
-              />
+              <LoadFailedRetry className="pt-2" retrying={query.isFetching} onRetry={() => void query.refetch()} />
             </header>
           </Card>
         ) : (

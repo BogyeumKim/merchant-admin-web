@@ -7,34 +7,29 @@ import { Amount } from '@/shared/ui/amount'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { EmptyState } from '@/shared/ui/empty-state'
+import { LoadFailedRetry } from '@/shared/ui/load-failed-retry'
 import { ValueUnavailable } from '@/shared/ui/value-unavailable'
-import { RefreshStatus } from '@/shared/ui/refresh-status'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { ToolIcon } from '@/shared/ui/tool-icon'
 
 /**
  * 거래 탭 상세 화면(거래·실패·취소 요청·현금영수증·발송 건) 공통 조각.
- * 맨 위 카드에 금액을 크게(+ 늘 보이는 "HH:mm 기준 ↻"), 아래 묶음 카드에 "항목 이름 — 값" 줄을 둔다.
+ * 맨 위 카드에 금액을 크게, 아래 묶음 카드에 "항목 이름 — 값" 줄을 둔다. 상세에는 "HH:mm 기준 ↻"를 두지 않는다(토스 상세):
+ * 불러오지 못했을 때만 맨 위 카드 맨 아래에 [다시 시도](`LoadFailedRetry`)가 나타난다.
  * 상태는 큰 금액 아래 한 번만 둔다(`StatusMark`). 아래 이름–값 줄에 "상태"를 또 쓰지 않는다.
  */
 
-/** "HH:mm 기준 ↻" 줄에 필요한 것만. 상세 조회 훅(`useQuery`) 결과를 그대로 넘긴다. */
+/** 다시 시도 자리에 필요한 것만. 상세 조회 훅(`useQuery`) 결과를 그대로 넘긴다. */
 export type DetailQuery = {
-  dataUpdatedAt: number
   isFetching: boolean
   isError: boolean
   refetch: () => Promise<unknown>
 }
 
-function DetailRefresh({ query }: { query: DetailQuery }) {
-  return (
-    <RefreshStatus
-      updatedAt={query.dataUpdatedAt}
-      refreshing={query.isFetching}
-      failed={query.isError}
-      onRefresh={() => void query.refetch()}
-    />
-  )
+/** 불러오지 못했을 때만 보이는 다시 시도 줄(값이 있는 채 다시 받기가 실패해도 같은 자리). */
+function DetailRetry({ query }: { query: DetailQuery }) {
+  if (!query.isError) return null
+  return <LoadFailedRetry className="pt-2" retrying={query.isFetching} onRetry={() => void query.refetch()} />
 }
 
 type DetailHeroProps = {
@@ -49,7 +44,7 @@ type DetailHeroProps = {
   canceled?: boolean
   /** 금액 아래 줄(상태 배지, 부분취소 금액 등) */
   children?: ReactNode
-  /** 맨 아래 "HH:mm 기준 ↻" 줄(늘 보인다). */
+  /** 실패하면 맨 아래 다시 시도 줄. */
   query: DetailQuery
 }
 
@@ -59,7 +54,7 @@ export function DetailHero({ caption, amount, canceled = false, children, query 
       <p className="text-sm text-muted-foreground">{caption}</p>
       <Amount size="hero" value={amount} canceled={canceled} />
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
-      <DetailRefresh query={query} />
+      <DetailRetry query={query} />
     </Card>
   )
 }
@@ -165,7 +160,7 @@ type DetailErrorProps = {
 /**
  * 상세 조회 실패. 404(기간이 지났거나 없는 id)는 다시 불러와도 같아서 빈 상태 안내만 한다.
  * 그 밖의 실패는 배치를 바꾸지 않는다: 금액 카드 틀에 값만 "-"(스크린리더 "불러오지 못함")이고
- * 맨 아래 줄이 "불러오지 못했어요 ↻"가 된다(따로 나타나는 배너·[다시 시도] 버튼 없음).
+ * 카드 맨 아래에 "불러오지 못했어요 [다시 시도]"(`LoadFailedRetry`).
  */
 export function DetailError({ error, query, notFound }: DetailErrorProps) {
   const t = useT()
@@ -186,7 +181,7 @@ export function DetailError({ error, query, notFound }: DetailErrorProps) {
         <ValueUnavailable />
       </p>
       <Amount unavailable size="hero" />
-      <DetailRefresh query={query} />
+      <DetailRetry query={query} />
     </Card>
   )
 }

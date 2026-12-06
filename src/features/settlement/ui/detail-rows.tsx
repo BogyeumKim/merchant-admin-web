@@ -57,8 +57,8 @@ type DetailHeroProps = {
   amount: number | undefined
   /** 금액 아래 상태(`SettlementStatusBadge` 등: 평상 상태는 회색 글자, 예외는 배지). 못 불러왔으면 없음. */
   status?: ReactNode
-  /** 금액·상태 아래 "13:07 기준 ↻"(`RefreshStatus`) */
-  refresh: ReactNode
+  /** 불러오지 못했을 때만 카드 맨 아래 다시 시도 줄(`LoadFailedRetry`). 상세라 "HH:mm 기준 ↻"는 두지 않는다. */
+  retry?: ReactNode
   /** 구분선 아래 이름–값 줄(`DetailRow`) */
   children: ReactNode
 }
@@ -67,17 +67,17 @@ type DetailHeroProps = {
  * 상세 첫 카드(토스·SOL 상세): 이름 → 큰 금액 → 상태, 구분선 아래 이름–값 줄.
  * 정산 상세·선지급 상세가 같이 쓴다. 증빙·서류·계좌 같은 줄은 이 카드 아래 따로 이어서 둔다.
  */
-export function DetailHero({ label, amount, status, refresh, children }: DetailHeroProps) {
+export function DetailHero({ label, amount, status, retry, children }: DetailHeroProps) {
   return (
     <Card>
       <div className="flex flex-col items-start gap-1">
         <p className="text-sm font-medium text-muted-foreground">{label}</p>
         {amount === undefined ? <Amount unavailable size="hero" /> : <Amount value={amount} size="hero" />}
         {status && <div className="self-stretch pt-1">{status}</div>}
-        {refresh}
       </div>
       <DetailDivider />
       <DetailRows>{children}</DetailRows>
+      {retry}
     </Card>
   )
 }
@@ -108,19 +108,19 @@ export function DetailHeroSkeleton({ rows = 3 }: { rows?: number }) {
 
 /**
  * 상세를 못 불러왔을 때: 첫 카드 모양 그대로 이름만 두고 값 자리는 "-"(배치를 오류 화면으로 바꾸지 않는다).
- * 실패 알림·다시 부르기는 카드 안 `RefreshStatus`("불러오지 못했어요 ↻").
+ * 실패 알림·다시 부르기는 카드 맨 아래 `LoadFailedRetry`("불러오지 못했어요 [다시 시도]").
  */
 export function DetailHeroUnavailable({
   label,
   rows,
-  refresh,
+  retry,
 }: {
   label: string
   rows: readonly string[]
-  refresh: ReactNode
+  retry: ReactNode
 }) {
   return (
-    <DetailHero label={label} amount={undefined} refresh={refresh}>
+    <DetailHero label={label} amount={undefined} retry={retry}>
       {rows.map((row) => (
         <DetailRow key={row} label={row} value={<ValueUnavailable />} />
       ))}
