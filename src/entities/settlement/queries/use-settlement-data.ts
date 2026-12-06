@@ -1,4 +1,4 @@
-import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, skipToken, useInfiniteQuery, useQuery } from '@tanstack/react-query'
 
 import type { ScopeFilter } from '@/entities/merchant'
 
@@ -14,6 +14,7 @@ import {
   type SettlementFilters,
   type VatReportParams,
 } from '../api/settlement-api'
+import { fetchDepositTrend, type DepositTrendParams } from '../api/deposit-trend-api'
 
 import { SETTLEMENT_QUERY_KEYS } from './query-keys'
 
@@ -60,6 +61,16 @@ export function useDepositReportData(params: DepositReportParams) {
   })
 }
 
+/** 월별 입금 추이(끝난 달만이라 하루 안에는 바뀌지 않는다). 기간·범위를 바꾸는 동안 이전 차트를 흐리게 남겨 둔다. */
+export function useDepositTrendData(params: DepositTrendParams) {
+  return useQuery({
+    queryKey: [...SETTLEMENT_QUERY_KEYS.depositTrend, params],
+    queryFn: ({ signal }) => fetchDepositTrend(params, signal),
+    placeholderData: keepPreviousData,
+    staleTime: STALE_TIME_MS,
+  })
+}
+
 export function useVatReportData(params: VatReportParams) {
   return useQuery({
     queryKey: [...SETTLEMENT_QUERY_KEYS.vatReport, params],
@@ -69,11 +80,14 @@ export function useVatReportData(params: VatReportParams) {
   })
 }
 
-/** 정산 달력. 달을 넘기는 동안 이전 달을 흐리게 남겨 둔다(칸이 비었다 채워지며 튀지 않게). */
-export function useSettlementCalendarData(params: SettlementCalendarParams) {
+/**
+ * 정산 달력. 달을 넘기는 동안 이전 달을 흐리게 남겨 둔다(칸이 비었다 채워지며 튀지 않게).
+ * `null`이면 부르지 않는다(정산 내역을 직접 설정 기간으로 볼 때는 달력이 없다).
+ */
+export function useSettlementCalendarData(params: SettlementCalendarParams | null) {
   return useQuery({
     queryKey: [...SETTLEMENT_QUERY_KEYS.calendar, params],
-    queryFn: ({ signal }) => fetchSettlementCalendar(params, signal),
+    queryFn: params ? ({ signal }) => fetchSettlementCalendar(params, signal) : skipToken,
     placeholderData: keepPreviousData,
     staleTime: STALE_TIME_MS,
   })

@@ -34,7 +34,8 @@ import type {
 /**
  * 정산 더미 생성기. 서버 API가 생기면 이 파일을 지운다.
  * 일정산 D+1 영업일을 가정한다: 영업일 D의 입금은 직전 영업일 매출이고, 월요일 입금은 금·토·일 매출을 합친다
- * (그래서 입금일 하루 전까지가 매출 기간 끝이다). 오늘 기준 약 7개월 전부터 오늘까지의 매출이 들어갈 입금일까지 만든다.
+ * (그래서 입금일 하루 전까지가 매출 기간 끝이다). 오늘 기준 약 13개월 전부터 오늘까지의 매출이 들어갈 입금일까지 만든다
+ * (입금 리포트의 지난 12개월 추이가 모두 차게).
  * 가맹점마다 입금이 따로 생긴다(가맹점 구성은 개발 계정 시나리오 `?devScenario=`를 따른다).
  * 값은 모두 가짜다(테스트상점, 샘플은행(코드 SAMPLE), 샘플카드 A …).
  * 입금일마다 계정 전체 입금액을 먼저 정하고(아래) 가맹점 몫으로 나눈 뒤, 각 정산 행의 매출·취소·수수료를 입금액에서 거꾸로
@@ -44,7 +45,7 @@ import type {
  */
 
 const SEED = 20261129
-const DAYS_BACK = 220
+const DAYS_BACK = 400
 const FEE_RATE = 0.021
 /** 수수료 + 수수료 부가세가 매출에서 차지하는 몫(입금액 ≈ 매출 × (1 - 이 값)). */
 const DEDUCTION_RATE = FEE_RATE * 1.1
@@ -78,6 +79,27 @@ const isWeekend = (key: string) => {
 const round10 = (value: number) => Math.round(value / 10) * 10
 
 /**
+ * 건수(`count`)를 몫대로 나눈 뒤 금액(`amount`)은 건수가 1 이상인 칸에만 건수 비율로 나눈다(10원 단위, 끝수는 가장 큰 칸).
+ * 건수 0인 칸은 금액도 0이다. 건수 합·금액 합은 넘긴 값과 정확히 같다(`splitDummyAmount`가 끝수를 맞춘다).
+ */
+function splitByCount<K extends string>(
+  rand: SeededRandom,
+  keys: readonly K[],
+  shares: readonly number[],
+  count: number,
+  amount: number,
+): { key: K; amount: number; count: number }[] {
+  const counts = splitDummyAmount(count, shares, 1)
+  const amounts = splitDummyAmount(
+    amount,
+    // 건당 금액이 칸마다 조금씩 다르게(0.85~1.15배) 흔든다.
+    counts.map((value) => (value > 0 ? value * (0.85 + rand.next() * 0.3) : 0)),
+    10,
+  )
+  return keys.map((key, i) => ({ key, count: counts[i] ?? 0, amount: amounts[i] ?? 0 }))
+}
+
+/**
  * 정산 한 건. 입금액(`amount`)을 먼저 받고 매출·취소·수수료·상계를 거꾸로 만들어 `amount`와 정확히 맞춘다
  * (입금 = 매출 - 취소 - 수수료 - 수수료 부가세 + 상계).
  */
@@ -102,25 +124,26 @@ function buildDetail(
   const grossSales = net + cancelAmount
   const transactionCount = Math.max(1, Math.round(grossSales / AVERAGE_TICKET))
 
-  const methodShares = [70 + rand.int(0, 15), 10 + rand.int(0, 10), 3 + rand.int(0, 5)]
-  const methodAmounts = splitDummyAmount(grossSales, methodShares, 10)
-  const methodCounts = splitDummyAmount(transactionCount, methodShares, 1).map((count) => Math.max(0, count))
-  const byMethod = (['card', 'easyPay', 'transfer'] as const satisfies readonly PaymentMethod[]).map((method, i) => ({
-    method,
-    amount: methodAmounts[i] ?? 0,
-    count: methodCounts[i] ?? 0,
-  }))
+  // 건수를 먼저 나누고 금액은 건수가 있는 칸에만 나눈다: "0건인데 금액이 있는" 줄이 생기지 않고,
+  // 결제수단 건수 합 = 카드사 건수 합(카드) = 정산 건수(`transactionCount`)가 늘 맞는다.
+  const byMethod = splitByCount(
+    rand,
+    ['card', 'easyPay', 'transfer'] as const satisfies readonly PaymentMethod[],
+    [70 + rand.int(0, 15), 10 + rand.int(0, 10), 3 + rand.int(0, 5)],
+    transactionCount,
+    grossSales,
+  ).map(({ key, amount, count }) => ({ method: key, amount, count }))
 
-  const cardAmount = byMethod[0]?.amount ?? 0
-  const cardCount = byMethod[0]?.count ?? 0
-  const issuerShares = CARD_ISSUERS.map(() => rand.int(10, 40))
-  const issuerAmounts = splitDummyAmount(cardAmount, issuerShares, 10)
-  const issuerCounts = splitDummyAmount(cardCount, issuerShares, 1).map((count) => Math.max(0, count))
-  const byCardIssuer = CARD_ISSUERS.map((issuer, i) => ({
-    issuer,
-    amount: issuerAmounts[i] ?? 0,
-    count: issuerCounts[i] ?? 0,
-  })).sort((a, b) => b.amount - a.amount)
+  const card = byMethod.find((row) => row.method === 'card') ?? { amount: 0, count: 0 }
+  const byCardIssuer = splitByCount(
+    rand,
+    CARD_ISSUERS,
+    CARD_ISSUERS.map(() => rand.int(10, 40)),
+    card.count,
+    card.amount,
+  )
+    .map(({ key, amount, count }) => ({ issuer: key, amount, count }))
+    .sort((a, b) => b.amount - a.amount)
 
   return {
     id,
@@ -179,6 +202,21 @@ export type DummyPayoutHold = {
   releaseDate: string | null
 }
 
+/** 입금을 만드는 가맹점(앞 30곳)과 그 규모. 부가세 더미도 같은 몫으로 가맹점 매출을 나눈다. */
+const settlementMerchants = () => getDummyMerchants().slice(0, MAX_SETTLEMENT_MERCHANTS)
+const merchantSize = (index: number) => 0.5 + createSeededRandom(SEED + index).next()
+
+/** 범위 안 가맹점이 계정 매출에서 차지하는 몫(0~1, 정산 더미의 가맹점 규모 비율). 범위가 없으면 1. */
+function scopeShare(scope: ScopeFilter | undefined): number {
+  const ids = dummyMerchantIdsInScope(scope)
+  if (ids === null) return 1
+  const merchants = settlementMerchants()
+  const sizes = merchants.map((_, index) => merchantSize(index))
+  const total = sizes.reduce((acc, size) => acc + size, 0)
+  const inScope = merchants.reduce((acc, merchant, index) => acc + (ids.has(merchant.id) ? (sizes[index] ?? 0) : 0), 0)
+  return total > 0 ? inScope / total : 0
+}
+
 let cache: { today: string; rows: SettlementDetail[]; holds: DummyPayoutHold[] } | null = null
 
 function releaseDateOf(release: HoldRelease, depositDate: string, today: string): string | null {
@@ -208,9 +246,9 @@ function build(): { rows: SettlementDetail[]; holds: DummyPayoutHold[] } {
   const today = todayKey()
   if (cache?.today === today) return cache
 
-  const merchants = getDummyMerchants().slice(0, MAX_SETTLEMENT_MERCHANTS)
+  const merchants = settlementMerchants()
   // 가맹점마다 규모(0.5~1.5배)를 정해 두고 입금일마다 조금씩 흔든다.
-  const merchantSizes = merchants.map((_, index) => 0.5 + createSeededRandom(SEED + index).next())
+  const merchantSizes = merchants.map((_, index) => merchantSize(index))
   const days: SettlementDetail[][] = []
   const start = addDays(today, -DAYS_BACK)
   let salesFrom = addDays(start, -1)
@@ -270,6 +308,9 @@ function build(): { rows: SettlementDetail[]; holds: DummyPayoutHold[] } {
 }
 
 const allSettlements = () => build().rows
+
+/** 입금일 최근순 전체 정산 행. 월별 입금 추이 더미(`deposit-trend-dummy.ts`)가 같은 돈을 달로 모은다. */
+export const dummySettlementRows = allSettlements
 
 /** 미입금·지급보류 전체(원래 입금일 최근순). */
 export const allPayoutHolds = () => build().holds
@@ -391,10 +432,12 @@ const VAT_METHOD_ORDER = ['card', 'cashReceipt', 'other'] as const satisfies rea
  * 부가세 신고 자료. 달 매출은 매출 공용 더미(`dummyAccountDailySales`)의 그달 날짜별 매출 합이라 매출 리포트·거래 내역과
  * 같은 크기다(주 400~600만, 달 약 2,200만, 반기 약 1.3억). 이번 달은 오늘까지만 들어간다(오늘 뒤 매출은 0).
  * 결제수단 몫은 달마다 고정 시드로 조금씩 흔든다: 카드 84~90%, 현금영수증 3~6%, 나머지는 기타(계좌이체·간편결제).
+ * 가맹점(mid)을 고르면 계정 매출에 그 가맹점 몫(`scopeShare`)을 곱한다(앞 30곳 밖 가맹점은 0이라 빈 자료).
  * 공급가액·부가세는 달 × 수단 칸마다 나눈 뒤 더한다: 그래야 월별 표의 합과 수단별 합, 전체 합계가 원 단위까지 같다.
  */
-export function buildVatReport({ year, half }: VatReportParams) {
+export function buildVatReport({ year, half, scope }: VatReportParams) {
   const today = todayKey()
+  const share = scopeShare(scope)
   const currentMonth = monthOf(today)
   const byMethodSum: Record<VatMethod, VatAmount> = { card: ZERO_VAT, cashReceipt: ZERO_VAT, other: ZERO_VAT }
   const months: ({ month: string } & VatAmount)[] = []
@@ -406,6 +449,8 @@ export function buildVatReport({ year, half }: VatReportParams) {
     for (let day = `${month}-01`; monthOf(day) === month; day = addDays(day, 1)) {
       sales += dummyAccountDailySales(day, today)
     }
+    // 가맹점 하나를 고르면 그 가맹점 몫만(정산 더미와 같은 규모 비율).
+    sales = round10(sales * share)
     // 달마다 시드를 고정해 연도·기간을 바꿔 다시 와도 같은 값이 나온다.
     const rand = createSeededRandom(year * 100 + m)
     const card = 84 + rand.int(0, 6)

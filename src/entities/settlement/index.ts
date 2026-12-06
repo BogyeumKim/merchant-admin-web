@@ -35,9 +35,16 @@ export {
   type PayoutHoldItem,
   type PayoutHoldStatus,
 } from './api/payout-hold-api'
+export {
+  DEPOSIT_TREND_MONTHS,
+  type DepositTrend,
+  type DepositTrendMonths,
+  type DepositTrendParams,
+} from './api/deposit-trend-api'
 export { SETTLEMENT_QUERY_KEYS } from './queries/query-keys'
 export {
   useDepositReportData,
+  useDepositTrendData,
   useSettlementCalendarData,
   useSettlementDetailData,
   useSettlementHoldsData,

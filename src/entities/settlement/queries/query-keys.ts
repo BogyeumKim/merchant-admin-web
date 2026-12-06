@@ -4,6 +4,7 @@ export const SETTLEMENT_QUERY_KEYS = {
   list: ['settlement', 'list'] as const,
   detail: ['settlement', 'detail'] as const,
   depositReport: ['settlement', 'depositReport'] as const,
+  depositTrend: ['settlement', 'depositTrend'] as const,
   vatReport: ['settlement', 'vatReport'] as const,
   calendar: ['settlement', 'calendar'] as const,
   payoutHolds: ['settlement', 'payoutHolds'] as const,

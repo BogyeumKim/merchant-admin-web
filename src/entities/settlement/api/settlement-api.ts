@@ -225,8 +225,13 @@ export function fetchSettlementCalendar(
 
 // ---- 부가세 신고 자료 ----
 
-/** 신고 기간: 연도 + 1기(1~6월) / 2기(7~12월). 예정·확정(분기) 단위는 docs/pending-decisions.md에서 정한다. */
-export type VatReportParams = { year: number; half: 1 | 2 }
+/**
+ * 신고 기간: 연도 + 1기(1~6월) / 2기(7~12월). 예정·확정(분기) 단위는 docs/pending-decisions.md에서 정한다.
+ * 부가세는 사업자 단위로 신고하므로 여러 곳 계정은 가맹점(mid) 하나를 골라 부른다(`scope.level === 'mid'`). 1곳 계정은 생략.
+ * 서버 계약 후보: `GET /api/settlements/vat-report?year=&half=&mid=` → 서버가 mid의 사업자등록번호로 같은 사업자 가맹점을 묶어 합칠지는
+ * 서버가 정한다(docs/pending-decisions.md).
+ */
+export type VatReportParams = { year: number; half: 1 | 2; scope?: ScopeFilter }
 
 export const VAT_METHODS = ['card', 'cashReceipt', 'other'] as const
 export type VatMethod = (typeof VAT_METHODS)[number]
@@ -240,7 +245,10 @@ export const vatReportSchema = z.object({
   /** 결제수단별 합계(카드 = 신용 + 체크, 기타 = 계좌이체·간편결제 등) */
   byMethod: z.array(vatAmountSchema.extend({ method: z.enum(VAT_METHODS) })),
   total: vatAmountSchema,
-  /** 지난 달과 이번 달만(앞으로 올 달은 없음). 월별 합계(부가세 포함). */
+  /**
+   * 반기의 달들, 월별 합계(부가세 포함). 진행 중인 반기는 이번 달까지 담는다(앞으로 올 달은 없음).
+   * 서버는 지난달까지만 담기를 제안했다(사용자 확인 대기). 지금 더미는 이번 달까지다.
+   */
   months: z.array(z.object({ month: monthKeySchema, total: won, supply: won, vat: won })),
 })
 export type VatReport = z.infer<typeof vatReportSchema>
