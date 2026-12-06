@@ -1,6 +1,9 @@
 import { useState } from 'react'
-import { BadgePercent } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { BadgePercent, Store } from 'lucide-react'
 
+import { toScopeFilter, useMerchantScope, type ScopeFilter } from '@/entities/merchant'
+import { ScopePicker } from '@/entities/scoped-list'
 import { useVatReportData, VAT_METHODS, type VatAmount, type VatReport } from '@/entities/settlement'
 import { Message, useT } from '@/shared/i18n'
 import { todayKey } from '@/shared/lib/date'
@@ -10,6 +13,7 @@ import { Amount } from '@/shared/ui/amount'
 import { Card, Section } from '@/shared/ui/card'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { ListRow, RowList } from '@/shared/ui/list-row'
+import { MetaLine } from '@/shared/ui/meta-line'
 import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { PeriodPickerSheet, type PeriodPickerGroup } from '@/shared/ui/period-picker-sheet'
@@ -39,12 +43,48 @@ const stepHalf = (key: string, step: 1 | -1) => {
 }
 
 /**
- * `/settlement/vat-report`: "◀ 2026년 2기 ▶"(누르면 연도 × 1기·2기 격자 시트) → 결제수단별 공급가액·부가세 → 월별 합계.
+ * `/settlement/vat-report`. 부가세는 사업자 단위로 신고하므로 여러 곳 계정은 가맹점(mid) 하나를 골라야 자료가 보인다
+ * (사용자 결정 2026-12-06). 고르기 전에는 "가맹점을 골라 주세요" 안내와 고르기 알약만 둔다. 1곳 계정은 바로 보인다.
+ * 고른 가맹점은 목록 화면과 같은 메모리 범위 store다(여기서 고르면 다른 목록의 범위도 그 가맹점이 된다).
+ * 사업자 단위를 mid로 둔 근거: 더미 계층(l1>l2>l3>gid>mid)에서 사업자등록번호를 가진 단위는 가맹점(mid)뿐이고,
+ * 그룹(gid)은 여러 사업자의 가맹점을 묶을 수 있다. 같은 사업자의 여러 mid를 합칠지는 서버 계약에서 정한다.
+ */
+export function VatReportPage() {
+  const t = useT()
+  const { scope, error } = useMerchantScope()
+  const needsMerchant = scope?.selectable === true && scope.selected?.level !== 'mid'
+
+  return (
+    <Page>
+      <PageHeader title={t('menu.vatReport')} backTo="/settlement" />
+      <PageContent>
+        <ScopePicker merchantOnly />
+        {/* 범위를 못 불러왔으면 고를 수 없는 계정처럼 계정 전체 자료를 보여 준다(화면을 막지 않는다). */}
+        {scope === undefined && !error ? (
+          <VatSkeleton />
+        ) : needsMerchant ? (
+          <Card padding="none">
+            <EmptyState
+              icon={Store}
+              title={t('settle.vat.pickMerchant.title')}
+              description={t('settle.vat.pickMerchant.body')}
+            />
+          </Card>
+        ) : (
+          <VatReportContent scope={toScopeFilter(scope?.selected ?? null)} />
+        )}
+      </PageContent>
+    </Page>
+  )
+}
+
+/**
+ * "◀ 2026년 2기 ▶"(누르면 연도 × 1기·2기 격자 시트) → 결제수단별 공급가액·부가세 → 월별 합계.
  * 연도와 반기를 따로 고르던 두 줄을 신고 기간 하나로 합쳤다(정산 탭 다른 화면의 "◀ 12월 ▶"과 같은 틀).
  * 기간은 화면 상태(`useRememberedPeriod`, URL에 두지 않음). 예정·확정(분기) 단위 선택과 파일 내보내기·세무사 전달은
  * 계약이 없어 두지 않는다(docs/pending-decisions.md).
  */
-export function VatReportPage() {
+function VatReportContent({ scope }: { scope: ScopeFilter | undefined }) {
   const t = useT()
   const locale = useLocale()
   const [pickerOpen, setPickerOpen] = useState(false)
@@ -57,7 +97,7 @@ export function VatReportPage() {
   const { year, half } = parseHalf(period)
   const periodLabel = t('settle.vat.period', { year, half })
 
-  const query = useVatReportData({ year, half })
+  const query = useVatReportData({ year, half, scope })
   const { data, isPlaceholderData } = query
   const inProgress = period === current
 
@@ -72,70 +112,70 @@ export function VatReportPage() {
     }
   })
 
+  // 다른 화면과 같은 자리: 첫 카드 맨 아래 "13:07 기준 ↻"(실패하면 "불러오지 못했어요 ↻").
+  const refresh = (
+    <RefreshStatus
+      updatedAt={query.dataUpdatedAt}
+      refreshing={query.isFetching}
+      failed={query.isError}
+      onRefresh={() => void query.refetch()}
+    />
+  )
+
   return (
-    <Page>
-      <PageHeader title={t('menu.vatReport')} backTo="/settlement" />
-      <PageContent>
-        {/* 고정 안내: 다른 단말기·배달앱·현금 매출은 빠져 있다(docs/references.md 8절). */}
-        <Notice tone="warning">{t('settle.vat.notice')}</Notice>
+    <>
+      {/* 고정 안내: 다른 단말기·배달앱·현금 매출은 빠져 있다(docs/references.md 8절). */}
+      <Notice tone="warning">{t('settle.vat.notice')}</Notice>
 
-        <PeriodStepper
-          label={periodLabel}
-          prevLabel={t('settle.vat.prevPeriod')}
-          nextLabel={t('settle.vat.nextPeriod')}
-          canPrev={period > earliest}
-          canNext={period < current}
-          onPrev={() => setPeriod(stepHalf(period, -1))}
-          onNext={() => setPeriod(stepHalf(period, 1))}
-          onPick={() => setPickerOpen(true)}
-          pickerLabel={t('settle.vat.pickPeriodLabel', { period: periodLabel })}
-          nextBlockedNote={t('settle.vat.latestPeriod')}
-        />
-        {/* 이 화면은 합계 카드가 없어 기간 줄 바로 아래가 맨 위 요약 자리다. */}
-        <RefreshStatus
-          updatedAt={query.dataUpdatedAt}
-          refreshing={query.isFetching}
-          failed={query.isError}
-          onRefresh={() => void query.refetch()}
-          className="-mt-3 justify-center"
-        />
-        <PeriodPickerSheet
-          open={pickerOpen}
-          onOpenChange={setPickerOpen}
-          title={t('settle.vat.pickPeriod')}
-          description={t('settle.period.pickHint')}
-          groups={pickerGroups}
-          value={period}
-          onSelect={(next) => {
-            setPickerOpen(false)
-            setPeriod(next)
-          }}
-        />
+      <PeriodStepper
+        label={periodLabel}
+        prevLabel={t('settle.vat.prevPeriod')}
+        nextLabel={t('settle.vat.nextPeriod')}
+        canPrev={period > earliest}
+        canNext={period < current}
+        onPrev={() => setPeriod(stepHalf(period, -1))}
+        onNext={() => setPeriod(stepHalf(period, 1))}
+        onPick={() => setPickerOpen(true)}
+        pickerLabel={t('settle.vat.pickPeriodLabel', { period: periodLabel })}
+        nextBlockedNote={t('settle.vat.latestPeriod')}
+      />
+      <PeriodPickerSheet
+        open={pickerOpen}
+        onOpenChange={setPickerOpen}
+        title={t('settle.vat.pickPeriod')}
+        description={t('settle.period.pickHint')}
+        groups={pickerGroups}
+        value={period}
+        onSelect={(next) => {
+          setPickerOpen(false)
+          setPeriod(next)
+        }}
+      />
 
-        {!data ? (
-          // 실패해도 같은 배치: 결제수단 묶음 이름만 두고 값은 "-"(알림·다시 부르기는 위 "불러오지 못했어요 ↻").
-          query.isError ? (
-            <VatUnavailable />
-          ) : (
-            <VatSkeleton />
-          )
-        ) : data.months.length === 0 ? (
-          <Card padding="none">
-            <EmptyState icon={BadgePercent} title={t('settle.vat.emptyPeriod', { period: periodLabel })} />
-          </Card>
+      {!data ? (
+        // 실패해도 같은 배치: 결제수단 묶음 이름만 두고 값은 "-"(알림·다시 부르기는 위 "불러오지 못했어요 ↻").
+        query.isError ? (
+          <VatUnavailable refresh={refresh} />
         ) : (
-          <div
-            aria-busy={isPlaceholderData}
-            className={cn('flex flex-col gap-6 transition-opacity', isPlaceholderData && 'opacity-60')}
-          >
-            {inProgress && <p className="px-1 text-sm text-muted-foreground">{t('settle.vat.inProgress')}</p>}
-            <ReportBody report={data} locale={locale} />
-          </div>
-        )}
+          <VatSkeleton />
+        )
+      ) : data.months.length === 0 ? (
+        <Card padding="none">
+          <EmptyState icon={BadgePercent} title={t('settle.vat.emptyPeriod', { period: periodLabel })} />
+          <div className="px-6 pb-4">{refresh}</div>
+        </Card>
+      ) : (
+        <div
+          aria-busy={isPlaceholderData}
+          className={cn('flex flex-col gap-6 transition-opacity', isPlaceholderData && 'opacity-60')}
+        >
+          {inProgress && <p className="px-1 text-sm text-muted-foreground">{t('settle.vat.inProgress')}</p>}
+          <ReportBody report={data} locale={locale} refresh={refresh} />
+        </div>
+      )}
 
-        <VatFilingSchedule />
-      </PageContent>
-    </Page>
+      <VatFilingSchedule />
+    </>
   )
 }
 
@@ -154,7 +194,7 @@ function VatSkeleton() {
   )
 }
 
-function VatUnavailable() {
+function VatUnavailable({ refresh }: { refresh: ReactNode }) {
   const t = useT()
   return (
     <Section title={t('settle.vat.byMethod')} padding="none">
@@ -170,11 +210,19 @@ function VatUnavailable() {
           </li>
         ))}
       </ul>
+      <div className="px-6 pb-4">{refresh}</div>
     </Section>
   )
 }
 
-function ReportBody({ report, locale }: { report: VatReport; locale: ReturnType<typeof useLocale> }) {
+type ReportBodyProps = {
+  report: VatReport
+  locale: ReturnType<typeof useLocale>
+  /** 첫 카드(결제수단별 합계) 맨 아래 "HH:mm 기준 ↻" */
+  refresh: ReactNode
+}
+
+function ReportBody({ report, locale, refresh }: ReportBodyProps) {
   const t = useT()
   return (
     <>
@@ -197,6 +245,7 @@ function ReportBody({ report, locale }: { report: VatReport; locale: ReturnType<
             <VatBlock title={t('settle.vat.grandTotal')} amount={report.total} strong />
           </li>
         </ul>
+        <div className="px-6 py-3">{refresh}</div>
       </Section>
 
       <Section title={t('settle.vat.months')} padding="list">
@@ -205,10 +254,17 @@ function ReportBody({ report, locale }: { report: VatReport; locale: ReturnType<
             <li key={row.month}>
               <ListRow
                 title={formatMonth(row.month, locale)}
+                // 토큰("공급가액 X", "부가세 Y") 단위로만 줄바꿈한다(문장 하나로 이으면 토큰 가운데서 꺾였다).
                 description={
-                  <Message
-                    k="settle.vat.breakdown"
-                    vars={{ supply: <Amount value={row.supply} />, vat: <Amount value={row.vat} /> }}
+                  <MetaLine
+                    items={[
+                      <Message
+                        key="supply"
+                        k="settle.vat.supplyLine"
+                        vars={{ amount: <Amount value={row.supply} /> }}
+                      />,
+                      <Message key="vat" k="settle.vat.vatLine" vars={{ amount: <Amount value={row.vat} /> }} />,
+                    ]}
                   />
                 }
                 value={<Amount value={row.total} />}
