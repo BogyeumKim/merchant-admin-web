@@ -205,6 +205,8 @@ type DefaultDetail = {
  * 칸 폭은 Material 3 목록·상세 기준: 목록 칸은 고정 폭(360~412dp 사이 24rem = 384px), 상세 칸이 나머지를 갖는다.
  * 비율로 나누면 창이 좁을수록 목록이 줄어 가맹점명·금액이 잘린다. 넓은 창 기준(840px)에서도 상세 칸이
  * 456px 남아 폰 한 화면보다 넓다. 큰 글씨에서도 두 칸은 그대로이고, 칸 안에서 줄바꿈·카드 내려가기로 대응한다.
+ * 목록 칸은 창의 절반을 넘지 않는다(`min(24rem, 50%)`): 큰 글씨(200%)에서 24rem = 768px이 되면 900px 창의 상세 칸이
+ * 100px 안팎으로 줄어 글자가 넘쳤다. 절반으로 묶으면 두 칸이 같은 폭을 나눠 갖는다(100% 글씨에서는 늘 24rem).
  */
 export function ListDetailLayout({ children, defaultDetail }: { children: ReactNode; defaultDetail?: DefaultDetail }) {
   const t = useT()
@@ -238,7 +240,7 @@ export function ListDetailLayout({ children, defaultDetail }: { children: ReactN
   if (!expanded) return detail ? <PaneContext value={detailPane}>{detail}</PaneContext> : list
 
   return (
-    <main className="mx-auto grid w-full max-w-5xl grid-cols-[24rem_minmax(0,1fr)] items-start">
+    <main className="mx-auto grid w-full max-w-5xl grid-cols-[min(24rem,50%)_minmax(0,1fr)] items-start">
       <div className="min-w-0">{list}</div>
       {/* 주소마다 칸을 새로 그려 상세 스크롤을 맨 위에서 시작한다. */}
       <section
