@@ -214,6 +214,7 @@ export function MerchantResults({
           hasNextPage={query.hasNextPage}
           isFetchingNextPage={query.isFetchingNextPage}
           isFetchNextPageError={query.isFetchNextPageError}
+          pageCount={query.data.pages.length}
           onLoadMore={() => void query.fetchNextPage()}
           endLabel={t('merchant.search.end', { count: total })}
           skeletonIcon

@@ -2,7 +2,7 @@ import { Megaphone } from 'lucide-react'
 
 import { useNoticesData, type NoticeSummary } from '@/entities/support'
 import { useT } from '@/shared/i18n'
-import { formatDate } from '@/shared/lib/format'
+import { formatDateLabel } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Badge } from '@/shared/ui/badge'
 import { Card } from '@/shared/ui/card'
@@ -58,6 +58,7 @@ export function NoticesPage() {
               hasNextPage={query.hasNextPage}
               isFetchingNextPage={query.isFetchingNextPage}
               isFetchNextPageError={query.isFetchNextPageError}
+              pageCount={query.data?.pages.length}
               onLoadMore={() => void query.fetchNextPage()}
             />
           </div>
@@ -84,7 +85,7 @@ function NoticeRow({ notice }: { notice: NoticeSummary }) {
               <span className="sr-only">{t('notice.unread')}, </span>
             </>
           )}
-          <span className="tabular-nums">{formatDate(notice.publishedAt, locale)}</span>
+          <span className="tabular-nums">{formatDateLabel(notice.publishedAt, locale)}</span>
         </span>
       }
     />

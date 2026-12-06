@@ -22,7 +22,6 @@ type DocumentMerchantSheetProps = {
  */
 export function DocumentMerchantSheet({ open, onOpenChange, value, onChange }: DocumentMerchantSheetProps) {
   const t = useT()
-  const titleRef = useRef<HTMLHeadingElement>(null)
   // 무한 스크롤은 화면이 아니라 시트 본문 스크롤 기준으로 미리 불러온다.
   const bodyRef = useRef<HTMLDivElement>(null)
   const choose = (next: ScopeSelection | null) => {
@@ -33,14 +32,9 @@ export function DocumentMerchantSheet({ open, onOpenChange, value, onChange }: D
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <BottomSheetContent
-        // 검색칸이 자동 포커스되면 키보드가 올라와 목록을 가린다. 제목에 포커스를 둔다.
-        onOpenAutoFocus={(event) => {
-          event.preventDefault()
-          titleRef.current?.focus()
-        }}
-      >
-        <BottomSheetHeader title={t('doc.form.merchantSheetTitle')} titleProps={{ ref: titleRef, tabIndex: -1 }}>
+      {/* 열리면 초점은 제목(BottomSheetContent 기본): 검색칸이 먼저 잡히면 키보드가 올라와 목록을 가린다. */}
+      <BottomSheetContent>
+        <BottomSheetHeader title={t('doc.form.merchantSheetTitle')}>
           <SheetDescription className="sr-only">{t('doc.form.merchantSheetDescription')}</SheetDescription>
         </BottomSheetHeader>
         <div ref={bodyRef} className={SHEET_BODY_CLASS}>

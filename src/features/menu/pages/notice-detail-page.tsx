@@ -4,7 +4,7 @@ import { useParams } from 'react-router'
 
 import { useMarkNoticeRead, useNoticeDetailData } from '@/entities/support'
 import { useT } from '@/shared/i18n'
-import { formatDate } from '@/shared/lib/format'
+import { formatDateLabel } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Badge } from '@/shared/ui/badge'
 import { Card } from '@/shared/ui/card'
@@ -76,7 +76,7 @@ export function NoticeDetailPage() {
                 {query.data.important && <Badge tone="action">{t('notice.important')}</Badge>}
                 <h2 className="text-2xl leading-snug font-bold">{query.data.title}</h2>
                 <p className="text-sm text-muted-foreground tabular-nums">
-                  {formatDate(query.data.publishedAt, locale)}
+                  {formatDateLabel(query.data.publishedAt, locale)}
                 </p>
               </header>
               <div className="flex flex-col gap-4 p-6 text-base leading-relaxed break-words whitespace-pre-line">

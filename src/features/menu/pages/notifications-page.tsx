@@ -131,6 +131,7 @@ export function NotificationsPage() {
               hasNextPage={query.hasNextPage}
               isFetchingNextPage={query.isFetchingNextPage}
               isFetchNextPageError={query.isFetchNextPageError}
+              pageCount={query.data?.pages.length}
               onLoadMore={() => void query.fetchNextPage()}
               endLabel={retention}
               skeletonIcon
