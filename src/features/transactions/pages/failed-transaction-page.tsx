@@ -18,8 +18,9 @@ import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 
 /**
- * `/transactions/failed/:id`: 실패한 결제 시도 한 건. 사유(쉬운 말 + 응답 코드)와 다음에 할 일을 안내한다.
- * "다시 결제 요청" 버튼은 두지 않는다(계약 없음, 안내 문구만).
+ * `/transactions/failed/:id`: 실패한 결제 시도 한 건.
+ * [상호 + 큰 금액 + "실패"] → [안내: 사유(쉬운 말) + 다음에 할 일] → [결제 정보: 시도 시각 · 응답 코드 · …].
+ * 사유는 안내 한 곳에만 쓴다(사유 줄·"실패 사유" 묶음을 따로 두면 같은 말이 세 번 나온다).
  */
 export function FailedTransactionPage({ id }: { id: string }) {
   const t = useT()
@@ -43,19 +44,12 @@ export function FailedTransactionPage({ id }: { id: string }) {
           {t(reason.hint)}
         </Notice>
 
-        <Section title={t('tx.failed.reasonSection')} padding="list">
-          <DetailList
-            items={[
-              { label: t('tx.failed.reason'), value: t(reason.title) },
-              { label: t('tx.failed.responseCode'), value: item.responseCode },
-            ]}
-          />
-        </Section>
-
         <Section title={t('tx.detail.paymentSection')} padding="list">
           <DetailList
             items={[
               { label: t('tx.failed.attemptedAt'), value: formatDateTime(item.attemptedAt, locale) },
+              // 응답 코드는 카드사·고객센터 문의용이라 사유 안내(쉬운 말)와 따로 결제 정보에 둔다.
+              { label: t('tx.failed.responseCode'), value: item.responseCode },
               { label: t('tx.detail.method'), value: t(PAYMENT_METHOD_LABEL[item.method]) },
               item.issuer !== null && { label: t(issuerLabelKey(item.method)), value: item.issuer },
               item.maskedCardNumber !== null && { label: t('tx.detail.cardNumber'), value: item.maskedCardNumber },
