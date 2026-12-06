@@ -21,6 +21,8 @@ type ListRowProps = {
    * 큰 글씨에서 아이콘을 숨겨도 이 글자는 남는다.
    */
   iconLabel?: string
+  /** 제목 위 작은 줄(14, 회색). 예: 알림의 `<MetaLine items={[분류, "51분 전"]} />`(토스 알림: 출처·시각이 제목 위). */
+  overline?: ReactNode
   title: ReactNode
   /** 제목 옆 배지(예: "미사용"). 자리가 모자라면 제목 아래로 내려간다(큰 글씨에서 제목을 누르지 않게). */
   badge?: ReactNode
@@ -90,6 +92,7 @@ export function ListRow({
   iconTone,
   leading,
   iconLabel,
+  overline,
   title,
   badge,
   description,
@@ -116,6 +119,7 @@ export function ListRow({
       {lead && <ItemMedia className="@max-[15rem]:hidden">{lead}</ItemMedia>}
       <div className="flex min-w-0 flex-1 items-center gap-4 @max-[15rem]:flex-col @max-[15rem]:items-start @max-[15rem]:gap-1">
         <ItemContent className="w-full min-w-0 gap-0.5">
+          {overline && <span className="text-sm text-muted-foreground">{overline}</span>}
           <ItemTitle className="line-clamp-none flex w-auto flex-wrap gap-x-2 gap-y-1 text-base leading-normal font-semibold">
             <span className={cn(muted && 'text-muted-foreground')}>
               {iconLabel && <span className="sr-only">{iconLabel}, </span>}

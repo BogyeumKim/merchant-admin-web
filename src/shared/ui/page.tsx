@@ -46,10 +46,16 @@ export function PageContent({ children, className }: { children: ReactNode; clas
 }
 
 type PageHeaderProps = {
-  title: string
+  /** 화면 제목. 보통 글자이고, 큰 제목에 분류 고르기 버튼(토스 "알림 ∨")을 둘 때만 요소를 넘긴다. */
+  title: ReactNode
   /** 상세 화면이면 뒤로 갈 곳(히스토리가 없을 때). 탭 루트면 생략한다: 큰 제목(28)으로 그린다. */
   backTo?: string
-  /** 상세 헤더 오른쪽 동작(아이콘 버튼 등, 44px 이상). */
+  /**
+   * 상세 화면이지만 제목을 큰 제목(28)으로 그린다(토스 알림: 위 바에는 [뒤로]만, 그 아래 큰 "알림 ∨").
+   * 바에 같은 제목을 또 두지 않는다. 제목 줄 오른쪽에 `trailing`이 온다.
+   */
+  largeTitle?: boolean
+  /** 오른쪽 동작(아이콘 버튼 등, 44px 이상). 큰 제목이면 제목 줄 오른쪽, 아니면 바 오른쪽. */
   trailing?: ReactNode
 }
 
@@ -57,42 +63,46 @@ type PageHeaderProps = {
  * 탭 루트: 왼쪽 정렬 큰 제목(28, 스크롤과 함께 올라간다).
  * 상세: 위에 붙는 헤더. [뒤로] 가운데 제목(17) [trailing]. 네이티브 내비게이션 바처럼 바탕은 canvas와 같고
  * 제목은 양쪽 칸 너비를 같게 잡아 정확히 가운데 둔다. 긴 제목은 줄바꿈한다(큰 글씨에서 잘리지 않게).
+ * 상세 + `largeTitle`: [뒤로]만 있는 바(붙지 않음) 아래 큰 제목 줄. 뒤로 버튼이 없는 칸(두 칸의 상세 첫 화면)이면 바도 없다.
  * 뒤로 몇 칸 가는지는 칸이 정한다(`usePaneBackSteps`): 보통 1, 넓은 창 목록 칸은 상세를 연 만큼 더, 상세 칸은 항목 첫 화면이면 버튼 없음(칸 안에서 더 들어간 화면은 1).
  */
-export function PageHeader({ title, backTo, trailing }: PageHeaderProps) {
+export function PageHeader({ title, backTo, largeTitle = false, trailing }: PageHeaderProps) {
   const t = useT()
   const navigate = useNavigate()
   const backSteps = usePaneBackSteps()
 
-  if (backTo === undefined) {
-    return (
-      <header className="px-gutter pt-6 pb-4">
-        <h1 className="px-1 text-3xl font-bold tracking-tight">{title}</h1>
-      </header>
-    )
-  }
-
   const goBack = () => {
-    if (backSteps === null) return
+    if (backSteps === null || backTo === undefined) return
     if (historyIndex() >= backSteps) void navigate(-backSteps)
     else void navigate(backTo, { replace: true })
   }
 
+  const backButton =
+    backSteps === null ? (
+      <span aria-hidden />
+    ) : (
+      <Button variant="ghost" size="icon" onClick={goBack} aria-label={t('common.back')} className="justify-self-start">
+        <ToolIcon icon={ChevronLeft} />
+      </Button>
+    )
+
+  if (backTo === undefined || largeTitle) {
+    const hasBar = backTo !== undefined && backSteps !== null
+    return (
+      <header>
+        {hasBar && <div className="flex min-h-14 items-center px-2 py-1">{backButton}</div>}
+        <div className={cn('flex flex-wrap items-center gap-x-4 gap-y-1 px-gutter pb-4', hasBar ? 'pt-2' : 'pt-6')}>
+          {/* 최소 높이 44: 오른쪽 버튼(44)이 나타나거나 사라져도 제목 줄 높이가 같다(아래 내용이 들썩이지 않게). */}
+          <h1 className="flex min-h-11 min-w-0 flex-1 items-center px-1 text-3xl font-bold tracking-tight">{title}</h1>
+          {trailing}
+        </div>
+      </header>
+    )
+  }
+
   return (
     <header className="sticky top-0 z-10 grid min-h-14 grid-cols-[minmax(2.75rem,1fr)_minmax(0,auto)_minmax(2.75rem,1fr)] items-center gap-2 bg-background px-2 py-1">
-      {backSteps === null ? (
-        <span aria-hidden />
-      ) : (
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={goBack}
-          aria-label={t('common.back')}
-          className="justify-self-start"
-        >
-          <ToolIcon icon={ChevronLeft} />
-        </Button>
-      )}
+      {backButton}
       <h1 className="text-center text-lg font-semibold">{title}</h1>
       <div className="flex justify-self-end">{trailing}</div>
     </header>
