@@ -12,7 +12,7 @@ export {
   type SendPaymentRequestInput,
   type SentPaymentRequest,
 } from './api/payment-request-api'
-export { formatPhoneInput, isValidMobilePhone, toPhoneDigits } from './model/phone'
+export { formatPhoneInput, isValidMobilePhone, maskPhone, toPhoneDigits } from './model/phone'
 export { useSendPaymentRequest } from './mutations/use-send-payment-request'
 export { PAYMENT_REQUEST_QUERY_KEYS } from './queries/query-keys'
 export { usePaymentRequestDetailData } from './queries/use-payment-request-detail-data'

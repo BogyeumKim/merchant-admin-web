@@ -4,6 +4,7 @@ import { merchantDisplayName, type MerchantListItem } from '@/entities/merchant'
 import {
   formatPhoneInput,
   isValidMobilePhone,
+  maskPhone,
   PAYMENT_REQUEST_LIMITS,
   toPhoneDigits,
   useSendPaymentRequest,
@@ -36,8 +37,8 @@ type Values = Record<Exclude<Field, 'amount'>, string> & { amount: number | null
 /** 보내는 가맹점(상호·MID만). */
 export type SendingMerchant = Pick<MerchantListItem, 'merchantId' | 'merchantName'>
 
-/** 완료 화면에 쓰는 값. 고객 성명·번호는 담지 않는다. */
-export type SentSummary = { result: SentPaymentRequest; amount: number; productName: string }
+/** 완료 화면에 쓰는 값. 고객 성명은 담지 않고 번호는 가린 값만 담는다(어디로 보냈는지 확인용). */
+export type SentSummary = { result: SentPaymentRequest; amount: number; productName: string; maskedPhone: string }
 
 /**
  * 문자·카카오톡 결제 요청 폼. 보내는 가맹점(맨 위, 바꾸기) → 큰 금액 → 결제 정보(상품명) → 고객 정보(이름·휴대폰 번호)
@@ -78,7 +79,12 @@ export function PaymentRequestForm({
   const send = useSendPaymentRequest({
     onSuccess: (result) => {
       setConfirmOpen(false)
-      onSent({ result, amount: amount ?? 0, productName: productName.trim() })
+      onSent({
+        result,
+        amount: amount ?? 0,
+        productName: productName.trim(),
+        maskedPhone: maskPhone(toPhoneDigits(customerPhone)),
+      })
     },
     onError: setSendError,
   })

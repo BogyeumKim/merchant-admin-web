@@ -215,6 +215,10 @@ function SentView({
           </p>
           <p className="text-lg font-semibold">{t('paylink.sent.title')}</p>
           <p className="text-sm break-words text-muted-foreground">{sent.productName}</p>
+          {/* 어디로 보냈는지 다시 확인할 수 있게 가린 번호를 둔다(잘못 보냈으면 발송 내역에서 찾는다). */}
+          <p className="text-sm text-muted-foreground tabular-nums">
+            {t('paylink.sent.to', { phone: sent.maskedPhone })}
+          </p>
         </Card>
       </PageContent>
       <BottomActionBar>

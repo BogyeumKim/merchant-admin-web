@@ -745,6 +745,7 @@ export const ko: Messages = {
   'paylink.sent.title': '결제 요청을 보냈어요',
   'paylink.sent.viewHistory': '발송 내역 보기',
   'paylink.sent.sendAnother': '하나 더 보내기',
+  'paylink.sent.to': '받는 번호 {phone}',
   'paylink.status.sent': '발송됨',
   'paylink.status.paid': '결제 완료',
   'paylink.status.expired': '만료',

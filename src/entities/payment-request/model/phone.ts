@@ -20,3 +20,9 @@ export function formatPhoneInput(value: string): string {
 
 /** 010은 11자리, 011·016~019는 10~11자리. */
 export const isValidMobilePhone = (digits: string) => /^010\d{8}$/.test(digits) || /^01[16-9]\d{7,8}$/.test(digits)
+
+/**
+ * 가린 번호 "010-****-1234"(발송 내역의 `maskedPhone`과 같은 모양). 보낸 뒤 완료 화면에서 어디로 보냈는지 확인하는 데만 쓴다.
+ * 가운데 자리를 가려 화면에 남는 개인정보를 줄인다.
+ */
+export const maskPhone = (digits: string) => `${digits.slice(0, 3)}-****-${digits.slice(-4)}`
