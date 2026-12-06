@@ -8,6 +8,7 @@ import type { MenuSection, TabId } from './catalog'
  * - 512자 이하, RFC 3986 문자만. `//`, `#`, `\`, 공백·제어 문자, 점 세그먼트, 인코딩 우회(`%2e`·`%2f`·`%5c`·`%25`·제어 문자)는
  *   대소문자 구분 없이 거부한다. 경로 부분에는 `%`·`.`를 아예 받지 않는다.
  * - 쿼리는 허용한 키만 남기고(`NAV_QUERY`, 이 순서로 다시 조립) 나머지 키는 버린다.
+ * - 예전 메뉴 id(`aliases`)는 지금 메뉴 id로 바꿔 돌려준다(`/settlement/calendar` → `/settlement/history`).
  * 통과하면 다시 조립한 경로(원문이 아님)를, 아니면 `null`을 돌려준다. 거부 이유는 돌려주지 않는다(로그 금지).
  */
 export const NAV_PATH_MAX = 512
@@ -22,10 +23,18 @@ type CatalogLike = Record<TabId, { sections: readonly MenuSection[] }>
 
 /** 탭의 `page` 메뉴 id(허용 목록의 근거). 카탈로그가 바뀌면 그대로 따라간다. */
 export function pageMenuIds(catalog: CatalogLike, tab: TabId): ReadonlySet<string> {
-  const ids = new Set<string>()
-  for (const section of catalog[tab].sections) {
-    for (const item of section.items) if (item.kind === 'page') ids.add(item.id)
-  }
+  return new Set(menuIdAliases(catalog, tab).values())
+}
+
+/**
+ * 주소에 올 수 있는 메뉴 id → 실제 메뉴 id. `page` 메뉴 자기 id와 예전 id(`aliases`, 합쳐서 없어진 메뉴)를 함께 담는다.
+ * 별칭이 다른 메뉴의 id와 같으면 메뉴 자기 id가 이긴다.
+ */
+function menuIdAliases(catalog: CatalogLike, tab: TabId): ReadonlyMap<string, string> {
+  const ids = new Map<string, string>()
+  const pages = catalog[tab].sections.flatMap((section) => section.items.filter((item) => item.kind === 'page'))
+  for (const item of pages) for (const alias of item.aliases ?? []) ids.set(alias, item.id)
+  for (const item of pages) ids.set(item.id, item.id)
   return ids
 }
 
@@ -62,9 +71,10 @@ export function resolveNavPath(raw: unknown, tab: TabId, catalog: CatalogLike): 
   if (!pathPart.startsWith('/') || pathPart.includes('%') || pathPart.includes('.')) return null
 
   const segments = pathPart.slice(1).split('/')
-  const [first, menuId, itemId] = segments
+  const [first, rawMenuId, itemId] = segments
   if (segments.length > 3 || first !== tab) return null
-  if (menuId !== undefined && !pageMenuIds(catalog, tab).has(menuId)) return null
+  const menuId = rawMenuId === undefined ? undefined : menuIdAliases(catalog, tab).get(rawMenuId)
+  if (rawMenuId !== undefined && menuId === undefined) return null
   if (itemId !== undefined && !ITEM_ID.test(itemId)) return null
 
   const kept = NAV_QUERY.flatMap(({ key, accepts }) => {
@@ -72,5 +82,6 @@ export function resolveNavPath(raw: unknown, tab: TabId, catalog: CatalogLike): 
     return value !== null && accepts(value) ? [`${key}=${value}`] : []
   })
 
-  return `/${segments.join('/')}${kept.length > 0 ? `?${kept.join('&')}` : ''}`
+  const path = [first, menuId, itemId].filter((segment) => segment !== undefined).join('/')
+  return `/${path}${kept.length > 0 ? `?${kept.join('&')}` : ''}`
 }
