@@ -1,0 +1,72 @@
+import { useRef } from 'react'
+import { Search, X } from 'lucide-react'
+
+import { cn } from '@/shared/lib/utils'
+
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from './input-group'
+
+type SearchFieldProps = {
+  value: string
+  onValueChange: (value: string) => void
+  /** 스크린리더 이름(칸 위에 글자 라벨을 두지 않는 검색칸이라 꼭 넘긴다). */
+  label: string
+  placeholder?: string
+  /** 지우기 버튼 이름. */
+  clearLabel: string
+  className?: string
+}
+
+/**
+ * 토스 전체 탭식 검색칸: canvas 위 흰 알약 칸 + 돋보기 + 입력 + (입력이 있으면) 지우기. shadcn `InputGroup` 조립이다.
+ * - 글자 16px(iOS 확대 방지: shadcn Input의 `md:text-sm`을 되돌린다), 최소 높이 48, 지우기 버튼 44.
+ * - 브라우저 기본 지우기(×)는 숨긴다(우리 버튼과 두 개가 겹친다). Esc로도 지운다.
+ * - 포커스 링은 index.css의 입력칸 규칙(입력을 감싼 칸 둘레에 ink 2px)을 따른다.
+ */
+export function SearchField({ value, onValueChange, label, placeholder, clearLabel, className }: SearchFieldProps) {
+  const inputRef = useRef<HTMLInputElement>(null)
+  return (
+    <InputGroup
+      className={cn(
+        'h-auto min-h-12 rounded-full border-transparent bg-card px-2 has-[[data-slot=input-group-control]:focus-visible]:border-transparent dark:bg-card',
+        className,
+      )}
+    >
+      <InputGroupAddon className="pl-2 text-muted-foreground">
+        <Search className="size-5" aria-hidden />
+      </InputGroupAddon>
+      <InputGroupInput
+        ref={inputRef}
+        type="search"
+        enterKeyHint="search"
+        autoComplete="off"
+        aria-label={label}
+        placeholder={placeholder}
+        value={value}
+        onChange={(event) => onValueChange(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape' && value !== '') {
+            event.preventDefault()
+            onValueChange('')
+          }
+        }}
+        className="h-auto py-3 text-base md:text-base [&::-webkit-search-cancel-button]:appearance-none"
+      />
+      {value !== '' && (
+        <InputGroupAddon align="inline-end">
+          <InputGroupButton
+            size="icon-sm"
+            aria-label={clearLabel}
+            onClick={() => {
+              onValueChange('')
+              // 버튼이 사라지므로 포커스를 입력칸으로 돌려 이어서 칠 수 있게 한다.
+              inputRef.current?.focus()
+            }}
+            className="size-11 rounded-full text-muted-foreground"
+          >
+            <X className="size-5" aria-hidden />
+          </InputGroupButton>
+        </InputGroupAddon>
+      )}
+    </InputGroup>
+  )
+}
