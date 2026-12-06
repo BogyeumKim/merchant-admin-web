@@ -9,7 +9,7 @@ import {
   MessageSquareText,
   ReceiptText,
   Send,
-  Undo2,
+  CircleArrowLeft,
   type LucideIcon,
 } from 'lucide-react'
 import { useSearchParams } from 'react-router'
@@ -58,7 +58,7 @@ const SECTIONS: { title: string; rows: RowDef[] }[] = [
       {
         id: 'cancel-requests',
         title: '거래 취소 요청 내역',
-        icon: Undo2,
+        icon: CircleArrowLeft,
         feature: 'cancelRequest',
         to: listTo('cancelRequests'),
       },

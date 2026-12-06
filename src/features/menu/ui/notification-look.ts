@@ -1,4 +1,4 @@
-import { Bell, CreditCard, Megaphone, ShieldCheck, Wallet, type LucideIcon } from 'lucide-react'
+import { Bell, CreditCard, Megaphone, ShieldCheck, WalletMinimal, type LucideIcon } from 'lucide-react'
 
 import { NOTIFICATION_CATEGORIES, type NotificationCategory } from '@/entities/notification'
 import type { IconBadgeTone } from '@/shared/ui/icon-badge'
@@ -16,7 +16,7 @@ export const NOTIFICATION_CHOICES: readonly NotificationChoice[] = ['all', ...NO
 export const NOTIFICATION_LOOK: Record<NotificationChoice, { icon: LucideIcon; tone?: IconBadgeTone }> = {
   all: { icon: Bell },
   payment: { icon: CreditCard, tone: 'violet' },
-  settlement: { icon: Wallet, tone: 'indigo' },
+  settlement: { icon: WalletMinimal, tone: 'indigo' },
   notice: { icon: Megaphone, tone: 'amber' },
   security: { icon: ShieldCheck },
 }

@@ -1,5 +1,14 @@
 import { useState } from 'react'
-import { CircleHelp, ExternalLink, LogOut, Megaphone, MessageCircle, ScrollText, Settings, Store } from 'lucide-react'
+import {
+  CircleHelp,
+  ExternalLink,
+  SquareArrowRight,
+  Megaphone,
+  MessageCircle,
+  BookText,
+  Settings,
+  Store,
+} from 'lucide-react'
 
 import { Section } from '@/shared/ui/card'
 import { ListRow, RowList } from '@/shared/ui/list-row'
@@ -38,7 +47,7 @@ export function MenuScreen({ scenario }: { scenario: Scenario; scope: ScopeData 
               <ListRow icon={CircleHelp} title="자주 묻는 질문" chevron />
             </li>
             <li>
-              <ListRow icon={ScrollText} title="약관 및 정책" chevron />
+              <ListRow icon={BookText} title="약관 및 정책" chevron />
             </li>
             <li>
               <ListRow
@@ -63,7 +72,7 @@ export function MenuScreen({ scenario }: { scenario: Scenario; scope: ScopeData 
               <ListRow icon={Settings} title="설정" chevron />
             </li>
             <li>
-              <ListRow icon={LogOut} title="로그아웃" />
+              <ListRow icon={SquareArrowRight} title="로그아웃" />
             </li>
           </RowList>
         </Section>
