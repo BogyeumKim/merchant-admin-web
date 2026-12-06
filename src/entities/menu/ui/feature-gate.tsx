@@ -5,9 +5,10 @@ import { useFeatureGate, type FeatureKey, type FeatureStatus } from '@/entities/
 import { useT } from '@/shared/i18n'
 import { Card } from '@/shared/ui/card'
 import { EmptyState } from '@/shared/ui/empty-state'
-import { ErrorState } from '@/shared/ui/error-state'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
+import { RefreshStatus } from '@/shared/ui/refresh-status'
 import { ListSkeleton } from '@/shared/ui/skeleton'
+import { ValueUnavailableRows } from '@/shared/ui/value-unavailable'
 
 import { blockedReason, type BlockedReason } from '../model/availability'
 import { findPageMenuItem, tabRootPath, type TabId } from '../model/catalog'
@@ -46,11 +47,26 @@ type FeatureGateProps = {
 /**
  * 화면 본문을 기능 상태로 감싼다. 메뉴에서는 막힌 행이 이유 시트를 열지만 URL로 바로 들어오는 경우를 위해
  * 화면 안에서도 같은 판단(`useFeatureGate`)을 한다.
+ * 기능 상태를 못 받았으면 쓸 수 있는지 모르므로 본문을 열지 않는다. 오류 화면 대신 같은 틀에 "불러오지 못했어요 ↻" 줄과
+ * 값 자리 "-"만 두고, ↻로 다시 받으면 그때 판단한다.
  */
 export function FeatureGate({ feature, children, frame = (content) => content }: FeatureGateProps) {
   const gate = useFeatureGate(feature)
 
-  if (gate.error) return frame(<ErrorState error={gate.error} onRetry={gate.refetch} />)
+  if (gate.error) {
+    return frame(
+      <>
+        <RefreshStatus
+          className="-mb-2 px-1"
+          updatedAt={gate.updatedAt}
+          refreshing={gate.refreshing}
+          failed
+          onRefresh={gate.refetch}
+        />
+        <ValueUnavailableRows />
+      </>,
+    )
+  }
   if (gate.status === null) return frame(<ListSkeleton rows={3} />)
   if (!gate.available) return frame(<FeatureUnavailableNotice status={gate.status} />)
   return <>{children}</>

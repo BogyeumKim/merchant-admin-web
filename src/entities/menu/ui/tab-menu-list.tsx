@@ -5,8 +5,8 @@ import { useAccountScopeData } from '@/entities/merchant'
 import { useT } from '@/shared/i18n'
 import { Card, CardGrid, Section } from '@/shared/ui/card'
 import { EmptyState } from '@/shared/ui/empty-state'
-import { ErrorState } from '@/shared/ui/error-state'
 import { RowList } from '@/shared/ui/list-row'
+import { RefreshStatus } from '@/shared/ui/refresh-status'
 
 import { blockedReason, resolveSections, type ResolvedMenuItem } from '../model/availability'
 import { MENU_CATALOG, menuItemPath, type ActionMenuItem, type TabId, type TabMenuLayout } from '../model/catalog'
@@ -41,22 +41,17 @@ const LAYOUT_CONTAINER: Record<TabMenuLayout, ComponentType<ComponentProps<'div'
  */
 export function TabMenuList({ tab, query = '', onAction }: TabMenuListProps) {
   const t = useT()
-  const { data: scope, error, refetch } = useAccountScopeData()
+  const { data: scope, error, isPending, dataUpdatedAt, isFetching, refetch } = useAccountScopeData()
   const Container = LAYOUT_CONTAINER[MENU_CATALOG[tab].layout]
   const needle = normalizeMenuQuery(query)
 
-  // 오류·로딩 때도 같은 컨테이너를 둔다: 격자가 빠지면 `Page` 폭 상한이 좁아져 응답 전후로 큰 제목이 옆으로 움직인다.
-  if (error) {
-    return (
-      <Container>
-        <ErrorState className="col-span-full" error={error} onRetry={() => void refetch()} />
-      </Container>
-    )
-  }
   // 기능 상태 없이 그리면 배지가 늦게 붙어 보인다. 더미는 즉시 응답이라 로딩 표시를 두지 않는다.
-  if (!scope) return <Container />
+  // 로딩 때도 같은 컨테이너를 둔다: 격자가 빠지면 `Page` 폭 상한이 좁아져 응답 전후로 큰 제목이 옆으로 움직인다.
+  if (isPending) return <Container />
 
-  const sections = resolveSections(MENU_CATALOG[tab].sections, scope.features)
+  // 기능 상태를 못 받았어도 메뉴는 카탈로그 그대로(배지 없이) 그리고 위에 "불러오지 못했어요 ↻" 한 줄만 둔다.
+  // 막힌 메뉴인지는 화면에 들어간 뒤 `FeatureGate`가 판단한다.
+  const sections = resolveSections(MENU_CATALOG[tab].sections, scope?.features)
   const matches =
     needle === '' ? [] : sections.flatMap(({ items }) => items).filter(({ item }) => menuItemMatches(item, needle, t))
 
@@ -64,6 +59,15 @@ export function TabMenuList({ tab, query = '', onAction }: TabMenuListProps) {
     // 폰은 두 배치 모두 1칸. 넓은 화면은 `grid`만 2칸(글씨가 커져 자리가 모자라면 카드가 아래로 내려감), `list`는 읽기 폭 한 열.
     // 위아래 묶음 사이 32: 묶음 제목과 카드 사이(8)·행 사이(구분선)보다 확실히 넓게 둬 묶음이 갈라져 보이게 한다.
     <Container>
+      {error && (
+        <RefreshStatus
+          className="col-span-full -mb-4 px-1"
+          updatedAt={dataUpdatedAt}
+          refreshing={isFetching}
+          failed
+          onRefresh={() => void refetch()}
+        />
+      )}
       {/* 결과 수를 스크린리더에 알린다. 늘 붙여 둬야 글자가 바뀔 때 읽힌다. */}
       <p role="status" className="sr-only">
         {needle === '' ? '' : t('menuSearch.resultCount', { count: matches.length })}

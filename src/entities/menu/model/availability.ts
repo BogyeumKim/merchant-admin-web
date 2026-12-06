@@ -14,14 +14,18 @@ export type ResolvedMenuSection = { section: MenuSection; items: ResolvedMenuIte
 /**
  * 목록에 그릴 묶음과 항목. 카탈로그 순서를 그대로 지키고 아무것도 빼지 않는다
  * (쓸 수 없는 항목을 숨기거나 아래로 보내지 않는다. 그래서 묶음이 비어 사라지는 일도 없다).
+ * 기능 상태를 못 받았으면(`undefined`) 배지 없이 그린다: 막힘 판단은 화면 안 `FeatureGate`가 다시 한다.
  */
 export function resolveSections(
   sections: readonly MenuSection[],
-  features: Record<FeatureKey, FeatureStatus>,
+  features: Record<FeatureKey, FeatureStatus> | undefined,
 ): ResolvedMenuSection[] {
   return sections.map((section) => ({
     section,
-    items: section.items.map((item) => ({ item, status: menuItemStatus(item, features) })),
+    items: section.items.map((item) => ({
+      item,
+      status: features ? menuItemStatus(item, features) : 'available',
+    })),
   }))
 }
 

@@ -9,15 +9,15 @@ import {
   useMerchantSearchData,
   type MerchantListItem,
 } from '@/entities/merchant'
-import { asApiError } from '@/shared/api'
 import { useT } from '@/shared/i18n'
 import { tryAcquireNavigation } from '@/shared/lib/navigation-lock'
 import { Card } from '@/shared/ui/card'
 import { EmptyState } from '@/shared/ui/empty-state'
-import { ErrorState } from '@/shared/ui/error-state'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { usePaneNavigate } from '@/shared/ui/list-detail'
+import { RefreshStatus } from '@/shared/ui/refresh-status'
 import { ListSkeleton } from '@/shared/ui/skeleton'
+import { ValueUnavailableRows } from '@/shared/ui/value-unavailable'
 
 /**
  * "가맹점 한 곳의 정보" 화면 틀(가맹점 정보, 정산 계좌·수수료). 화면마다 다른 것은 제목·주소·상세 본문뿐이라
@@ -35,16 +35,14 @@ type MerchantScopedPageProps = {
 }
 
 export function MerchantScopedPage({ title, basePath, Detail, DetailSkeleton }: MerchantScopedPageProps) {
-  const { scope, error, refetch } = useMerchantScope()
+  const { scope, error, updatedAt, refreshing, refetch } = useMerchantScope()
 
   return (
     <Page>
       <PageHeader title={title} backTo="/menu" />
       <PageContent>
         {error ? (
-          <Card padding="none">
-            <ErrorState error={error} onRetry={refetch} />
-          </Card>
+          <Unavailable updatedAt={updatedAt} refreshing={refreshing} onRefresh={refetch} />
         ) : !scope ? (
           <ListSkeleton rows={3} icon={false} />
         ) : scope.selectable ? (
@@ -124,9 +122,11 @@ function OnlyMerchant({ Detail, DetailSkeleton }: Pick<MerchantScopedPageProps, 
   if (query.isPending) return <DetailSkeleton />
   if (query.isError && !query.data) {
     return (
-      <Card padding="none">
-        <ErrorState error={asApiError(query.error)} onRetry={() => void query.refetch()} />
-      </Card>
+      <Unavailable
+        updatedAt={query.dataUpdatedAt}
+        refreshing={query.isFetching}
+        onRefresh={() => void query.refetch()}
+      />
     )
   }
   const only = query.data.pages[0]?.items[0]
@@ -138,4 +138,31 @@ function OnlyMerchant({ Detail, DetailSkeleton }: Pick<MerchantScopedPageProps, 
     )
   }
   return <Detail mid={only.merchantId} />
+}
+
+/**
+ * 범위나 그 한 곳을 못 불러왔을 때: 목록인지 상세인지도 아직 모르므로 오류 화면 대신 목록 자리 모양에 "-"만 채우고
+ * 위에 "불러오지 못했어요 ↻" 한 줄(목록 화면의 상태 줄 자리)을 둔다.
+ */
+function Unavailable({
+  updatedAt,
+  refreshing,
+  onRefresh,
+}: {
+  updatedAt: number
+  refreshing: boolean
+  onRefresh: () => void
+}) {
+  return (
+    <>
+      <RefreshStatus
+        className="-mb-2 px-1"
+        updatedAt={updatedAt}
+        refreshing={refreshing}
+        failed
+        onRefresh={onRefresh}
+      />
+      <ValueUnavailableRows />
+    </>
+  )
 }

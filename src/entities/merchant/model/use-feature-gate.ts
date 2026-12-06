@@ -9,6 +9,9 @@ export type FeatureGateState = {
   available: boolean
   isPending: boolean
   error: ReturnType<typeof useAccountScopeData>['error']
+  /** 마지막으로 받아 온 시각·다시 불러오는 중(`RefreshStatus` 줄). */
+  updatedAt: number
+  refreshing: boolean
   refetch: () => void
 }
 
@@ -17,13 +20,15 @@ export type FeatureGateState = {
  * 화면 코드는 `status`를 직접 비교하지 말고 `available`과 안내 컴포넌트(`FeatureGate`, entities/menu)를 쓴다.
  */
 export function useFeatureGate(feature: FeatureKey): FeatureGateState {
-  const { data, error, isPending, refetch } = useAccountScopeData()
+  const { data, error, isPending, dataUpdatedAt, isFetching, refetch } = useAccountScopeData()
   const status = data ? data.features[feature] : null
   return {
     status,
     available: status === 'available',
     isPending,
     error,
+    updatedAt: dataUpdatedAt,
+    refreshing: isFetching,
     refetch: () => void refetch(),
   }
 }

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Store } from 'lucide-react'
 
 import { useSettlementInfoData, type FeeMethod, type SettlementInfo } from '@/entities/merchant'
@@ -8,9 +9,10 @@ import { useLocale } from '@/shared/model/prefs-store'
 import { Card, Section } from '@/shared/ui/card'
 import { DetailList } from '@/shared/ui/detail-list'
 import { EmptyState } from '@/shared/ui/empty-state'
-import { ErrorState } from '@/shared/ui/error-state'
 import { Notice } from '@/shared/ui/notice'
+import { RefreshStatus } from '@/shared/ui/refresh-status'
 import { Skeleton } from '@/shared/ui/skeleton'
+import { ValueUnavailable } from '@/shared/ui/value-unavailable'
 
 import { MerchantHeading, MerchantHeadingSkeleton } from './merchant-heading'
 
@@ -31,18 +33,55 @@ export function SettlementInfoContent({ mid }: { mid: string }) {
   const query = useSettlementInfoData(mid)
 
   if (query.isPending) return <SettlementInfoSkeleton />
-  if (query.isError) {
+  if (query.isError && query.error.status === 404) {
     return (
       <Card padding="none">
-        {query.error.status === 404 ? (
-          <EmptyState icon={Store} title={t('merchantInfo.notFound')} />
-        ) : (
-          <ErrorState error={query.error} onRetry={() => void query.refetch()} />
-        )}
+        <EmptyState icon={Store} title={t('merchantInfo.notFound')} />
       </Card>
     )
   }
+  if (query.isError) {
+    // 못 불러와도 같은 배치: 값 자리만 "-", 첫 카드 맨 아래 "불러오지 못했어요 ↻"로 다시 부른다.
+    return (
+      <SettlementInfoUnavailable
+        refresh={
+          <RefreshStatus
+            updatedAt={query.dataUpdatedAt}
+            refreshing={query.isFetching}
+            failed
+            onRefresh={() => void query.refetch()}
+          />
+        }
+      />
+    )
+  }
   return <SettlementInfoView info={query.data} />
+}
+
+/** 못 불러왔을 때: 머리 카드·계좌·수수료 묶음을 그대로 두고 값만 "-". */
+function SettlementInfoUnavailable({ refresh }: { refresh: ReactNode }) {
+  const t = useT()
+  const unavailable = <ValueUnavailable />
+  return (
+    <>
+      <Card>
+        <h2 className="text-2xl font-bold">{unavailable}</h2>
+        {refresh}
+      </Card>
+      <Section title={t('settlementInfo.account')} padding="list">
+        <DetailList
+          items={[
+            { label: t('settlementInfo.bank'), value: unavailable },
+            { label: t('settlementInfo.accountNumber'), value: unavailable },
+            { label: t('settlementInfo.cycle'), value: unavailable },
+          ]}
+        />
+      </Section>
+      <Section title={t('settlementInfo.fees')} action={<FeeVatHint />} padding="list">
+        <DetailList items={Object.values(FEE_LABEL).map((key) => ({ label: t(key), value: unavailable }))} />
+      </Section>
+    </>
+  )
 }
 
 function SettlementInfoView({ info }: { info: SettlementInfo }) {

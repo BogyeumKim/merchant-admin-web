@@ -6,11 +6,12 @@ import { formatDate } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Card } from '@/shared/ui/card'
 import { EmptyState } from '@/shared/ui/empty-state'
-import { ErrorState } from '@/shared/ui/error-state'
 import { ListRow, RowList } from '@/shared/ui/list-row'
 import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
+import { RefreshStatus } from '@/shared/ui/refresh-status'
 import { ListSkeleton } from '@/shared/ui/skeleton'
+import { ValueUnavailableRows } from '@/shared/ui/value-unavailable'
 
 /** `/menu/terms`: 약관 목록(제목 + 시행일). 지금 본문은 모두 예시 문구라 위에 안내를 둔다. */
 export function TermsPage() {
@@ -28,9 +29,17 @@ export function TermsPage() {
         {query.isPending ? (
           <ListSkeleton rows={3} icon={false} />
         ) : query.isError ? (
-          <Card padding="none">
-            <ErrorState error={query.error} onRetry={() => void query.refetch()} />
-          </Card>
+          // 못 불러와도 목록 자리는 그대로: 위 상태 줄 + 줄 모양에 "-"(오류 화면으로 바꾸지 않는다).
+          <>
+            <RefreshStatus
+              className="-mb-2 px-1"
+              updatedAt={query.dataUpdatedAt}
+              refreshing={query.isFetching}
+              failed
+              onRefresh={() => void query.refetch()}
+            />
+            <ValueUnavailableRows />
+          </>
         ) : query.data.items.length === 0 ? (
           <Card padding="none">
             <EmptyState icon={ScrollText} title={t('terms.empty')} />

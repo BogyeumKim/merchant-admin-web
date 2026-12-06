@@ -13,5 +13,8 @@ export function useAccountScopeData() {
     queryKey: MERCHANT_QUERY_KEYS.accountScope,
     queryFn: ({ signal }) => fetchAccountScope(signal),
     staleTime: STALE_TIME_MS,
+    // 실패해도 메뉴는 배지 없이 그리고 행마다 이 쿼리를 읽는다(`useBlockedText`). 기본값(true)이면 실패 뒤 새로 붙은 행이
+    // 곧바로 다시 불러 → 불러오는 동안 행이 빠졌다 → 실패하면 또 붙어 다시 부르는 고리가 생긴다. 다시 부르기는 "↻"(`RefreshStatus`)가 한다.
+    retryOnMount: false,
   })
 }

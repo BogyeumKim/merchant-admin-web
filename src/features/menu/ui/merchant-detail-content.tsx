@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Store } from 'lucide-react'
 
 import {
@@ -5,6 +6,7 @@ import {
   isPaymentTypeCode,
   PAYMENT_TYPE_LABEL_KEY,
   useMerchantDetailData,
+  type FeatureKey,
   type FeatureStatus,
   type MerchantDetail,
 } from '@/entities/merchant'
@@ -12,9 +14,10 @@ import { useT, type MessageKey } from '@/shared/i18n'
 import { Badge, type BadgeTone } from '@/shared/ui/badge'
 import { Card, Section } from '@/shared/ui/card'
 import { EmptyState } from '@/shared/ui/empty-state'
-import { ErrorState } from '@/shared/ui/error-state'
 import { ListRow, RowList } from '@/shared/ui/list-row'
+import { RefreshStatus } from '@/shared/ui/refresh-status'
 import { Skeleton } from '@/shared/ui/skeleton'
+import { ValueUnavailable } from '@/shared/ui/value-unavailable'
 
 import { MerchantHeading, MerchantHeadingSkeleton } from './merchant-heading'
 
@@ -35,15 +38,26 @@ export function MerchantDetailContent({ mid }: { mid: string }) {
   const query = useMerchantDetailData(mid)
 
   if (query.isPending) return <MerchantDetailSkeleton />
-  if (query.isError) {
+  if (query.isError && query.error.status === 404) {
     return (
       <Card padding="none">
-        {query.error.status === 404 ? (
-          <EmptyState icon={Store} title={t('merchantInfo.notFound')} />
-        ) : (
-          <ErrorState error={query.error} onRetry={() => void query.refetch()} />
-        )}
+        <EmptyState icon={Store} title={t('merchantInfo.notFound')} />
       </Card>
+    )
+  }
+  if (query.isError) {
+    // 못 불러와도 같은 배치: 값 자리만 "-", 첫 카드 맨 아래 "불러오지 못했어요 ↻"로 다시 부른다.
+    return (
+      <MerchantDetailUnavailable
+        refresh={
+          <RefreshStatus
+            updatedAt={query.dataUpdatedAt}
+            refreshing={query.isFetching}
+            failed
+            onRefresh={() => void query.refetch()}
+          />
+        }
+      />
     )
   }
   return <MerchantDetailView merchant={query.data} />
@@ -60,36 +74,25 @@ function MerchantDetailView({ merchant }: { merchant: MerchantDetail }) {
     <>
       <Card>
         <MerchantHeading merchantId={merchant.merchantId} merchantName={merchant.merchantName} />
-        <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 text-base">
-          <dt className="text-muted-foreground">{t('merchantInfo.status')}</dt>
-          <dd className="flex justify-end text-right font-medium">
-            {/* 배지는 예외(정지)에만. 정상은 글자로만 쓴다. */}
-            {suspended ? (
+        <SummaryRows
+          status={
+            // 배지는 예외(정지)에만. 정상은 글자로만 쓴다.
+            suspended ? (
               <Badge tone="warning">{t('merchantInfo.status.suspended')}</Badge>
             ) : (
               t('merchantInfo.status.active')
-            )}
-          </dd>
-          <dt className="text-muted-foreground">{t('merchantInfo.paymentType')}</dt>
-          <dd className="text-right font-medium">{paymentType}</dd>
-        </dl>
+            )
+          }
+          paymentType={paymentType}
+        />
       </Card>
 
-      <Section title={t('merchantInfo.services')} padding="list">
-        <RowList inset="none">
-          {FEATURE_KEYS.map((feature) => {
-            const badge = FEATURE_BADGE[merchant.features[feature]]
-            return (
-              <li key={feature}>
-                <ListRow
-                  title={t(`merchantInfo.feature.${feature}`)}
-                  value={<Badge tone={badge.tone}>{t(badge.key)}</Badge>}
-                />
-              </li>
-            )
-          })}
-        </RowList>
-      </Section>
+      <ServiceRows
+        value={(feature) => {
+          const badge = FEATURE_BADGE[merchant.features[feature]]
+          return <Badge tone={badge.tone}>{t(badge.key)}</Badge>
+        }}
+      />
 
       {/* 정산 계좌·수수료는 전체메뉴에도 따로 있는 화면이라 여기서는 그 화면으로 잇기만 한다(같은 내용을 두 곳에 그리지 않게). */}
       <Section title={t('merchantInfo.settlement')} padding="list">
@@ -103,6 +106,51 @@ function MerchantDetailView({ merchant }: { merchant: MerchantDetail }) {
           </li>
         </RowList>
       </Section>
+    </>
+  )
+}
+
+/** 상태·결제 유형 두 줄(첫 카드 안). */
+function SummaryRows({ status, paymentType }: { status: ReactNode; paymentType: ReactNode }) {
+  const t = useT()
+  return (
+    <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 text-base">
+      <dt className="text-muted-foreground">{t('merchantInfo.status')}</dt>
+      <dd className="flex justify-end text-right font-medium">{status}</dd>
+      <dt className="text-muted-foreground">{t('merchantInfo.paymentType')}</dt>
+      <dd className="text-right font-medium">{paymentType}</dd>
+    </dl>
+  )
+}
+
+/** 결제 서비스 5종 줄. 값(배지 또는 "-")만 부르는 쪽이 정한다. */
+function ServiceRows({ value }: { value: (feature: FeatureKey) => ReactNode }) {
+  const t = useT()
+  return (
+    <Section title={t('merchantInfo.services')} padding="list">
+      <RowList inset="none">
+        {FEATURE_KEYS.map((feature) => (
+          <li key={feature}>
+            <ListRow title={t(`merchantInfo.feature.${feature}`)} value={value(feature)} />
+          </li>
+        ))}
+      </RowList>
+    </Section>
+  )
+}
+
+/** 못 불러왔을 때: 위와 같은 배치에 이름만 두고 값은 "-". 상호 자리도 "-"(어느 가맹점인지 모르므로 정산 계좌 잇기는 뺀다). */
+function MerchantDetailUnavailable({ refresh }: { refresh: ReactNode }) {
+  return (
+    <>
+      <Card>
+        <h2 className="text-2xl font-bold">
+          <ValueUnavailable />
+        </h2>
+        <SummaryRows status={<ValueUnavailable />} paymentType={<ValueUnavailable />} />
+        {refresh}
+      </Card>
+      <ServiceRows value={() => <ValueUnavailable />} />
     </>
   )
 }

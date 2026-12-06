@@ -10,13 +10,18 @@ import { useScopeSelection } from './scope-store'
 export function useMerchantScope(): {
   scope: MerchantScope | undefined
   error: ReturnType<typeof useAccountScopeData>['error']
+  /** 마지막으로 받아 온 시각·다시 불러오는 중(`RefreshStatus` 줄). */
+  updatedAt: number
+  refreshing: boolean
   refetch: () => void
 } {
-  const { data, error, refetch } = useAccountScopeData()
+  const { data, error, dataUpdatedAt, isFetching, refetch } = useAccountScopeData()
   const selected = useScopeSelection()
   return {
     scope: data ? toMerchantScope(data, selected) : undefined,
     error,
+    updatedAt: dataUpdatedAt,
+    refreshing: isFetching,
     refetch: () => void refetch(),
   }
 }

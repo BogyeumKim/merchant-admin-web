@@ -7,12 +7,13 @@ import { formatDate, formatYearMonth } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Section } from '@/shared/ui/card'
 import { EmptyState } from '@/shared/ui/empty-state'
-import { ErrorState } from '@/shared/ui/error-state'
 import { ListRow, RowList } from '@/shared/ui/list-row'
 import { MetaLine } from '@/shared/ui/meta-line'
 import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
+import { RefreshStatus } from '@/shared/ui/refresh-status'
 import { ListSkeleton } from '@/shared/ui/skeleton'
+import { ValueUnavailableRows } from '@/shared/ui/value-unavailable'
 
 import { DOCUMENT_TYPE_ICON } from '../ui/document-type-icon'
 
@@ -65,12 +66,28 @@ function RecentDocuments() {
   const locale = useLocale()
   const query = useRecentDocumentsData()
 
+  // 못 불러와도 묶음 자리는 그대로: 제목 아래 상태 줄 + 줄 모양에 "-"(오류 화면으로 바꾸지 않는다).
+  if (query.isError) {
+    return (
+      <section className="flex flex-col gap-2">
+        {/* `Section`은 본문을 카드로 감싸 "-" 줄 카드가 겹치므로 같은 제목 모양만 따로 둔다. */}
+        <h2 className="px-1 text-sm font-medium text-muted-foreground">{t('doc.recent')}</h2>
+        <RefreshStatus
+          className="-my-1 px-1"
+          updatedAt={query.dataUpdatedAt}
+          refreshing={query.isFetching}
+          failed
+          onRefresh={() => void query.refetch()}
+        />
+        <ValueUnavailableRows />
+      </section>
+    )
+  }
+
   return (
     <Section title={t('doc.recent')} padding={query.isSuccess && query.data.items.length > 0 ? 'list' : 'none'}>
       {query.isPending ? (
         <ListSkeleton rows={3} />
-      ) : query.isError ? (
-        <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : query.data.items.length === 0 ? (
         <EmptyState icon={FileText} title={t('doc.recentEmpty')} />
       ) : (

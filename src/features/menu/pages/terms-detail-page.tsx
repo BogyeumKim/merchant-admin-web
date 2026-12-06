@@ -7,10 +7,11 @@ import { formatDate } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Card } from '@/shared/ui/card'
 import { EmptyState } from '@/shared/ui/empty-state'
-import { ErrorState } from '@/shared/ui/error-state'
 import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
+import { RefreshStatus } from '@/shared/ui/refresh-status'
 import { Skeleton } from '@/shared/ui/skeleton'
+import { ValueUnavailable } from '@/shared/ui/value-unavailable'
 
 /**
  * `/menu/terms/:termsId`: 시행일 + 조항(plain text). 이전 버전 선택은 서버 계약 전이라 넣지 않았다
@@ -40,13 +41,27 @@ export function TermsDetailPage() {
               <Skeleton className="h-4 w-5/6" />
             </div>
           </Card>
-        ) : query.isError ? (
+        ) : query.isError && query.error.status === 404 ? (
           <Card padding="none">
-            {query.error.status === 404 ? (
-              <EmptyState icon={FileQuestion} title={t('terms.notFound')} />
-            ) : (
-              <ErrorState error={query.error} onRetry={() => void query.refetch()} />
-            )}
+            <EmptyState icon={FileQuestion} title={t('terms.notFound')} />
+          </Card>
+        ) : query.isError ? (
+          // 못 불러와도 같은 머리 모양: 제목·시행일 자리는 "-", 머리 아래 "불러오지 못했어요 ↻".
+          <Card>
+            <header className="flex flex-col gap-2">
+              <h2 className="text-2xl leading-snug font-bold">
+                <ValueUnavailable />
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                {t('terms.effectiveDate')} <ValueUnavailable />
+              </p>
+              <RefreshStatus
+                updatedAt={query.dataUpdatedAt}
+                refreshing={query.isFetching}
+                failed
+                onRefresh={() => void query.refetch()}
+              />
+            </header>
           </Card>
         ) : (
           <Card>
