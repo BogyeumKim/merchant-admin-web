@@ -77,6 +77,8 @@ export const en = {
   'menuKeyword.paymentType': 'Payment type',
   'menuKeyword.paymentServices': 'Services',
   'menuKeyword.settlementCycle': 'Payout cycle',
+  'menuKeyword.depositCalendar': 'Deposit calendar',
+  'menuKeyword.scheduledDeposits': 'Scheduled deposits',
   'menuKeyword.feeRates': 'Fees',
   'menuKeyword.salesSlip': 'Sales slip',
   'menuKeyword.settlementStatement': 'Statement',
@@ -251,6 +253,9 @@ export const en = {
   'txList.period.notPicked': 'Choose a date',
   'txList.period.confirm': 'Use this period',
   'txList.period.help': 'You can search up to 3 months at a time.',
+  'txList.period.monthly': 'Monthly',
+  'txList.period.monthlyHelp':
+    'In monthly view, use ◀ ▶ on the screen to change months. Custom ranges can be up to 3 months.',
   'txList.period.errorOrder': 'The end date must be on or after the start date.',
   'txList.period.errorLength': 'Choose a period of 3 months or less.',
   'txList.period.errorFuture': 'You can’t choose a date after today.',
@@ -517,6 +522,7 @@ export const en = {
   'settle.hold.garnishment': 'Seizure or provisional seizure',
   'settle.hold.bannerTitle': 'A settlement is on hold',
   'settle.hold.reason': 'Reason: {reason}',
+  'settle.hold.viewHolds': { one: 'View {count} held deposit', other: 'View {count} held deposits' },
   'settle.hold.viewDetail': 'View details',
   'settle.method.card': 'Card',
   'settle.method.easyPay': 'Easy pay',
@@ -539,6 +545,7 @@ export const en = {
   'settle.period.pickMonth': 'Choose a month',
   'settle.period.pickMonthLabel': '{period}, choose another month',
   'settle.period.pickHint': 'The view changes as soon as you choose.',
+  'settle.period.scheduledMonth': 'You can go up to the month with scheduled deposits',
   'settle.period.latestMonth': 'This is the latest month',
   'settle.period.year': '{year}',
   'settle.cal.empty': 'No deposits in {month}',
@@ -558,8 +565,6 @@ export const en = {
 
   'settle.history.sales': 'Sales {range}',
   'settle.history.total': 'Total deposits',
-  'settle.history.notice':
-    'Searched by deposit date. If the period ends today, deposits scheduled in the next 7 days are included.',
   'settle.history.empty': 'No settlements in this period',
   'settle.history.emptySubject': 'settlement',
 

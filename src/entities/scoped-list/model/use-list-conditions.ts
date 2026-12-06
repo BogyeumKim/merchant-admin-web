@@ -23,9 +23,15 @@ import { useDebouncedValue } from '@/shared/lib/use-debounced-value'
 import { useReplaceListSearch } from '@/shared/ui/list-detail'
 
 import type { ListKind } from './list-kind'
+import { currentMonthKey, useRememberedMonth } from './month-store'
 
-/** 기간: 프리셋(오늘·7일·1개월·3개월) 또는 직접 설정(양 끝 포함 한국 날짜 키). */
-export type Period = { type: 'preset'; preset: PeriodPreset } | { type: 'custom'; from: string; to: string }
+/**
+ * 기간: 프리셋(오늘·7일·1개월·3개월), 직접 설정(양 끝 포함 한국 날짜 키), 또는 달(`YYYY-MM`, 월별 목록 `ListKind.monthly`만).
+ */
+export type Period =
+  | { type: 'preset'; preset: PeriodPreset }
+  | { type: 'custom'; from: string; to: string }
+  | { type: 'month'; month: string }
 
 /** 목록 조건(필터 시트의 초안과 적용값이 같은 모양). 상태·결제수단은 `undefined`면 전체. */
 export type ListConditions = {
@@ -43,9 +49,13 @@ export type ListConditions = {
 /** 종류의 기본 기간 프리셋(설정이 없으면 최근 7일). */
 const defaultPreset = (kind: ListKind): PeriodPreset => kind.defaultPeriod ?? 'week'
 
-/** 기본값: 종류의 기본 기간, 상태·결제수단 전체, 금액 없음, 범위 전체. [초기화]가 이 값으로 되돌린다. */
+/** 기본 기간: 월별 목록은 `month` 달, 그 밖은 기본 프리셋. */
+const defaultPeriod = (monthly: boolean, preset: PeriodPreset, month: string): Period =>
+  monthly ? { type: 'month', month } : { type: 'preset', preset }
+
+/** 기본값: 종류의 기본 기간(월별이면 이번 달), 상태·결제수단 전체, 금액 없음, 범위 전체. [초기화]가 이 값으로 되돌린다. */
 export const defaultConditions = (kind: ListKind): ListConditions => ({
-  period: { type: 'preset', preset: defaultPreset(kind) },
+  period: defaultPeriod(kind.monthly ?? false, defaultPreset(kind), currentMonthKey()),
   status: undefined,
   method: undefined,
   min: null,
@@ -75,21 +85,40 @@ export function customPeriodError({ from, to }: DateRange, today: string): Perio
   return undefined
 }
 
-export const periodToRange = (period: Period): DateRange =>
-  period.type === 'preset' ? periodRange(period.preset) : { from: period.from, to: period.to }
+/** 달의 첫날~마지막 날. 앞으로 올 입금 예정도 보이게 오늘에서 자르지 않는다. */
+const monthBounds = (month: string): DateRange => {
+  const from = `${month}-01`
+  return { from, to: addDays(addMonths(from, 1), -1) }
+}
+
+export function periodToRange(period: Period): DateRange {
+  if (period.type === 'preset') return periodRange(period.preset)
+  if (period.type === 'month') return monthBounds(period.month)
+  return { from: period.from, to: period.to }
+}
 
 const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/
 const isPreset = (value: string | null): value is PeriodPreset => PERIOD_PRESETS.some((preset) => preset === value)
 
-function parsePeriod(raw: string | null, from: string | null, to: string | null, fallback: PeriodPreset): Period {
-  if (isPreset(raw)) return { type: 'preset', preset: raw }
+/**
+ * 주소의 기간. 월별 목록은 프리셋을 받지 않는다(시트에 없는 기간이라 고를 칸이 없다). 달은 주소에 두지 않으므로
+ * 기간이 없으면 기본값(`fallback`, 월별이면 보던 달)이다.
+ */
+function parsePeriod(
+  raw: string | null,
+  from: string | null,
+  to: string | null,
+  fallback: Period,
+  monthly: boolean,
+): Period {
+  if (!monthly && isPreset(raw)) return { type: 'preset', preset: raw }
   if (raw === 'custom' && from !== null && to !== null) {
     // 손으로 고친 주소·지난 날짜로 열린 주소는 기본값으로 돌린다(서버에 막힐 조건을 보내지 않게).
     if (DATE_KEY.test(from) && DATE_KEY.test(to) && !customPeriodError({ from, to }, todayKey())) {
       return { type: 'custom', from, to }
     }
   }
-  return { type: 'preset', preset: fallback }
+  return fallback
 }
 
 const AMOUNT = /^\d{1,12}$/
@@ -134,6 +163,7 @@ export type ListSearch = {
 /**
  * 목록 화면 조건 상태. 기간·상태·결제수단·금액·정렬은 URL 쿼리(`period`, `from`, `to`, `status`, `method`, `min`, `max`, `sort`)에 둔다:
  * 상세에 갔다 뒤로 와도(WebView 뒤로가기) 그대로다. 기본값인 항목은 주소에서 뺀다.
+ * 월별 목록의 달은 주소에 넣지 않고 메모리(`useRememberedMonth`)에 둔다(주소에는 직접 설정 기간만 남는다).
  * 가맹점 범위는 URL에 넣지 않고(브리지 계약: 범위 id는 URL 금지) 메모리 store(`useScopeSelection`)를 쓴다.
  * 바꿀 때는 히스토리를 쌓지 않는다(replace): 뒤로가기가 조건 단계를 하나씩 되감지 않게.
  * 넓은 창 목록·상세에서는 묶음 표시를 이어 받고 열린 상세를 닫는다(`useReplaceListSearch`).
@@ -144,6 +174,7 @@ export function useListConditions(kind: ListKind): ListConditionsState {
   const { scope: merchantScope } = useMerchantScope()
   const selectScope = useSelectScope()
   const selected = merchantScope?.selected ?? null
+  const [month, setMonth] = useRememberedMonth(kind.title)
   // 검색어는 개인정보(가맹점명·승인번호)일 수 있어 주소·저장소에 두지 않는다. 화면을 떠나면 사라진다(토스 검색과 같음).
   const [searchText, setSearchText] = useState('')
   const debouncedQuery = useDebouncedValue(searchText.trim(), 300)
@@ -152,10 +183,11 @@ export function useListConditions(kind: ListKind): ListConditionsState {
   const fromParam = params.get('from')
   const toParam = params.get('to')
   // 날짜 범위는 기간 값이 바뀔 때만 다시 계산한다(쿼리 키가 렌더마다 흔들리지 않게).
+  const monthly = kind.monthly ?? false
   const fallback = defaultPreset(kind)
   const period = useMemo(
-    () => parsePeriod(periodParam, fromParam, toParam, fallback),
-    [periodParam, fromParam, toParam, fallback],
+    () => parsePeriod(periodParam, fromParam, toParam, defaultPeriod(monthly, fallback, month), monthly),
+    [periodParam, fromParam, toParam, monthly, fallback, month],
   )
   const range = useMemo(() => periodToRange(period), [period])
 
@@ -176,6 +208,8 @@ export function useListConditions(kind: ListKind): ListConditionsState {
       result.set('period', 'custom')
       result.set('from', next.period.from)
       result.set('to', next.period.to)
+    } else if (next.period.type === 'month') {
+      setMonth(next.period.month)
     } else if (next.period.preset !== fallback) {
       result.set('period', next.period.preset)
     }

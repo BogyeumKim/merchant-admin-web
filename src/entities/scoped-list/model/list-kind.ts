@@ -43,6 +43,11 @@ export type ListKind = {
   searchPlaceholder?: MessageKey
   /** 정렬(최신순·오래된순)을 고를 수 있으면 true. 목록 API가 `sort`를 받아야 한다. */
   sortable?: boolean
+  /**
+   * 달 단위로 넘겨 보는 목록(정산 내역: "◀ 12월 ▶" + 달력). 기본 기간이 이번 달이 되고, 시트의 기간은 [월별 | 직접 설정]이다
+   * (SOL 조회기간 "월별 | 기간별"). 달은 화면이 넘기고 주소에는 넣지 않는다(`useRememberedMonth`).
+   */
+  monthly?: boolean
   /** 기본 조회 기간. 없으면 최근 7일. [초기화]·주소에 기간이 없을 때 이 값으로 연다(선지급 내역은 3개월, 사용자 결정). */
   defaultPeriod?: PeriodPreset
 }

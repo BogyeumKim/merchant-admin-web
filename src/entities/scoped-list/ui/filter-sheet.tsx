@@ -4,7 +4,7 @@ import { CalendarDays, ChevronRight, CircleAlert } from 'lucide-react'
 import type { MerchantScope } from '@/entities/merchant'
 import { SORT_ORDERS } from '@/shared/api'
 import { useT } from '@/shared/i18n'
-import { PERIOD_PRESETS, type PeriodPreset } from '@/shared/lib/date'
+import { monthKeyOf, PERIOD_PRESETS, type PeriodPreset } from '@/shared/lib/date'
 import { cn } from '@/shared/lib/utils'
 import { useLocale } from '@/shared/model/prefs-store'
 import { FilledAmountField } from '@/shared/ui/amount-field'
@@ -62,7 +62,7 @@ type FilterBodyProps = Omit<FilterSheetProps, 'open' | 'onOpenChange'> & {
   titleRef: RefObject<HTMLHeadingElement | null>
 }
 
-type PeriodMode = PeriodPreset | 'custom'
+type PeriodMode = PeriodPreset | 'monthly' | 'custom'
 const isPreset = (value: string): value is PeriodPreset => PERIOD_PRESETS.some((preset) => preset === value)
 
 function FilterBody({ kind, applied, merchantScope, titleRef, onApply }: FilterBodyProps) {
@@ -82,7 +82,11 @@ function FilterBody({ kind, applied, merchantScope, titleRef, onApply }: FilterB
 
   const locale = useLocale()
   const selectable = merchantScope?.selectable ?? false
-  const mode: PeriodMode = draft.period.type === 'preset' ? draft.period.preset : 'custom'
+  // 토글 값: 프리셋 `month`(1개월)와 겹치지 않게 달 보기는 `monthly`로 둔다.
+  const mode: PeriodMode =
+    draft.period.type === 'preset' ? draft.period.preset : draft.period.type === 'month' ? 'monthly' : 'custom'
+  // 월별 목록은 프리셋 대신 [월별] 한 칸(SOL "월별 | 기간별"). 프리셋은 오늘에서 끝나 앞으로 올 입금 예정을 놓친다.
+  const quickModes: readonly (PeriodPreset | 'monthly')[] = kind.monthly ? ['monthly'] : PERIOD_PRESETS
   const amountInvalid = draft.min !== null && draft.max !== null && draft.min > draft.max
   const update = (next: Partial<ListConditions>) => setDraft((prev) => ({ ...prev, ...next }))
 
@@ -147,7 +151,7 @@ function FilterBody({ kind, applied, merchantScope, titleRef, onApply }: FilterB
           <h3 className="text-base font-bold">{t('txList.section.period')}</h3>
           {/*
             프리셋 4칸(오늘·1주일·1개월·3개월) + 아래 줄 전체 폭 [직접 설정](SOL 기간별: 프리셋 + 시작일–종료일).
-            칸 수는 rem 최소 폭으로만 정한다: 폰 기본 글자는 4칸, 큰 글씨는 2칸.
+            월별 목록은 [월별] 한 칸 + [직접 설정]. 칸 수는 rem 최소 폭으로만 정한다: 폰 기본 글자는 4칸, 큰 글씨는 2칸.
           */}
           <ToggleGroup
             type="single"
@@ -159,11 +163,18 @@ function FilterBody({ kind, applied, merchantScope, titleRef, onApply }: FilterB
               // 직접 설정은 값을 바로 바꾸지 않고 단계를 연다(아래 onClick). 빈 값(선택 해제)도 무시한다:
               // 라디오처럼 늘 하나가 골라져 있다.
               if (isPreset(value)) update({ period: { type: 'preset', preset: value } })
+              // 월별로 돌아오면 직접 설정 기간의 끝 날이 든 달부터 본다(달은 화면의 ◀ ▶로 넘긴다).
+              if (value === 'monthly')
+                update({ period: { type: 'month', month: monthKeyOf(periodToRange(draft.period).to) } })
             }}
           >
-            {PERIOD_PRESETS.map((preset) => (
-              <ToggleGroupItem key={preset} value={preset} className={GRID_ITEM_CLASS}>
-                {t(PRESET_LABEL[preset])}
+            {quickModes.map((value) => (
+              <ToggleGroupItem
+                key={value}
+                value={value}
+                className={cn(GRID_ITEM_CLASS, value === 'monthly' && 'col-span-full')}
+              >
+                {t(value === 'monthly' ? 'txList.period.monthly' : PRESET_LABEL[value])}
               </ToggleGroupItem>
             ))}
             <ToggleGroupItem
@@ -177,7 +188,9 @@ function FilterBody({ kind, applied, merchantScope, titleRef, onApply }: FilterB
               {customRange ?? t('txList.period.custom')}
             </ToggleGroupItem>
           </ToggleGroup>
-          <p className="text-sm text-muted-foreground">{t('txList.period.help')}</p>
+          <p className="text-sm text-muted-foreground">
+            {t(kind.monthly ? 'txList.period.monthlyHelp' : 'txList.period.help')}
+          </p>
         </section>
 
         {kind.statuses.length > 0 && (

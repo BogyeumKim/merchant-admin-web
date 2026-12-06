@@ -47,6 +47,8 @@ type ListBodyProps<T> = {
   renderRow: (item: T, context: RowContext) => ReactNode
   /** 조건을 바꾸지 않았는데 비었을 때의 행동(예: 결제 요청 보내기). 없으면 [3개월로 보기]. */
   emptyAction?: ReactNode
+  /** "HH:mm 기준 ↻"를 누르면 목록과 함께 다시 부를 것(예: 정산 내역 위 달력). 같은 시각 줄 하나로 화면 전체를 새로 고친다. */
+  onRefresh?: () => void
 }
 
 /**
@@ -56,7 +58,16 @@ type ListBodyProps<T> = {
  * 상태: 첫 로딩 스켈레톤 / 첫 조회 실패(배치 그대로 값만 "-", 합계 카드의 "HH:mm 기준 ↻" 줄이 "불러오지 못했어요") / 빈 결과(기간·조건 이름을 넣은 한 줄) / 조건 변경 중(이전 목록 흐리게) /
  * 추가 로딩·오류·끝(`LoadMoreFooter`).
  */
-export function ListBody<T>({ kind, state, query, getTime, getKey, renderRow, emptyAction }: ListBodyProps<T>) {
+export function ListBody<T>({
+  kind,
+  state,
+  query,
+  getTime,
+  getKey,
+  renderRow,
+  emptyAction,
+  onRefresh,
+}: ListBodyProps<T>) {
   const t = useT()
   const locale = useLocale()
   const [open, setOpen] = useState(false)
@@ -81,13 +92,19 @@ export function ListBody<T>({ kind, state, query, getTime, getKey, renderRow, em
       updatedAt={query.dataUpdatedAt}
       refreshing={query.isFetching && !query.isFetchingNextPage}
       failed={failed}
-      onRefresh={() => void query.refetch()}
+      onRefresh={() => {
+        void query.refetch()
+        onRefresh?.()
+      }}
     />
   )
 
   const reset = () => state.apply(defaultConditions(kind))
   const expand = () => state.apply({ ...conditions, period: { type: 'preset', preset: 'threeMonths' } })
-  const isThreeMonths = conditions.period.type === 'preset' && conditions.period.preset === 'threeMonths'
+  // 월별 목록은 달을 넘겨 보므로 [3개월로 보기]를 두지 않는다(그 달이 빈 것은 기간을 늘릴 일이 아니다).
+  const canExpand =
+    conditions.period.type === 'custom' ||
+    (conditions.period.type === 'preset' && conditions.period.preset !== 'threeMonths')
 
   return (
     <>
@@ -182,7 +199,7 @@ export function ListBody<T>({ kind, state, query, getTime, getKey, renderRow, em
                   </Button>
                 ) : (
                   (emptyAction ??
-                  (!isThreeMonths && (
+                  (canExpand && (
                     <Button variant="tonal" onClick={expand}>
                       {t('txList.empty.expand')}
                     </Button>

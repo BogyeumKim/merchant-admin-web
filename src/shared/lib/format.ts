@@ -178,6 +178,25 @@ export const formatMonthDay = (dateKey: string, locale: Locale) => keyMonthDay(l
 /** 날짜 키(그 달 아무 날) 또는 달 키(`YYYY-MM`) → ko "2026년 12월", en "December 2026" */
 export const formatYearMonth = (dateKey: string, locale: Locale) => keyYearMonth(locale).format(keyToUtcDate(dateKey))
 
+const keyMonthLong = perLocale((tag) => new Intl.DateTimeFormat(tag, { timeZone: 'UTC', month: 'long' }))
+// 한국어는 "12월"이 이미 짧아 long 그대로 쓴다.
+const keyMonthShort = perLocale(
+  (tag) => new Intl.DateTimeFormat(tag, { timeZone: 'UTC', month: tag === 'ko-KR' ? 'long' : 'short' }),
+)
+
+/** 달 이름만. ko "12월", en "December"(`short`면 "Dec": 월 선택 시트 칸처럼 연도 제목 아래 좁은 칸). */
+export const formatMonthName = (monthKey: string, locale: Locale, width: 'long' | 'short' = 'long') =>
+  (width === 'long' ? keyMonthLong : keyMonthShort)(locale).format(keyToUtcDate(monthKey))
+
+/**
+ * 기간 이동 줄·요약 줄·빈 상태의 달 이름: 올해면 달만(ko "12월", en "December", 토스 "◀ 12월 ▶"),
+ * 다른 해면 연도까지("2025년 11월").
+ */
+export const formatMonthLabel = (monthKey: string, locale: Locale, currentMonth: string) =>
+  monthKey.slice(0, 4) === currentMonth.slice(0, 4)
+    ? formatMonthName(monthKey, locale)
+    : formatYearMonth(monthKey, locale)
+
 /**
  * 날짜 키의 요일. ko는 "월"·"월"·"월요일", en은 "M"·"Mon"·"Monday".
  * `narrow`는 차트 눈금처럼 칸이 좁을 때(영어 "Mon"은 큰 글씨 7칸에서 서로 겹친다).

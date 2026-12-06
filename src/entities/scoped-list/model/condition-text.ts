@@ -2,7 +2,7 @@ import type { SortOrder } from '@/shared/api'
 import type { Locale } from '@/shared/bridge'
 import type { Translate } from '@/shared/i18n'
 import { todayKey, type PeriodPreset } from '@/shared/lib/date'
-import { formatNumber, formatWon } from '@/shared/lib/format'
+import { formatMonthLabel, formatNumber, formatWon } from '@/shared/lib/format'
 
 import type { ListKind } from './list-kind'
 import type { ListConditions, Period } from './use-list-conditions'
@@ -37,6 +37,7 @@ function shortDate(key: string, locale: Locale, thisYear: string): string {
 
 export function periodText(t: Translate, locale: Locale, period: Period): string {
   if (period.type === 'preset') return t(PRESET_SUMMARY[period.preset])
+  if (period.type === 'month') return formatMonthLabel(period.month, locale, todayKey())
   const thisYear = todayKey().slice(0, 4)
   return t('txList.period.range', {
     from: shortDate(period.from, locale, thisYear),
