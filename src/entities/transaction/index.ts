@@ -37,5 +37,4 @@ export {
   type DetailItem,
   type DetailQuery,
 } from './ui/detail-parts'
-export { StatusMark } from './ui/status-mark'
 export { TransactionMemoCard } from './ui/transaction-memo'

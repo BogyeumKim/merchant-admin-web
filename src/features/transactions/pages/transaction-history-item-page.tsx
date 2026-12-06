@@ -9,7 +9,6 @@ import {
   formatInstallment,
   issuerLabelKey,
   PAYMENT_METHOD_LABEL,
-  StatusMark,
   TRANSACTION_STATUS_BADGE,
   TransactionMemoCard,
   useTransactionData,
@@ -21,6 +20,7 @@ import { Amount } from '@/shared/ui/amount'
 import { Section } from '@/shared/ui/card'
 import { ListRow, RowList } from '@/shared/ui/list-row'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
+import { StatusMark } from '@/shared/ui/status-mark'
 
 /**
  * `/transactions/history/:id`: 거래 한 건(토스·SOL 거래 상세). 위에서 아래로

@@ -4,7 +4,7 @@ import { SearchX } from 'lucide-react'
 import { FeatureGate } from '@/entities/menu'
 import {
   DeliveryNote,
-  LinkStatusMark,
+  LINK_STATUS_BADGE,
   usePaymentRequestDetailData,
   type DeliveryFailureReason,
   type PaymentRequestChannel,
@@ -19,6 +19,7 @@ import { EmptyState } from '@/shared/ui/empty-state'
 import { ErrorState } from '@/shared/ui/error-state'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { ListSkeleton } from '@/shared/ui/skeleton'
+import { StatusMark } from '@/shared/ui/status-mark'
 
 import { CHANNEL_CONFIG, historyPath } from '../payment-request/channel'
 
@@ -82,7 +83,10 @@ function DetailContent({ request }: { request: PaymentRequestDetail }) {
     <>
       <Card className="gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <LinkStatusMark status={request.linkStatus} />
+          <StatusMark
+            label={t(LINK_STATUS_BADGE[request.linkStatus].label)}
+            tone={LINK_STATUS_BADGE[request.linkStatus].tone}
+          />
           <DeliveryNote channel={request.channel} delivery={delivery} />
         </div>
         <p className="text-base break-words text-muted-foreground">{request.productName}</p>

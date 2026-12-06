@@ -4,7 +4,7 @@ import { FeatureGate } from '@/entities/menu'
 import {
   DeliveryNote,
   LINK_STATUSES,
-  LinkStatusMark,
+  LINK_STATUS_BADGE,
   usePaymentRequestListData,
   type PaymentRequestChannel,
   type PaymentRequestSummary,
@@ -19,6 +19,7 @@ import { Button } from '@/shared/ui/button'
 import { ListRow } from '@/shared/ui/list-row'
 import { MetaLine } from '@/shared/ui/meta-line'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
+import { StatusMark } from '@/shared/ui/status-mark'
 
 import { LIST_KINDS } from '../list/list-kinds'
 import { CHANNEL_CONFIG, detailPath, requestPath } from '../payment-request/channel'
@@ -104,7 +105,14 @@ function HistoryBody({ channel }: { channel: PaymentRequestChannel }) {
           }
           value={<Amount value={item.amount} />}
           // 링크 상태가 이 목록의 정보라 모든 줄에 둔다(평상은 회색 글자, 만료만 배지).
-          valueDescription={exceptionBadge(kind, item.linkStatus, <LinkStatusMark status={item.linkStatus} />)}
+          valueDescription={exceptionBadge(
+            kind,
+            item.linkStatus,
+            <StatusMark
+              label={t(LINK_STATUS_BADGE[item.linkStatus].label)}
+              tone={LINK_STATUS_BADGE[item.linkStatus].tone}
+            />,
+          )}
         />
       )}
     />

@@ -5,7 +5,6 @@ import {
   formatShortDate,
   PAYMENT_METHOD_LABEL,
   PAYMENT_METHODS,
-  StatusMark,
   useCancelRequestsData,
   type CancelRequest,
 } from '@/entities/transaction'
@@ -16,6 +15,7 @@ import { Amount } from '@/shared/ui/amount'
 import { ListRow } from '@/shared/ui/list-row'
 import { MetaLine } from '@/shared/ui/meta-line'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
+import { StatusMark } from '@/shared/ui/status-mark'
 
 import { LIST_KINDS } from '../list/list-kinds'
 

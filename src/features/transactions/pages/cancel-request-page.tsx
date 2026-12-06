@@ -9,7 +9,6 @@ import {
   DetailSkeleton,
   issuerLabelKey,
   PAYMENT_METHOD_LABEL,
-  StatusMark,
   useCancelRequestData,
 } from '@/entities/transaction'
 import { useT } from '@/shared/i18n'
@@ -20,6 +19,7 @@ import { Section } from '@/shared/ui/card'
 import { ListRow, RowList } from '@/shared/ui/list-row'
 import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
+import { StatusMark } from '@/shared/ui/status-mark'
 
 /**
  * `/transactions/cancel-requests/:id`: 취소 요청 한 건의 처리 상태와 원거래 링크.

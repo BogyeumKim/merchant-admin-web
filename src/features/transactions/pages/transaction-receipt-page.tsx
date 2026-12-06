@@ -5,7 +5,6 @@ import {
   formatInstallment,
   issuerLabelKey,
   PAYMENT_METHOD_LABEL,
-  StatusMark,
   TRANSACTION_STATUS_BADGE,
   useTransactionReceiptData,
   type TransactionReceipt,
@@ -18,6 +17,7 @@ import { Card } from '@/shared/ui/card'
 import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { RefreshStatus } from '@/shared/ui/refresh-status'
+import { StatusMark } from '@/shared/ui/status-mark'
 
 type ReceiptQuery = ReturnType<typeof useTransactionReceiptData>
 

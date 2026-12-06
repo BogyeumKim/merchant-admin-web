@@ -1,7 +1,7 @@
 import { FeatureGate } from '@/entities/menu'
 import {
   DeliveryNote,
-  LinkStatusMark,
+  LINK_STATUS_BADGE,
   usePaymentRequestDetailData,
   type DeliveryFailureReason,
   type PaymentRequestChannel,
@@ -20,6 +20,7 @@ import { formatDateTime } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Section } from '@/shared/ui/card'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
+import { StatusMark } from '@/shared/ui/status-mark'
 
 import { CHANNEL_CONFIG, historyPath } from '../payment-request/channel'
 
@@ -68,11 +69,12 @@ function DetailContent({ request, query }: { request: PaymentRequestDetail; quer
   const locale = useLocale()
   const config = CHANNEL_CONFIG[request.channel]
   const { delivery, payment } = request
+  const linkStatus = LINK_STATUS_BADGE[request.linkStatus]
 
   return (
     <>
       <DetailHero caption={request.productName} amount={request.amount} query={query}>
-        <LinkStatusMark status={request.linkStatus} />
+        <StatusMark label={t(linkStatus.label)} tone={linkStatus.tone} />
         <DeliveryNote channel={request.channel} delivery={delivery} />
       </DetailHero>
 

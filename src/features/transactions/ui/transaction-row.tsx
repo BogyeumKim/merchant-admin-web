@@ -2,7 +2,6 @@ import { exceptionBadge } from '@/entities/scoped-list'
 import {
   PAYMENT_METHOD_LABEL,
   paymentSummaryItems,
-  StatusMark,
   TRANSACTION_STATUS_BADGE,
   type Transaction,
 } from '@/entities/transaction'
@@ -11,6 +10,7 @@ import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
 import { ListRow } from '@/shared/ui/list-row'
 import { MetaLine } from '@/shared/ui/meta-line'
+import { StatusMark } from '@/shared/ui/status-mark'
 
 import { LIST_KINDS } from '../list/list-kinds'
 

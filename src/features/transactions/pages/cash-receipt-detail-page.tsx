@@ -7,7 +7,6 @@ import {
   DetailHero,
   DetailList,
   DetailSkeleton,
-  StatusMark,
   type DetailQuery,
 } from '@/entities/transaction'
 import { useT } from '@/shared/i18n'
@@ -19,6 +18,7 @@ import { ListRow, RowList } from '@/shared/ui/list-row'
 import { MetaLine } from '@/shared/ui/meta-line'
 import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
+import { StatusMark } from '@/shared/ui/status-mark'
 
 import { PAYMENT_METHOD_LABEL, PURPOSE_LABEL, STATUS_BADGE } from '../model/cash-receipt-labels'
 
