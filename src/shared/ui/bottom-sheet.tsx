@@ -8,6 +8,7 @@ import { cn } from '@/shared/lib/utils'
 
 import { Button } from './button'
 import { SheetClose, SheetContent, SheetHeader, SheetTitle } from './sheet'
+import { ToolIcon } from './tool-icon'
 
 /**
  * 바텀시트 사용처 모양 한 곳. `sheet.tsx`(shadcn new-york-v4 원본)는 고치지 않고 props·className으로만 맞춘다.
@@ -210,7 +211,7 @@ export function SheetCloseButton() {
         aria-label={t('common.close')}
         className="-mr-2 shrink-0 text-muted-foreground"
       >
-        <X className="size-6" aria-hidden />
+        <ToolIcon icon={X} />
       </Button>
     </SheetClose>
   )

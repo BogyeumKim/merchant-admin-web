@@ -7,6 +7,7 @@ import { cn } from '@/shared/lib/utils'
 
 import { IconBadge, type IconBadgeTone } from './icon-badge'
 import { Item, ItemActions, ItemContent, ItemMedia, ItemTitle } from './item'
+import { ToolIcon } from './tool-icon'
 import { usePaneLink } from './list-detail'
 
 type ListRowProps = {
@@ -137,7 +138,7 @@ export function ListRow({
         )}
       </div>
       {trailing && <ItemActions>{trailing}</ItemActions>}
-      {showChevron && <ChevronRight className="-mr-1 size-5 shrink-0 text-muted-foreground" aria-hidden />}
+      {showChevron && <ToolIcon icon={ChevronRight} className="-mr-1 text-muted-foreground" />}
     </>
   )
 

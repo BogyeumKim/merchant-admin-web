@@ -3,6 +3,7 @@ import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 
 import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
+import { ToolIcon } from '@/shared/ui/tool-icon'
 
 type PeriodStepperProps = {
   /** 가운데 글자(예: "12월", "2025년 11월") */
@@ -50,7 +51,7 @@ export function PeriodStepper({
     <div className="flex flex-col items-center">
       <div className="flex w-full items-center justify-between gap-2">
         <StepButton label={prevLabel} enabled={canPrev} onClick={onPrev}>
-          <ChevronLeft className="size-6" aria-hidden />
+          <ToolIcon icon={ChevronLeft} />
         </StepButton>
         <div className="flex min-w-0 flex-1 justify-center">
           {onPick ? (
@@ -71,7 +72,7 @@ export function PeriodStepper({
           )}
         </div>
         <StepButton label={nextLabel} enabled={canNext} onClick={onNext} describedBy={showNote ? noteId : undefined}>
-          <ChevronRight className="size-6" aria-hidden />
+          <ToolIcon icon={ChevronRight} />
         </StepButton>
       </div>
       {/* 이유는 줄 전체 폭으로 아래에 둔다: 가운데 칸에 넣으면 큰 글씨에서 화살표 사이 좁은 칸에 한 낱말씩 꺾인다. */}

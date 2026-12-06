@@ -6,7 +6,9 @@ import { useT } from '@/shared/i18n'
 import { historyIndex } from '@/shared/lib/history'
 import { cn } from '@/shared/lib/utils'
 
+import { Button } from './button'
 import { useInSplitPane, usePaneBackSteps } from './list-detail'
+import { ToolIcon } from './tool-icon'
 
 /**
  * 화면 틀(canvas 바탕). 폴더블·태블릿에서도 한 컬럼을 가운데 둔다(42rem 상한). 높이는 고정하지 않는다(큰 글씨 대응).
@@ -81,14 +83,15 @@ export function PageHeader({ title, backTo, trailing }: PageHeaderProps) {
       {backSteps === null ? (
         <span aria-hidden />
       ) : (
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="icon"
           onClick={goBack}
           aria-label={t('common.back')}
-          className="inline-flex size-11 items-center justify-center justify-self-start rounded-full outline-none hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50 active:bg-muted"
+          className="justify-self-start"
         >
-          <ChevronLeft className="size-6" aria-hidden />
-        </button>
+          <ToolIcon icon={ChevronLeft} />
+        </Button>
       )}
       <h1 className="text-center text-lg font-semibold">{title}</h1>
       <div className="flex justify-self-end">{trailing}</div>
