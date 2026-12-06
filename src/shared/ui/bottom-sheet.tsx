@@ -29,6 +29,7 @@ import { ToolIcon } from './tool-icon'
  *   앱 뒤로가기(`nav.back`)·탭 재선택은 `closeOpenBottomSheet()`로 닫는다: `BottomSheetContent`가 열려 있는 동안 스스로 등록하므로
  *   사용처는 따로 연결하지 않는다.
  * - 시트를 겹쳐 열지 않는다(시트 안에서 다른 선택이 필요하면 같은 시트 안에서 단계를 바꾼다).
+ * - 열리면 초점은 늘 제목이다(`BottomSheetContent`가 한다). 사용처는 `onOpenAutoFocus`를 따로 두지 않는다.
  */
 
 /**
@@ -50,7 +51,10 @@ export const BOTTOM_SHEET_CLASS =
 export const SHEET_HEADER_CLASS =
   'flex-row items-center gap-2 px-6 pt-[min(1.25rem,20px)] pb-[min(0.75rem,12px)] [&>button]:size-[min(2.75rem,44px)]'
 
-/** 제목(17 굵게, 앱 시트 제목과 같은 단계). 단계 전환 때 제목에 초점을 옮길 수 있게 외곽선은 끈다. */
+/**
+ * 제목(17 굵게, 앱 시트 제목과 같은 단계). 열릴 때·단계 전환 때 초점을 받는 자리라 외곽선은 끈다
+ * (누를 수 있는 요소가 아니어서 링이 있으면 버튼처럼 보인다).
+ */
 export const SHEET_TITLE_CLASS = 'min-w-0 flex-1 text-lg font-bold outline-none'
 
 /** 본문: 넘치면 이 칸만 스크롤한다(헤더·하단 버튼은 고정, 큰 글씨에서도 버튼이 화면 밖으로 밀리지 않게). */
@@ -136,6 +140,7 @@ export function BottomSheetContent({
   style,
   onFocus,
   onBlur,
+  onOpenAutoFocus,
   ...props
 }: Omit<ComponentProps<typeof SheetContent>, 'ref'>) {
   const contentRef = useRef<HTMLDivElement>(null)
@@ -187,12 +192,30 @@ export function BottomSheetContent({
         if (!event.currentTarget.contains(event.relatedTarget)) setEditing(false)
         onBlur?.(event)
       }}
+      // 열리면 늘 제목에 초점을 둔다(아래 `focusSheetTitle`). 사용처가 직접 정하면(`preventDefault`) 그것을 따른다.
+      onOpenAutoFocus={(event) => {
+        onOpenAutoFocus?.(event)
+        if (event.defaultPrevented) return
+        event.preventDefault()
+        focusSheetTitle(contentRef.current)
+      }}
       {...props}
     >
       {children}
       <BackCloseRegistration />
     </SheetContent>
   )
+}
+
+/**
+ * 시트가 열릴 때 초점 자리 한 곳: 제목(`SheetTitle`, `tabIndex -1`, 링 없음).
+ * Radix 기본은 첫 초점 요소라 시트마다 달랐다: 검색칸이면 키보드가 올라와 목록을 가리고, [보내기]면 Enter 한 번에 보내지고,
+ * [닫기]면 스크린리더가 제목보다 "닫기"를 먼저 읽는다. 제목이면 무엇이 열렸는지 먼저 읽고 Tab으로 내용에 들어간다.
+ * 제목이 없으면(사용처가 직접 그린 시트) 시트 자체에 둔다(Radix 콘텐츠는 `tabIndex -1`).
+ */
+function focusSheetTitle(content: HTMLElement | null) {
+  const target = content?.querySelector<HTMLElement>('[data-slot="sheet-title"]') ?? content
+  target?.focus({ preventScroll: true })
 }
 
 function isScrollable(el: HTMLElement): boolean {
@@ -219,7 +242,7 @@ export function SheetCloseButton() {
 
 type BottomSheetHeaderProps = {
   title: ReactNode
-  /** 제목 요소 props(단계 전환 때 초점을 옮길 `ref`·`tabIndex` 등). */
+  /** 제목 요소 props(단계 전환 때 초점을 옮길 `ref` 등). `tabIndex`는 기본 -1(열릴 때 초점 자리). */
   titleProps?: Omit<ComponentProps<typeof SheetTitle>, 'children'>
   /** 제목 뒤에 둘 것(주로 `<SheetDescription className="sr-only">`). */
   children?: ReactNode
@@ -230,7 +253,7 @@ type BottomSheetHeaderProps = {
 export function BottomSheetHeader({ title, titleProps, children, className }: BottomSheetHeaderProps) {
   return (
     <SheetHeader className={cn(SHEET_HEADER_CLASS, className)}>
-      <SheetTitle {...titleProps} className={cn(SHEET_TITLE_CLASS, titleProps?.className)}>
+      <SheetTitle tabIndex={-1} {...titleProps} className={cn(SHEET_TITLE_CLASS, titleProps?.className)}>
         {title}
       </SheetTitle>
       <SheetCloseButton />

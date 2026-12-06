@@ -380,6 +380,13 @@ input:focus-visible,
 textarea:focus-visible {
   outline: none;
 }
+/*
+ * 코드로 초점만 옮기는 자리(`tabIndex -1`: 시트 제목, 단계 전환 제목)는 누르는 요소가 아니므로 링을 그리지 않는다.
+ * 키보드로 시트를 열면 브라우저가 이 초점도 focus-visible로 보아 제목에 버튼 같은 테두리가 생겼다.
+ */
+[tabindex='-1']:focus-visible {
+  outline: none;
+}
 :has(> input:focus-visible, > textarea:focus-visible) {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
