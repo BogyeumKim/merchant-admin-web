@@ -384,6 +384,11 @@ textarea:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
   --tw-ring-shadow: 0 0 #0000;
+  /*
+   * 감싼 칸의 `transition-colors`(shadcn InputGroup·Input)에는 outline-color가 들어 있어 기본 outline 색(ring/50)에서
+   * ring으로 150ms 동안 옅게 차오른다. 포커스 링은 바로 보여야 하므로 이 칸이 포커스를 가진 동안은 전환을 끈다.
+   */
+  transition-property: none;
 }
 
 @keyframes page-push {
