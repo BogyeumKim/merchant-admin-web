@@ -180,7 +180,10 @@ const featureStatuses = (item: DummyMerchant) =>
 /** 계정 범위 더미: 단계·가맹점 수·결제 유형과 계정 전체 기준 기능 상태. */
 export function buildAccountScope(): AccountScope {
   const merchants = scenarioMerchants()
+  const [only] = merchants
   return {
+    // 1곳이면 그 상호, 여러 곳이면 누가 봐도 가짜인 대표 이름.
+    displayName: merchants.length === 1 && only ? only.merchantName : '테스트상점 본사',
     levels: scenario().levels,
     merchantCount: merchants.length,
     paymentTypes: [...new Set(merchants.map((item) => item.paymentType))],

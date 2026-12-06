@@ -24,6 +24,11 @@ export const toScopeFilter = (selected: ScopeSelection | null): ScopeFilter | un
  * - paymentTypes: 범위 안 가맹점의 결제 유형(중복 없음). "이용 불가" 이유 문구("단말기 가맹점은 쓸 수 없어요")에 쓴다.
  */
 export type AccountScope = {
+  /**
+   * 계정 표시 이름(대표 상호나 사업자명, 서버가 정함). 전체메뉴 머리에 쓴다. 1곳이면 그 상호.
+   * 서버 계약 후보(2026-12-06 사용자 승인): 지금은 더미만 준다.
+   */
+  displayName: string
   levels: readonly ScopeLevel[]
   merchantCount: number
   paymentTypes: readonly PaymentType[]
@@ -32,6 +37,8 @@ export type AccountScope = {
 
 /** 화면이 받는 범위 모양. */
 export type MerchantScope = {
+  /** 계정 표시 이름(`AccountScope.displayName`). */
+  displayName: string
   levels: readonly ScopeLevel[]
   merchantCount: number
   /** 가맹점이 2곳 이상이어야 범위를 고를 수 있다. */
@@ -42,6 +49,7 @@ export type MerchantScope = {
 export function toMerchantScope(account: AccountScope, selected: ScopeSelection | null): MerchantScope {
   const selectable = account.merchantCount > 1
   return {
+    displayName: account.displayName,
     levels: account.levels,
     merchantCount: account.merchantCount,
     selectable,

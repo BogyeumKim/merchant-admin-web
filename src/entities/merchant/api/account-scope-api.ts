@@ -8,6 +8,7 @@ import { buildAccountScope } from './merchant-dummy'
 import { serverFeaturesSchema } from './merchant-features-api'
 
 export const accountScopeSchema = z.object({
+  displayName: z.string().min(1),
   levels: z.array(z.enum(SCOPE_LEVELS)).min(1),
   merchantCount: z.number().int().min(0),
   paymentTypes: z.array(z.number().int()),
