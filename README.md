@@ -145,7 +145,7 @@ WebView에서 여는 주소(개발): iOS 시뮬레이터 `http://localhost:5173`
 
 - 들어오는 화면만 220ms 미끄러진다(PUSH는 오른쪽, POP은 왼쪽, REPLACE·첫 화면은 없음). `prefers-reduced-motion`이면 0ms.
 - `ScrollRestoration`이 화면별 스크롤을 되돌린다(스택처럼 느껴지게). 키는 `app/layouts/scroll-key.ts`의 `scrollKeyOf` = 세대 + 배치(넓은/좁은 창) + 화면 키: 접기·펼치기 전 배치에서 잰 위치는 되살리지 않고, `tab.reselect`로 되감은 루트는 세대를 올려 맨 위에서 보여 준다. 이동 없이 배치만 바뀌어 다른 화면이 되면(묶음 ↔ 좁은 창 상세) `RootLayout`이 맨 위로 둔다.
-- **넓은 창 목록 → 상세(두 칸)**: 루트 폭이 52.5rem(Material 3 Expanded 840dp, rem이라 큰 글씨면 한 칸) 이상이면 거래·정산 탭의 목록 메뉴(거래내역·실패·취소 요청·현금영수증·문자/카카오톡 발송 내역·정산내역·선지급)와 전체메뉴 탭을 왼쪽 목록 + 오른쪽 상세 칸으로 그린다(`shared/ui/list-detail.tsx`). 좁은 창은 예전과 같다.
+- **넓은 창 목록 → 상세(두 칸)**: 창 폭이 840px(Material 3 Expanded 840dp, 글꼴 배율과 무관, `matchMedia`) 이상이면 거래·정산 탭의 목록 메뉴(거래내역·실패·취소 요청·현금영수증·문자/카카오톡 발송 내역·정산내역·선지급)와 전체메뉴 탭을 왼쪽 목록 + 오른쪽 상세 칸으로 그린다(`shared/ui/list-detail.tsx`). 좁은 창은 예전과 같다.
   - 주소는 바뀌지 않는다: 목록 `/<tab>/<menuId>`, 상세 `/<tab>/<menuId>/<itemId>`(메뉴 라우트의 자식). 딥링크(`nav.open`·첫 주소)·`resolveNavPath`·`nav.state`·`nav.back`·`tab.reselect`는 그대로 동작한다.
   - 목록에서 처음 고르면 push, 상세가 열린 채 다른 항목을 고르면 replace(뒤로가기 = 상세 닫기 → 한 번 더 = 탭 루트). 목록 칸의 [뒤로]는 묶음 밖(탭 루트)으로 나간다. 상세 칸에는 [뒤로]가 없다.
   - 묶음 안 이동은 `history.state.usr.split = { key, depth }`(라우터가 만든 키, 경로 없음)로 표시한다. `RootLayout`은 화면 키(`screenKeyOf`)로 다시 그려 목록을 다시 마운트하지 않고(스크롤·필터·무한 목록 유지) 전체를 미끄러뜨리지 않는다. 상세 칸만 옅게 나타난다. `ScrollRestoration`도 같은 키를 쓴다.

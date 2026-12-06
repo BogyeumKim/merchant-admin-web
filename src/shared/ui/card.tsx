@@ -85,11 +85,10 @@ export function Section({ title, action, padding = 'default', className, childre
  * 대시보드형 화면(탭 루트 메뉴 묶음 등)의 카드 격자. 폰은 1칸, 펼친 폴더블(Fold·Duo)은 2칸, 그 이상 늘리지 않는다.
  * 목록·상세·입력 화면과 시트에는 쓰지 않는다(늘 1칸).
  *
- * 칸 수는 격자 자기 폭으로 정한다(`auto-fill`, 미디어 쿼리 없음). 한 칸 최소 폭이 rem이라 큰 글씨면 같은 화면에서도
+ * 칸 수는 격자 자기 폭으로 정한다(`auto-fill`, 미디어 쿼리 없음). 한 칸 최소 폭이 rem이라 글씨가 커져 자리가 모자라면
  * 1칸으로 내려간다: 글자 크기를 창 폭에 맞춰 바꾸지 않고 칸 수만 바뀐다.
  * - 최소 20rem: 100%에서 2칸이 되려면 격자 폭 41.5rem(664px) 이상 → 폰(344~430px)은 1칸, 펼친 Fold(816)·Duo(867)는 2칸.
- *   다만 Duo(950)는 글꼴 130%에서도 격자 폭이 2칸 기준보다 넓어, 큰 글씨 1칸 규칙은 `large-text:grid-cols-1`로 따로 지킨다
- *   (앱 글꼴 배율 ≥ 1.3, 폭만으로는 가를 수 없는 경우라 AGENTS.md 큰 글씨 규칙대로 전역 상태를 쓴다).
+ *   큰 글씨는 칸 수 규칙을 따로 두지 않는다: rem 최소 폭이 커지면 격자 폭이 모자라 카드가 저절로 아래로 내려간다.
  * - `max(20rem, (100% - 간격)/2)`: 칸이 절반보다 좁아지지 않게 해 3칸 이상을 막는다.
  * - `min(100%, …)`: 아주 큰 글씨의 좁은 폰에서 20rem이 격자보다 넓어 가로로 넘치는 것을 막는다.
  * 높이가 다른 카드가 옆에 놓이면 짧은 쪽을 늘리지 않고 위에 붙인다(`items-start`, 빈 흰 카드가 생기지 않게).
@@ -102,7 +101,7 @@ export function CardGrid({ className, ...props }: ComponentProps<'div'>) {
     <div
       data-slot="card-grid"
       className={cn(
-        'grid grid-cols-[repeat(auto-fill,minmax(min(100%,max(20rem,calc((100%-1.5rem)/2))),1fr))] items-start gap-x-6 gap-y-8 large-text:grid-cols-1',
+        'grid grid-cols-[repeat(auto-fill,minmax(min(100%,max(20rem,calc((100%-1.5rem)/2))),1fr))] items-start gap-x-6 gap-y-8',
         className,
       )}
       {...props}

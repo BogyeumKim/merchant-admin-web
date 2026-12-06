@@ -79,7 +79,7 @@ function stepperLabel(t: Translate, locale: Locale, unit: ReportUnit, from: stri
  * 범위는 목록과 같은 메모리 store(`ScopePicker`)라 거래·정산 목록에서 고른 범위가 그대로 적용된다.
  * 펼친 폴더블(`CardGrid` 2칸)은 대시보드 표준 배치: 합계 카드가 맨 위 전체 폭, 높이가 비슷한 막대 차트 둘(시간대·요일)이
  * 나란히, 누적 비교 선 차트는 아래 전체 폭. 짧은 합계 카드를 차트 옆에 두면 큰 빈칸이 생기고, 선 차트는 짝이 없어서다.
- * 폰·큰 글씨는 한 열(`col-span-full`은 한 칸이면 아무것도 바꾸지 않는다).
+ * 폰이나 글씨가 커져 격자가 한 칸이면 한 열(`col-span-full`은 한 칸이면 아무것도 바꾸지 않는다).
  */
 export function SalesReportPage() {
   const t = useT()
