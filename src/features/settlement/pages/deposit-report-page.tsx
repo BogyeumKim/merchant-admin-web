@@ -1,176 +1,215 @@
-import type { ReactNode } from 'react'
-import { CalendarClock } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
+import { ChartColumn, Equal, TrendingDown, TrendingUp, type LucideIcon } from 'lucide-react'
 
+import { toScopeFilter, useMerchantScope } from '@/entities/merchant'
+import { ScopePicker } from '@/entities/scoped-list'
 import {
-  DEPOSIT_REPORT_KINDS,
-  useDepositReportData,
-  type DepositReport,
-  type DepositReportKind,
+  DEPOSIT_TREND_MONTHS,
+  useDepositTrendData,
+  type DepositTrend,
+  type DepositTrendMonths,
 } from '@/entities/settlement'
-import { useT } from '@/shared/i18n'
-import { formatDayHeading, formatMonthLabel } from '@/shared/lib/format'
+import { Message, useT } from '@/shared/i18n'
+import { formatMonthLabel, formatMonthName, formatPercent, formatYearMonth } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
-import { Badge } from '@/shared/ui/badge'
-import { Card } from '@/shared/ui/card'
+import { Card, CardGrid } from '@/shared/ui/card'
+import { BarChart, ChartCard, useAmountFormat } from '@/shared/ui/chart'
+import { ChipGroup } from '@/shared/ui/chip-group'
 import { EmptyState } from '@/shared/ui/empty-state'
-import { ListRow, RowList } from '@/shared/ui/list-row'
 import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { RefreshStatus } from '@/shared/ui/refresh-status'
-import { ListSkeleton, Skeleton } from '@/shared/ui/skeleton'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs'
-import { ValueUnavailableRows } from '@/shared/ui/value-unavailable'
+import { ListSkeleton } from '@/shared/ui/skeleton'
 
-import { addMonthKey, currentMonthKey } from '../lib/settlement-format'
-import { useRememberedPeriod } from '../model/period-store'
-import { LINE_TABS_LIST_CLASS, LINE_TABS_TRIGGER_CLASS } from '../ui/line-tabs'
-import { MonthStepper } from '../ui/month-stepper'
-
-/** 지난 12개월까지 거슬러 볼 수 있다. 앞으로 올 달은 보지 않는다(이번 달의 남은 예정은 이번 달 [입금 예정] 탭). */
-const MONTHS_BACK = 12
+import { currentMonthKey } from '../lib/settlement-format'
 
 /**
- * `/settlement/deposit-report`: "◀ 12월 ▶" → [입금 예정 | 입금 완료] 탭 → 탭 기준 달 합계 → 일별 줄.
- * 탭이 둘인 까닭: 같은 달이라도 들어올 돈(예정)과 들어온 돈(완료)은 쓰임이 달라 합계를 따로 본다(탭마다 합계가 바뀐다).
- * 달·탭은 화면 상태(`useRememberedPeriod`, URL에 두지 않음).
+ * `/settlement/deposit-report`: 입금 리포트(월별 입금 추이, 사용자 결정 2026-12-06. 이전 달별 일 목록은 `.legacy-20261206c`).
+ * [범위] → [6개월 | 12개월] → 격자(합계 카드: 지난 N개월 합계·월 평균·지난달 증감 + "HH:mm 기준 ↻" / 월별 입금 막대) → 기준 안내.
+ * 매출 리포트와 같은 차트 틀(`ChartCard` + `BarChart`, `--chart-*`, 표 보기, 금액 숨김)이고 요약 문장이 주인공이다.
+ * 끝난 달(지난달까지)만 담는다(달 중간 합계를 끝난 달과 나란히 두면 줄어든 것처럼 보인다). 이번 달은 정산 내역이 맡는다.
+ * 기간은 화면 상태(주소에 두지 않음), 범위는 목록과 같은 메모리 store(`ScopePicker`).
  */
 export function DepositReportPage() {
   const t = useT()
-  const locale = useLocale()
-  const thisMonth = currentMonthKey()
-  const [view, setView] = useRememberedPeriod('depositReport', () => ({ month: thisMonth, kind: 'scheduled' }))
-  const { month, kind } = view
-  const query = useDepositReportData({ month, kind })
-  const { data, isPending, isPlaceholderData } = query
-  const monthLabel = formatMonthLabel(month, locale, thisMonth)
+  const [months, setMonths] = useState<DepositTrendMonths>(6)
+  const { scope } = useMerchantScope()
+  const query = useDepositTrendData({ months, scope: toScopeFilter(scope?.selected ?? null) })
+  const refresh = (
+    <RefreshStatus
+      updatedAt={query.dataUpdatedAt}
+      refreshing={query.isFetching}
+      failed={query.isError}
+      onRefresh={() => void query.refetch()}
+    />
+  )
 
   return (
     <Page>
       <PageHeader title={t('menu.depositReport')} backTo="/settlement" />
       <PageContent>
-        <MonthStepper
-          month={month}
-          minMonth={addMonthKey(thisMonth, -MONTHS_BACK)}
-          currentMonth={thisMonth}
-          onChange={(next) => setView({ month: next, kind })}
-        />
+        <div className="flex flex-col gap-3">
+          <ScopePicker />
+          <ChipGroup<`${DepositTrendMonths}`>
+            label={t('settle.trend.range')}
+            options={DEPOSIT_TREND_MONTHS.map((count) => ({
+              value: `${count}`,
+              label: t('settle.trend.months', { count }),
+            }))}
+            value={`${months}`}
+            onValueChange={(value) => setMonths(value === '12' ? 12 : 6)}
+          />
+        </div>
 
-        <Tabs
-          value={kind}
-          onValueChange={(next) => {
-            const found = DEPOSIT_REPORT_KINDS.find((value) => value === next)
-            if (found) setView({ month, kind: found })
-          }}
-          className="gap-6"
-        >
-          <TabsList variant="line" aria-label={t('settle.report.kind')} className={LINE_TABS_LIST_CLASS}>
-            {DEPOSIT_REPORT_KINDS.map((value) => (
-              <TabsTrigger key={value} value={value} className={LINE_TABS_TRIGGER_CLASS}>
-                {t(`settle.report.kind.${value}`)}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-
-          <TabsContent value={kind} className="flex flex-col gap-6 text-base">
-            {isPending ? (
-              <ReportSkeleton />
+        {/* 로딩·오류 때도 격자를 둔다(격자가 빠지면 넓은 화면에서 `Page` 폭 상한이 바뀌어 내용 폭이 튄다). */}
+        {query.data ? (
+          <TrendBody trend={query.data} busy={query.isPlaceholderData} refresh={refresh} />
+        ) : (
+          <CardGrid>
+            {query.isError ? (
+              <Card className="col-span-full gap-1">
+                <p className="text-sm font-medium text-muted-foreground">
+                  {t('settle.trend.total', { count: months })}
+                </p>
+                <Amount unavailable size="hero" />
+                {refresh}
+              </Card>
             ) : (
-              <div
-                aria-busy={isPlaceholderData}
-                className={cn('flex flex-col gap-6 transition-opacity', isPlaceholderData && 'opacity-60')}
-              >
-                {/* 실패해도 같은 배치: 합계는 "-", 목록 자리는 "-" 줄, 합계 카드 줄만 "불러오지 못했어요 ↻". */}
-                <ReportBody
-                  kind={kind}
-                  report={data}
-                  monthLabel={monthLabel}
-                  refresh={
-                    <RefreshStatus
-                      updatedAt={query.dataUpdatedAt}
-                      refreshing={query.isFetching}
-                      failed={query.isError}
-                      onRefresh={() => void query.refetch()}
-                      className="pt-1"
-                    />
-                  }
-                />
+              <div className="col-span-full">
+                <ListSkeleton rows={4} icon={false} />
               </div>
             )}
-          </TabsContent>
-        </Tabs>
+          </CardGrid>
+        )}
 
-        <Notice>{t('settle.bankNotice')}</Notice>
+        <Notice>{t('settle.trend.basis')}</Notice>
       </PageContent>
     </Page>
   )
 }
 
-type ReportBodyProps = {
-  kind: DepositReportKind
-  /** 못 불러왔으면 없음: 값 자리만 "-"로 채운다. */
-  report: DepositReport | undefined
-  monthLabel: string
-  /** 합계 카드 맨 아래 "13:07 기준 ↻" */
+type TrendBodyProps = {
+  trend: DepositTrend
+  busy: boolean
+  /** 합계 카드 맨 아래 "HH:mm 기준 ↻" */
   refresh: ReactNode
 }
 
-function ReportBody({ kind, report, monthLabel, refresh }: ReportBodyProps) {
+function TrendBody({ trend, busy, refresh }: TrendBodyProps) {
   const t = useT()
-  const locale = useLocale()
+  const count = trend.months.length
+  const { summary } = trend
+
   return (
-    <>
-      <Card aria-live="polite" aria-atomic className="gap-1">
-        <p className="text-sm font-medium text-muted-foreground">{t(`settle.report.total.${kind}`)}</p>
-        {report ? <Amount value={report.total} size="hero" /> : <Amount unavailable size="hero" />}
-        {report && (
-          <p className="text-sm text-muted-foreground">{t('settle.report.days', { count: report.days.length })}</p>
-        )}
+    <CardGrid aria-busy={busy} className={cn('transition-opacity motion-reduce:transition-none', busy && 'opacity-60')}>
+      <Card className="col-span-full gap-1" aria-live="polite" aria-atomic>
+        <p className="text-sm font-medium text-muted-foreground">{t('settle.trend.total', { count })}</p>
+        <Amount size="hero" value={summary.totalAmount} />
+        <p className="text-base font-semibold tabular-nums">
+          <Message k="settle.trend.average" vars={{ amount: <Amount value={summary.averageAmount} /> }} />
+        </p>
+        <ChangeLine changeAmount={summary.previousChangeAmount} changeRate={summary.previousChangeRate} />
         {refresh}
       </Card>
 
-      {!report ? (
-        <ValueUnavailableRows />
-      ) : report.days.length === 0 ? (
-        <Card padding="none">
-          <EmptyState
-            icon={CalendarClock}
-            title={t(`settle.report.emptyMonth.${report.kind}`, { month: monthLabel })}
-          />
-        </Card>
+      {summary.totalAmount > 0 ? (
+        // 기간이 바뀌면 고른 막대(읽기 줄)를 처음으로 되돌린다.
+        <MonthlyChart key={count} trend={trend} />
       ) : (
-        <Card padding="list">
-          <RowList inset="none">
-            {report.days.map((day) => (
-              <li key={day.date}>
-                <ListRow
-                  to={day.settlementId ? `/settlement/history/${day.settlementId}` : undefined}
-                  title={formatDayHeading(day.date, locale)}
-                  description={t('settle.count', { count: day.transactionCount })}
-                  value={<Amount value={day.amount} />}
-                  // 보류가 섞인 날만 배지로 올린다(예정·완료는 탭 이름이 이미 알려 준다).
-                  valueDescription={day.held ? <Badge tone="danger">{t('settle.status.held')}</Badge> : undefined}
-                />
-              </li>
-            ))}
-          </RowList>
+        <Card padding="none" className="col-span-full">
+          <EmptyState icon={ChartColumn} title={t('settle.trend.empty', { count })} />
         </Card>
       )}
-    </>
+    </CardGrid>
   )
 }
 
-/** 첫 로딩: 합계 카드 + 일별 줄 모양 그대로. */
-function ReportSkeleton() {
+type ChangeType = 'up' | 'down' | 'same' | 'noPrevious'
+
+const CHANGE_ICON: Record<ChangeType, LucideIcon | null> = {
+  up: TrendingUp,
+  down: TrendingDown,
+  same: Equal,
+  noPrevious: null,
+}
+
+/**
+ * 지난달 증감 한 줄(매출 리포트와 같은 모양): [아이콘] "지난달 입금이 그 전 달보다 12.3% 늘었어요".
+ * 방향은 아이콘 모양과 글자로 알리고 색은 쓰지 않는다(빨강 = 상승 관습과 앱의 빨강 = 오류·주 버튼이 엇갈린다).
+ * 그 전 달이 0원이면 비율이 없다(`changeRate` 없음).
+ */
+function ChangeLine({ changeAmount, changeRate }: { changeAmount: number; changeRate: number | undefined }) {
+  const t = useT()
+  const locale = useLocale()
+  const type: ChangeType =
+    changeRate === undefined ? 'noPrevious' : changeAmount > 0 ? 'up' : changeAmount < 0 ? 'down' : 'same'
+  const Icon = CHANGE_ICON[type]
+
   return (
-    <>
-      <Card aria-hidden className="gap-3">
-        <Skeleton className="h-4 w-24" />
-        <Skeleton className="h-8 w-1/2" />
-        <Skeleton className="h-4 w-16" />
-      </Card>
-      <ListSkeleton rows={5} icon={false} />
-    </>
+    <p className="flex items-start gap-1.5 text-sm tabular-nums">
+      {Icon && <Icon className="mt-0.5 size-4 shrink-0" aria-hidden />}
+      <span className="min-w-0 text-muted-foreground">
+        {(type === 'up' || type === 'down') && changeRate !== undefined ? (
+          <Message
+            k={`settle.trend.change.${type}`}
+            vars={{
+              percent: (
+                <span className="font-semibold text-foreground">{formatPercent(Math.abs(changeRate), locale)}</span>
+              ),
+            }}
+          />
+        ) : (
+          t(`settle.trend.change.${type === 'same' ? 'same' : 'noPrevious'}`)
+        )}
+      </span>
+    </p>
+  )
+}
+
+/**
+ * 월별 입금 막대(한 계열). 가장 많이 들어온 달 막대만 진하게, 요약 문장이 그 달을 먼저 말한다.
+ * 12개월이면 좁은 칸에서 눈금 글자를 두 달마다(넉넉하면 매달) 둔다. 정확한 값은 읽기 줄·표 보기가 맡는다.
+ */
+function MonthlyChart({ trend }: { trend: DepositTrend }) {
+  const t = useT()
+  const locale = useLocale()
+  const format = useAmountFormat()
+  const thisMonth = currentMonthKey()
+  const amounts = trend.months.map((entry) => entry.depositAmount)
+  const peak = amounts.indexOf(Math.max(...amounts))
+  const peakMonth = trend.months[peak]?.month
+  const count = trend.months.length
+
+  return (
+    <ChartCard
+      className="col-span-full"
+      title={t('settle.trend.chartTitle')}
+      takeaway={peakMonth && t('settle.trend.peak', { count, month: formatMonthLabel(peakMonth, locale, thisMonth) })}
+      table={{
+        columns: [t('settle.trend.monthColumn'), t('settle.trend.amountColumn'), t('settle.trend.countColumn')],
+        rows: trend.months.map((entry) => ({
+          key: entry.month,
+          cells: [
+            formatYearMonth(entry.month, locale),
+            format.value(entry.depositAmount),
+            t('settle.count', { count: entry.depositCount }),
+          ],
+        })),
+      }}
+    >
+      <BarChart
+        data={trend.months.map((entry) => ({
+          key: entry.month,
+          tick: formatMonthName(entry.month, locale, 'short'),
+          label: formatYearMonth(entry.month, locale),
+          value: entry.depositAmount,
+        }))}
+        highlightIndex={Math.max(0, peak)}
+        format={format}
+        tickStep={count > 6 ? { every: 2, roomyEvery: 1 } : { every: 1 }}
+      />
+    </ChartCard>
   )
 }
