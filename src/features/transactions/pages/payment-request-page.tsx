@@ -25,6 +25,7 @@ import { ValueUnavailable } from '@/shared/ui/value-unavailable'
 
 import { CHANNEL_CONFIG, historyPath } from '../payment-request/channel'
 import { PaymentRequestForm, type SendingMerchant, type SentSummary } from '../payment-request/payment-request-form'
+import { readPrefill, type PaymentRequestPrefill } from '../payment-request/prefill'
 
 /** `/transactions/sms-request`, `/transactions/kakao-request`. 같은 화면이고 채널만 다르다. */
 export function PaymentRequestPage({ channel }: { channel: PaymentRequestChannel }) {
@@ -51,7 +52,7 @@ const PAGE_LOAD_ID = String(performance.timeOrigin)
  * 고르기 → 폼으로 넘길 때 기록 상태(history state)에만 싣는 값. 상호·MID뿐이다.
  * 범위·가맹점 ID는 주소에 두지 않는다(주소는 nav.state로 앱에 전달되고 기록·공유에 남는다).
  */
-type PickedState = { picked: SendingMerchant; loadId: string }
+type PickedState = { picked: SendingMerchant; loadId: string; prefill?: PaymentRequestPrefill }
 
 const readPicked = (value: unknown): SendingMerchant | undefined => {
   if (typeof value !== 'object' || value === null || !('picked' in value) || !('loadId' in value)) return undefined
@@ -78,6 +79,8 @@ function PaymentRequestFlow({ channel }: { channel: PaymentRequestChannel }) {
   const navigate = useNavigate()
   const location = useLocation()
   const fromPicker = readPicked(location.state)
+  // 실패한 결제에서 넘어온 금액·상품명(기록 상태, 검사를 통과한 값만). 고르기를 거쳐도 이어 받는다.
+  const prefill = readPrefill(location.state)
 
   const [sent, setSent] = useState<SentSummary | null>(null)
   // "하나 더 보내기"는 폼을 새로 그려 입력을 비운다.
@@ -130,6 +133,7 @@ function PaymentRequestFlow({ channel }: { channel: PaymentRequestChannel }) {
     const pickedState: PickedState = {
       picked: { merchantId: picked.merchantId, merchantName: picked.merchantName },
       loadId: PAGE_LOAD_ID,
+      prefill,
     }
     void navigate({ pathname: location.pathname, search: location.search }, { state: pickedState })
   }
@@ -162,6 +166,8 @@ function PaymentRequestFlow({ channel }: { channel: PaymentRequestChannel }) {
       merchant={merchant}
       onChangeMerchant={multiple ? changeMerchant : undefined}
       onSent={setSent}
+      // "하나 더 보내기"(formKey > 0)는 빈 폼에서 시작한다.
+      prefill={formKey === 0 ? prefill : undefined}
     />
   )
 }

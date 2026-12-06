@@ -179,6 +179,7 @@ export const ko: Messages = {
   'tx.detail.canceledAt': '취소일시',
   'tx.detail.canceledAmount': '취소금액',
   'tx.failed.badge': '실패',
+  'tx.failed.retryRequest': '다시 결제 요청',
   'tx.failed.title': '실패 상세',
   'tx.failed.empty': '선택한 기간에 실패한 결제가 없어요',
   'tx.failed.notice': '승인되지 않은 결제라 고객에게 돈이 나가지 않았어요.',

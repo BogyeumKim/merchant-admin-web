@@ -25,6 +25,7 @@ import { CHANNEL_CONFIG } from './channel'
 import { ConfirmSendSheet } from './confirm-send-sheet'
 import { HeroAmountField } from './hero-amount-field'
 import { KakaoPreviewCard } from './kakao-preview'
+import type { PaymentRequestPrefill } from './prefill'
 import { SendingMerchantCard } from './sending-merchant-card'
 
 type Field = 'amount' | 'productName' | 'customerName' | 'customerPhone'
@@ -51,19 +52,22 @@ export function PaymentRequestForm({
   merchant,
   onChangeMerchant,
   onSent,
+  prefill,
 }: {
   channel: PaymentRequestChannel
   merchant: SendingMerchant
   /** 여러 곳 중 고른 경우 [바꾸기]. 없으면 버튼을 두지 않는다. */
   onChangeMerchant?: () => void
   onSent: (summary: SentSummary) => void
+  /** 처음 채울 금액·상품명(실패한 결제에서 다시 요청). 고객 정보는 늘 비워 둔다. */
+  prefill?: PaymentRequestPrefill
 }) {
   const t = useT()
   const locale = useLocale()
   const config = CHANNEL_CONFIG[channel]
 
-  const [amount, setAmount] = useState<number | null>(null)
-  const [productName, setProductName] = useState('')
+  const [amount, setAmount] = useState<number | null>(prefill?.amount ?? null)
+  const [productName, setProductName] = useState(prefill?.productName ?? '')
   const [customerName, setCustomerName] = useState('')
   const [customerPhone, setCustomerPhone] = useState('')
   const [errors, setErrors] = useState<Errors>({})

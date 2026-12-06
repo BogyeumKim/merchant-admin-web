@@ -181,6 +181,7 @@ export const en = {
   'tx.detail.canceledAt': 'Canceled at',
   'tx.detail.canceledAmount': 'Canceled amount',
   'tx.failed.badge': 'Failed',
+  'tx.failed.retryRequest': 'Request payment again',
   'tx.failed.title': 'Failed payment',
   'tx.failed.empty': 'No failed payments in this period',
   'tx.failed.notice': 'These payments weren’t approved, so no money was charged.',

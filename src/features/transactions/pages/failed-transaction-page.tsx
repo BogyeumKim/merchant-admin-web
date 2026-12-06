@@ -1,3 +1,7 @@
+import { useNavigate } from 'react-router'
+
+import { useFeatureGate } from '@/entities/merchant'
+import type { PaymentRequestChannel } from '@/entities/payment-request'
 import {
   DetailError,
   DetailHero,
@@ -8,19 +12,26 @@ import {
   issuerLabelKey,
   PAYMENT_METHOD_LABEL,
   useFailedTransactionData,
+  type FailedTransaction,
 } from '@/entities/transaction'
 import { useT } from '@/shared/i18n'
 import { formatDateTime } from '@/shared/lib/format'
+import { tryAcquireNavigation } from '@/shared/lib/navigation-lock'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Badge } from '@/shared/ui/badge'
+import { Button } from '@/shared/ui/button'
 import { Section } from '@/shared/ui/card'
 import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
+
+import { requestPath } from '../payment-request/channel'
+import type { PaymentRequestPrefill } from '../payment-request/prefill'
 
 /**
  * `/transactions/failed/:id`: 실패한 결제 시도 한 건.
  * [상호 + 큰 금액 + "실패"] → [안내: 사유(쉬운 말) + 다음에 할 일] → [결제 정보: 시도 시각 · 응답 코드 · …].
  * 사유는 안내 한 곳에만 쓴다(사유 줄·"실패 사유" 묶음을 따로 두면 같은 말이 세 번 나온다).
+ * 안내 아래 [다시 결제 요청](화면의 주 버튼 하나): 고객이 다른 카드로 낼 수 있게 결제 요청 화면을 금액·상품명을 채워 연다.
  */
 export function FailedTransactionPage({ id }: { id: string }) {
   const t = useT()
@@ -43,6 +54,7 @@ export function FailedTransactionPage({ id }: { id: string }) {
         <Notice tone="warning" title={t(reason.title)}>
           {t(reason.hint)}
         </Notice>
+        <RetryRequestButton item={item} />
 
         <Section title={t('tx.detail.paymentSection')} padding="list">
           <DetailList
@@ -67,5 +79,33 @@ export function FailedTransactionPage({ id }: { id: string }) {
       <PageHeader title={t('tx.failed.title')} backTo="/transactions/failed" />
       <PageContent>{body()}</PageContent>
     </Page>
+  )
+}
+
+/**
+ * [다시 결제 요청]. 문자·카카오톡 결제 요청 중 쓸 수 있는(available) 기능이 있을 때만 보인다(기능 상태는 읽기만 한다).
+ * 채널: 실패 거래에는 어느 채널로 받은 결제인지 값이 없어(서버 계약 없음) 문자가 먼저이고, 문자를 쓸 수 없으면 카카오톡.
+ * TODO(서버 계약): 실패 거래에 원래 요청 채널이 오면 그 채널을 먼저 고른다.
+ * 금액·상품명은 주소가 아니라 기록 상태로 넘긴다(받는 쪽 `readPrefill`이 다시 검사한다). 고객 정보는 넘기지 않는다.
+ * 레이아웃: 하단 고정 바 대신 안내 바로 아래에 둔다(넓은 창에서는 상세가 오른쪽 칸이라 화면 하단 고정 바가 두 칸에 걸친다).
+ */
+function RetryRequestButton({ item }: { item: FailedTransaction }) {
+  const t = useT()
+  const navigate = useNavigate()
+  const sms = useFeatureGate('smsRequest')
+  const kakao = useFeatureGate('kakaoRequest')
+  const channel: PaymentRequestChannel | null = sms.available ? 'sms' : kakao.available ? 'kakao' : null
+  if (!channel) return null
+
+  const retry = () => {
+    if (!tryAcquireNavigation()) return
+    const prefill: PaymentRequestPrefill = { amount: item.amount, productName: item.productName }
+    void navigate(requestPath(channel), { state: { prefill } })
+  }
+
+  return (
+    <Button size="lg" className="w-full" onClick={retry}>
+      {t('tx.failed.retryRequest')}
+    </Button>
   )
 }
