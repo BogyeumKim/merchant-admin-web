@@ -8,7 +8,7 @@ import { cn } from '@/shared/lib/utils'
 import { IconBadge, type IconBadgeTone } from './icon-badge'
 import { Item, ItemActions, ItemContent, ItemMedia, ItemTitle } from './item'
 import { ToolIcon } from './tool-icon'
-import { usePaneLink } from './list-detail'
+import { useOpensInDetailPane, usePaneLink } from './list-detail'
 
 type ListRowProps = {
   /** 왼쪽 원형 아이콘 배지. 다른 모양이 필요하면 `leading`. */
@@ -39,7 +39,7 @@ type ListRowProps = {
   valueDescription?: ReactNode
   /** 오른쪽 끝 요소. 화살표 앞에 온다. 배지는 `badge`로(오른쪽에 두면 큰 글씨에서 제목 폭을 빼앗는다). */
   trailing?: ReactNode
-  /** 오른쪽 화살표. 기본: `to`가 있으면 표시. */
+  /** 오른쪽 화살표. 기본: `to`가 있으면 표시. 넓은 창 두 칸에서 옆 상세 칸에 여는 행은 늘 숨긴다. */
   chevron?: boolean
   /** 흐리게(예: 미사용 메뉴). 누를 수는 있다: disabled로 만들지 않는다. */
   muted?: boolean
@@ -73,11 +73,14 @@ const rowClass =
 /** 누르는 행: 원본 링크 hover(`bg-muted`)보다 옅게, 누르는 동안 `bg-muted`. */
 const pressableClass = 'hover:bg-muted/60 active:bg-muted [a]:hover:bg-muted/60'
 /**
- * 넓은 창 목록·상세에서 상세 칸에 연 행(`aria-current="page"`): 면을 깔고 왼쪽에 ink 막대를 둔다.
+ * 넓은 창 목록·상세에서 상세 칸에 연 행(`aria-current="page"`): 안쪽으로 들인 둥근 면(`::before`, 좌우 8·위아래 4)을 깔고
+ * 그 왼쪽 끝에 ink 막대(`::after`)를 둔다. 면을 행 사각형 전체에 깔면 첫·끝 행에서 카드 둥근 모서리에 잘려 모서리 밖으로 삐져
+ * 보였다(Android 12L·iPad 분할 목록처럼 들인 면). 면은 행 안쪽 쌓임 맥락(`isolate`)의 맨 뒤라 글자를 가리지 않는다.
  * 색 하나에만 기대지 않게 막대 모양을 같이 쓴다. 빨강은 주 버튼·링크 전용이라 쓰지 않는다.
+ * 선택 행은 사각형 hover·누름 면을 끈다(들인 면과 겹쳐 사각형이 다시 보이지 않게).
  */
 const selectedClass =
-  'relative aria-[current=page]:bg-muted aria-[current=page]:after:absolute aria-[current=page]:after:inset-y-3 aria-[current=page]:after:left-0 aria-[current=page]:after:w-1 aria-[current=page]:after:rounded-r-full aria-[current=page]:after:bg-ink aria-[current=page]:[a]:hover:bg-muted'
+  'relative isolate aria-[current=page]:before:absolute aria-[current=page]:before:inset-x-2 aria-[current=page]:before:inset-y-1 aria-[current=page]:before:-z-10 aria-[current=page]:before:rounded-xl aria-[current=page]:before:bg-muted aria-[current=page]:after:absolute aria-[current=page]:after:inset-y-4 aria-[current=page]:after:left-2 aria-[current=page]:after:w-1 aria-[current=page]:after:rounded-full aria-[current=page]:after:bg-ink aria-[current=page]:hover:bg-transparent aria-[current=page]:active:bg-transparent aria-[current=page]:[a]:hover:bg-transparent'
 
 /**
  * 목록 한 줄: [아이콘 배지] 제목/부제/캡션 [값] [trailing] [>].
@@ -108,7 +111,9 @@ export function ListRow({
   className,
   ...aria
 }: ListRowProps) {
-  const showChevron = chevron ?? to !== undefined
+  // 넓은 창 두 칸에서 옆 상세 칸을 바꾸는 행은 [>]를 두지 않는다(`useOpensInDetailPane`).
+  const opensInDetailPane = useOpensInDetailPane(to)
+  const showChevron = (chevron ?? to !== undefined) && !opensInDetailPane
   // 목록·상세 묶음 안이면 이동 방법(push/replace)과 선택 표시를 칸이 정한다. 밖이면 보통 링크(연타 잠금만).
   const link = usePaneLink(to)
   const lead = leading ?? (icon && <IconBadge icon={icon} tone={iconTone} muted={muted} />)

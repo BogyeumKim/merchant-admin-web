@@ -60,6 +60,15 @@ export function usePaneBackSteps(): number | null {
   return pane.nested ? 1 : null
 }
 
+/**
+ * 이 링크가 넓은 창 두 칸의 목록 칸에서 오른쪽 상세 칸을 바꾸는지. 그런 행은 [>]를 두지 않는다(Android 12L 설정·iPad 분할 목록:
+ * 옆 칸에 바로 열리므로 "다음 화면으로 넘어감" 표시가 맞지 않다). 좁은 창·묶음 밖 주소·상세 칸 안 링크는 false.
+ */
+export function useOpensInDetailPane(to: string | undefined): boolean {
+  const pane = use(PaneContext)
+  return to !== undefined && pane?.pane === 'list' && pane.split && isInside(pane.listPath, to)
+}
+
 /** 주소가 이 묶음 안(목록 경로 아래)인지. 묶음 밖(다른 메뉴)으로 가는 링크는 보통 이동이다. */
 const isInside = (listPath: string, to: string) => to.startsWith(`${listPath}/`)
 
