@@ -321,19 +321,21 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
       {
         id: 'support',
         titleKey: 'section.support',
-        // 공지만 범주색(amber). 질문·약관·상담은 도움말·법적 정보라 설정 목록처럼 무채색으로 둔다
-        // (토스는 약관을 설정의 "법적 정보", 고객센터를 머리의 글자 링크에 두고, 당근 고객지원 묶음은 모두 회색 선 아이콘).
+        // 아이콘 색 규칙(2026-12-06 사용자 지적으로 다시 나눔): 받아 보는 내용·서비스(알림·공지·질문·카카오톡 상담)는 범주색,
+        // 약관은 법적 정보라 설정 목록처럼 무채색(토스도 약관을 설정의 "법적 정보"에 둔다).
         items: [
           // 알림함. 앱 홈의 종 아이콘이 `nav.open`으로 이 경로(`/menu/notifications`)를 연다. id를 바꾸면 앱도 고쳐야 한다.
           // 카탈로그에 숨김 장치가 없어(허용 경로도 카탈로그에서 나온다) 목록에도 보인다. 공지 바로 위: 둘 다 "받은 소식".
-          // 결제·정산·공지·보안을 모아 보는 곳이라 한 범주색을 고르지 않고 무채색(종은 상단 바 도구 아이콘과 같은 꼴).
-          { kind: 'page', id: 'notifications', titleKey: 'menu.notifications', icon: Bell },
+          // 받은 소식을 모아 보는 콘텐츠라 범주색. 바로 아래 공지(amber)와 나란히 같은 색이면 두 줄이 갈라져 보이지 않아 green.
+          { kind: 'page', id: 'notifications', titleKey: 'menu.notifications', icon: Bell, tone: 'green' },
           { kind: 'page', id: 'notices', titleKey: 'menu.notices', icon: Megaphone, tone: 'amber' },
           {
             kind: 'page',
             id: 'faq',
             titleKey: 'menu.faq',
             icon: CircleHelp,
+            // 도움말 글 모음(콘텐츠)이라 범주색. 위아래 green·amber와 갈리는 indigo.
+            tone: 'indigo',
             keywords: ['menuKeyword.payment', 'menuKeyword.settlement', 'menuKeyword.cashReceipt'],
           },
           { kind: 'page', id: 'terms', titleKey: 'menu.terms', icon: ScrollText },
@@ -342,6 +344,8 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
             id: 'kakao-channel',
             titleKey: 'menu.kakaoChannel',
             icon: MessageCircle,
+            // 상담 서비스(외부)라 범주색. 카카오톡 노란 말풍선과 가까운 amber.
+            tone: 'amber',
             href: env.kakaoChannelUrl,
           },
         ],
