@@ -25,7 +25,7 @@ type ReceiptQuery = ReturnType<typeof useTransactionReceiptData>
  * `/transactions/history/:itemId/receipt`: 거래 한 건의 웹 영수증(매출전표). 공유 버튼은 두지 않는다(사용자 결정 2026-12-06).
  * 거래 상세의 자식 화면이라 넓은 창에서는 오른쪽 칸 안에서 열리고 칸 안 [뒤로]로 상세에 돌아간다(`ListDetailLayout`).
  * 앱이 이 주소를 직접 열 수는 없다(`resolveNavPath`는 `/<tab>/<menuId>/<itemId>`까지): 늘 거래 상세에서 들어온다.
- * 영수증 모양 = 카드 하나에 [상호 · 사업자 정보] / [결제 정보] / [금액, 합계 굵게]를 점선으로 나눈다.
+ * 영수증 모양 = 카드 하나에 [상호 · 사업자 정보] / [결제 정보] / [금액, 합계 굵게]를 점선으로 나눈다. 폭은 종이처럼 좁은 가운데 열.
  */
 export function TransactionReceiptPage({ id }: { id: string }) {
   const t = useT()
@@ -35,14 +35,18 @@ export function TransactionReceiptPage({ id }: { id: string }) {
     <Page>
       <PageHeader title={t('tx.detail.salesSlip')} backTo={`/transactions/history/${encodeURIComponent(id)}`} />
       <PageContent>
-        {query.data ? (
-          <Receipt receipt={query.data} query={query} />
-        ) : query.isError ? (
-          // 404는 빈 상태 안내, 그 밖의 실패는 값 "-" + "불러오지 못했어요 [다시 시도]"(상세 화면과 같은 규칙).
-          <DetailError error={query.error} query={query} />
-        ) : (
-          <DetailSkeleton />
-        )}
+        {/* 종이 영수증처럼 가운데 좁은 한 열(최대 26rem ≈ 416px): 넓은 창·오른쪽 칸에서 이름과 값이 양 끝으로 벌어지지 않게.
+            로딩·실패 모양도 같은 폭. rem이라 큰 글씨에서는 함께 넓어진다. */}
+        <div className="mx-auto flex w-full max-w-[26rem] flex-col gap-6">
+          {query.data ? (
+            <Receipt receipt={query.data} query={query} />
+          ) : query.isError ? (
+            // 404는 빈 상태 안내, 그 밖의 실패는 값 "-" + "불러오지 못했어요 [다시 시도]"(상세 화면과 같은 규칙).
+            <DetailError error={query.error} query={query} />
+          ) : (
+            <DetailSkeleton />
+          )}
+        </div>
       </PageContent>
     </Page>
   )
