@@ -5,6 +5,8 @@ import { addDays, todayKey } from '@/shared/lib/date'
 import { formatDateGroupHeading } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
 
+import { MetaLine } from './meta-line'
+
 /**
  * 날짜별 묶음 제목: "오늘 · 11월 29일 일요일" + 오른쪽 요약(그날 합계·건수). 카드 바깥 위에 둔다.
  * `dateKey`는 `groupByDay`(shared/lib/date)가 만든 한국 날짜 키(YYYY-MM-DD).
@@ -21,7 +23,8 @@ export function DateGroupHeader({ dateKey, summary }: { dateKey: string; summary
   return (
     <div className="flex flex-wrap items-end gap-x-2 gap-y-0.5 px-1 pt-2">
       <h3 className="min-w-0 flex-[1_1_10rem] text-sm font-semibold text-muted-foreground">
-        {relative ? `${relative} · ${heading}` : heading}
+        {/* "오늘 · 11월 29일 일요일": 큰 글씨에서 꺾여도 다음 줄이 점으로 시작하지 않게 MetaLine으로 잇는다. */}
+        <MetaLine items={[relative, heading]} />
       </h3>
       {summary && <div className="ml-auto shrink-0 text-sm text-muted-foreground tabular-nums">{summary}</div>}
     </div>
