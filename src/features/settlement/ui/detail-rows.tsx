@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react'
+import { SearchX } from 'lucide-react'
 
 import { useT } from '@/shared/i18n'
 import { cn } from '@/shared/lib/utils'
 import { Amount } from '@/shared/ui/amount'
 import { Card } from '@/shared/ui/card'
+import { EmptyState } from '@/shared/ui/empty-state'
 import { Separator } from '@/shared/ui/separator'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { ValueUnavailable } from '@/shared/ui/value-unavailable'
@@ -123,5 +125,18 @@ export function DetailHeroUnavailable({
         <DetailRow key={row} label={row} value={<ValueUnavailable />} />
       ))}
     </DetailHero>
+  )
+}
+
+/**
+ * 없는 건(404: 기간이 지났거나 없는 id). 다시 불러와도 같아서 일시 실패("불러오지 못했어요")와 달리 빈 상태 안내만 한다
+ * (거래 상세 `DetailError`의 404와 같은 모양·문구).
+ */
+export function DetailNotFound() {
+  const t = useT()
+  return (
+    <Card padding="none">
+      <EmptyState icon={SearchX} title={t('settle.detail.notFound')} description={t('settle.detail.notFoundBody')} />
+    </Card>
   )
 }

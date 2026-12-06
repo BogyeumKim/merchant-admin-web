@@ -565,6 +565,8 @@ export const ko: Messages = {
   'settle.history.emptySubject': '정산',
 
   'settle.detail.title': '정산 상세',
+  'settle.detail.notFound': '내역을 찾을 수 없어요',
+  'settle.detail.notFoundBody': '없는 내역이거나 더 이상 볼 수 없는 내역이에요.',
   'settle.detail.calc': '입금액 계산',
   'settle.detail.grossSales': '매출 합계',
   'settle.detail.cancel': '취소',

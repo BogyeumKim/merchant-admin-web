@@ -576,6 +576,8 @@ export const en = {
   'settle.history.emptySubject': 'settlement',
 
   'settle.detail.title': 'Settlement details',
+  'settle.detail.notFound': 'Couldn’t find this record',
+  'settle.detail.notFoundBody': 'It may have been removed or is no longer available.',
   'settle.detail.calc': 'How the deposit is calculated',
   'settle.detail.grossSales': 'Total sales',
   'settle.detail.cancel': 'Cancellations',

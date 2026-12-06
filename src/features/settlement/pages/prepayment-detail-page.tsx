@@ -13,7 +13,14 @@ import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { RefreshStatus } from '@/shared/ui/refresh-status'
 
 import { accountText, formatMonthDay } from '../lib/settlement-format'
-import { DetailDivider, DetailHero, DetailHeroSkeleton, DetailHeroUnavailable, DetailRow } from '../ui/detail-rows'
+import {
+  DetailDivider,
+  DetailHero,
+  DetailHeroSkeleton,
+  DetailHeroUnavailable,
+  DetailNotFound,
+  DetailRow,
+} from '../ui/detail-rows'
 import { PrepaymentStatusBadge } from '../ui/status-badges'
 
 /** `/settlement/prepayments/:itemId`: 선지급 한 건. 금액·이용료·상환 진행과 정산금 차감 일정. */
@@ -37,6 +44,8 @@ export function PrepaymentDetailPage({ id }: { id: string }) {
       <PageContent>
         {query.data ? (
           <DetailBody detail={query.data} refresh={refresh} />
+        ) : query.isError && query.error.status === 404 ? (
+          <DetailNotFound />
         ) : query.isError ? (
           <DetailHeroUnavailable
             label={t('settle.pre.detail.amount')}

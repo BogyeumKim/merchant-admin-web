@@ -19,6 +19,7 @@ import {
   DetailHero,
   DetailHeroSkeleton,
   DetailHeroUnavailable,
+  DetailNotFound,
   DetailRow,
   DetailRows,
 } from '../ui/detail-rows'
@@ -50,6 +51,8 @@ export function SettlementHistoryDetailPage({ id }: { id: string }) {
       <PageContent>
         {query.data ? (
           <DetailBody detail={query.data} refresh={refresh} />
+        ) : query.isError && query.error.status === 404 ? (
+          <DetailNotFound />
         ) : query.isError ? (
           <DetailHeroUnavailable
             label={t('settle.detail.amount')}
