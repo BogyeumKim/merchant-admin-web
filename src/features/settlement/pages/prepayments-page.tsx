@@ -74,14 +74,21 @@ function PrepaymentRow({ item, showMerchant }: { item: PrepaymentItem; showMerch
     progress = t('settle.pre.repayStarts', { date: day(item.nextRepayDate) })
   else if (item.status === 'repaying')
     progress = (
-      <Message
-        k="settle.pre.repayProgress"
-        vars={{ repaid: <Amount value={item.repaidAmount} />, total: <Amount value={item.repayTotal} /> }}
-      />
+      <span>
+        <Message
+          k="settle.pre.repayProgress"
+          vars={{ repaid: <Amount value={item.repaidAmount} />, total: <Amount value={item.repayTotal} /> }}
+        />
+      </span>
     )
   else if (item.repayEndDate) progress = t('settle.pre.repaidOn', { date: day(item.repayEndDate) })
 
-  const fee = <Message k="settle.pre.feeLine" vars={{ fee: <Amount value={item.fee} /> }} />
+  // span 하나로 감싼다: MetaLine 토큰은 flex라 감싸지 않으면 "이용료"와 금액 사이 공백이 사라진다.
+  const fee = (
+    <span>
+      <Message k="settle.pre.feeLine" vars={{ fee: <Amount value={item.fee} /> }} />
+    </span>
+  )
 
   return (
     <ListRow

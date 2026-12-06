@@ -255,15 +255,16 @@ function ReportBody({ report, locale, refresh }: ReportBodyProps) {
               <ListRow
                 title={formatMonth(row.month, locale)}
                 // 토큰("공급가액 X", "부가세 Y") 단위로만 줄바꿈한다(문장 하나로 이으면 토큰 가운데서 꺾였다).
+                // 토큰은 span 하나로 감싼다: MetaLine 토큰은 flex라 글자와 금액 사이 공백이 사라진다.
                 description={
                   <MetaLine
                     items={[
-                      <Message
-                        key="supply"
-                        k="settle.vat.supplyLine"
-                        vars={{ amount: <Amount value={row.supply} /> }}
-                      />,
-                      <Message key="vat" k="settle.vat.vatLine" vars={{ amount: <Amount value={row.vat} /> }} />,
+                      <span key="supply">
+                        <Message k="settle.vat.supplyLine" vars={{ amount: <Amount value={row.supply} /> }} />
+                      </span>,
+                      <span key="vat">
+                        <Message k="settle.vat.vatLine" vars={{ amount: <Amount value={row.vat} /> }} />
+                      </span>,
                     ]}
                   />
                 }
