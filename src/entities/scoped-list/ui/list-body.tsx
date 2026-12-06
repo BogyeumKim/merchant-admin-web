@@ -121,13 +121,13 @@ export function ListBody<T>({ kind, state, query, getTime, getKey, renderRow, em
             description={changed > 0 ? t('txList.empty.filtered') : undefined}
             action={
               changed > 0 ? (
-                <Button variant="secondary" onClick={reset}>
+                <Button variant="tonal" onClick={reset}>
                   {t('txList.empty.reset')}
                 </Button>
               ) : (
                 (emptyAction ??
                 (!isThreeMonths && (
-                  <Button variant="secondary" onClick={expand}>
+                  <Button variant="tonal" onClick={expand}>
                     {t('txList.empty.expand')}
                   </Button>
                 )))

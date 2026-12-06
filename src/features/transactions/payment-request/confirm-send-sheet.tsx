@@ -92,7 +92,13 @@ export function ConfirmSendSheet({
           <Button size="lg" className="w-full" onClick={onConfirm} disabled={isSending} aria-busy={isSending}>
             {isSending ? t('paylink.confirm.sending') : t(config.sendKey)}
           </Button>
-          <Button size="lg" variant="ghost" className="w-full" onClick={() => onOpenChange(false)} disabled={isSending}>
+          <Button
+            size="lg"
+            variant="secondary"
+            className="w-full"
+            onClick={() => onOpenChange(false)}
+            disabled={isSending}
+          >
             {t('paylink.confirm.edit')}
           </Button>
         </SheetFooter>

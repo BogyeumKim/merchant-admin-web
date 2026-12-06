@@ -219,7 +219,7 @@ function SentView({
         >
           {t('paylink.sent.viewHistory')}
         </Button>
-        <Button size="lg" variant="ghost" className="w-full" onClick={onSendAnother}>
+        <Button size="lg" variant="tonal" className="w-full" onClick={onSendAnother}>
           {t('paylink.sent.sendAnother')}
         </Button>
       </BottomActionBar>

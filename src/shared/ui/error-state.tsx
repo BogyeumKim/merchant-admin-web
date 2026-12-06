@@ -37,7 +37,7 @@ export function ErrorState({
         action={
           onRetry &&
           error.code !== 'FORBIDDEN' && (
-            <Button variant="secondary" onClick={onRetry}>
+            <Button variant="tonal" onClick={onRetry}>
               {t('common.retry')}
             </Button>
           )

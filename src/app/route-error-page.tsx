@@ -28,7 +28,7 @@ function ErrorScreen({ notFound }: { notFound: boolean }) {
     <Page className="flex min-h-dvh flex-col items-center justify-center gap-4 px-gutter text-center">
       <p className="text-lg font-semibold">{notFound ? t('error.notFound') : t('error.UNKNOWN')}</p>
       {!notFound && (
-        <Button variant="outline" onClick={() => window.location.reload()}>
+        <Button variant="tonal" onClick={() => window.location.reload()}>
           {t('common.retry')}
         </Button>
       )}

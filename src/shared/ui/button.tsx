@@ -6,20 +6,23 @@ import { cn } from '@/shared/lib/utils'
 
 /**
  * 버튼. 높이는 고정하지 않고 최소 높이 + 세로 여백으로 잡는다(큰 글씨에서 늘어난다). 모든 크기가 44px 이상.
- * - variant: default(action 채움, 화면의 주 동작 하나), secondary(tonal 채움, 카드 안 보조 버튼), outline, ghost,
- *   destructive(되돌릴 수 없는 동작), link(빨간 글자는 action-text: 다크에서도 대비 충족)
- * - size: sm(작은 버튼, 반경 12), default(반경 12), lg(큰 필 버튼: 하단 주 버튼·시트 버튼)
+ * 위계(토스·SOL과 같은 3단, 색만 우리 브랜드 빨강):
+ * - default: 빨강 채움. 화면의 주 동작 하나(하단 주 버튼, 시트 확정).
+ * - tonal: 연빨강 면 + 빨간 글자(action-surface/action-text). 주 버튼 다음 동작, 빈 상태·오류의 다음 행동.
+ * - secondary: 회색 면. 덜 중요한 동작(카드 안 작은 버튼, 시트의 보조 버튼 [초기화]·[수정]).
+ * - ghost: 바탕 없는 아이콘 버튼(닫기·이전/다음). link: 글자 링크(빨간 글자는 action-text).
+ * 파랑은 강조색으로 쓰지 않는다. 누르면 살짝 줄어 눌린 느낌을 준다(동작 줄이기 설정이면 줄지 않음).
+ * - size: sm(작은 버튼, 반경 12), default(반경 12), lg(큰 필 버튼: 하단 주 버튼·시트 버튼), icon(44 원형)
  */
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center gap-2 border border-transparent bg-clip-padding text-center font-semibold transition-colors outline-none select-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
+  "group/button inline-flex shrink-0 items-center justify-center gap-2 border border-transparent bg-clip-padding text-center font-semibold transition-[color,background-color,transform] duration-150 outline-none select-none focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive motion-reduce:active:scale-100 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
   {
     variants: {
       variant: {
         default: 'bg-primary text-primary-foreground hover:bg-primary/90 active:bg-primary/85',
+        tonal: 'bg-action-surface text-action-text hover:bg-action-surface/80 active:bg-action-surface/70',
         secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80 active:bg-secondary/70',
-        outline: 'border-input bg-card text-foreground hover:bg-muted/60 active:bg-muted',
         ghost: 'text-foreground hover:bg-muted/60 active:bg-muted',
-        destructive: 'bg-destructive-surface text-destructive active:bg-destructive-surface/70',
         link: 'text-action-text underline-offset-4 hover:underline',
       },
       size: {

@@ -74,7 +74,7 @@ function HistoryBody({ channel }: { channel: PaymentRequestChannel }) {
       // 아무 조건 없이 비었으면 보내기로 안내한다(조건을 바꿨다면 틀이 [조건 초기화]를 준다).
       emptyAction={
         <Button
-          variant="secondary"
+          variant="tonal"
           onClick={() => {
             if (tryAcquireNavigation()) void navigate(requestPath(channel))
           }}
