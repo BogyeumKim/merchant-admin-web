@@ -3,7 +3,7 @@ import { SearchX } from 'lucide-react'
 
 import { useAccountScopeData } from '@/entities/merchant'
 import { useT } from '@/shared/i18n'
-import { Card, CardGrid, Section } from '@/shared/ui/card'
+import { Card, CardGrid, Section, SectionColumn } from '@/shared/ui/card'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { RowList } from '@/shared/ui/list-row'
 import { RefreshStatus } from '@/shared/ui/refresh-status'
@@ -23,15 +23,10 @@ type TabMenuListProps = {
   onAction?: (action: ActionMenuItem['action']) => void
 }
 
-/** 읽기 폭 한 열. 묶음 사이 간격은 `CardGrid`의 행 간격(32)과 같아 폰에서는 두 배치가 똑같이 보인다. */
-function SectionStack(props: ComponentProps<'div'>) {
-  return <div className="flex flex-col gap-8" {...props} />
-}
-
 /** 배치는 카탈로그 `layout` 값으로만 고른다(탭 id로 분기하지 않는다). */
 const LAYOUT_CONTAINER: Record<TabMenuLayout, ComponentType<ComponentProps<'div'>>> = {
   grid: CardGrid,
-  list: SectionStack,
+  list: SectionColumn,
 }
 
 /**
@@ -57,6 +52,7 @@ export function TabMenuList({ tab, query = '', onAction }: TabMenuListProps) {
 
   return (
     // 폰은 두 배치 모두 1칸. 넓은 화면은 `grid`만 2칸(글씨가 커져 자리가 모자라면 카드가 아래로 내려감), `list`는 읽기 폭 한 열.
+    // 두 배치 모두 `Page` 폭 상한·왼쪽 끝이 같다(탭을 옮겨도 제목·카드 왼쪽 끝이 그 자리).
     // 위아래 묶음 사이 32: 묶음 제목과 카드 사이(8)·행 사이(구분선)보다 확실히 넓게 둬 묶음이 갈라져 보이게 한다.
     <Container>
       {error && (

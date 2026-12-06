@@ -117,9 +117,10 @@ export type MenuSection = {
 
 /**
  * 탭 루트 묶음 배치. 넓은 화면에서만 차이가 난다(폰은 둘 다 1칸).
- * - `grid`: 묶음이 여럿이고 크기가 비슷한 대시보드형. 펼친 폴더블에서 2칸(`CardGrid`).
- * - `list`: 묶음이 적거나 크기가 고르지 않은 메뉴·설정형. 넓어도 읽기 폭 한 열(Android 적응형 레이아웃
+ * - `grid`: 기능 메뉴를 카드 묶음으로 모은 대시보드형(거래·정산). 펼친 폴더블에서 2칸(`CardGrid`).
+ * - `list`: 크기가 고르지 않은 메뉴·설정형(전체메뉴). 넓어도 읽기 폭 한 열(`SectionColumn`, Android 적응형 레이아웃
  *   "콘텐츠에 최대 폭", 12L 설정 화면과 같은 방식). 2칸이면 1·4·2줄 묶음 사이에 빈칸이 생긴다.
+ * 두 배치 모두 `Page` 폭 상한·왼쪽 끝이 같다(탭을 옮겨도 제목·카드가 같은 자리, 2026-12-07 기기 점검).
  */
 export type TabMenuLayout = 'grid' | 'list'
 
@@ -240,7 +241,8 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
   },
   settlement: {
     titleKey: 'tab.settlement',
-    layout: 'list',
+    // 입금(3줄)·리포트(2줄) 두 카드 묶음이라 대시보드형. 거래 탭과 같은 격자라 펼친 폴더블에서 두 탭 틀이 같다.
+    layout: 'grid',
     // 두 묶음: 돈이 들어오는 흐름(입금) / 기간 단위로 모아 보는 자료(리포트·신고).
     sections: [
       {

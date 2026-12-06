@@ -108,3 +108,13 @@ export function CardGrid({ className, ...props }: ComponentProps<'div'>) {
     />
   )
 }
+
+/**
+ * 메뉴·설정형 탭 루트의 카드 묶음: 넓은 창에서도 읽기 폭 한 열(Android 적응형 레이아웃 "콘텐츠에 최대 폭", 12L 설정 화면).
+ * 묶음 크기가 고르지 않아(1·4·2줄) 2칸이면 묶음 사이에 빈칸이 생기기 때문이다. 폰에서는 `CardGrid` 1칸과 똑같이 보인다(묶음 사이 32).
+ * 탭 루트끼리 틀이 같아야 탭을 옮길 때 제목이 튀지 않으므로, `Page`는 이 묶음이 있어도 `CardGrid`처럼 폭 상한을 넓히고
+ * 머리·본문을 읽기 폭(42rem)으로 묶어 왼쪽 끝에 둔다(가운데로 모으지 않음). 넓이 판단은 `data-slot` 하나로 `Page`가 한다.
+ */
+export function SectionColumn({ className, ...props }: ComponentProps<'div'>) {
+  return <div data-slot="section-column" className={cn('flex flex-col gap-8', className)} {...props} />
+}

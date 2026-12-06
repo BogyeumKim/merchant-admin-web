@@ -15,7 +15,9 @@ import { ToolIcon } from './tool-icon'
  * 대시보드형 카드 격자(`CardGrid`)가 있는 화면은 카드 수와 상관없이 상한을 64rem으로 넓혀 펼친 화면에서 2칸이 되게 한다
  * (한 칸 최대 30rem 안팎). 카드 수로 폭을 나누면 탭마다 틀 폭이 달라져 탭을 옮길 때 큰 제목의 왼쪽 끝이 튄다
  * (펼친 Duo에서 x 20 ↔ 117). 카드가 하나면 격자 첫 칸(제목과 같은 왼쪽 끝)에 반 폭으로 놓인다.
- * 이것도 화면이 prop으로 고르지 않고 `:has()`로 본다: 목록·상세·입력 화면은 격자가 없으니 그대로 한 컬럼이다.
+ * 메뉴·설정형 탭 루트(`SectionColumn`)도 상한을 같이 64rem으로 넓히되 머리·본문을 읽기 폭(42rem)으로 묶어 왼쪽 끝에 둔다:
+ * 가운데로 모으면 넓은 창에서 거래(격자) 탭과 제목·카드 왼쪽 끝이 달라진다(2026-12-07 기기 점검).
+ * 이것도 화면이 prop으로 고르지 않고 `:has()`로 본다: 목록·상세·입력 화면은 묶음이 없으니 그대로 가운데 한 컬럼이다.
  * 구성: `<Page><PageHeader /><PageContent>…</PageContent><BottomActionBar>…</BottomActionBar></Page>`
  *
  * 아래 safe-area(홈 인디케이터) 여백은 화면 맨 아래 요소 한 곳만 더한다(body는 더하지 않는다, index.css).
@@ -31,7 +33,7 @@ export function Page({ children, className }: { children: ReactNode; className?:
   return (
     <Root
       className={cn(
-        'mx-auto flex min-h-dvh w-full max-w-2xl flex-col pb-[env(safe-area-inset-bottom)] has-[[data-slot=card-grid]]:max-w-5xl has-[>[data-slot=bottom-action-bar]]:pb-0',
+        'mx-auto flex min-h-dvh w-full max-w-2xl flex-col pb-[env(safe-area-inset-bottom)] has-[[data-slot=card-grid]]:max-w-5xl has-[[data-slot=section-column]]:max-w-5xl has-[[data-slot=section-column]]:*:max-w-2xl has-[>[data-slot=bottom-action-bar]]:pb-0',
         className,
       )}
     >
