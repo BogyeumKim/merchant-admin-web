@@ -7,19 +7,21 @@ import { Badge, type BadgeTone } from '@/shared/ui/badge'
  * 정산 탭 상태 표시 한 곳. 상태는 늘 글자로 쓴다(색만으로 알리지 않음).
  * - 평상 상태(입금 예정·완료, 해제, 선지급 진행)는 회색 글자: 목록 줄 오른쪽 보조 값(`ListRow valueDescription`)과
  *   상세 큰 금액 아래에 그대로 놓인다(토스·SOL 줄의 회색 보조 값).
- * - 손이 가야 하는 예외(보류 danger, 미입금 warning)만 배지로 올려 눈에 띄게 한다(docs/pending-decisions.md 7번).
+ * - 손이 가야 하는 예외(보류·지급보류·미입금)만 배지로 올려 눈에 띄게 한다. 목록 줄 규칙은 "평상 = 회색 글자, 주의 = 배지" 하나라
+ *   주의 배지는 한 가지 색(warning)이다: 빨강은 브랜드 주 동작·오류와 겹치고, 보류·미입금은 실패가 아니라 풀리기를 기다리는 상태다
+ *   (docs/pending-decisions.md 7번 "대기 warning"). 정산 달력의 보류 표시(◆)도 같은 색이다.
  */
 type StatusLook = { key: MessageKey; tone?: BadgeTone }
 
 const SETTLEMENT: Record<SettlementStatus, StatusLook> = {
   scheduled: { key: 'settle.status.scheduled' },
   paid: { key: 'settle.status.paid' },
-  held: { key: 'settle.status.held', tone: 'danger' },
+  held: { key: 'settle.status.held', tone: 'warning' },
 }
 
-/** 지급보류는 돈이 멈춘 상태라 danger, 미입금은 계좌만 고치면 풀리는 대기라 warning, 해제는 끝난 건이라 글자만. */
+/** 지급보류·미입금은 풀리기를 기다리는 주의 상태라 배지, 해제는 끝난 건이라 회색 글자. */
 const PAYOUT_HOLD: Record<PayoutHoldStatus, StatusLook> = {
-  held: { key: 'settle.payoutHold.status.held', tone: 'danger' },
+  held: { key: 'settle.payoutHold.status.held', tone: 'warning' },
   unpaid: { key: 'settle.payoutHold.status.unpaid', tone: 'warning' },
   released: { key: 'settle.payoutHold.status.released' },
 }

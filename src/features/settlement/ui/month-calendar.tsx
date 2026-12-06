@@ -9,8 +9,13 @@ import { calendarDateToKey, dateKeyToCalendarDate } from '@/shared/lib/date'
 import { formatCompactApprox, formatDayHeading } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
 import { useHideAmounts, useLocale } from '@/shared/model/prefs-store'
+import { Amount } from '@/shared/ui/amount'
 import { Button } from '@/shared/ui/button'
 import { Calendar } from '@/shared/ui/calendar'
+import { MetaLine } from '@/shared/ui/meta-line'
+import { ValueUnavailable } from '@/shared/ui/value-unavailable'
+
+import { formatMonthDay } from '../lib/settlement-format'
 
 type CalendarDay = SettlementCalendar['days'][number]
 
@@ -24,20 +29,20 @@ export type DepositMarkKind = 'held' | 'scheduled' | 'paid'
 const markOf = (day: CalendarDay): DepositMarkKind => (day.held > 0 ? 'held' : day.scheduled > 0 ? 'scheduled' : 'paid')
 
 /**
- * 종류마다 모양이 다르다(색만으로 나누지 않음): 완료 = 꽉 찬 원, 예정 = 빈 원, 보류 = 마름모(위험색).
+ * 종류마다 모양이 다르다(색만으로 나누지 않음): 완료 = 꽉 찬 원, 예정 = 빈 원, 보류 = 마름모(주의색, 목록의 보류 배지와 같은 색).
  * 합계 카드의 이름 앞에도 같은 표시를 둬서 범례를 따로 두지 않는다.
  */
 const MARK_CLASS: Record<DepositMarkKind, string> = {
   paid: 'rounded-full bg-foreground',
   scheduled: 'rounded-full border-[1.5px] border-foreground',
-  held: 'rotate-45 bg-destructive',
+  held: 'rotate-45 bg-warning',
 }
 
-/** 칸 안 짧은 금액 색. 예정은 아직 들어오지 않은 돈이라 한 단계 흐리게, 보류는 위험색. */
+/** 칸 안 짧은 금액 색. 예정은 아직 들어오지 않은 돈이라 한 단계 흐리게, 보류는 주의색. */
 const AMOUNT_CLASS: Record<DepositMarkKind, string> = {
   paid: 'text-foreground',
   scheduled: 'text-muted-foreground',
-  held: 'text-destructive',
+  held: 'text-warning',
 }
 
 const MARK_LABEL: Record<DepositMarkKind, MessageKey> = {
@@ -103,6 +108,8 @@ function FocusWeek({ week, ...props }: WeekProps) {
  * 날짜 칸 = 날짜 + 표시(●완료 ○예정 ◆보류) + 그날 어림 금액 하나(ko "1901만", en "19M").
  * - 어림 금액은 칸 자기 폭(컨테이너 쿼리, rem)이 가장 긴 표기("9999만" 약 2.45rem)에 양옆 틈을 더한 2.75rem 이상일 때만 보인다.
  *   모자라면(좁은 폰·큰 글씨) 표시만 남긴다: 금액이 칸 밖으로 넘쳐 옆 칸 금액과 붙어 읽히는 일("1900.5만3628.2만")이 없게.
+ *   그때도 금액은 달력 아래 고른 날 줄(`FocusDayLine`)이 늘 보여 준다.
+ * - 칸 폭은 7칸이라 넓힐 수 없다(360px 큰 글씨에서 약 40px). 대신 높이를 최소 3.5rem(56px 이상)으로 둬 누르는 영역을 채운다.
  *   화면 폭이 아니라 칸 폭으로 재므로 넓은 창·큰 글씨(rem이 커짐)에도 같은 규칙이 맞는다.
  * - 금액 숨기기(prefs)면 표시만 남긴다.
  * - 스크린리더는 "12월 3일 (목), 입금 예정"처럼 읽고 금액은 읽지 않는다(숨기기 설정을 지키고, 정확한 금액은 아래 목록이 읽는다).
@@ -173,6 +180,47 @@ function DepositDayButton({ day, modifiers, className, ...props }: DayButtonProp
   )
 }
 
+const DAY_LINE_KINDS: readonly DepositMarkKind[] = ['held', 'scheduled', 'paid']
+
+/**
+ * 고른 날 한 줄: "12월 7일 · 입금 예정 2,940,000원"(그날 있는 종류마다, 손이 가야 하는 보류부터). 칸 안 어림 금액은 좁은 칸·큰 글씨에서
+ * 숨으므로 고른 날의 정확한 금액은 늘 여기서 읽는다. 금액 숨김은 `Amount`가 따른다.
+ * `day`: 입금 없는 날은 `null`("이날은 입금이 없어요"), 달력을 못 불러왔으면 `undefined`(값 자리 "-").
+ */
+function FocusDayLine({ date, isToday, day }: { date: string; isToday: boolean; day: CalendarDay | null | undefined }) {
+  const t = useT()
+  const locale = useLocale()
+  const kinds = day ? DAY_LINE_KINDS.filter((kind) => day[kind] > 0) : []
+  // 여백은 바깥 칸에 둔다: MetaLine은 자기 상자 밖으로 첫 점을 밀어 잘라내므로 자기에게 여백이 있으면 첫 점이 보인다.
+  return (
+    <div className="px-3 pt-3">
+      <MetaLine
+        className="text-sm tabular-nums"
+        items={[
+          <span key="date" className="font-semibold">
+            {formatMonthDay(date, locale)}
+          </span>,
+          ...(day === undefined
+            ? [<ValueUnavailable key="unavailable" />]
+            : day === null || kinds.length === 0
+              ? [
+                  <span key="empty" className="text-muted-foreground">
+                    {t('settle.cal.dayEmpty')}
+                  </span>,
+                ]
+              : kinds.map((kind) => (
+                  <span key={kind} className="inline-flex flex-wrap items-center gap-x-1.5">
+                    <DepositMark kind={kind} />
+                    <span className="text-muted-foreground">{t(markLabelOf(kind, isToday))}</span>
+                    <Amount value={day[kind]} className="font-semibold" />
+                  </span>
+                ))),
+        ]}
+      />
+    </div>
+  )
+}
+
 const CALENDAR_COMPONENTS: ComponentProps<typeof Calendar>['components'] = {
   DayButton: DepositDayButton,
   Week: FocusWeek,
@@ -200,7 +248,8 @@ type MonthCalendarProps = {
   today: string
   /** 고른 날(목록이 그 날짜로 스크롤된 날). 접힌 달력은 이 날이 든 주를 보여 준다. */
   focus: string
-  days: readonly CalendarDay[]
+  /** 입금이 있는 날. 못 불러왔으면 `undefined`(칸은 날짜만, 고른 날 줄은 값 자리 "-"). */
+  days: readonly CalendarDay[] | undefined
   expanded: boolean
   onExpandedChange: (expanded: boolean) => void
   /** 날짜를 눌렀을 때(필터가 아니라 아래 목록의 그 날짜로 이동). */
@@ -230,7 +279,7 @@ export function MonthCalendar({
   const t = useT()
   const locale = useLocale()
   const context: CellContext = {
-    byDate: new Map(days.map((day) => [day.date, day])),
+    byDate: new Map((days ?? []).map((day) => [day.date, day])),
     today,
     focus,
     expanded,
@@ -252,6 +301,11 @@ export function MonthCalendar({
         components={CALENDAR_COMPONENTS}
         classNames={CALENDAR_CLASS_NAMES}
         className="bg-transparent p-0"
+      />
+      <FocusDayLine
+        date={focus}
+        isToday={focus === today}
+        day={days ? (context.byDate.get(focus) ?? null) : undefined}
       />
       {/* 범례(칸 표시의 뜻) + 펼치기. 범례는 화면에 보이는 설명일 뿐이라 스크린리더는 칸 이름("입금 예정")으로 읽는다. */}
       <div className="mt-1 flex items-center justify-between gap-2 pl-3">

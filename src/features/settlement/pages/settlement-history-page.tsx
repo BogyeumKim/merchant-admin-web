@@ -1,15 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
-import { useQueryClient, type InfiniteData, type UseInfiniteQueryResult } from '@tanstack/react-query'
+import {
+  useQueryClient,
+  type InfiniteData,
+  type UseInfiniteQueryResult,
+  type UseQueryResult,
+} from '@tanstack/react-query'
 import { Link } from 'react-router'
 
 import { ListBody, useListConditions, type ListConditions } from '@/entities/scoped-list'
-import type { ScopeFilter } from '@/entities/merchant'
 import {
   SETTLEMENT_QUERY_KEYS,
   SETTLEMENT_STATUSES,
   useSettlementCalendarData,
   useSettlementHoldsData,
   useSettlementsData,
+  type SettlementCalendar,
   type SettlementFilters,
   type SettlementItem,
 } from '@/entities/settlement'
@@ -18,6 +23,8 @@ import { useT } from '@/shared/i18n'
 import { todayKey } from '@/shared/lib/date'
 import { cn } from '@/shared/lib/utils'
 import { useLocale } from '@/shared/model/prefs-store'
+import { Amount } from '@/shared/ui/amount'
+import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { scrollToDateGroup } from '@/shared/ui/day-grouped-list'
 import { usePaneLink } from '@/shared/ui/list-detail'
@@ -57,6 +64,9 @@ type ListQuery = UseInfiniteQueryResult<InfiniteData<CursorPageWithTotal<Settlem
  *   기간을 고른 목록에는 달력이 없다). 시트에서 [월별]로 돌아오면 다시 나온다.
  * - 날짜를 누르면 거르지 않고 아래 목록이 그 날짜 묶음으로 스크롤된다(토스 소비 화면).
  * - 달은 화면 메모리(`useRememberedMonth`), 나머지 조건은 주소 쿼리(목록 틀 규칙). 범위는 메모리 store(앱과 `scope`로 공유).
+ * - 상태는 탭이 고른다(`statusInTabs`): 시트·요약 줄에는 상태가 없다. 탭은 스크롤해도 위 바 아래에 붙는다(토스 소비).
+ * - 월별 보기의 날짜 머리 오른쪽에 그날 입금 합계(달력 응답, 고른 탭 기준)를 둔다. 금액 조건을 걸면 줄 합과 어긋나므로 빼고,
+ *   직접 설정 기간은 달력이 없어 두지 않는다.
  */
 export function SettlementHistoryPage() {
   const t = useT()
@@ -73,6 +83,14 @@ export function SettlementHistoryPage() {
     sort: conditions.sort,
   }
   const query = useSettlementsData(filters)
+  // 달력은 월별 보기에만 부른다. 위 달력과 날짜 머리 합계가 같은 응답을 쓴다.
+  const month = conditions.period.type === 'month' ? conditions.period.month : null
+  const calendar = useSettlementCalendarData(month ? { month, scope: state.scopeFilter } : null)
+  const calendarData = month !== null && calendar.data?.month === month ? calendar.data : undefined
+  const daySummary =
+    calendarData && conditions.min === null && conditions.max === null
+      ? dayTotalOf(calendarData, filters.status)
+      : undefined
   const holds = useSettlementHoldsData(state.scopeFilter)
   const holdCount = holds.data?.holds.length ?? 0
 
@@ -84,13 +102,14 @@ export function SettlementHistoryPage() {
   return (
     <Page>
       <PageHeader title={t(KIND.title)} backTo="/settlement" />
-      <PageContent>
+      {/* 날짜를 누르면 그 묶음으로 스크롤한다: 위에 붙은 바(56)와 상태 탭(44 + 여백)만큼 띄워 머리가 가려지지 않게. */}
+      <PageContent className="[&_[data-date-key]]:scroll-mt-28">
         {holdCount > 0 && <HoldNotice count={holdCount} />}
 
-        {conditions.period.type === 'month' && (
+        {month !== null && (
           <MonthView
-            month={conditions.period.month}
-            scope={state.scopeFilter}
+            month={month}
+            calendar={calendar}
             sort={conditions.sort}
             query={query}
             onMonthChange={(month) => apply({ period: { type: 'month', month } })}
@@ -105,13 +124,16 @@ export function SettlementHistoryPage() {
           }}
           className="gap-6"
         >
-          <TabsList variant="line" aria-label={t('settle.cal.tabs')} className={LINE_TABS_LIST_CLASS}>
-            {tabs.map((value) => (
-              <TabsTrigger key={value} value={value} className={LINE_TABS_TRIGGER_CLASS}>
-                {t(value === ALL ? 'settle.cal.all' : `settle.cal.${value}`)}
-              </TabsTrigger>
-            ))}
-          </TabsList>
+          {/* 위 바(PageHeader, top-14) 아래에 붙인다: 거래 탭 가맹점 검색과 같은 sticky 방식(바탕을 화면 가장자리까지). */}
+          <div className="sticky top-14 z-[5] -mx-gutter bg-background px-gutter">
+            <TabsList variant="line" aria-label={t('settle.cal.tabs')} className={LINE_TABS_LIST_CLASS}>
+              {tabs.map((value) => (
+                <TabsTrigger key={value} value={value} className={LINE_TABS_TRIGGER_CLASS}>
+                  {t(value === ALL ? 'settle.cal.all' : `settle.cal.${value}`)}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </div>
           <TabsContent value={tab} className="flex flex-col gap-6 text-base">
             <ListBody
               kind={KIND}
@@ -120,6 +142,7 @@ export function SettlementHistoryPage() {
               getTime={getTime}
               getKey={getKey}
               renderRow={(item, context) => <SettlementRow item={item} showMerchant={context.showMerchant} />}
+              daySummary={daySummary}
               // "HH:mm 기준 ↻" 하나로 위 달력·보류 안내도 같이 새로 부른다.
               onRefresh={() => {
                 void queryClient.invalidateQueries({ queryKey: SETTLEMENT_QUERY_KEYS.calendar })
@@ -142,19 +165,17 @@ function HoldNotice({ count }: { count: number }) {
   const link = usePaneLink('/settlement/payout-holds')
   return (
     <Notice tone="warning" title={t('settle.hold.bannerTitle')}>
-      <Link
-        className="-my-2 inline-flex min-h-11 w-fit items-center font-semibold text-action-text underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-        {...link}
-      >
-        {t('settle.hold.viewHolds', { count })}
-      </Link>
+      <Button asChild variant="link" size="sm" className="-my-1 w-fit px-0">
+        <Link {...link}>{t('settle.hold.viewHolds', { count })}</Link>
+      </Button>
     </Notice>
   )
 }
 
 type MonthViewProps = {
   month: string
-  scope: ScopeFilter | undefined
+  /** 그 달 달력(사용처가 불러 날짜 머리 합계와 같이 쓴다). */
+  calendar: UseQueryResult<SettlementCalendar>
   sort: SortOrder
   /** 아래 목록(날짜를 누르면 그 묶음으로 스크롤하고, 아직 안 불러온 날이면 다음 쪽을 먼저 부른다). */
   query: ListQuery
@@ -168,7 +189,7 @@ type MonthViewProps = {
  *   달력을 아직 못 불러왔으면 이번 달까지만 열고 막힌 이유 글자는 숨긴다(값을 모르는 채로 이유를 단정하지 않게).
  * - 불러오기 실패: 빈 달력(날짜만)을 그대로 두고, 실패 알림·다시 부르기는 합계 카드의 "HH:mm 기준 ↻" 줄이 맡는다.
  */
-function MonthView({ month, scope, sort, query, onMonthChange }: MonthViewProps) {
+function MonthView({ month, calendar, sort, query, onMonthChange }: MonthViewProps) {
   const t = useT()
   const locale = useLocale()
   const today = todayKey()
@@ -178,7 +199,6 @@ function MonthView({ month, scope, sort, query, onMonthChange }: MonthViewProps)
   const [picked, setPicked] = useState<{ month: string; date: string } | null>(null)
   const [jump, setJump] = useState<{ date: string; seq: number } | null>(null)
 
-  const calendar = useSettlementCalendarData({ month, scope })
   const calendarData = calendar.data?.month === month ? calendar.data : undefined
   useJumpToDay(jump, query, sort)
 
@@ -218,8 +238,8 @@ function MonthView({ month, scope, sort, query, onMonthChange }: MonthViewProps)
             month={month}
             today={today}
             focus={focus}
-            // 실패하면 빈 달력(날짜만)을 그대로 둔다: 칸 자리가 흔들리지 않게.
-            days={calendarData?.days ?? []}
+            // 실패하면 빈 달력(날짜만)을 그대로 둔다: 칸 자리가 흔들리지 않게(고른 날 줄은 값 자리만 "-").
+            days={calendarData?.days}
             expanded={expanded}
             onExpandedChange={setExpanded}
             onSelect={select}
@@ -230,6 +250,19 @@ function MonthView({ month, scope, sort, query, onMonthChange }: MonthViewProps)
       </Card>
     </>
   )
+}
+
+/**
+ * 날짜 머리 오른쪽 합계: 그날 입금(달력 응답)을 고른 탭 기준으로. 전체면 완료 + 예정 + 보류(합계 카드와 같은 기준).
+ * 금액 숨김은 `Amount`가 따른다.
+ */
+function dayTotalOf(calendar: SettlementCalendar, status: SettlementFilters['status']) {
+  const byDate = new Map(calendar.days.map((day) => [day.date, day]))
+  return (dateKey: string) => {
+    const day = byDate.get(dateKey)
+    if (!day) return null
+    return <Amount value={status ? day[status] : day.paid + day.scheduled + day.held} />
+  }
 }
 
 /** 첫 로딩: 주간 달력 한 줄 + 범례·펼치기 줄 모양 그대로(데이터가 와도 자리가 흔들리지 않게). */
