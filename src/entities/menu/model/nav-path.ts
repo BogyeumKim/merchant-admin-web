@@ -38,6 +38,14 @@ function menuIdAliases(catalog: CatalogLike, tab: TabId): ReadonlyMap<string, st
   return ids
 }
 
+/**
+ * 주소에 온 메뉴 id(예전 id 포함)를 지금 메뉴 id로 바꾼다(`calendar` → `history`). 그 탭의 `page` 메뉴가 아니면 `null`.
+ * 경로 전체 검증은 `resolveNavPath`가 하고, 이 함수는 화면 안에서 예전 id를 알아봐야 할 때(예: 정산 화면 고르기) 쓴다.
+ */
+export function canonicalMenuId(catalog: CatalogLike, tab: TabId, id: string): string | null {
+  return menuIdAliases(catalog, tab).get(id) ?? null
+}
+
 const isNavPeriod = (value: string): value is NavPeriod => (NAV_PERIODS as readonly string[]).includes(value)
 
 /**

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { BellOff } from 'lucide-react'
 
+import { openInTab, type TabId } from '@/entities/menu'
 import {
   NOTIFICATION_RETENTION_DAYS,
   useMarkAllNotificationsRead,
@@ -30,11 +31,20 @@ import { NotificationCategoryPicker } from '../ui/notification-category-picker'
 import { NOTIFICATION_LOOK, type NotificationChoice } from '../ui/notification-look'
 
 /**
- * 알림이 가리키는 같은 탭(전체메뉴) 화면. 거래·정산 상세는 다른 탭 WebView에 있고 그리로 보내는 브리지가 없어
- * 이동하지 않는다(누르면 읽음 처리만). 브리지가 생기면 여기 한 곳에서 갈 곳을 더한다.
+ * 알림이 가리키는 화면(탭 + 경로). 공지는 이 탭(전체메뉴) 안에서 열고, 거래·정산 상세는 다른 탭 WebView에 있어
+ * 앱에 `nav.openTab`으로 열어 달라고 한다(경로 검증은 `openInTab`이 대상 탭 기준으로 한다). 갈 곳은 여기 한 곳에서 정한다.
  */
-function targetPath(target: NotificationTarget | undefined): string | null {
-  return target?.type === 'notice' ? `/menu/notices/${encodeURIComponent(target.id)}` : null
+function targetOf(target: NotificationTarget | undefined): { tab: TabId; path: string } | null {
+  if (!target) return null
+  const id = encodeURIComponent(target.id)
+  switch (target.type) {
+    case 'notice':
+      return { tab: 'menu', path: `/menu/notices/${id}` }
+    case 'payment':
+      return { tab: 'transactions', path: `/transactions/history/${id}` }
+    case 'settlement':
+      return { tab: 'settlement', path: `/settlement/history/${id}` }
+  }
 }
 
 /**
@@ -57,10 +67,12 @@ export function NotificationsPage() {
   const retention = t('notification.retention', { count: NOTIFICATION_RETENTION_DAYS })
 
   const select = (notification: Notification) => {
-    const path = targetPath(notification.target)
-    if (path !== null && !tryAcquireNavigation()) return
+    const destination = targetOf(notification.target)
+    if (destination !== null && !tryAcquireNavigation()) return
     if (!notification.read) markRead.mutate(notification.id)
-    if (path !== null) paneNavigate(path)
+    if (destination === null) return
+    if (destination.tab === 'menu') paneNavigate(destination.path)
+    else openInTab(destination.tab, destination.path)
   }
 
   return (
@@ -134,6 +146,8 @@ export function NotificationsPage() {
  * 한 줄(토스 알림): [범주 아이콘] "결제 · 51분 전" / 굵은 제목 / 본문. 안 읽은 줄은 연빨강 면 + 보조 줄 앞 점(색만으로 알리지 않게
  * 모양도 함께), 스크린리더는 "읽지 않음". 점을 오른쪽 끝에 두지 않는 까닭: 큰 글씨에서 글자 칸을 빼앗는다.
  * 시각은 목록을 받아 온 때(`now`) 기준이라 렌더마다 바뀌지 않는다. 갈 곳이 있는 줄만 화살표를 단다.
+ * 큰 글씨: 보조 줄 토큰("15시간 전")은 꺾지 않고 토큰 단위로만 내린다. 좁은 행(`ListRow`의 15rem 기준, 아이콘이 숨는 지점)에서는
+ * 오른쪽 화살표도 숨겨 본문이 그 폭을 쓴다(알림 줄은 본문이 길어 화살표 칸만큼 낱말마다 꺾였다). 줄 전체가 누르는 영역이라 동작은 같다.
  */
 function NotificationRow({
   notification,
@@ -164,8 +178,10 @@ function NotificationRow({
           <MetaLine
             className="min-w-0"
             items={[
-              t(`notification.category.${notification.category}`),
-              <time key="time" dateTime={notification.createdAt}>
+              <span key="category" className="whitespace-nowrap">
+                {t(`notification.category.${notification.category}`)}
+              </span>,
+              <time key="time" dateTime={notification.createdAt} className="whitespace-nowrap">
                 {formatRelativeTime(notification.createdAt, now, locale)}
               </time>,
             ]}
@@ -174,9 +190,9 @@ function NotificationRow({
       }
       title={notification.title}
       description={<span className="text-base break-keep text-foreground">{notification.body}</span>}
-      chevron={targetPath(notification.target) !== null}
+      chevron={targetOf(notification.target) !== null}
       onClick={onSelect}
-      className={cn(unread && 'bg-action-surface')}
+      className={cn('@max-[15rem]:[&>[data-slot=tool-icon]]:hidden', unread && 'bg-action-surface')}
     />
   )
 }

@@ -105,6 +105,10 @@ export type BlockingCode = 'MAINTENANCE' | 'UPDATE_REQUIRED'
 export const NATIVE_SCREENS = ['settings'] as const
 export type NativeScreen = (typeof NATIVE_SCREENS)[number]
 
+/** 앱 하단 탭(WebView 하나씩). 카탈로그 `TABS`(entities/menu)와 같은 값이다. */
+export const APP_TABS = ['transactions', 'settlement', 'menu'] as const
+export type AppTab = (typeof APP_TABS)[number]
+
 type OutboundPayloads = {
   'bridge.ready': { webVersion: string }
   'auth.request': Record<string, never>
@@ -114,6 +118,12 @@ type OutboundPayloads = {
   'nav.state': { path: string; canGoBack: boolean }
   /** 웹에 없는 네이티브 화면(예: 설정 = 비밀번호 변경·알림 설정)을 앱에 열어 달라고 요청한다. */
   'nav.openNative': { screen: NativeScreen }
+  /**
+   * 다른 탭 WebView의 화면을 열어 달라고 요청한다(예: 알림 → 거래 상세). `path`는 웹이 대상 탭 기준 `resolveNavPath`로
+   * 검증·다시 조립한 경로만 싣는다. 앱은 그 탭으로 바꾸고 그 탭 WebView에 `nav.open`으로 넘긴다(받는 쪽이 다시 검증한다).
+   * 2026-12-06 추가(하위 호환: 앱이 모르면 무시한다).
+   */
+  'nav.openTab': { tab: AppTab; path: string }
   /** 웹은 점검·필수 업데이트를 직접 그리지 않고 앱의 차단 화면 흐름으로 넘긴다. */
   'api.blocking': {
     code: BlockingCode
