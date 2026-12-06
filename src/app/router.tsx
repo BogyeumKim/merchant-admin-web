@@ -88,6 +88,10 @@ const routes: RouteObject[] = [
             lazy: async () => ({ Component: (await import('@/features/menu')).SettlementAccountDetailPage }),
           },
           {
+            path: 'app-info/licenses',
+            lazy: async () => ({ Component: (await import('@/features/menu')).OpenSourceLicensesPage }),
+          },
+          {
             path: 'documents/:docType',
             lazy: async () => ({ Component: (await import('@/features/menu')).DocumentIssuePage }),
           },
