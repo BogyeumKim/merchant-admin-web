@@ -27,7 +27,7 @@ import { ListSkeleton, Skeleton } from '@/shared/ui/skeleton'
 
 import { addMonthKey, currentMonthKey, formatDateRange, formatMonth } from '../lib/settlement-format'
 import { DepositMarkLabel, MonthCalendar, type DepositMarkKind } from '../ui/month-calendar'
-import { PeriodStepper } from '../ui/period-stepper'
+import { PeriodStepper } from '@/shared/ui/period-stepper'
 import { DetailRow, DetailRows } from '../ui/detail-rows'
 import { SettlementStatusBadge } from '../ui/status-badges'
 

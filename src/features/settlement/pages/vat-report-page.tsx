@@ -18,7 +18,7 @@ import { ListSkeleton } from '@/shared/ui/skeleton'
 
 import { formatMonth } from '../lib/settlement-format'
 import { DetailRow, DetailRows } from '../ui/detail-rows'
-import { PeriodStepper } from '../ui/period-stepper'
+import { PeriodStepper } from '@/shared/ui/period-stepper'
 import { VatFilingSchedule } from '../ui/vat-filing-schedule'
 
 /** 부가세 경정청구 기간(5년)에 맞춰 5년 전까지 거슬러 본다. */

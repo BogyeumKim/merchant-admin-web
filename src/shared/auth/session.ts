@@ -106,9 +106,6 @@ export function getAppVersionHeaders(): Record<string, string> {
   return { 'X-App-Version': appInfo.version, 'X-App-Platform': appInfo.platform }
 }
 
-/** 앱 버전·플랫폼(읽기 전용). 옛 앱·브라우저 개발처럼 앱이 보내지 않았으면 `null`. */
-export const getAppInfo = (): AppInfo | null => appInfo
-
 /**
  * 화면용 앱 정보. 값은 `auth.token`이 올 때만 바뀌므로 인증 상태가 바뀔 때 다시 읽으면 된다
  * (첫 토큰보다 화면이 먼저 그려져도 토큰이 오면 다시 그린다).

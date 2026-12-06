@@ -22,25 +22,21 @@ const PRODUCT_NAMES = ['샘플 상품 A', '샘플 상품 B', '샘플 상품 C', 
 const MASKED_NAMES = ['홍*동', '김*수', '이*영', '박*민', '최*', '정*호']
 const EXPIRY_CHOICES_HOURS = [24, 72, 168]
 
-/**
- * 생성 기준 시각: 더미의 "지금"(처음 불러온 날 9시). 실제 지금 시각을 쓰면 여는 시각·기기마다 발송 시각·만료 여부가 달라진다.
- * 한 세션 안에서는 고정이라 페이지를 넘겨도 목록이 같다.
- */
-const NOW = dummyNowMs(todayKey())
-
 const iso = (ms: number) => new Date(ms).toISOString()
 
-function buildRows(channel: PaymentRequestChannel): PaymentRequestDetail[] {
+function buildRows(channel: PaymentRequestChannel, dayKey: string): PaymentRequestDetail[] {
+  // 생성 기준 시각: 더미의 "지금"(그날 9시). 실제 지금 시각을 쓰면 여는 시각·기기마다 발송 시각·만료 여부가 달라진다.
+  const now = dummyNowMs(dayKey)
   const random = createSeededRandom(SEED[channel])
   const rows: PaymentRequestDetail[] = []
-  let cursorMs = NOW - random.int(5, 90) * 60_000
+  let cursorMs = now - random.int(5, 90) * 60_000
 
   for (let index = 0; index < ROW_COUNT; index += 1) {
     // 최근 발송 순. 하루 0~3건 정도가 되게 간격을 둔다.
     cursorMs -= random.int(20, 60 * 18) * 60_000
     const sentMs = cursorMs
     const expiresMs = sentMs + random.pick(EXPIRY_CHOICES_HOURS) * 60 * 60_000
-    const alive = expiresMs > NOW
+    const alive = expiresMs > now
 
     const deliveryFailed = random.chance(0.08)
     const failureReason: DeliveryFailureReason | null = deliveryFailed
@@ -55,8 +51,8 @@ function buildRows(channel: PaymentRequestChannel): PaymentRequestDetail[] {
     else if (alive) linkStatus = random.pick<LinkStatus>(['sent', 'sent', 'paid', 'canceled'])
     else linkStatus = random.pick<LinkStatus>(['paid', 'paid', 'paid', 'expired', 'canceled'])
 
-    const paidMs = Math.min(sentMs + random.int(2, 600) * 60_000, NOW - 60_000)
-    const canceledMs = Math.min(sentMs + random.int(10, 900) * 60_000, NOW - 60_000)
+    const paidMs = Math.min(sentMs + random.int(2, 600) * 60_000, now - 60_000)
+    const canceledMs = Math.min(sentMs + random.int(10, 900) * 60_000, now - 60_000)
 
     rows.push({
       id: `${channel}-${String(100000 + index)}`,
@@ -84,15 +80,24 @@ function buildRows(channel: PaymentRequestChannel): PaymentRequestDetail[] {
   return rows
 }
 
-const seeded: Record<PaymentRequestChannel, PaymentRequestDetail[]> = {
-  sms: buildRows('sms'),
-  kakao: buildRows('kakao'),
+/**
+ * 생성한 더미 목록. 오늘 날짜 키마다 한 번만 만든다: 같은 날에는 페이지를 넘겨도 목록이 같고,
+ * 자정을 넘겨 열어 둔 화면도 모듈을 불러온 날이 아니라 오늘 기준으로 다시 만들어 다른 더미와 같은 날을 쓴다.
+ */
+let seededCache: { dayKey: string; rows: Record<PaymentRequestChannel, PaymentRequestDetail[]> } | null = null
+
+function seeded(channel: PaymentRequestChannel): PaymentRequestDetail[] {
+  const dayKey = todayKey()
+  if (seededCache?.dayKey !== dayKey) {
+    seededCache = { dayKey, rows: { sms: buildRows('sms', dayKey), kakao: buildRows('kakao', dayKey) } }
+  }
+  return seededCache.rows[channel]
 }
 
 /** 이 세션에서 보낸 요청(메모리에만, 새로고침하면 사라진다). 성명·번호 원문은 남기지 않고 가린 값만 둔다. */
 const sentInSession: Record<PaymentRequestChannel, PaymentRequestDetail[]> = { sms: [], kakao: [] }
 
-const allRows = (channel: PaymentRequestChannel) => [...sentInSession[channel], ...seeded[channel]]
+const allRows = (channel: PaymentRequestChannel) => [...sentInSession[channel], ...seeded(channel)]
 
 /** 서버가 할 마스킹 흉내: 첫 글자와 (3자 이상이면) 끝 글자만 남긴다. 홍길동 → 홍*동, 홍길 → 홍*. */
 function maskName(name: string): string {
@@ -110,7 +115,7 @@ const MAX_ROW_MERCHANTS = 30
 function rowMerchantIds(channel: PaymentRequestChannel): Map<string, string> {
   const merchants = getDummyMerchants().slice(0, MAX_ROW_MERCHANTS)
   const result = new Map<string, string>()
-  seeded[channel].forEach((row, index) => {
+  seeded(channel).forEach((row, index) => {
     const merchant = merchants[index % merchants.length]
     if (merchant) result.set(row.id, merchant.id)
   })

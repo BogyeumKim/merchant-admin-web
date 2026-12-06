@@ -18,7 +18,7 @@ import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { ListSkeleton } from '@/shared/ui/skeleton'
 
 import { addMonthKey, currentMonthKey, formatMonth } from '../lib/settlement-format'
-import { PeriodStepper } from '../ui/period-stepper'
+import { PeriodStepper } from '@/shared/ui/period-stepper'
 
 /** 지난 12개월까지 거슬러 볼 수 있고, 앞으로는 다음 달까지만(입금 예정은 며칠 앞까지만 정해진다). */
 const MONTHS_BACK = 12
