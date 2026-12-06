@@ -15,7 +15,11 @@ const LINK_CLASS =
 /**
  * 전체메뉴 탭 머리(토스 전체 탭): 왼쪽 계정 표시 이름(굵게) ……… 오른쪽 회색 글자 링크 "고객센터 | 설정".
  * 이름은 범위 데이터의 `displayName`(대표 상호나 사업자명, 1곳이면 그 상호) 하나다. 고른 범위와 상관없이 "누구의 계정인지"를 보인다.
- * 가맹점 수·건수는 쓰지 않는다(메뉴 화면 규칙). 이름이 길면 줄바꿈하고 링크는 자리가 모자라면 다음 줄 오른쪽으로 내려간다.
+ * 가맹점 수·건수는 쓰지 않는다(메뉴 화면 규칙).
+ * 좁은 칸(넓은 창 두 칸의 왼쪽 등)에서도 이름과 링크를 한 줄에 둔다: 이름을 먼저 말줄임하고(전체 이름은 `title`,
+ * 스크린리더는 잘리지 않은 글자를 그대로 읽는다) 링크는 줄이지 않는다. 이름 자리가 7rem보다 좁아지면 그때만 링크가
+ * 다음 줄 오른쪽으로 내려간다(rem이라 큰 글씨에서는 일찍 두 줄이 된다). 큰 글씨에서는 말줄임 대신 이름을 어절 단위로 꺾는다
+ * (긴 이름이 몇 글자만 남지 않게).
  */
 export function MenuTabHeader({ onOpenSettings }: { onOpenSettings: () => void }) {
   const t = useT()
@@ -25,14 +29,19 @@ export function MenuTabHeader({ onOpenSettings }: { onOpenSettings: () => void }
   return (
     <header className="flex flex-wrap items-center gap-x-4 gap-y-1 px-gutter pt-6 pb-4">
       {name === undefined ? (
-        <div role="status" className="min-w-0 flex-[1_1_10rem] px-1">
+        <div role="status" className="min-w-0 flex-[1_1_7rem] px-1">
           <span className="sr-only">{t('common.loading')}</span>
           <Skeleton className="h-8 w-40" />
         </div>
       ) : (
-        <h1 className="min-w-0 flex-[1_1_10rem] px-1 text-2xl font-bold tracking-tight break-keep">{name}</h1>
+        <h1
+          title={name}
+          className="min-w-0 flex-[1_1_7rem] truncate px-1 text-2xl font-bold tracking-tight large-text:break-keep large-text:whitespace-normal"
+        >
+          {name}
+        </h1>
       )}
-      <nav aria-label={t('menuTab.links')} className="ml-auto flex items-center">
+      <nav aria-label={t('menuTab.links')} className="ml-auto flex shrink-0 items-center">
         <Link className={LINK_CLASS} {...customerCenter}>
           {t('menuTab.customerCenter')}
         </Link>
