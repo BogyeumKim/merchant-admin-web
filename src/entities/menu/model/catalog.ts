@@ -30,6 +30,7 @@ import {
 import type { FeatureKey } from '@/entities/merchant'
 import { env } from '@/shared/config/env'
 import type { MessageKey } from '@/shared/i18n'
+import type { IconBadgeTone } from '@/shared/ui/icon-badge'
 
 /**
  * 탭별 메뉴 정의(정적). DB·API로 받지 않으며 바꾸면 웹을 다시 배포한다.
@@ -44,6 +45,23 @@ type MenuItemBase = {
   id: string
   titleKey: MessageKey
   icon: LucideIcon
+  /**
+   * 아이콘 범주색(앱 `colors.ts`·홈 바로가기와 같은 기준). 세 레퍼런스 앱(토스·SOL·당근) 모두 메뉴·서비스 아이콘은 다색,
+   * 이동·도구·설정 목록은 무채색이라 같은 규칙을 쓴다. 생략하면 무채색.
+   * - violet: 결제·결제 요청·취소 요청(거래 탭 조회·발송 내역·매출 리포트도 결제 데이터라 여기)
+   * - indigo: 정산·입금·선지급
+   * - teal: 세금·부가세·현금영수증·서류
+   * - amber: 공지
+   * - green: 혜택(지금 해당 메뉴 없음)
+   * 막힌 메뉴는 tone과 상관없이 아이콘만 흐린 무채색이 된다(`IconBadge muted`: 범주색이 남으면 쓸 수 있어 보인다).
+   */
+  tone?: IconBadgeTone
+  /**
+   * 회색 키워드 요약(토스 전체 탭 "자동이체 · 더치페이"). 토큰마다 키 하나라 `MetaLine`이 토큰 단위로 줄바꿈하고,
+   * 메뉴 검색도 제목과 함께 이 글자에서 찾는다. 제목만으로 안이 드러나지 않는 항목에만 둔다(거래·정산 메뉴 대부분은
+   * 제목이 곧 화면이라 두지 않는다). 정적 글자만: 건수·"N곳" 같은 데이터 문구는 넣지 않는다.
+   */
+  keywords?: readonly MessageKey[]
 }
 
 export type PageMenuItem = MenuItemBase & {
@@ -116,15 +134,18 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
       {
         id: 'inquiry',
         titleKey: 'section.inquiry',
+        // 조회 세 메뉴는 결제(승인·취소) 기록이라 violet. 실패 내역은 앱 홈 "확인할 일"에서 danger지만 그건 알림(상태)이고,
+        // 메뉴 목록의 빨강은 주 버튼과 겹치므로 범주(결제)로 둔다.
         items: [
-          { kind: 'page', id: 'history', titleKey: 'menu.transactionHistory', icon: ReceiptText },
+          { kind: 'page', id: 'history', titleKey: 'menu.transactionHistory', icon: ReceiptText, tone: 'violet' },
           // 거래내역의 필터로 합치지 않고 별도 메뉴로 둔다(결정됨, docs/pending-decisions.md).
-          { kind: 'page', id: 'failed', titleKey: 'menu.failedTransactions', icon: CircleX },
+          { kind: 'page', id: 'failed', titleKey: 'menu.failedTransactions', icon: CircleX, tone: 'violet' },
           {
             kind: 'page',
             id: 'cancel-requests',
             titleKey: 'menu.cancelRequests',
             icon: Undo2,
+            tone: 'violet',
             requires: 'cancelRequest',
           },
         ],
@@ -138,6 +159,7 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
             id: 'sms-request',
             titleKey: 'menu.smsRequest',
             icon: MessageSquareText,
+            tone: 'violet',
             requires: 'smsRequest',
           },
           {
@@ -145,6 +167,7 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
             id: 'kakao-request',
             titleKey: 'menu.kakaoRequest',
             icon: MessageCircle,
+            tone: 'violet',
             requires: 'kakaoRequest',
           },
           // 키인 결제는 보류(결정됨): 화면은 준비 중 화면이고 메뉴 상태만 보여 준다.
@@ -153,6 +176,7 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
             id: 'keyin-request',
             titleKey: 'menu.keyinRequest',
             icon: CreditCard,
+            tone: 'violet',
             requires: 'keyinRequest',
           },
         ],
@@ -160,15 +184,31 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
       {
         id: 'sent-history',
         titleKey: 'section.sentHistory',
+        // 문자·카카오톡 발송 내역은 결제 요청의 기록이라 violet, 현금영수증은 teal.
         items: [
-          { kind: 'page', id: 'sms-history', titleKey: 'menu.smsHistory', icon: History, requires: 'smsRequest' },
-          { kind: 'page', id: 'kakao-history', titleKey: 'menu.kakaoHistory', icon: Send, requires: 'kakaoRequest' },
+          {
+            kind: 'page',
+            id: 'sms-history',
+            titleKey: 'menu.smsHistory',
+            icon: History,
+            tone: 'violet',
+            requires: 'smsRequest',
+          },
+          {
+            kind: 'page',
+            id: 'kakao-history',
+            titleKey: 'menu.kakaoHistory',
+            icon: Send,
+            tone: 'violet',
+            requires: 'kakaoRequest',
+          },
           // 현금영수증은 간편결제(payment_type 6)만 사용, 나머지는 "이용 불가".
           {
             kind: 'page',
             id: 'cash-receipts',
             titleKey: 'menu.cashReceiptHistory',
             icon: FileText,
+            tone: 'teal',
             requires: 'cashReceipt',
           },
         ],
@@ -180,7 +220,15 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
         titleKey: 'section.reports',
         items: [
           // 앱이 이 경로(`/transactions/sales-report`)로 바로 연다. id를 바꾸면 앱도 고쳐야 한다.
-          { kind: 'page', id: 'sales-report', titleKey: 'menu.salesReport', icon: ChartColumn },
+          // 매출(결제 합계) 집계라 violet. 제목만으로는 무엇을 보여 주는지 몰라 키워드를 둔다.
+          {
+            kind: 'page',
+            id: 'sales-report',
+            titleKey: 'menu.salesReport',
+            icon: ChartColumn,
+            tone: 'violet',
+            keywords: ['menuKeyword.byHour', 'menuKeyword.byWeekday'],
+          },
         ],
       },
     ],
@@ -195,19 +243,20 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
         titleKey: 'section.deposit',
         items: [
           // 정산 내역은 필수 항목이라 늘 맨 위.
-          { kind: 'page', id: 'history', titleKey: 'menu.settlementHistory', icon: Wallet },
+          { kind: 'page', id: 'history', titleKey: 'menu.settlementHistory', icon: Wallet, tone: 'indigo' },
           // 앱 딥링크(`nav.open`)가 `/settlement/calendar`·`/settlement/payout-holds`를 연다. id를 바꾸면 앱도 고쳐야 한다.
-          { kind: 'page', id: 'calendar', titleKey: 'menu.settlementCalendar', icon: CalendarDays },
-          { kind: 'page', id: 'payout-holds', titleKey: 'menu.payoutHolds', icon: CirclePause },
-          { kind: 'page', id: 'prepayments', titleKey: 'menu.prepayments', icon: HandCoins },
+          { kind: 'page', id: 'calendar', titleKey: 'menu.settlementCalendar', icon: CalendarDays, tone: 'indigo' },
+          { kind: 'page', id: 'payout-holds', titleKey: 'menu.payoutHolds', icon: CirclePause, tone: 'indigo' },
+          { kind: 'page', id: 'prepayments', titleKey: 'menu.prepayments', icon: HandCoins, tone: 'indigo' },
         ],
       },
       {
         id: 'report',
         titleKey: 'section.settlementReport',
+        // 입금 리포트는 정산(indigo), 부가세 신고 자료는 세금(teal).
         items: [
-          { kind: 'page', id: 'deposit-report', titleKey: 'menu.depositReport', icon: CalendarClock },
-          { kind: 'page', id: 'vat-report', titleKey: 'menu.vatReport', icon: BadgePercent },
+          { kind: 'page', id: 'deposit-report', titleKey: 'menu.depositReport', icon: CalendarClock, tone: 'indigo' },
+          { kind: 'page', id: 'vat-report', titleKey: 'menu.vatReport', icon: BadgePercent, tone: 'teal' },
         ],
       },
     ],
@@ -222,19 +271,54 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
         titleKey: 'section.merchant',
         items: [
           // 앱 홈 "내 가맹점" 카드가 `nav.open`으로 이 경로(`/menu/merchant-info`)를 연다. id를 바꾸면 앱도 고쳐야 한다.
-          { kind: 'page', id: 'merchant-info', titleKey: 'menu.merchantInfo', icon: Store },
+          // 가맹점 정보는 맞는 범주가 없다: 담긴 내용(결제 유형·결제 서비스 상태)이 결제라 가장 가까운 violet.
+          {
+            kind: 'page',
+            id: 'merchant-info',
+            titleKey: 'menu.merchantInfo',
+            icon: Store,
+            tone: 'violet',
+            keywords: ['menuKeyword.paymentType', 'menuKeyword.paymentServices'],
+          },
           // 계좌·수수료는 보기 전용(변경은 고객센터). 가맹점마다 달라 가맹점 정보와 같은 틀(1곳 바로, 여러 곳 목록)을 쓴다.
-          { kind: 'page', id: 'settlement-account', titleKey: 'menu.settlementAccount', icon: Landmark },
+          // 정산받는 계좌라 indigo.
+          {
+            kind: 'page',
+            id: 'settlement-account',
+            titleKey: 'menu.settlementAccount',
+            icon: Landmark,
+            tone: 'indigo',
+            keywords: ['menuKeyword.settlementCycle', 'menuKeyword.feeRates'],
+          },
           // 서류 하나짜리 묶음을 따로 만들지 않고 가맹점 묶음에 둔다(서류는 가맹점 단위 증빙).
-          { kind: 'page', id: 'documents', titleKey: 'menu.documents', icon: Files },
+          {
+            kind: 'page',
+            id: 'documents',
+            titleKey: 'menu.documents',
+            icon: Files,
+            tone: 'teal',
+            keywords: [
+              'menuKeyword.salesSlip',
+              'menuKeyword.settlementStatement',
+              'menuKeyword.transactionConfirmation',
+            ],
+          },
         ],
       },
       {
         id: 'support',
         titleKey: 'section.support',
+        // 공지만 범주색(amber). 질문·약관·상담은 도움말·법적 정보라 설정 목록처럼 무채색으로 둔다
+        // (토스는 약관을 설정의 "법적 정보", 고객센터를 머리의 글자 링크에 두고, 당근 고객지원 묶음은 모두 회색 선 아이콘).
         items: [
-          { kind: 'page', id: 'notices', titleKey: 'menu.notices', icon: Megaphone },
-          { kind: 'page', id: 'faq', titleKey: 'menu.faq', icon: CircleHelp },
+          { kind: 'page', id: 'notices', titleKey: 'menu.notices', icon: Megaphone, tone: 'amber' },
+          {
+            kind: 'page',
+            id: 'faq',
+            titleKey: 'menu.faq',
+            icon: CircleHelp,
+            keywords: ['menuKeyword.payment', 'menuKeyword.settlement', 'menuKeyword.cashReceipt'],
+          },
           { kind: 'page', id: 'terms', titleKey: 'menu.terms', icon: ScrollText },
           {
             kind: 'external',
@@ -248,10 +332,30 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
       {
         id: 'account',
         titleKey: 'section.account',
+        // 설정형 묶음이라 무채색. 순서는 앱 설정과 같은 흐름: 설정(알림·계정·보안·일반) → 앱 정보 → 로그아웃.
         items: [
-          { kind: 'action', id: 'settings', titleKey: 'menu.settings', icon: Settings, action: 'openSettings' },
+          {
+            kind: 'action',
+            id: 'settings',
+            titleKey: 'menu.settings',
+            icon: Settings,
+            action: 'openSettings',
+            // 앱 네이티브 설정 화면의 묶음 순서(알림 → 계정 → 보안 → 일반).
+            keywords: [
+              'menuKeyword.notifications',
+              'menuKeyword.password',
+              'menuKeyword.biometric',
+              'menuKeyword.language',
+            ],
+          },
           // 웹 버전·오픈소스 고지. 앱 버전·알림 설정은 앱 네이티브 설정에 있다(웹에 두지 않는다).
-          { kind: 'page', id: 'app-info', titleKey: 'menu.appInfo', icon: Info },
+          {
+            kind: 'page',
+            id: 'app-info',
+            titleKey: 'menu.appInfo',
+            icon: Info,
+            keywords: ['menuKeyword.webVersion', 'menuKeyword.openSource'],
+          },
           { kind: 'action', id: 'sign-out', titleKey: 'menu.signOut', icon: LogOut, action: 'signOut' },
         ],
       },
