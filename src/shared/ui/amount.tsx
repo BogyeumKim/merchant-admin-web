@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+
 import { useT } from '@/shared/i18n'
 import { formatWon } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
@@ -30,21 +32,34 @@ type AmountProps = AmountValue & {
   hideable?: boolean
   /**
    * `inherit`(기본): 크기·굵기는 감싸는 쪽이 정한다.
-   * `hero`: 카드 맨 위 큰 금액(28, 굵게, 한 줄 블록). 줄바꿈하지 않으므로 큰 글씨(175%)에서 화면 폭을 넘지 않게
-   * 3xl 토큰을 화면 폭 9%로 묶는다(`text-[length:min(var(--text-3xl),9vw)]`). 감싸는 `<p>` 없이 그대로 둔다.
+   * `hero`: 카드 맨 위 큰 금액(28, 굵게, 한 줄 블록). 줄바꿈하지 않고 칸 폭에 맞춰 줄어든다(아래 `heroFontSize`).
+   * 감싸는 `<p>` 없이 그대로 둔다.
    */
   size?: 'inherit' | 'hero'
   className?: string
 }
 
-const HERO_CLASS = 'block text-3xl text-[length:min(var(--text-3xl),9vw)] font-bold tracking-tight'
+/**
+ * hero 금액 글자 폭(em, 굵게·tracking-tight 실측: SF 숫자·부호 0.62, 쉼표 0.22, "원"·"₩"·"•" 0.84~0.93).
+ * 넉넉히 잡아(숫자 0.64, 쉼표 0.26, 그 밖 1) Roboto(숫자 0.56)처럼 더 좁은 글꼴에서도 넘치지 않게 한다.
+ */
+function heroWidthEm(text: string): number {
+  let em = 0
+  for (const char of text) em += /[0-9+\u2212-]/.test(char) ? 0.64 : char === ',' || char === '.' ? 0.26 : 1
+  return Math.max(em, 1)
+}
 
 /**
- * tailwind-merge는 `text-3xl`과 `text-[length:…]`을 같은 글자 크기로 보고 앞의 것을 지운다. 그러면 `text-3xl`의 줄 높이도
- * 사라지므로 크기 클래스는 `cn` 밖에서 붙인다.
+ * hero 글자 크기: `min(3xl 토큰, 칸 폭 ÷ 금액 글자 폭)`. 칸 폭은 컨테이너 단위(cqi, 감싸는 `@container` = 카드 안쪽 폭)로 잰다.
+ * 이전 상한 `min(3xl, 9vw)`는 금액 길이·카드 여백을 모르고 화면 폭만 봤다: 큰 글씨(200%)에서는 3xl(56px)이 늘 9vw(360px에서 32px)에
+ * 묶여 본문(32px)과 같은 크기가 됐고, 8자리 금액은 오히려 카드 밖으로 넘쳤다. 금액마다 들어가는 가장 큰 크기를 쓰면
+ * 보통 금액은 본문보다 크게 남아 라벨·본문 위 위계를 지키고, 아주 긴 금액도 넘치지 않는다.
+ * 100% 글자에서는 늘 3xl(28)이다(칸이 충분히 넓다).
  */
-const withSize = (size: AmountProps['size'], classes: string) =>
-  size === 'hero' ? `${HERO_CLASS} ${classes}` : classes
+const heroFontSize = (text: string) => `min(var(--text-3xl), ${(100 / heroWidthEm(text)).toFixed(2)}cqi)`
+
+/** 줄 높이는 글자 크기 비율(1.3 = 100%에서 3xl의 36px 줄 높이와 거의 같음): 글자가 칸에 맞춰 줄어도 위아래가 비지 않게. */
+const HERO_TEXT_CLASS = 'block font-bold leading-[1.3] tracking-tight whitespace-nowrap'
 
 /**
  * 부호: 음수·취소는 "−"(U+2212, 숫자 폭과 같은 빼기 기호. 하이픈은 너무 짧아 금액 앞에서 잘 안 보인다),
@@ -70,32 +85,39 @@ export function Amount({
   const locale = useLocale()
   const hidden = useHideAmounts() && hideable
 
-  if (unavailable || value === undefined) {
-    // 크기 클래스는 `cn` 밖에서 붙여야 하므로(위 `withSize`) 바깥 span이 크기를 갖고 안쪽이 "-"를 그린다.
-    return (
-      <span className={withSize(size, cn(className))}>
-        <ValueUnavailable />
+  // hero는 바깥이 칸 폭을 재는 컨테이너(`@container`, 블록 전체 폭), 안쪽이 그 폭에 맞춘 글자다.
+  const frame = (text: string, innerClass: string, children: ReactNode) =>
+    size === 'hero' ? (
+      <span className={cn('@container block w-full', className)}>
+        <span className={cn(HERO_TEXT_CLASS, innerClass)} style={{ fontSize: heroFontSize(text) }}>
+          {children}
+        </span>
       </span>
+    ) : (
+      <span className={cn(innerClass, className)}>{children}</span>
     )
-  }
+
+  if (unavailable || value === undefined) return frame('-', '', <ValueUnavailable />)
 
   if (hidden) {
-    return (
-      <span className={withSize(size, cn('tabular-nums', className))}>
+    return frame(
+      t('amount.hidden'),
+      'tabular-nums',
+      <>
         <span aria-hidden>{t('amount.hidden')}</span>
         <span className="sr-only">{t('amount.hiddenLabel')}</span>
-      </span>
+      </>,
     )
   }
 
   const text = `${signOf(value, canceled, signed)}${formatWon(Math.abs(value), locale)}`
-  return (
-    // nowrap: 한글 "원" 앞에서 줄이 바뀌어 "144,900 / 원"으로 끊기지 않게 한다(큰 글씨에서 생김).
-    <span
-      className={withSize(size, cn('whitespace-nowrap tabular-nums', canceled && 'text-muted-foreground', className))}
-    >
+  // nowrap: 한글 "원" 앞에서 줄이 바뀌어 "144,900 / 원"으로 끊기지 않게 한다(큰 글씨에서 생김).
+  return frame(
+    text,
+    cn('whitespace-nowrap tabular-nums', canceled && 'text-muted-foreground'),
+    <>
       {text}
       {canceled && <span className="sr-only">, {t('amount.canceled')}</span>}
-    </span>
+    </>,
   )
 }
