@@ -32,7 +32,7 @@ type AmountProps = AmountValue & {
   hideable?: boolean
   /**
    * `inherit`(기본): 크기·굵기는 감싸는 쪽이 정한다.
-   * `hero`: 카드 맨 위 큰 금액(28, 굵게, 한 줄 블록). 줄바꿈하지 않고 칸 폭에 맞춰 줄어든다(아래 `heroFontSize`).
+   * `hero`: 카드 맨 위 큰 금액(28, 굵게, 블록). 칸을 넘으면 다음 줄로 넘긴다(아래 `HERO_TEXT_CLASS`).
    * 감싸는 `<p>` 없이 그대로 둔다.
    */
   size?: 'inherit' | 'hero'
@@ -40,26 +40,12 @@ type AmountProps = AmountValue & {
 }
 
 /**
- * hero 금액 글자 폭(em, 굵게·tracking-tight 실측: SF 숫자·부호 0.62, 쉼표 0.22, "원"·"₩"·"•" 0.84~0.93).
- * 넉넉히 잡아(숫자 0.64, 쉼표 0.26, 그 밖 1) Roboto(숫자 0.56)처럼 더 좁은 글꼴에서도 넘치지 않게 한다.
+ * hero 글자: 늘 3xl(28, 큰 글씨면 앱 배율만큼 커짐) 굵게. 칸 폭을 넘으면 줄 끝에서 그냥 다음 줄로 넘긴다
+ * (`wrap-anywhere`, "2,000,000,00 / 0,000원"). 토스도 큰 글씨에서 금액을 줄여 맞추지 않고 다음 줄로 넘긴다(사용자 지시 2026-12-07).
+ * 글자를 칸에 맞춰 줄이면 큰 글씨에서 라벨·본문과 크기가 같아져 위계가 무너지고, 카드 여백도 건드릴 필요가 없다.
+ * 칸 안에 들어가면 줄바꿈은 생기지 않는다(넘칠 때만 끊는다).
  */
-function heroWidthEm(text: string): number {
-  let em = 0
-  for (const char of text) em += /[0-9+\u2212-]/.test(char) ? 0.64 : char === ',' || char === '.' ? 0.26 : 1
-  return Math.max(em, 1)
-}
-
-/**
- * hero 글자 크기: `min(3xl 토큰, 칸 폭 ÷ 금액 글자 폭)`. 칸 폭은 컨테이너 단위(cqi, 감싸는 `@container` = 카드 안쪽 폭)로 잰다.
- * 이전 상한 `min(3xl, 9vw)`는 금액 길이·카드 여백을 모르고 화면 폭만 봤다: 큰 글씨(200%)에서는 3xl(56px)이 늘 9vw(360px에서 32px)에
- * 묶여 본문(32px)과 같은 크기가 됐고, 8자리 금액은 오히려 카드 밖으로 넘쳤다. 금액마다 들어가는 가장 큰 크기를 쓰면
- * 보통 금액은 본문보다 크게 남아 라벨·본문 위 위계를 지키고, 아주 긴 금액도 넘치지 않는다.
- * 100% 글자에서는 늘 3xl(28)이다(칸이 충분히 넓다).
- */
-const heroFontSize = (text: string) => `min(var(--text-3xl), ${(100 / heroWidthEm(text)).toFixed(2)}cqi)`
-
-/** 줄 높이는 글자 크기 비율(1.3 = 100%에서 3xl의 36px 줄 높이와 거의 같음): 글자가 칸에 맞춰 줄어도 위아래가 비지 않게. */
-const HERO_TEXT_CLASS = 'block font-bold leading-[1.3] tracking-tight whitespace-nowrap'
+const HERO_TEXT_CLASS = 'block text-3xl leading-tight font-bold tracking-tight wrap-anywhere'
 
 /**
  * 부호: 음수·취소는 "−"(U+2212, 숫자 폭과 같은 빼기 기호. 하이픈은 너무 짧아 금액 앞에서 잘 안 보인다),
@@ -85,23 +71,14 @@ export function Amount({
   const locale = useLocale()
   const hidden = useHideAmounts() && hideable
 
-  // hero는 바깥이 칸 폭을 재는 컨테이너(`@container`, 블록 전체 폭), 안쪽이 그 폭에 맞춘 글자다.
-  const frame = (text: string, innerClass: string, children: ReactNode) =>
-    size === 'hero' ? (
-      <span className={cn('@container block w-full', className)}>
-        <span className={cn(HERO_TEXT_CLASS, innerClass)} style={{ fontSize: heroFontSize(text) }}>
-          {children}
-        </span>
-      </span>
-    ) : (
-      <span className={cn(innerClass, className)}>{children}</span>
-    )
+  const frame = (innerClass: string, children: ReactNode) => (
+    <span className={cn(size === 'hero' ? HERO_TEXT_CLASS : undefined, innerClass, className)}>{children}</span>
+  )
 
-  if (unavailable || value === undefined) return frame('-', '', <ValueUnavailable />)
+  if (unavailable || value === undefined) return frame('', <ValueUnavailable />)
 
   if (hidden) {
     return frame(
-      t('amount.hidden'),
       'tabular-nums',
       <>
         <span aria-hidden>{t('amount.hidden')}</span>
@@ -111,10 +88,9 @@ export function Amount({
   }
 
   const text = `${signOf(value, canceled, signed)}${formatWon(Math.abs(value), locale)}`
-  // nowrap: 한글 "원" 앞에서 줄이 바뀌어 "144,900 / 원"으로 끊기지 않게 한다(큰 글씨에서 생김).
+  // 보통 크기는 nowrap: 목록 값 칸이 좁아져도 "144,900 / 원"으로 끊기지 않게 한다. hero는 넘치면 다음 줄로 넘긴다(위).
   return frame(
-    text,
-    cn('whitespace-nowrap tabular-nums', canceled && 'text-muted-foreground'),
+    cn(size === 'hero' ? undefined : 'whitespace-nowrap', 'tabular-nums', canceled && 'text-muted-foreground'),
     <>
       {text}
       {canceled && <span className="sr-only">, {t('amount.canceled')}</span>}
