@@ -6,6 +6,7 @@ import { cn } from '@/shared/lib/utils'
 import { useLocale } from '@/shared/model/prefs-store'
 
 import { Button } from './button'
+import { ToolIcon } from './tool-icon'
 
 type RefreshStatusProps = {
   /** 마지막으로 받아 온 시각(ms). TanStack Query `dataUpdatedAt`을 그대로 넘긴다(아직 없으면 0). */
@@ -21,7 +22,7 @@ type RefreshStatusProps = {
 /**
  * 데이터 화면 맨 위 요약의 "13:07 기준 ↻" 줄(SOL "12월 소비 ↻", 당근페이 잔액 ↻).
  * 실패해도 배치를 바꾸지 않는다: 따로 나타나는 배너·[다시 시도] 버튼 없이 이 줄 글자만 "불러오지 못했어요"가 되고
- * 같은 ↻로 다시 불러온다. ↻은 무채색 도구 아이콘(글리프 24, 누르는 영역 44), 불러오는 동안 돈다(동작 줄이기면 돌지 않음).
+ * 같은 ↻로 다시 불러온다. ↻은 무채색 도구 아이콘(`ToolIcon` 규격: 글리프 24, 누르는 영역 44), 불러오는 동안 돈다(동작 줄이기면 돌지 않음).
  * 화면마다 따로 만들지 않고 이 컴포넌트 하나를 쓴다.
  */
 export function RefreshStatus({ updatedAt, refreshing, failed, onRefresh, className }: RefreshStatusProps) {
@@ -46,11 +47,7 @@ export function RefreshStatus({ updatedAt, refreshing, failed, onRefresh, classN
         }}
         className="-my-2.5 text-muted-foreground"
       >
-        <RotateCw
-          aria-hidden
-          className={cn('size-6', refreshing && 'animate-spin motion-reduce:animate-none')}
-          strokeWidth={2}
-        />
+        <ToolIcon icon={RotateCw} className={cn(refreshing && 'animate-spin motion-reduce:animate-none')} />
       </Button>
     </div>
   )
