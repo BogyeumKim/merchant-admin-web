@@ -1,6 +1,8 @@
 export { type CancelRequest, type CancelRequestFilters } from './api/cancel-request-api'
 export { type FailedTransaction, type FailedTransactionFilters } from './api/failed-transaction-api'
 export { type Transaction, type TransactionFilters } from './api/transaction-api'
+/** 더미 전용(서버가 생기면 지운다): 알림 더미가 실제 있는 거래 id를 가리키게. */
+export { dummyTransactionRows } from './api/transaction-dummy'
 export { type TransactionReceipt } from './api/transaction-receipt-api'
 export {
   CANCEL_REJECT_REASON_LABEL,

@@ -261,6 +261,9 @@ function getStore(): Store {
   return store.data
 }
 
+/** 승인 시각 최신순 전체 거래. 알림 더미(`entities/notification`)가 실제 있는 거래를 가리키게 쓴다. */
+export const dummyTransactionRows = (): readonly Transaction[] => getStore().transactions
+
 /**
  * 한국 날짜 키의 0시(ISO, UTC 표기). 더미 시각은 모두 `toISOString()` 형식이라 문자열 비교로 기간을 거른다
  * (행마다 Intl로 날짜 키를 만들지 않게: 대리점 시나리오에서 요청마다 수천 번 부르던 비용).

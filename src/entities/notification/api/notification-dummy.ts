@@ -1,3 +1,5 @@
+import { dummySettlementRows, type SettlementDetail } from '@/entities/settlement'
+import { dummyTransactionRows, type Transaction } from '@/entities/transaction'
 import {
   ApiError,
   createSeededRandom,
@@ -18,9 +20,10 @@ import {
 /**
  * 화면 확인용 가짜 알림(서버 계약 모양 그대로). 상호·금액은 누가 봐도 가짜, 실명·전화번호·카드번호는 넣지 않는다.
  * 읽음 상태는 메모리(`readIds`)에만 바꾼다: 새로고침하면 처음 값으로 돌아간다.
+ * 결제·정산 알림은 거래·정산 더미의 실제 행에서 만든다(대상 id·상호·금액이 상세와 같아야 눌렀을 때 그 상세가 열린다).
+ * 알림 시각보다 이르거나 같은 가장 최근 행을 한 번씩만 쓴다. 서버가 생기면 이 파일과 함께 두 더미 참조도 사라진다.
  */
 
-const STORES = ['테스트상점 1호점', '테스트상점 2호점', '예시가게 본점'] as const
 /** 공지 더미(`entities/support`의 notice-dummy)가 만드는 id 범위. 공지 알림이 실제 공지 상세로 이동되게 한다. */
 const NOTICE_ID_MAX = 34
 const HOUR_MS = 3_600_000
@@ -41,61 +44,95 @@ const toKstLocalDateTime = (ms: number) => new Date(ms + 9 * HOUR_MS).toISOStrin
 
 const won = (amount: number) => `${amount.toLocaleString('ko-KR')}원`
 
+/** 최신순 행 목록에서 "알림 시각 이전 가장 최근 행"을 차례로 꺼낸다(같은 행을 두 번 쓰지 않는다). 없으면 null. */
+function cursorOver<T>(rows: readonly T[], timeMs: (row: T) => number, usable: (row: T) => boolean = () => true) {
+  let next = 0
+  return (atMs: number): T | null => {
+    while (next < rows.length) {
+      const row = rows[next]
+      next += 1
+      if (row !== undefined && timeMs(row) <= atMs && usable(row)) return row
+    }
+    return null
+  }
+}
+
+type Sources = {
+  transactionAt: (atMs: number) => Transaction | null
+  settlementAt: (atMs: number) => SettlementDetail | null
+}
+
+function paymentContent(tx: Transaction): Pick<DummyNotification, 'title' | 'body' | 'target'> {
+  const target = { type: 'payment', id: tx.id }
+  return tx.canceledAt !== null
+    ? {
+        title: '결제가 취소됐어요',
+        body: `${tx.merchantName} 결제 ${won(tx.canceledAmount)}이 취소됐어요.`,
+        target,
+      }
+    : { title: '결제가 승인됐어요', body: `${tx.merchantName} 결제 ${won(tx.amount)}이 승인됐어요.`, target }
+}
+
+function settlementContent(row: SettlementDetail): Pick<DummyNotification, 'title' | 'body' | 'target'> {
+  const target = { type: 'settlement', id: row.id }
+  return row.status === 'held'
+    ? {
+        title: '정산이 보류됐어요',
+        body: `${row.merchantName} 정산금 ${won(row.amount)}이 보류됐어요. 정산 탭에서 이유를 확인해 주세요.`,
+        target,
+      }
+    : {
+        title: '정산금이 입금됐어요',
+        body: `${row.merchantName} 정산금 ${won(row.amount)}이 등록된 계좌로 입금됐어요.`,
+        target,
+      }
+}
+
+function securityContent(random: SeededRandom): Pick<DummyNotification, 'title' | 'body'> {
+  return random.chance(0.5)
+    ? {
+        title: '새 기기에서 로그인했어요',
+        body: '본인이 아니라면 앱 설정에서 비밀번호를 바꿔 주세요. (예시 알림)',
+      }
+    : {
+        title: '비밀번호를 바꾼 지 90일이 지났어요',
+        body: '안전을 위해 앱 설정에서 비밀번호를 바꿔 주세요. (예시 알림)',
+      }
+}
+
+/** 알림 한 건의 내용. 결제·정산은 그 시각 이전 실제 행이 없으면(더미 기간 끝) 보안 알림으로 채운다. */
 function buildContent(
   category: NotificationCategory,
-  index: number,
+  atMs: number,
   random: SeededRandom,
-): Pick<DummyNotification, 'title' | 'body' | 'target'> {
-  const store = random.pick(STORES)
+  sources: Sources,
+): Pick<DummyNotification, 'category' | 'title' | 'body' | 'target'> {
   switch (category) {
     case 'payment': {
-      const amount = random.int(1, 120) * 1000
-      if (random.chance(0.2)) {
-        return {
-          title: '결제가 취소됐어요',
-          body: `${store} 결제 ${won(amount)}이 취소됐어요.`,
-          target: { type: 'payment', id: `tx-${index}` },
-        }
-      }
-      return {
-        title: '결제가 승인됐어요',
-        body: `${store} 결제 ${won(amount)}이 승인됐어요.`,
-        target: { type: 'payment', id: `tx-${index}` },
-      }
+      const tx = sources.transactionAt(atMs)
+      if (tx) return { category, ...paymentContent(tx) }
+      break
     }
     case 'settlement': {
-      const amount = random.int(10, 400) * 10_000
-      if (random.chance(0.25)) {
-        return {
-          title: '정산이 보류됐어요',
-          body: `${store} 정산금 ${won(amount)}이 보류됐어요. 정산 탭에서 이유를 확인해 주세요.`,
-          target: { type: 'settlement', id: `settle-${index}` },
-        }
-      }
-      return {
-        title: '정산금이 입금됐어요',
-        body: `${store} 정산금 ${won(amount)}이 등록된 계좌로 입금됐어요.`,
-        target: { type: 'settlement', id: `settle-${index}` },
-      }
+      const row = sources.settlementAt(atMs)
+      if (row) return { category, ...settlementContent(row) }
+      break
     }
     case 'notice':
       return {
+        category,
         title: '새 공지가 올라왔어요',
         body: '[예시] 화면 확인용 공지예요. 눌러서 내용을 확인해 보세요.',
         target: { type: 'notice', id: `notice-${random.int(1, NOTICE_ID_MAX)}` },
       }
     case 'security':
-      return random.chance(0.5)
-        ? {
-            title: '새 기기에서 로그인했어요',
-            body: '본인이 아니라면 앱 설정에서 비밀번호를 바꿔 주세요. (예시 알림)',
-          }
-        : {
-            title: '비밀번호를 바꾼 지 90일이 지났어요',
-            body: '안전을 위해 앱 설정에서 비밀번호를 바꿔 주세요. (예시 알림)',
-          }
+      break
   }
+  return { category: 'security', ...securityContent(random) }
 }
+
+/** 정산 입금일(한국 날짜 키)의 입금 시각. 더미 "지금"(9시)과 같은 시각으로 둔다(그날 아침 알림부터 그 입금을 가리킨다). */
+const depositMs = (row: SettlementDetail) => dummyNowMs(row.depositDate) - HOUR_MS
 
 let cache: { today: string; rows: DummyNotification[] } | null = null
 const readIds = new Set<string>()
@@ -107,16 +144,20 @@ function allNotifications(): DummyNotification[] {
   const random = createSeededRandom(20261206)
   const now = dummyNowMs(today)
   const oldest = now - (NOTIFICATION_RETENTION_DAYS - 1) * 24 * HOUR_MS
+  const sources: Sources = {
+    transactionAt: cursorOver(dummyTransactionRows(), (tx) => new Date(tx.approvedAt).getTime()),
+    // 입금 예정(아직 들어오지 않은 돈)은 알림이 없다.
+    settlementAt: cursorOver(dummySettlementRows(), depositMs, (row) => row.status !== 'scheduled'),
+  }
   const rows: DummyNotification[] = []
   let at = now - 51 * 60_000
   for (let index = 1; at > oldest; index += 1) {
     const roll = random.next()
     const category: NotificationCategory =
       roll < 0.45 ? 'payment' : roll < 0.7 ? 'settlement' : roll < 0.85 ? 'notice' : 'security'
-    const content = buildContent(category, index, random)
+    const content = buildContent(category, at, random, sources)
     rows.push({
       id: `ntf-${index}`,
-      category,
       createdAt: toKstLocalDateTime(at),
       // 최근 몇 건만 안 읽음, 그 뒤로는 드문드문.
       read: index > 3 && random.chance(0.9),

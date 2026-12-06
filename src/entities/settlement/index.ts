@@ -41,6 +41,8 @@ export {
   type DepositTrendMonths,
   type DepositTrendParams,
 } from './api/deposit-trend-api'
+/** 더미 전용(서버가 생기면 지운다): 알림 더미가 실제 있는 정산 id를 가리키게. */
+export { dummySettlementRows } from './api/settlement-dummy'
 export { SETTLEMENT_QUERY_KEYS } from './queries/query-keys'
 export {
   useDepositReportData,
