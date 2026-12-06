@@ -227,6 +227,7 @@ export function ListBody<T>({
               onLoadMore={() => void query.fetchNextPage()}
               endLabel={kind.endLabel && t(kind.endLabel)}
               skeletonIcon={kind.inset === 'icon'}
+              pageCount={query.data.pages.length}
             />
           }
         />
@@ -312,7 +313,8 @@ function TotalCard({ kind, total, busy, refresh }: TotalCardProps) {
         <>
           <p className="text-sm font-medium text-muted-foreground">{t(kind.total.label)}</p>
           {total ? <Amount value={total.amount} size="hero" /> : <Amount unavailable size="hero" />}
-          <p className="text-base font-semibold tabular-nums">
+          {/* 큰 글씨에서는 건수를 한 단계 내려 hero 금액과의 위계를 분명히 한다. */}
+          <p className="text-base font-semibold tabular-nums large-text:text-sm">
             {count}
             {total && total.canceledCount > 0 && (
               <span className="font-normal text-muted-foreground">

@@ -53,13 +53,7 @@ export function ScopePicker({ merchantOnly = false }: ScopePickerProps) {
         <ToolIcon icon={ChevronDown} className="text-muted-foreground" />
       </button>
       <Sheet open={open} onOpenChange={setOpen}>
-        <BottomSheetContent
-          // 검색칸이 자동 포커스되면 키보드가 올라와 목록을 가린다. 제목에 포커스를 둔다.
-          onOpenAutoFocus={(event) => {
-            event.preventDefault()
-            titleRef.current?.focus()
-          }}
-        >
+        <BottomSheetContent>
           <ScopeStep
             levels={merchantOnly ? MERCHANT_ONLY : scope.levels}
             value={scope.selected}

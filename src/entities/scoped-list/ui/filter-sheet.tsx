@@ -45,13 +45,7 @@ export function FilterSheet({ open, onOpenChange, kind, applied, merchantScope, 
   const titleRef = useRef<HTMLHeadingElement>(null)
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <BottomSheetContent
-        // 입력칸이 자동 포커스되면 키보드가 올라와 내용을 가린다. 제목에 포커스를 둔다.
-        onOpenAutoFocus={(event) => {
-          event.preventDefault()
-          titleRef.current?.focus()
-        }}
-      >
+      <BottomSheetContent>
         <FilterBody kind={kind} applied={applied} merchantScope={merchantScope} titleRef={titleRef} onApply={onApply} />
       </BottomSheetContent>
     </Sheet>
