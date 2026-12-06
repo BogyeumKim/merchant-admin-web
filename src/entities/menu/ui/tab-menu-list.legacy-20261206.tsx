@@ -3,7 +3,7 @@ import type { ComponentProps, ComponentType } from 'react'
 import { useAccountScopeData } from '@/entities/merchant'
 import { useT } from '@/shared/i18n'
 import { CardGrid, Section } from '@/shared/ui/card'
-import { ErrorState } from '@/shared/ui/error-state'
+import { ErrorState } from '@/shared/ui/error-state.legacy-20261207'
 import { RowList } from '@/shared/ui/list-row'
 
 import { blockedReason, resolveSections } from '../model/availability'

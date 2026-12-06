@@ -1,15 +1,15 @@
 import type { ReactNode } from 'react'
 import { Check, SearchX, Store } from 'lucide-react'
 
-import { asApiError } from '@/shared/api'
 import { cn } from '@/shared/lib/utils'
 import { Card } from '@/shared/ui/card'
 import { EmptyState } from '@/shared/ui/empty-state'
-import { ErrorState } from '@/shared/ui/error-state'
 import { ListRow, RowList } from '@/shared/ui/list-row'
 import { LoadMoreFooter } from '@/shared/ui/load-more-footer'
+import { RefreshStatus } from '@/shared/ui/refresh-status'
 import { ListSkeleton } from '@/shared/ui/skeleton'
 import { TextField } from '@/shared/ui/text-field'
+import { ValueUnavailableRows } from '@/shared/ui/value-unavailable'
 
 import type { PreviewMerchant, PreviewMerchantFilters } from '../api/preview-merchant-api'
 import { useDebouncedValue } from '../lib/use-debounced-value'
@@ -49,7 +49,7 @@ type MerchantResultsProps = {
 
 /**
  * 가맹점 검색 결과(서버 검색 + 무한 스크롤). 상태: 첫 로딩 스켈레톤 → 결과 수 → 목록(50개씩) → 하단(추가 로딩·재시도·끝).
- * 결과 없음·전체 실패는 이 부품이 그린다. 입력 중에는 이전 결과를 흐리게 남겨 둔다(keepPreviousData).
+ * 결과 없음·첫 목록 실패(배치 유지 + "-")는 이 부품이 그린다. 입력 중에는 이전 결과를 흐리게 남겨 둔다(keepPreviousData).
  *
  * 가상 스크롤은 쓰지 않는다: 50개씩 쌓이고 보통은 검색으로 좁히므로 행 수가 수백을 넘기 어렵다. 대신 화면 밖 행은
  * `content-visibility: auto`로 그리기를 건너뛴다(끝까지 내려도 1,284행 정도, 행마다 요소 10개 안쪽).
@@ -61,10 +61,18 @@ export function MerchantResults({ filters, keyword, action, leadingRow }: Mercha
 
   if (query.isPending) return <ListSkeleton rows={6} />
   if (query.isError && !query.data) {
+    // 실제 화면(entities/merchant의 MerchantResults)과 같은 실패 모양: 배치는 그대로, "N곳" 줄 자리에 "불러오지 못했어요 ↻" + 줄 모양에 "-".
     return (
-      <Card>
-        <ErrorState error={asApiError(query.error)} onRetry={() => void query.refetch()} />
-      </Card>
+      <div className="flex flex-col gap-3">
+        <RefreshStatus
+          className="-my-2 px-1"
+          updatedAt={query.dataUpdatedAt}
+          refreshing={query.isFetching}
+          failed
+          onRefresh={() => void query.refetch()}
+        />
+        <ValueUnavailableRows />
+      </div>
     )
   }
 

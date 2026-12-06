@@ -15,6 +15,8 @@ const MESSAGE_BY_CODE: Partial<Record<ApiError['code'], MessageKey>> = {
 }
 
 /**
+ * 이전 구현(2026-12-07 공용 UI에서 뺌). 지금 화면은 실패해도 배치를 두고 값 자리 "-" + `RefreshStatus`로 알린다.
+ * *.legacy-* 화면들이 컴파일되도록만 남긴다(새 코드는 import하지 않는다).
  * 조회 실패 화면. 서버 `message`는 쓰지 않고 `code`로 번역한다. 403 FORBIDDEN도 로그아웃 없이 여기서 끝난다.
  * 화면 전체 실패는 그대로, 카드 하나의 실패는 `<Card><ErrorState … /></Card>`로 감싼다.
  */
