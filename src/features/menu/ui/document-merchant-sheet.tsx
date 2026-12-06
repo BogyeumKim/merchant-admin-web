@@ -6,6 +6,7 @@ import { useT } from '@/shared/i18n'
 import { BottomSheetContent, BottomSheetHeader, SHEET_BODY_CLASS } from '@/shared/ui/bottom-sheet'
 import { ListRow } from '@/shared/ui/list-row'
 import { Sheet, SheetDescription } from '@/shared/ui/sheet'
+import { ToolIcon } from '@/shared/ui/tool-icon'
 
 type DocumentMerchantSheetProps = {
   open: boolean
@@ -57,11 +58,7 @@ export function DocumentMerchantSheet({ open, onOpenChange, value, onChange }: D
                   aria-label={[t('doc.allMerchants'), allSelected ? t('doc.form.selected') : null]
                     .filter(Boolean)
                     .join(', ')}
-                  trailing={
-                    allSelected ? (
-                      <Check className="size-5 shrink-0 text-foreground" strokeWidth={2.5} aria-hidden />
-                    ) : undefined
-                  }
+                  trailing={allSelected ? <ToolIcon icon={Check} className="text-foreground" /> : undefined}
                 />
               </li>
             }

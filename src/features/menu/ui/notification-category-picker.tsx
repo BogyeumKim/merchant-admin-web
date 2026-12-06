@@ -31,7 +31,7 @@ export function NotificationCategoryPicker({
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger className="group -mx-1 inline-flex max-w-full items-center gap-1 rounded-lg px-1 text-left hover:bg-muted/60 active:bg-muted">
+      <PopoverTrigger className="group -mx-1 inline-flex min-h-11 max-w-full items-center gap-1 rounded-lg px-1 text-left hover:bg-muted/60 active:bg-muted">
         {t(`notification.heading.${value}`)}
         <ToolIcon
           icon={ChevronDown}
@@ -66,7 +66,7 @@ export function NotificationCategoryPicker({
             >
               <IconBadge icon={NOTIFICATION_LOOK[choice].icon} tone={NOTIFICATION_LOOK[choice].tone} />
               <span className="min-w-0 flex-1 text-left">{t(`notification.category.${choice}`)}</span>
-              {choice === value && <ToolIcon icon={Check} className="size-5" />}
+              {choice === value && <ToolIcon icon={Check} />}
             </ToggleGroupItem>
           ))}
         </ToggleGroup>

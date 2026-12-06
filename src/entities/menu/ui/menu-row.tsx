@@ -5,6 +5,7 @@ import { useT } from '@/shared/i18n'
 import { IconBadge } from '@/shared/ui/icon-badge'
 import { ListRow } from '@/shared/ui/list-row'
 import { MetaLine } from '@/shared/ui/meta-line'
+import { ToolIcon } from '@/shared/ui/tool-icon'
 
 import { blockedReason } from '../model/availability'
 import { MENU_ACTIONS, type MenuItem } from '../model/catalog'
@@ -54,7 +55,7 @@ export function MenuRow({ item, status, to, onPress }: MenuRowProps) {
         title={title}
         description={keywords}
         href={item.href}
-        trailing={<ExternalLink className="size-5 shrink-0 text-muted-foreground" aria-hidden />}
+        trailing={<ToolIcon icon={ExternalLink} className="text-muted-foreground" />}
         aria-label={t('menu.externalLinkLabel', { title })}
       />
     )

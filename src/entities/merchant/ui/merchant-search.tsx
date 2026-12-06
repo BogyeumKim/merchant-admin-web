@@ -1,7 +1,6 @@
 import { useState, type ReactNode, type RefObject } from 'react'
 import { Check, SearchX, Store } from 'lucide-react'
 
-import { asApiError } from '@/shared/api'
 import { Message, useT } from '@/shared/i18n'
 import { formatNumber } from '@/shared/lib/format'
 import { useDebouncedValue } from '@/shared/lib/use-debounced-value'
@@ -10,11 +9,13 @@ import { useLocale } from '@/shared/model/prefs-store'
 import { Badge } from '@/shared/ui/badge'
 import { Card } from '@/shared/ui/card'
 import { EmptyState } from '@/shared/ui/empty-state'
-import { ErrorState } from '@/shared/ui/error-state'
 import { ListRow, RowList } from '@/shared/ui/list-row'
 import { LoadMoreFooter } from '@/shared/ui/load-more-footer'
+import { RefreshStatus } from '@/shared/ui/refresh-status'
+import { SearchField } from '@/shared/ui/search-field'
 import { ListSkeleton } from '@/shared/ui/skeleton'
-import { TextField } from '@/shared/ui/text-field'
+import { ToolIcon } from '@/shared/ui/tool-icon'
+import { ValueUnavailableRows } from '@/shared/ui/value-unavailable'
 
 import type { MerchantListItem } from '../api/merchant-list-api'
 import { isPaymentTypeCode, type FeatureKey } from '../model/feature-status'
@@ -98,18 +99,19 @@ export function MerchantSearch({
 /**
  * 검색칸만. 검색칸 옆에 다른 고정 요소(필터 시트의 단계 탭 등)를 함께 붙여야 할 때 `MerchantResults`와 나눠 쓴다.
  * 검색어 상태는 부르는 쪽이 가진다(입력 그대로 넘기면 디바운스·공백 제거는 `MerchantResults`가 한다).
+ * 모양은 앱 전체 검색칸(`SearchField`: 알약 + 돋보기 + 지우기)과 같다. 칸 이름은 스크린리더 라벨로만 둔다.
+ * 시트(흰 바탕) 안에서는 흰 알약이 바탕에 묻히므로 회색 면으로 둔다(바탕에 따라 CSS가 고른다, 부르는 쪽 분기 없음).
  */
 export function MerchantSearchField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   const t = useT()
   return (
-    <TextField
+    <SearchField
       label={t('merchant.search.label')}
-      type="search"
-      enterKeyHint="search"
-      autoComplete="off"
       placeholder={t('merchant.search.placeholder')}
+      clearLabel={t('menuSearch.clear')}
       value={value}
-      onChange={(event) => onChange(event.target.value)}
+      onValueChange={onChange}
+      className="in-data-[slot=sheet-content]:bg-muted dark:in-data-[slot=sheet-content]:bg-muted"
     />
   )
 }
@@ -140,10 +142,18 @@ export function MerchantResults({
 
   if (query.isPending) return <ListSkeleton rows={6} />
   if (query.isError && !query.data) {
+    // 못 불러와도 목록 자리는 그대로: "N곳" 줄 자리에 "불러오지 못했어요 ↻" + 줄 모양에 "-".
     return (
-      <Card>
-        <ErrorState error={asApiError(query.error)} onRetry={() => void query.refetch()} />
-      </Card>
+      <div className="flex flex-col gap-3">
+        <RefreshStatus
+          className={cn('-my-2 px-1', countClassName)}
+          updatedAt={query.dataUpdatedAt}
+          refreshing={query.isFetching}
+          failed
+          onRefresh={() => void query.refetch()}
+        />
+        <ValueUnavailableRows />
+      </div>
     )
   }
 
@@ -248,9 +258,7 @@ function MerchantRow({
       aria-label={[name, merchant.merchantId, typeLabel, selected ? t('merchant.search.selected') : null]
         .filter(Boolean)
         .join(', ')}
-      trailing={
-        selected ? <Check className="size-5 shrink-0 text-foreground" strokeWidth={2.5} aria-hidden /> : undefined
-      }
+      trailing={selected ? <ToolIcon icon={Check} className="text-foreground" /> : undefined}
     />
   )
 }
