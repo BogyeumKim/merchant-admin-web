@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Landmark } from 'lucide-react'
 
 import { useSettlementDetailData, type SettlementDetail } from '@/entities/settlement'
@@ -6,13 +7,20 @@ import { formatDayHeading } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
 import { Card, CardTitle, Section } from '@/shared/ui/card'
-import { ErrorState } from '@/shared/ui/error-state'
 import { ListRow, RowList } from '@/shared/ui/list-row'
 import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
+import { RefreshStatus } from '@/shared/ui/refresh-status'
 
 import { accountText, formatDateRange } from '../lib/settlement-format'
-import { DetailDivider, DetailHero, DetailHeroSkeleton, DetailRow, DetailRows } from '../ui/detail-rows'
+import {
+  DetailDivider,
+  DetailHero,
+  DetailHeroSkeleton,
+  DetailHeroUnavailable,
+  DetailRow,
+  DetailRows,
+} from '../ui/detail-rows'
 import { SettlementStatusBadge } from '../ui/status-badges'
 
 /**
@@ -21,27 +29,44 @@ import { SettlementStatusBadge } from '../ui/status-badges'
  */
 export function SettlementHistoryDetailPage({ id }: { id: string }) {
   const t = useT()
-  const { data, error, isPending, refetch } = useSettlementDetailData(id)
+  const query = useSettlementDetailData(id)
+  // 실패해도 같은 배치: 첫 카드 모양 그대로 값은 "-", 카드 안 "불러오지 못했어요 ↻"로 다시 부른다.
+  const refresh = (
+    <RefreshStatus
+      updatedAt={query.dataUpdatedAt}
+      refreshing={query.isFetching}
+      failed={query.isError}
+      onRefresh={() => void query.refetch()}
+      className="pt-1"
+    />
+  )
 
   return (
     <Page>
       <PageHeader title={t('settle.detail.title')} backTo="/settlement/history" />
       <PageContent>
-        {isPending ? (
-          <DetailHeroSkeleton rows={4} />
-        ) : error ? (
-          <Card padding="none">
-            <ErrorState error={error} onRetry={() => void refetch()} />
-          </Card>
+        {query.data ? (
+          <DetailBody detail={query.data} refresh={refresh} />
+        ) : query.isError ? (
+          <DetailHeroUnavailable
+            label={t('settle.detail.amount')}
+            rows={[
+              t('settle.detail.merchant'),
+              t('settle.detail.depositDate'),
+              t('settle.detail.salesPeriod'),
+              t('settle.detail.transactions'),
+            ]}
+            refresh={refresh}
+          />
         ) : (
-          <DetailBody detail={data} />
+          <DetailHeroSkeleton rows={4} />
         )}
       </PageContent>
     </Page>
   )
 }
 
-function DetailBody({ detail }: { detail: SettlementDetail }) {
+function DetailBody({ detail, refresh }: { detail: SettlementDetail; refresh: ReactNode }) {
   const t = useT()
   const locale = useLocale()
   const account = accountText(detail.account, t)
@@ -57,6 +82,7 @@ function DetailBody({ detail }: { detail: SettlementDetail }) {
       )}
 
       <DetailHero
+        refresh={refresh}
         label={t('settle.detail.amount')}
         amount={detail.amount}
         status={<SettlementStatusBadge status={detail.status} depositDate={detail.depositDate} />}
@@ -126,6 +152,7 @@ function DetailBody({ detail }: { detail: SettlementDetail }) {
       <Section title={t('settle.detail.account')} padding="list">
         <ListRow
           icon={Landmark}
+          iconTone="indigo"
           title={
             <>
               <span aria-hidden>{account.text}</span>

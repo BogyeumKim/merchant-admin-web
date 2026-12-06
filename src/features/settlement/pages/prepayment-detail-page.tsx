@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Landmark } from 'lucide-react'
 
 import { usePrepaymentDetailData, type PrepaymentDetail } from '@/entities/settlement'
@@ -5,41 +6,59 @@ import { useT } from '@/shared/i18n'
 import { formatDayHeading } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
-import { Card, Section } from '@/shared/ui/card'
+import { Section } from '@/shared/ui/card'
 import { EmptyState } from '@/shared/ui/empty-state'
-import { ErrorState } from '@/shared/ui/error-state'
 import { ListRow, RowList } from '@/shared/ui/list-row'
 import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
+import { RefreshStatus } from '@/shared/ui/refresh-status'
 
 import { accountText, formatMonthDay } from '../lib/settlement-format'
-import { DetailDivider, DetailHero, DetailHeroSkeleton, DetailRow } from '../ui/detail-rows'
+import { DetailDivider, DetailHero, DetailHeroSkeleton, DetailHeroUnavailable, DetailRow } from '../ui/detail-rows'
 import { PrepaymentStatusBadge } from '../ui/status-badges'
 
 /** `/settlement/prepayments/:itemId`: 선지급 한 건. 금액·이용료·상환 진행과 정산금 차감 일정. */
 export function PrepaymentDetailPage({ id }: { id: string }) {
   const t = useT()
-  const { data, error, isPending, refetch } = usePrepaymentDetailData(id)
+  const query = usePrepaymentDetailData(id)
+  // 실패해도 같은 배치: 첫 카드 모양 그대로 값은 "-", 카드 안 "불러오지 못했어요 ↻"로 다시 부른다.
+  const refresh = (
+    <RefreshStatus
+      updatedAt={query.dataUpdatedAt}
+      refreshing={query.isFetching}
+      failed={query.isError}
+      onRefresh={() => void query.refetch()}
+      className="pt-1"
+    />
+  )
 
   return (
     <Page>
       <PageHeader title={t('settle.pre.detail.title')} backTo="/settlement/prepayments" />
       <PageContent>
-        {isPending ? (
-          <DetailHeroSkeleton rows={6} />
-        ) : error ? (
-          <Card padding="none">
-            <ErrorState error={error} onRetry={() => void refetch()} />
-          </Card>
+        {query.data ? (
+          <DetailBody detail={query.data} refresh={refresh} />
+        ) : query.isError ? (
+          <DetailHeroUnavailable
+            label={t('settle.pre.detail.amount')}
+            rows={[
+              t('settle.pre.detail.requestedDate'),
+              t('settle.pre.detail.fee'),
+              t('settle.pre.detail.repayTotal'),
+              t('settle.pre.detail.repaid'),
+              t('settle.pre.detail.remaining'),
+            ]}
+            refresh={refresh}
+          />
         ) : (
-          <DetailBody detail={data} />
+          <DetailHeroSkeleton rows={6} />
         )}
       </PageContent>
     </Page>
   )
 }
 
-function DetailBody({ detail }: { detail: PrepaymentDetail }) {
+function DetailBody({ detail, refresh }: { detail: PrepaymentDetail; refresh: ReactNode }) {
   const t = useT()
   const locale = useLocale()
   const account = accountText(detail.account, t)
@@ -49,6 +68,7 @@ function DetailBody({ detail }: { detail: PrepaymentDetail }) {
   return (
     <>
       <DetailHero
+        refresh={refresh}
         label={t('settle.pre.detail.amount')}
         amount={detail.amount}
         status={
@@ -106,6 +126,7 @@ function DetailBody({ detail }: { detail: PrepaymentDetail }) {
         <Section title={t('settle.pre.detail.account')} padding="list">
           <ListRow
             icon={Landmark}
+            iconTone="indigo"
             title={
               <>
                 <span aria-hidden>{account.text}</span>

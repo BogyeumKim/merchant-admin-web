@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { BadgePercent } from 'lucide-react'
 
-import { useVatReportData, type VatAmount, type VatReport } from '@/entities/settlement'
+import { useVatReportData, VAT_METHODS, type VatAmount, type VatReport } from '@/entities/settlement'
 import { Message, useT } from '@/shared/i18n'
 import { todayKey } from '@/shared/lib/date'
 import { cn } from '@/shared/lib/utils'
@@ -9,17 +9,18 @@ import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
 import { Card, Section } from '@/shared/ui/card'
 import { EmptyState } from '@/shared/ui/empty-state'
-import { ErrorState } from '@/shared/ui/error-state'
 import { ListRow, RowList } from '@/shared/ui/list-row'
 import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { PeriodPickerSheet, type PeriodPickerGroup } from '@/shared/ui/period-picker-sheet'
 import { PeriodStepper } from '@/shared/ui/period-stepper'
+import { RefreshStatus } from '@/shared/ui/refresh-status'
 import { Skeleton } from '@/shared/ui/skeleton'
 
 import { formatMonth } from '../lib/settlement-format'
 import { useRememberedPeriod } from '../model/period-store'
 import { DetailRow, DetailRows } from '../ui/detail-rows'
+import { Unavailable } from '../ui/load-failed'
 import { VatFilingSchedule } from '../ui/vat-filing-schedule'
 
 /** 부가세 경정청구 기간(5년)에 맞춰 5년 전까지 거슬러 본다. */
@@ -56,7 +57,8 @@ export function VatReportPage() {
   const { year, half } = parseHalf(period)
   const periodLabel = t('settle.vat.period', { year, half })
 
-  const { data, error, isPending, isPlaceholderData, refetch } = useVatReportData({ year, half })
+  const query = useVatReportData({ year, half })
+  const { data, isPlaceholderData } = query
   const inProgress = period === current
 
   const pickerGroups: PeriodPickerGroup[] = Array.from({ length: YEARS_BACK + 1 }, (_, index) => {
@@ -89,6 +91,14 @@ export function VatReportPage() {
           pickerLabel={t('settle.vat.pickPeriodLabel', { period: periodLabel })}
           nextBlockedNote={t('settle.vat.latestPeriod')}
         />
+        {/* 이 화면은 합계 카드가 없어 기간 줄 바로 아래가 맨 위 요약 자리다. */}
+        <RefreshStatus
+          updatedAt={query.dataUpdatedAt}
+          refreshing={query.isFetching}
+          failed={query.isError}
+          onRefresh={() => void query.refetch()}
+          className="-mt-3 justify-center"
+        />
         <PeriodPickerSheet
           open={pickerOpen}
           onOpenChange={setPickerOpen}
@@ -102,12 +112,13 @@ export function VatReportPage() {
           }}
         />
 
-        {isPending ? (
-          <VatSkeleton />
-        ) : error ? (
-          <Card padding="none">
-            <ErrorState error={error} onRetry={() => void refetch()} />
-          </Card>
+        {!data ? (
+          // 실패해도 같은 배치: 결제수단 묶음 이름만 두고 값은 "-"(알림·다시 부르기는 위 "불러오지 못했어요 ↻").
+          query.isError ? (
+            <VatUnavailable />
+          ) : (
+            <VatSkeleton />
+          )
         ) : data.months.length === 0 ? (
           <Card padding="none">
             <EmptyState icon={BadgePercent} title={t('settle.vat.emptyPeriod', { period: periodLabel })} />
@@ -140,6 +151,26 @@ function VatSkeleton() {
         </div>
       ))}
     </Card>
+  )
+}
+
+function VatUnavailable() {
+  const t = useT()
+  return (
+    <Section title={t('settle.vat.byMethod')} padding="none">
+      <ul className="[&>li+li]:border-t [&>li+li]:border-separator">
+        {VAT_METHODS.map((method) => (
+          <li key={method} className="flex flex-col gap-3 p-6">
+            <h3 className="text-base font-semibold">{t(`settle.vat.method.${method}`)}</h3>
+            <DetailRows className="gap-2">
+              <DetailRow label={t('settle.vat.supply')} value={<Unavailable />} />
+              <DetailRow label={t('settle.vat.vat')} value={<Unavailable />} />
+              <DetailRow label={t('settle.vat.total')} value={<Unavailable />} />
+            </DetailRows>
+          </li>
+        ))}
+      </ul>
+    </Section>
   )
 }
 

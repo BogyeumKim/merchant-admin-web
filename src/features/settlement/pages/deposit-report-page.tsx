@@ -1,6 +1,12 @@
+import type { ReactNode } from 'react'
 import { CalendarClock } from 'lucide-react'
 
-import { DEPOSIT_REPORT_KINDS, useDepositReportData, type DepositReport } from '@/entities/settlement'
+import {
+  DEPOSIT_REPORT_KINDS,
+  useDepositReportData,
+  type DepositReport,
+  type DepositReportKind,
+} from '@/entities/settlement'
 import { useT } from '@/shared/i18n'
 import { formatDayHeading } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
@@ -9,26 +15,21 @@ import { Amount } from '@/shared/ui/amount'
 import { Badge } from '@/shared/ui/badge'
 import { Card } from '@/shared/ui/card'
 import { EmptyState } from '@/shared/ui/empty-state'
-import { ErrorState } from '@/shared/ui/error-state'
 import { ListRow, RowList } from '@/shared/ui/list-row'
 import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
+import { RefreshStatus } from '@/shared/ui/refresh-status'
 import { ListSkeleton, Skeleton } from '@/shared/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs'
 
 import { addMonthKey, currentMonthKey, formatMonthLabel } from '../lib/settlement-format'
 import { useRememberedPeriod } from '../model/period-store'
+import { LINE_TABS_LIST_CLASS, LINE_TABS_TRIGGER_CLASS } from '../ui/line-tabs'
+import { AmountOrUnavailable, UnavailableRows } from '../ui/load-failed'
 import { MonthStepper } from '../ui/month-stepper'
 
 /** 지난 12개월까지 거슬러 볼 수 있다. 앞으로 올 달은 보지 않는다(이번 달의 남은 예정은 이번 달 [입금 예정] 탭). */
 const MONTHS_BACK = 12
-
-/**
- * 탭(shadcn Tabs line)을 토스 소비 화면 탭처럼: 글자 탭 + 아래 밑줄, 큰 글씨에서 늘어나게 높이를 풀고 44px 이상.
- * 받은 원본(tabs.tsx)은 고치지 않고 사용처 className으로 덮는다.
- */
-const TABS_LIST_CLASS = 'w-full gap-0 border-b border-separator p-0 group-data-horizontal/tabs:h-auto'
-const TABS_TRIGGER_CLASS = 'min-h-11 flex-1 px-2 py-2 text-base whitespace-normal data-active:font-semibold'
 
 /**
  * `/settlement/deposit-report`: "◀ 12월 ▶" → [입금 예정 | 입금 완료] 탭 → 탭 기준 달 합계 → 일별 줄.
@@ -41,7 +42,8 @@ export function DepositReportPage() {
   const thisMonth = currentMonthKey()
   const [view, setView] = useRememberedPeriod('depositReport', () => ({ month: thisMonth, kind: 'scheduled' }))
   const { month, kind } = view
-  const { data, error, isPending, isPlaceholderData, refetch } = useDepositReportData({ month, kind })
+  const query = useDepositReportData({ month, kind })
+  const { data, isPending, isPlaceholderData } = query
   const monthLabel = formatMonthLabel(month, locale, thisMonth)
 
   return (
@@ -63,9 +65,9 @@ export function DepositReportPage() {
           }}
           className="gap-6"
         >
-          <TabsList variant="line" aria-label={t('settle.report.kind')} className={TABS_LIST_CLASS}>
+          <TabsList variant="line" aria-label={t('settle.report.kind')} className={LINE_TABS_LIST_CLASS}>
             {DEPOSIT_REPORT_KINDS.map((value) => (
-              <TabsTrigger key={value} value={value} className={TABS_TRIGGER_CLASS}>
+              <TabsTrigger key={value} value={value} className={LINE_TABS_TRIGGER_CLASS}>
                 {t(`settle.report.kind.${value}`)}
               </TabsTrigger>
             ))}
@@ -74,16 +76,26 @@ export function DepositReportPage() {
           <TabsContent value={kind} className="flex flex-col gap-6 text-base">
             {isPending ? (
               <ReportSkeleton />
-            ) : error ? (
-              <Card padding="none">
-                <ErrorState error={error} onRetry={() => void refetch()} />
-              </Card>
             ) : (
               <div
                 aria-busy={isPlaceholderData}
                 className={cn('flex flex-col gap-6 transition-opacity', isPlaceholderData && 'opacity-60')}
               >
-                <ReportBody report={data} monthLabel={monthLabel} />
+                {/* 실패해도 같은 배치: 합계는 "-", 목록 자리는 "-" 줄, 합계 카드 줄만 "불러오지 못했어요 ↻". */}
+                <ReportBody
+                  kind={kind}
+                  report={data}
+                  monthLabel={monthLabel}
+                  refresh={
+                    <RefreshStatus
+                      updatedAt={query.dataUpdatedAt}
+                      refreshing={query.isFetching}
+                      failed={query.isError}
+                      onRefresh={() => void query.refetch()}
+                      className="pt-1"
+                    />
+                  }
+                />
               </div>
             )}
           </TabsContent>
@@ -95,18 +107,32 @@ export function DepositReportPage() {
   )
 }
 
-function ReportBody({ report, monthLabel }: { report: DepositReport; monthLabel: string }) {
+type ReportBodyProps = {
+  kind: DepositReportKind
+  /** 못 불러왔으면 없음: 값 자리만 "-"로 채운다. */
+  report: DepositReport | undefined
+  monthLabel: string
+  /** 합계 카드 맨 아래 "13:07 기준 ↻" */
+  refresh: ReactNode
+}
+
+function ReportBody({ kind, report, monthLabel, refresh }: ReportBodyProps) {
   const t = useT()
   const locale = useLocale()
   return (
     <>
       <Card aria-live="polite" aria-atomic className="gap-1">
-        <p className="text-sm font-medium text-muted-foreground">{t(`settle.report.total.${report.kind}`)}</p>
-        <Amount size="hero" value={report.total} />
-        <p className="text-sm text-muted-foreground">{t('settle.report.days', { count: report.days.length })}</p>
+        <p className="text-sm font-medium text-muted-foreground">{t(`settle.report.total.${kind}`)}</p>
+        <AmountOrUnavailable size="hero" value={report?.total} />
+        {report && (
+          <p className="text-sm text-muted-foreground">{t('settle.report.days', { count: report.days.length })}</p>
+        )}
+        {refresh}
       </Card>
 
-      {report.days.length === 0 ? (
+      {!report ? (
+        <UnavailableRows />
+      ) : report.days.length === 0 ? (
         <Card padding="none">
           <EmptyState
             icon={CalendarClock}

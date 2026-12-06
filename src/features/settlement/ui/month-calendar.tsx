@@ -16,7 +16,7 @@ type CalendarDay = SettlementCalendar['days'][number]
 
 /**
  * 날짜 칸 표시 종류. 한 날에 여럿이면 보류 → 예정 → 완료 순으로 하나만 고른다(손이 가야 하는 것을 먼저).
- * 칸 안 금액도 이 종류의 금액만 쓴다: 보류 표시 칸에 그날 전체 입금을 적으면 위 합계 카드의 "보류" 금액과 어긋난다
+ * 칸 안 금액도 이 종류의 금액만 쓴다: 보류 표시 칸에 그날 전체 입금을 적으면 보류 탭의 합계 금액과 어긋난다
  * (같은 날 다른 가맹점은 입금 완료). 그날의 나머지 입금은 아래 목록의 그날 묶음에 있다.
  */
 export type DepositMarkKind = 'held' | 'scheduled' | 'paid'
@@ -54,7 +54,9 @@ function DepositMark({ kind }: { kind: DepositMarkKind }) {
   return <span aria-hidden className={cn('inline-block size-1.5 shrink-0', MARK_CLASS[kind])} />
 }
 
-/** 표시 + 이름(합계 카드 줄 이름). 달력 칸과 같은 표시라 범례를 겸한다. */
+const LEGEND_KINDS: readonly DepositMarkKind[] = ['paid', 'scheduled', 'held']
+
+/** 표시 + 이름. 달력 아래 범례에 쓴다. */
 export function DepositMarkLabel({ kind }: { kind: DepositMarkKind }) {
   const t = useT()
   return (
@@ -251,15 +253,25 @@ export function MonthCalendar({
         classNames={CALENDAR_CLASS_NAMES}
         className="bg-transparent p-0"
       />
-      <Button
-        variant="ghost"
-        onClick={() => onExpandedChange(!expanded)}
-        aria-expanded={expanded}
-        aria-label={t(expanded ? 'settle.cal.collapse' : 'settle.cal.expand')}
-        className="mt-1 min-h-11 w-full rounded-xl text-muted-foreground"
-      >
-        {expanded ? <ChevronUp aria-hidden /> : <ChevronDown aria-hidden />}
-      </Button>
+      {/* 범례(칸 표시의 뜻) + 펼치기. 범례는 화면에 보이는 설명일 뿐이라 스크린리더는 칸 이름("입금 예정")으로 읽는다. */}
+      <div className="mt-1 flex items-center justify-between gap-2 pl-3">
+        <p aria-hidden className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+          {LEGEND_KINDS.map((kind) => (
+            <DepositMarkLabel key={kind} kind={kind} />
+          ))}
+        </p>
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => onExpandedChange(!expanded)}
+          aria-expanded={expanded}
+          aria-label={t(expanded ? 'settle.cal.collapse' : 'settle.cal.expand')}
+          className="text-muted-foreground"
+        >
+          {/* 도구 아이콘은 무채색 24px(사용자 지시 2026-12-06) */}
+          {expanded ? <ChevronUp aria-hidden className="size-6" /> : <ChevronDown aria-hidden className="size-6" />}
+        </Button>
+      </div>
     </CalendarCellContext>
   )
 }

@@ -2,10 +2,11 @@ import type { ReactNode } from 'react'
 
 import { useT } from '@/shared/i18n'
 import { cn } from '@/shared/lib/utils'
-import { Amount } from '@/shared/ui/amount'
 import { Card } from '@/shared/ui/card'
 import { Separator } from '@/shared/ui/separator'
 import { Skeleton } from '@/shared/ui/skeleton'
+
+import { AmountOrUnavailable, Unavailable } from './load-failed'
 
 /** 이름–값 목록(`dl`). 카드(`Card`) 안에 둔다. 큰 글씨에서 값이 넘치면 다음 줄로 내려간다(가로 스크롤 없음). */
 export function DetailRows({ children, className }: { children: ReactNode; className?: string }) {
@@ -50,9 +51,12 @@ export function DetailDivider() {
 type DetailHeroProps = {
   /** 큰 금액 위 작은 이름(예: "입금액") */
   label: string
-  amount: number
-  /** 금액 아래 상태(`SettlementStatusBadge` 등: 평상 상태는 회색 글자, 예외는 배지) */
-  status: ReactNode
+  /** 못 불러왔으면 없음("-") */
+  amount: number | undefined
+  /** 금액 아래 상태(`SettlementStatusBadge` 등: 평상 상태는 회색 글자, 예외는 배지). 못 불러왔으면 없음. */
+  status?: ReactNode
+  /** 금액·상태 아래 "13:07 기준 ↻"(`RefreshStatus`) */
+  refresh: ReactNode
   /** 구분선 아래 이름–값 줄(`DetailRow`) */
   children: ReactNode
 }
@@ -61,13 +65,14 @@ type DetailHeroProps = {
  * 상세 첫 카드(토스·SOL 상세): 이름 → 큰 금액 → 상태, 구분선 아래 이름–값 줄.
  * 정산 상세·선지급 상세가 같이 쓴다. 증빙·서류·계좌 같은 줄은 이 카드 아래 따로 이어서 둔다.
  */
-export function DetailHero({ label, amount, status, children }: DetailHeroProps) {
+export function DetailHero({ label, amount, status, refresh, children }: DetailHeroProps) {
   return (
     <Card>
       <div className="flex flex-col items-start gap-1">
         <p className="text-sm font-medium text-muted-foreground">{label}</p>
-        <Amount size="hero" value={amount} />
-        <div className="self-stretch pt-1">{status}</div>
+        <AmountOrUnavailable size="hero" value={amount} />
+        {status && <div className="self-stretch pt-1">{status}</div>}
+        {refresh}
       </div>
       <DetailDivider />
       <DetailRows>{children}</DetailRows>
@@ -96,5 +101,27 @@ export function DetailHeroSkeleton({ rows = 3 }: { rows?: number }) {
         ))}
       </Card>
     </div>
+  )
+}
+
+/**
+ * 상세를 못 불러왔을 때: 첫 카드 모양 그대로 이름만 두고 값 자리는 "-"(배치를 오류 화면으로 바꾸지 않는다).
+ * 실패 알림·다시 부르기는 카드 안 `RefreshStatus`("불러오지 못했어요 ↻").
+ */
+export function DetailHeroUnavailable({
+  label,
+  rows,
+  refresh,
+}: {
+  label: string
+  rows: readonly string[]
+  refresh: ReactNode
+}) {
+  return (
+    <DetailHero label={label} amount={undefined} refresh={refresh}>
+      {rows.map((row) => (
+        <DetailRow key={row} label={row} value={<Unavailable />} />
+      ))}
+    </DetailHero>
   )
 }
