@@ -528,7 +528,6 @@ export const en = {
   'settle.accountLabel': '{bank} account ending in {last4}',
   'settle.count': { one: '{count} payment', other: '{count} payments' },
   'settle.bankNotice': 'The deposit date may shift by a day or two depending on the bank.',
-  'settle.unavailable': 'Couldn’t load',
   'settle.cal.tabs': 'Deposit status',
   'settle.cal.all': 'All',
   'settle.cal.totalOf.scheduled': 'Scheduled in {month}',

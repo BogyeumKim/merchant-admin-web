@@ -518,7 +518,6 @@ export const ko: Messages = {
   'settle.accountLabel': '{bank} 계좌, 끝자리 {last4}',
   'settle.count': { other: '{count}건' },
   'settle.bankNotice': '입금일은 은행 사정으로 하루 이틀 달라질 수 있어요',
-  'settle.unavailable': '불러오지 못함',
   'settle.cal.tabs': '입금 상태',
   'settle.cal.all': '전체',
   'settle.cal.totalOf.scheduled': '{month} 입금 예정',

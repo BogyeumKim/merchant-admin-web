@@ -1,6 +1,8 @@
 import { useT } from '@/shared/i18n'
 import { cn } from '@/shared/lib/utils'
 
+import { Card } from './card'
+
 /**
  * 불러오지 못한 값 자리(사용자 지시 2026-12-06): 화면 배치는 그대로 두고 값만 "-"로 채운다.
  * 눈에는 "-", 스크린리더는 "불러오지 못함"을 읽는다. 실패 사실과 다시 불러오기는 화면 위 `RefreshStatus` 줄이 맡는다.
@@ -13,5 +15,27 @@ export function ValueUnavailable({ className }: { className?: string }) {
       <span aria-hidden>-</span>
       <span className="sr-only">{t('common.unavailable')}</span>
     </span>
+  )
+}
+
+/**
+ * 목록을 못 불러왔을 때 목록 자리: 줄 모양 그대로 양쪽 값만 "-"로 채운 카드(줄 수는 스켈레톤과 같게).
+ * 화면 배치를 오류 화면으로 바꾸지 않는다. 스크린리더는 카드 하나를 "불러오지 못함"으로 읽는다.
+ */
+export function ValueUnavailableRows({ rows = 3 }: { rows?: number }) {
+  const t = useT()
+  return (
+    <Card padding="list" aria-label={t('common.unavailable')} role="group">
+      {Array.from({ length: rows }, (_, index) => (
+        <div
+          key={index}
+          aria-hidden
+          className="flex min-h-18 items-center justify-between gap-4 px-6 py-4 text-muted-foreground [&+&]:border-t [&+&]:border-separator"
+        >
+          <span className="text-base font-semibold">-</span>
+          <span className="text-base font-semibold">-</span>
+        </div>
+      ))}
+    </Card>
   )
 }

@@ -16,11 +16,11 @@ import { PeriodPickerSheet, type PeriodPickerGroup } from '@/shared/ui/period-pi
 import { PeriodStepper } from '@/shared/ui/period-stepper'
 import { RefreshStatus } from '@/shared/ui/refresh-status'
 import { Skeleton } from '@/shared/ui/skeleton'
+import { ValueUnavailable } from '@/shared/ui/value-unavailable'
 
 import { formatMonth } from '../lib/settlement-format'
 import { useRememberedPeriod } from '../model/period-store'
 import { DetailRow, DetailRows } from '../ui/detail-rows'
-import { Unavailable } from '../ui/load-failed'
 import { VatFilingSchedule } from '../ui/vat-filing-schedule'
 
 /** 부가세 경정청구 기간(5년)에 맞춰 5년 전까지 거슬러 본다. */
@@ -163,9 +163,9 @@ function VatUnavailable() {
           <li key={method} className="flex flex-col gap-3 p-6">
             <h3 className="text-base font-semibold">{t(`settle.vat.method.${method}`)}</h3>
             <DetailRows className="gap-2">
-              <DetailRow label={t('settle.vat.supply')} value={<Unavailable />} />
-              <DetailRow label={t('settle.vat.vat')} value={<Unavailable />} />
-              <DetailRow label={t('settle.vat.total')} value={<Unavailable />} />
+              <DetailRow label={t('settle.vat.supply')} value={<ValueUnavailable />} />
+              <DetailRow label={t('settle.vat.vat')} value={<ValueUnavailable />} />
+              <DetailRow label={t('settle.vat.total')} value={<ValueUnavailable />} />
             </DetailRows>
           </li>
         ))}

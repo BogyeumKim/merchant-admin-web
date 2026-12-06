@@ -2,11 +2,11 @@ import type { ReactNode } from 'react'
 
 import { useT } from '@/shared/i18n'
 import { cn } from '@/shared/lib/utils'
+import { Amount } from '@/shared/ui/amount'
 import { Card } from '@/shared/ui/card'
 import { Separator } from '@/shared/ui/separator'
 import { Skeleton } from '@/shared/ui/skeleton'
-
-import { AmountOrUnavailable, Unavailable } from './load-failed'
+import { ValueUnavailable } from '@/shared/ui/value-unavailable'
 
 /** 이름–값 목록(`dl`). 카드(`Card`) 안에 둔다. 큰 글씨에서 값이 넘치면 다음 줄로 내려간다(가로 스크롤 없음). */
 export function DetailRows({ children, className }: { children: ReactNode; className?: string }) {
@@ -70,7 +70,7 @@ export function DetailHero({ label, amount, status, refresh, children }: DetailH
     <Card>
       <div className="flex flex-col items-start gap-1">
         <p className="text-sm font-medium text-muted-foreground">{label}</p>
-        <AmountOrUnavailable size="hero" value={amount} />
+        {amount === undefined ? <Amount unavailable size="hero" /> : <Amount value={amount} size="hero" />}
         {status && <div className="self-stretch pt-1">{status}</div>}
         {refresh}
       </div>
@@ -120,7 +120,7 @@ export function DetailHeroUnavailable({
   return (
     <DetailHero label={label} amount={undefined} refresh={refresh}>
       {rows.map((row) => (
-        <DetailRow key={row} label={row} value={<Unavailable />} />
+        <DetailRow key={row} label={row} value={<ValueUnavailable />} />
       ))}
     </DetailHero>
   )

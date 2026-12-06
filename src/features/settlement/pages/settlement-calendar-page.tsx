@@ -24,11 +24,12 @@ import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { RefreshStatus } from '@/shared/ui/refresh-status'
 import { ListSkeleton, Skeleton } from '@/shared/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs'
+import { ValueUnavailableRows } from '@/shared/ui/value-unavailable'
 
 import { addMonthKey, currentMonthKey, formatMonth, formatMonthLabel } from '../lib/settlement-format'
 import { useRememberedPeriod, type CalendarTab } from '../model/period-store'
 import { LINE_TABS_LIST_CLASS, LINE_TABS_TRIGGER_CLASS } from '../ui/line-tabs'
-import { AmountOrUnavailable, UnavailableRows } from '../ui/load-failed'
+
 import { MonthCalendar } from '../ui/month-calendar'
 import { MonthStepper } from '../ui/month-stepper'
 import { SettlementRow } from '../ui/settlement-row'
@@ -169,8 +170,10 @@ export function SettlementCalendarPage() {
               </p>
               {calendar.isPending ? (
                 <Skeleton className="h-8 w-1/2" />
+              ) : calendarData ? (
+                <Amount value={amountOf(calendarData.totals, tab)} size="hero" />
               ) : (
-                <AmountOrUnavailable size="hero" value={calendarData && amountOf(calendarData.totals, tab)} />
+                <Amount unavailable size="hero" />
               )}
               <RefreshStatus
                 updatedAt={calendar.dataUpdatedAt}
@@ -237,7 +240,7 @@ function MonthDeposits({ tab, monthLabel, showMerchant, calendar, query }: Month
 
   if (!query.data) {
     return query.isError ? (
-      <UnavailableRows />
+      <ValueUnavailableRows />
     ) : (
       <div className="flex flex-col gap-2">
         <Skeleton className="mx-1 mt-2 h-4 w-32" />

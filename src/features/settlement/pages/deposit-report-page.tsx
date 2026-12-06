@@ -21,11 +21,11 @@ import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { RefreshStatus } from '@/shared/ui/refresh-status'
 import { ListSkeleton, Skeleton } from '@/shared/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs'
+import { ValueUnavailableRows } from '@/shared/ui/value-unavailable'
 
 import { addMonthKey, currentMonthKey, formatMonthLabel } from '../lib/settlement-format'
 import { useRememberedPeriod } from '../model/period-store'
 import { LINE_TABS_LIST_CLASS, LINE_TABS_TRIGGER_CLASS } from '../ui/line-tabs'
-import { AmountOrUnavailable, UnavailableRows } from '../ui/load-failed'
 import { MonthStepper } from '../ui/month-stepper'
 
 /** 지난 12개월까지 거슬러 볼 수 있다. 앞으로 올 달은 보지 않는다(이번 달의 남은 예정은 이번 달 [입금 예정] 탭). */
@@ -123,7 +123,7 @@ function ReportBody({ kind, report, monthLabel, refresh }: ReportBodyProps) {
     <>
       <Card aria-live="polite" aria-atomic className="gap-1">
         <p className="text-sm font-medium text-muted-foreground">{t(`settle.report.total.${kind}`)}</p>
-        <AmountOrUnavailable size="hero" value={report?.total} />
+        {report ? <Amount value={report.total} size="hero" /> : <Amount unavailable size="hero" />}
         {report && (
           <p className="text-sm text-muted-foreground">{t('settle.report.days', { count: report.days.length })}</p>
         )}
@@ -131,7 +131,7 @@ function ReportBody({ kind, report, monthLabel, refresh }: ReportBodyProps) {
       </Card>
 
       {!report ? (
-        <UnavailableRows />
+        <ValueUnavailableRows />
       ) : report.days.length === 0 ? (
         <Card padding="none">
           <EmptyState
