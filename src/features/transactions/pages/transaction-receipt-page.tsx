@@ -1,0 +1,112 @@
+import {
+  DetailError,
+  DetailList,
+  DetailSkeleton,
+  formatInstallment,
+  issuerLabelKey,
+  PAYMENT_METHOD_LABEL,
+  StatusMark,
+  TRANSACTION_STATUS_BADGE,
+  useTransactionReceiptData,
+  type TransactionReceipt,
+} from '@/entities/transaction'
+import { useT } from '@/shared/i18n'
+import { formatDateTime } from '@/shared/lib/format'
+import { useLocale } from '@/shared/model/prefs-store'
+import { Amount } from '@/shared/ui/amount'
+import { Card } from '@/shared/ui/card'
+import { Notice } from '@/shared/ui/notice'
+import { Page, PageContent, PageHeader } from '@/shared/ui/page'
+import { RefreshStatus } from '@/shared/ui/refresh-status'
+
+type ReceiptQuery = ReturnType<typeof useTransactionReceiptData>
+
+/**
+ * `/transactions/history/:itemId/receipt`: 거래 한 건의 웹 영수증(매출전표). 공유 버튼은 두지 않는다(사용자 결정 2026-12-06).
+ * 거래 상세의 자식 화면이라 넓은 창에서는 오른쪽 칸 안에서 열리고 칸 안 [뒤로]로 상세에 돌아간다(`ListDetailLayout`).
+ * 앱이 이 주소를 직접 열 수는 없다(`resolveNavPath`는 `/<tab>/<menuId>/<itemId>`까지): 늘 거래 상세에서 들어온다.
+ * 영수증 모양 = 카드 하나에 [상호 · 사업자 정보] / [결제 정보] / [금액, 합계 굵게]를 점선으로 나눈다.
+ */
+export function TransactionReceiptPage({ id }: { id: string }) {
+  const t = useT()
+  const query = useTransactionReceiptData(id)
+
+  return (
+    <Page>
+      <PageHeader title={t('tx.detail.salesSlip')} backTo={`/transactions/history/${encodeURIComponent(id)}`} />
+      <PageContent>
+        {query.isPending ? (
+          <DetailSkeleton />
+        ) : query.isError ? (
+          // 404는 빈 상태 안내, 그 밖의 실패는 값 "-" + "불러오지 못했어요 ↻"(상세 화면과 같은 규칙).
+          <DetailError error={query.error} query={query} />
+        ) : (
+          <Receipt receipt={query.data} query={query} />
+        )}
+      </PageContent>
+    </Page>
+  )
+}
+
+function Receipt({ receipt, query }: { receipt: TransactionReceipt; query: ReceiptQuery }) {
+  const t = useT()
+  const locale = useLocale()
+  const status = TRANSACTION_STATUS_BADGE[receipt.status]
+  const canceled = receipt.status === 'canceled'
+
+  return (
+    <>
+      <Card padding="none" className="divide-y divide-dashed divide-separator">
+        <div className="pt-4 pb-2">
+          <div className="flex flex-col items-start gap-1 px-6 pt-2 pb-1">
+            <h2 className="text-lg font-bold break-words">{receipt.merchantName}</h2>
+            {/* 승인은 쓰지 않고 취소·부분 취소만 보인다(영수증의 평상 상태는 승인). */}
+            {receipt.status !== 'approved' && <StatusMark label={t(status.label)} tone={status.tone} />}
+          </div>
+          <DetailList
+            items={[
+              { label: t('tx.receipt.businessNumber'), value: receipt.maskedBusinessNumber },
+              { label: t('tx.receipt.representative'), value: receipt.maskedRepresentative },
+            ]}
+          />
+        </div>
+        <div className="py-2">
+          <DetailList
+            items={[
+              { label: t('tx.receipt.paidAt'), value: formatDateTime(receipt.approvedAt, locale) },
+              { label: t('tx.detail.method'), value: t(PAYMENT_METHOD_LABEL[receipt.method]) },
+              receipt.issuer !== null && { label: t(issuerLabelKey(receipt.method)), value: receipt.issuer },
+              receipt.maskedCardNumber !== null && {
+                label: t('tx.detail.cardNumber'),
+                value: receipt.maskedCardNumber,
+              },
+              { label: t('tx.detail.installment'), value: formatInstallment(t, receipt.installmentMonths, locale) },
+              { label: t('tx.detail.approvalNumber'), value: receipt.approvalNumber },
+            ]}
+          />
+        </div>
+        <div className="py-2">
+          <DetailList
+            items={[
+              { label: t('tx.detail.supplyAmount'), value: <Amount value={receipt.supplyAmount} /> },
+              { label: t('tx.detail.vat'), value: <Amount value={receipt.vatAmount} /> },
+              {
+                label: t('tx.receipt.total'),
+                value: <Amount value={receipt.amount} canceled={canceled} className="text-lg font-bold" />,
+              },
+            ]}
+          />
+        </div>
+        <div className="px-6 py-4">
+          <RefreshStatus
+            updatedAt={query.dataUpdatedAt}
+            refreshing={query.isFetching}
+            failed={query.isError}
+            onRefresh={() => void query.refetch()}
+          />
+        </div>
+      </Card>
+      <Notice>{t('tx.receipt.notice')}</Notice>
+    </>
+  )
+}

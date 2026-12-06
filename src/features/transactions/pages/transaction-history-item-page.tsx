@@ -1,3 +1,5 @@
+import { ReceiptText } from 'lucide-react'
+
 import {
   CopyableValue,
   DetailError,
@@ -23,6 +25,7 @@ import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 /**
  * `/transactions/history/:id`: 거래 한 건(토스·SOL 거래 상세). 위에서 아래로
  * [상호 + 큰 금액 + 상태] → [이름–값 줄: 취소 정보 · 결제 정보 · 금액 정보] → [메모(더미 저장)] → [증빙: 매출전표].
+ * [매출전표]는 웹 영수증 화면(`/transactions/history/:id/receipt`)으로 이어진다.
  * 취소 요청·공유 버튼은 두지 않는다(서버·브리지 계약 없음, docs/pending-decisions.md "거래 상세 동작", 사용자 결정 2026-12-06).
  */
 export function TransactionHistoryItemPage({ id }: { id: string }) {
@@ -89,11 +92,15 @@ export function TransactionHistoryItemPage({ id }: { id: string }) {
 
         <TransactionMemoCard transactionId={tx.id} />
 
-        {/* 거래 한 건의 매출전표 화면·API가 아직 없다(월 단위 서류 발급은 전체메뉴 탭). 숨기지 않고 준비 중으로 둔다. */}
+        {/* 거래 한 건의 웹 영수증(자식 주소). 월 단위 서류 발급은 전체메뉴 탭. */}
         <Section title={t('tx.detail.documentSection')} padding="list">
           <RowList inset="none">
             <li>
-              <ListRow title={t('tx.detail.salesSlip')} valueDescription={t('tx.detail.salesSlipPending')} />
+              <ListRow
+                to={`/transactions/history/${encodeURIComponent(tx.id)}/receipt`}
+                icon={ReceiptText}
+                title={t('tx.detail.salesSlip')}
+              />
             </li>
           </RowList>
         </Section>

@@ -16,6 +16,7 @@ import { PaymentRequestPage } from './payment-request-page'
 import { SalesReportPage } from './sales-report-page'
 import { TransactionHistoryItemPage } from './transaction-history-item-page'
 import { TransactionHistoryPage } from './transaction-history-page'
+import { TransactionReceiptPage } from './transaction-receipt-page'
 
 type ListDetailScreens = { List: ComponentType; Detail: ComponentType<{ id: string }> }
 
@@ -72,5 +73,15 @@ export function TransactionItemPage() {
   const { menuId, itemId = '' } = useParams()
   const Detail = menuId ? LIST_DETAIL[menuId]?.Detail : undefined
   if (Detail) return <Detail key={itemId} id={itemId} />
+  return <MenuPlaceholderPage tab="transactions" itemId={undefined} />
+}
+
+/**
+ * `/transactions/:menuId/:itemId/receipt`: 거래 상세에서 여는 웹 영수증(거래내역 메뉴에만 있다).
+ * 상세의 자식 주소라 넓은 창에서는 같은 오른쪽 칸 안에서 열린다. 다른 메뉴 아래 같은 모양 주소는 준비 중 화면.
+ */
+export function TransactionItemReceiptPage() {
+  const { menuId, itemId = '' } = useParams()
+  if (menuId === 'history') return <TransactionReceiptPage key={itemId} id={itemId} />
   return <MenuPlaceholderPage tab="transactions" itemId={undefined} />
 }

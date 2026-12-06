@@ -1,2 +1,2 @@
-export { TransactionDetailPage, TransactionItemPage } from './pages/transaction-detail-page'
+export { TransactionDetailPage, TransactionItemPage, TransactionItemReceiptPage } from './pages/transaction-detail-page'
 export { TransactionsPage } from './pages/transactions-page'

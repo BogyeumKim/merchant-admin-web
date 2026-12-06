@@ -1,6 +1,7 @@
 export { type CancelRequest, type CancelRequestFilters } from './api/cancel-request-api'
 export { type FailedTransaction, type FailedTransactionFilters } from './api/failed-transaction-api'
 export { type Transaction, type TransactionFilters } from './api/transaction-api'
+export { type TransactionReceipt } from './api/transaction-receipt-api'
 export {
   CANCEL_REJECT_REASON_LABEL,
   CANCEL_REQUEST_STATUSES,
@@ -25,6 +26,7 @@ export { useCancelRequestsData } from './queries/use-cancel-requests-data'
 export { useFailedTransactionData } from './queries/use-failed-transaction-data'
 export { useFailedTransactionsData } from './queries/use-failed-transactions-data'
 export { useTransactionData } from './queries/use-transaction-data'
+export { useTransactionReceiptData } from './queries/use-transaction-receipt-data'
 export { useTransactionsData } from './queries/use-transactions-data'
 export {
   CopyableValue,

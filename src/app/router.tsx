@@ -33,6 +33,14 @@ const routes: RouteObject[] = [
                 path: ':itemId',
                 lazy: async () => ({ Component: (await import('@/features/transactions')).TransactionItemPage }),
               },
+              {
+                // 거래 상세에서 여는 웹 영수증. 상세와 같은 묶음(형제 자식)이라 넓은 창에서 오른쪽 칸 안에서 열린다.
+                // 앱이 직접 열 수는 없다(nav.open은 `/<tab>/<menuId>/<itemId>`까지): 늘 상세의 [매출전표]로 들어온다.
+                path: ':itemId/receipt',
+                lazy: async () => ({
+                  Component: (await import('@/features/transactions')).TransactionItemReceiptPage,
+                }),
+              },
             ],
           },
         ],
