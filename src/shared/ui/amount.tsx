@@ -3,9 +3,22 @@ import { formatWon } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
 import { useHideAmounts, useLocale } from '@/shared/model/prefs-store'
 
-type AmountProps = {
-  /** 원 단위 정수. 환불·차감은 음수로 넘긴다("−12,000원"). */
-  value: number
+import { ValueUnavailable } from './value-unavailable'
+
+/**
+ * 값이 있으면 `value`, 불러오지 못했으면 `unavailable`(값 없이). 둘 중 하나만 넘긴다.
+ * `unavailable`: 화면 배치는 그대로 두고 금액 자리만 "-"로 채운다(스크린리더 "불러오지 못함", `ValueUnavailable`).
+ * 금액 숨김보다 먼저 본다(숨길 값이 없다).
+ */
+type AmountValue =
+  | {
+      /** 원 단위 정수. 환불·차감은 음수로 넘긴다("−12,000원"). */
+      value: number
+      unavailable?: false
+    }
+  | { value?: undefined; unavailable: true }
+
+type AmountProps = AmountValue & {
   /**
    * 취소된 거래: 금액 앞에 "−"를 붙이고 회색으로 둔다(양수로 넘겨도 된다). 스크린리더에는 "취소됨"을 덧붙인다.
    * 색만으로는 알리지 않는다: 빨강은 브랜드·오류와 겹치므로 쓰지 않고, 줄의 회색 보조 값이나 배지로 "취소" 라벨을 같이 둔다.
@@ -46,6 +59,7 @@ function signOf(value: number, canceled: boolean, signed: boolean): string {
 /** 원화 금액. 숫자 폭은 고정(tabular-nums). */
 export function Amount({
   value,
+  unavailable = false,
   canceled = false,
   signed = false,
   hideable = true,
@@ -55,6 +69,15 @@ export function Amount({
   const t = useT()
   const locale = useLocale()
   const hidden = useHideAmounts() && hideable
+
+  if (unavailable || value === undefined) {
+    // 크기 클래스는 `cn` 밖에서 붙여야 하므로(위 `withSize`) 바깥 span이 크기를 갖고 안쪽이 "-"를 그린다.
+    return (
+      <span className={withSize(size, cn(className))}>
+        <ValueUnavailable />
+      </span>
+    )
+  }
 
   if (hidden) {
     return (
