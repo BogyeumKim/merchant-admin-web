@@ -2,7 +2,13 @@
  * 거래 데이터 리포트(차트 메뉴) 도메인. 지금은 매출 리포트 하나이고, 새 리포트는 `api/<name>-report-api.ts` +
  * `<name>-report-dummy.ts` + `queries/`를 더해 여기서 내보낸다. 기간 규칙(`reportPeriod`)은 리포트끼리 같이 쓴다.
  */
-export { fetchSalesReport, type SalesReport, type SalesReportParams } from './api/sales-report-api'
+export {
+  fetchSalesReport,
+  SALES_METHODS,
+  type SalesMethod,
+  type SalesReport,
+  type SalesReportParams,
+} from './api/sales-report-api'
 export {
   daysOf,
   mondayIndex,

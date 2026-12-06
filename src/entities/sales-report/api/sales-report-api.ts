@@ -19,6 +19,10 @@ const won = z.number().int()
 const count = z.number().int().nonnegative()
 const dailySchema = z.array(z.object({ date: dateKeySchema, amount: won }))
 
+/** 결제수단 순서(차트·표 순서 고정: 값이 바뀌어도 막대 자리가 움직이지 않게). 거래내역의 결제수단 이름과 같다. */
+export const SALES_METHODS = ['creditCard', 'checkCard', 'easyPay', 'keyIn'] as const
+export type SalesMethod = (typeof SALES_METHODS)[number]
+
 export type SalesReportParams = {
   unit: ReportUnit
   /** 기간 첫날(주는 월요일, 월은 1일). 끝은 서버가 단위로 정한다. */
@@ -53,6 +57,13 @@ export const salesReportSchema = z.object({
   daily: dailySchema,
   /** 이전 기간 날짜별 매출(전체). */
   previousDaily: dailySchema,
+  /**
+   * `asOf`까지 7일(양 끝 포함) 날짜별 매출. 진행 중인 기간이면 오늘까지 최근 7일이라 앱 홈 "최근 7일"과 같은 숫자이고,
+   * 기간 경계와 상관없이 7칸이다(월요일에 연 이번 주도 추이가 보이게).
+   */
+  recent: dailySchema.length(7),
+  /** 결제수단별 매출(이 기간, 순서 고정: 신용카드·체크카드·간편결제·수기결제). 합은 `total`. */
+  byMethod: z.array(z.object({ method: z.enum(SALES_METHODS), amount: won })).length(SALES_METHODS.length),
 })
 export type SalesReport = z.infer<typeof salesReportSchema>
 

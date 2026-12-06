@@ -5,11 +5,11 @@ import {
   splitDummyAmount,
 } from '@/entities/merchant'
 import { createSeededRandom } from '@/shared/api'
-import { todayKey } from '@/shared/lib/date'
+import { addDays, todayKey } from '@/shared/lib/date'
 
 import { daysOf, mondayIndex, previousPeriod, reportPeriod } from '../model/report-period'
 
-import type { SalesReport, SalesReportParams } from './sales-report-api'
+import { SALES_METHODS, type SalesReport, type SalesReportParams } from './sales-report-api'
 
 /**
  * 매출 리포트 더미 생성기. 서버 API가 생기면 이 파일을 지운다.
@@ -33,6 +33,10 @@ const AVERAGE_TICKET = 33_000
 const HOUR_SHAPE = [
   0.2, 0.1, 0.05, 0.03, 0.03, 0.08, 0.3, 0.8, 1.5, 2, 2.6, 4.2, 6, 4.4, 3, 2.6, 3, 4, 5.3, 5, 3.6, 2.2, 1.2, 0.6,
 ] as const
+
+/** 결제수단 비중(`SALES_METHODS` 순서: 신용카드·체크카드·간편결제·수기결제). 기간마다 조금씩 흔든다. */
+const METHOD_SHARE = [0.54, 0.26, 0.16, 0.04] as const
+const METHOD_SEED = 4_217
 
 const dayNumber = (dateKey: string) => Math.round(new Date(`${dateKey}T00:00:00Z`).getTime() / 86_400_000)
 
@@ -92,7 +96,19 @@ export function buildSalesReport(params: SalesReportParams): SalesReport {
   // 진행 중이면 이전 기간도 같은 날수까지만 비교한다(이번 주 5일째면 지난주 월~금). 누적 차트의 같은 칸 값과 같다.
   const comparable = previousDaily.slice(0, asOf < period.to ? days.length : previousDaily.length)
 
+  // 최근 7일은 기간 경계와 상관없이 `asOf`에서 거꾸로 7일(앱 홈 "최근 7일"과 같은 숫자).
+  const recent = [6, 5, 4, 3, 2, 1, 0].map((back) => {
+    const date = addDays(asOf, -back)
+    return { date, amount: sum(hourlySales(date, scale, today)) }
+  })
+
   const total = sum(daily.map((day) => day.amount))
+  const methodRandom = createSeededRandom(METHOD_SEED + dayNumber(period.from))
+  const methodAmounts = splitDummyAmount(
+    total,
+    METHOD_SHARE.map((share) => share * (0.85 + 0.3 * methodRandom.next())),
+  )
+  const byMethod = SALES_METHODS.map((method, index) => ({ method, amount: methodAmounts[index] ?? 0 }))
   const previousTotal = sum(comparable.map((day) => day.amount))
   return {
     unit: period.unit,
@@ -106,5 +122,7 @@ export function buildSalesReport(params: SalesReportParams): SalesReport {
     byWeekday,
     daily,
     previousDaily,
+    recent,
+    byMethod,
   }
 }
