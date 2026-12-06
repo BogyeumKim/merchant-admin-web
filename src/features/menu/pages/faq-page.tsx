@@ -12,7 +12,7 @@ import { ErrorState } from '@/shared/ui/error-state'
 import { IconBadge } from '@/shared/ui/icon-badge'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { ListSkeleton } from '@/shared/ui/skeleton'
-import { TextField } from '@/shared/ui/text-field'
+import { SearchField } from '@/shared/ui/search-field'
 
 type CategoryFilter = 'all' | FaqCategory
 
@@ -76,14 +76,14 @@ export function FaqPage() {
     <Page>
       <PageHeader title={t('menu.faq')} backTo="/menu" />
       <PageContent>
-        <div className="flex flex-col gap-4">
-          <TextField
+        <div role="search" className="flex flex-col gap-4">
+          {/* 전체메뉴 탭 검색과 같은 칸(흰 알약 + 돋보기 + 지우기). */}
+          <SearchField
             label={t('faq.searchLabel')}
-            type="search"
-            enterKeyHint="search"
             placeholder={t('faq.searchPlaceholder')}
+            clearLabel={t('menuSearch.clear')}
             value={keyword}
-            onChange={(event) => updateParam('q', event.target.value)}
+            onValueChange={(value) => updateParam('q', value)}
           />
           <ChipGroup
             label={t('faq.categoryLabel')}
@@ -101,7 +101,12 @@ export function FaqPage() {
           </Card>
         ) : filtered.length === 0 ? (
           <Card padding="none">
-            <EmptyState icon={SearchX} title={t('faq.empty')} description={t('faq.emptyHint')} />
+            <EmptyState
+              icon={SearchX}
+              // 검색어가 있으면 무엇으로 찾았는지 문장에 넣는다(조건 이름을 넣는 빈 상태 규칙).
+              title={keyword.trim() === '' ? t('faq.empty') : t('faq.emptyQuery', { query: keyword.trim() })}
+              description={t('faq.emptyHint')}
+            />
           </Card>
         ) : (
           <Card padding="list">

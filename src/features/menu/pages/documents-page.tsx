@@ -39,6 +39,8 @@ export function DocumentsPage() {
               <li key={type}>
                 <ListRow
                   icon={DOCUMENT_TYPE_ICON[type]}
+                  // 서류는 메뉴 범주색 teal(카탈로그 "서류 발급"과 같다). 아래 최근 발급 목록은 기록이라 무채색.
+                  iconTone="teal"
                   to={`/menu/documents/${type}`}
                   title={t(`doc.type.${type}`)}
                   description={t(`doc.typeHint.${type}`)}
