@@ -31,11 +31,11 @@ import { usePaneLink } from '@/shared/ui/list-detail'
 import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { Skeleton } from '@/shared/ui/skeleton'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs'
+import { Tabs, TabsContent } from '@/shared/ui/tabs'
 
 import { SETTLEMENT_LIST_KINDS } from '../list/list-kinds'
 import { addMonthKey, currentMonthKey, formatMonth, latestOpenMonth } from '../lib/settlement-format'
-import { LINE_TABS_LIST_CLASS, LINE_TABS_TRIGGER_CLASS } from '../ui/line-tabs'
+import { LineTabsList, LineTabsTrigger } from '../ui/line-tabs'
 import { MonthCalendar } from '../ui/month-calendar'
 import { MonthStepper } from '../ui/month-stepper'
 import { SettlementRow } from '../ui/settlement-row'
@@ -126,13 +126,13 @@ export function SettlementHistoryPage() {
         >
           {/* 위 바(PageHeader, top-14) 아래에 붙인다: 거래 탭 가맹점 검색과 같은 sticky 방식(바탕을 화면 가장자리까지). */}
           <div className="sticky top-14 z-[5] -mx-gutter bg-background px-gutter">
-            <TabsList variant="line" aria-label={t('settle.cal.tabs')} className={LINE_TABS_LIST_CLASS}>
+            <LineTabsList aria-label={t('settle.cal.tabs')}>
               {tabs.map((value) => (
-                <TabsTrigger key={value} value={value} className={LINE_TABS_TRIGGER_CLASS}>
+                <LineTabsTrigger key={value} value={value}>
                   {t(value === ALL ? 'settle.cal.all' : `settle.cal.${value}`)}
-                </TabsTrigger>
+                </LineTabsTrigger>
               ))}
-            </TabsList>
+            </LineTabsList>
           </div>
           <TabsContent value={tab} className="flex flex-col gap-6 text-base">
             <ListBody

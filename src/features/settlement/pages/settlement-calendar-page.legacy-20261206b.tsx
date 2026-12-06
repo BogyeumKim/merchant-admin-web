@@ -29,7 +29,7 @@ import { ValueUnavailableRows } from '@/shared/ui/value-unavailable'
 
 import { addMonthKey, currentMonthKey, formatMonth } from '../lib/settlement-format'
 import { useRememberedPeriod, type CalendarTab } from '../model/period-store'
-import { LINE_TABS_LIST_CLASS, LINE_TABS_TRIGGER_CLASS } from '../ui/line-tabs'
+import { LINE_TABS_LIST_CLASS, LINE_TABS_TRIGGER_CLASS } from '../ui/line-tabs.legacy-20261207'
 
 import { MonthCalendar } from '../ui/month-calendar'
 import { MonthStepper } from '../ui/month-stepper'

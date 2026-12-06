@@ -26,7 +26,7 @@ import { ValueUnavailableRows } from '@/shared/ui/value-unavailable'
 
 import { addMonthKey, currentMonthKey } from '../lib/settlement-format'
 import { useRememberedPeriod } from '../model/period-store'
-import { LINE_TABS_LIST_CLASS, LINE_TABS_TRIGGER_CLASS } from '../ui/line-tabs'
+import { LINE_TABS_LIST_CLASS, LINE_TABS_TRIGGER_CLASS } from '../ui/line-tabs.legacy-20261207'
 import { MonthStepper } from '../ui/month-stepper'
 
 /** 지난 12개월까지 거슬러 볼 수 있다. 앞으로 올 달은 보지 않는다(이번 달의 남은 예정은 이번 달 [입금 예정] 탭). */
