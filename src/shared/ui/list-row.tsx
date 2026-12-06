@@ -6,6 +6,7 @@ import { tryAcquireNavigation } from '@/shared/lib/navigation-lock'
 import { cn } from '@/shared/lib/utils'
 
 import { IconBadge, type IconBadgeTone } from './icon-badge'
+import { Item, ItemActions, ItemContent, ItemMedia, ItemTitle } from './item'
 import { usePaneLink } from './list-detail'
 
 type ListRowProps = {
@@ -59,22 +60,29 @@ type ListRowProps = {
  * - 왼쪽 아이콘 배지를 숨긴다(아이콘 40 + 간격이 글자 칸을 반 가까이 먹어 제목이 한 단어씩 꺾인다).
  * - 오른쪽 값(금액·배지)을 제목 아래 왼쪽 정렬로 내린다.
  * 화살표는 늘 행 오른쪽 끝 세로 가운데에 있다(글자 흐름 밖의 형제 요소).
+ *
+ * 안쪽은 shadcn `Item`이다(`Item asChild`로 링크·버튼에 입힌다). 원본 기본값 중 우리 행과 다른 것만 덮는다:
+ * 줄바꿈 없는 한 줄 배치(`flex-nowrap`, 좁은 행 배치는 위 컨테이너 쿼리가 맡는다), 테두리·모서리 없음(카드가 모서리를 가진다),
+ * 여백 좌우 24·위아래 16, 최소 높이 72, 글자 16. `data-slot`은 `list-row`로 둔다(포커스 링 규칙이 행을 알아본다, index.css).
  */
 const rowClass =
-  '@container flex min-h-18 w-full min-w-0 items-center gap-4 px-6 py-4 text-left outline-none transition-colors focus-visible:bg-muted/60'
-const pressableClass = 'active:bg-muted hover:bg-muted/60'
+  '@container min-h-18 min-w-0 flex-nowrap gap-4 rounded-none border-0 px-6 py-4 text-left text-base focus-visible:bg-muted/60'
+/** 누르는 행: 원본 링크 hover(`bg-muted`)보다 옅게, 누르는 동안 `bg-muted`. */
+const pressableClass = 'hover:bg-muted/60 active:bg-muted [a]:hover:bg-muted/60'
 /**
  * 넓은 창 목록·상세에서 상세 칸에 연 행(`aria-current="page"`): 면을 깔고 왼쪽에 ink 막대를 둔다.
  * 색 하나에만 기대지 않게 막대 모양을 같이 쓴다. 빨강은 주 버튼·링크 전용이라 쓰지 않는다.
  */
 const selectedClass =
-  'relative aria-[current=page]:bg-muted aria-[current=page]:after:absolute aria-[current=page]:after:inset-y-3 aria-[current=page]:after:left-0 aria-[current=page]:after:w-1 aria-[current=page]:after:rounded-r-full aria-[current=page]:after:bg-ink'
+  'relative aria-[current=page]:bg-muted aria-[current=page]:after:absolute aria-[current=page]:after:inset-y-3 aria-[current=page]:after:left-0 aria-[current=page]:after:w-1 aria-[current=page]:after:rounded-r-full aria-[current=page]:after:bg-ink aria-[current=page]:[a]:hover:bg-muted'
 
 /**
  * 목록 한 줄: [아이콘 배지] 제목/부제/캡션 [값] [trailing] [>].
  * 거래형 2단 줄(SOL·토스): 왼쪽 굵은 이름 + 회색 보조 줄, 오른쪽 굵은 금액 + 회색 보조 값. 제목·금액을 말줄임으로 숨기지 않는다(큰 글씨는 값을 아래로 내림). 카드(`Card padding="list"`) 안의 `RowList > li`에 둔다.
  * `to`면 링크, `onClick`이면 버튼, 둘 다 없으면 정적 행. 행 전체가 누르는 영역(최소 72px, 위아래 여백 16),
  * 글자가 커지면 같이 늘어난다.
+ * 부제·캡션은 `ItemDescription`을 쓰지 않는다: 원본은 두 줄 말줄임이고, 있으면 아이콘을 위로 붙여(`self-start`) 지금의
+ * 세로 가운데 배치가 바뀐다.
  */
 export function ListRow({
   icon,
@@ -104,21 +112,21 @@ export function ListRow({
 
   const content = (
     <>
-      {lead && <span className="flex shrink-0 @max-[15rem]:hidden">{lead}</span>}
-      <span className="flex min-w-0 flex-1 items-center gap-4 @max-[15rem]:flex-col @max-[15rem]:items-start @max-[15rem]:gap-1">
-        <span className="flex w-full min-w-0 flex-1 flex-col gap-0.5">
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className={cn('text-base font-semibold', muted && 'text-muted-foreground')}>
+      {lead && <ItemMedia className="@max-[15rem]:hidden">{lead}</ItemMedia>}
+      <div className="flex min-w-0 flex-1 items-center gap-4 @max-[15rem]:flex-col @max-[15rem]:items-start @max-[15rem]:gap-1">
+        <ItemContent className="w-full min-w-0 gap-0.5">
+          <ItemTitle className="line-clamp-none flex w-auto flex-wrap gap-x-2 gap-y-1 text-base leading-normal font-semibold">
+            <span className={cn(muted && 'text-muted-foreground')}>
               {iconLabel && <span className="sr-only">{iconLabel}, </span>}
               {title}
             </span>
             {badge}
-          </span>
+          </ItemTitle>
           {description && <span className="text-sm text-muted-foreground">{description}</span>}
           {caption && (
             <span className="line-clamp-2 text-xs wrap-break-word break-keep text-muted-foreground">{caption}</span>
           )}
-        </span>
+        </ItemContent>
         {hasValue && (
           <span className="flex shrink-0 flex-col items-end gap-0.5 text-right @max-[15rem]:flex-row @max-[15rem]:flex-wrap @max-[15rem]:items-center @max-[15rem]:gap-x-2 @max-[15rem]:text-left">
             {value !== undefined && <span className="text-base font-semibold tabular-nums">{value}</span>}
@@ -127,8 +135,8 @@ export function ListRow({
             )}
           </span>
         )}
-      </span>
-      {trailing}
+      </div>
+      {trailing && <ItemActions>{trailing}</ItemActions>}
       {showChevron && <ChevronRight className="-mr-1 size-5 shrink-0 text-muted-foreground" aria-hidden />}
     </>
   )
@@ -137,9 +145,11 @@ export function ListRow({
 
   if (link !== undefined) {
     return (
-      <Link data-slot="list-row" className={cn(classes, pressableClass, selectedClass)} {...link} {...aria}>
-        {content}
-      </Link>
+      <Item asChild data-slot="list-row" className={cn(classes, pressableClass, selectedClass)}>
+        <Link {...link} {...aria}>
+          {content}
+        </Link>
+      </Item>
     )
   }
 
@@ -148,31 +158,28 @@ export function ListRow({
       if (!tryAcquireNavigation()) event.preventDefault()
     }
     return (
-      <a
-        data-slot="list-row"
-        href={href}
-        rel="noreferrer"
-        onClick={guard}
-        className={cn(classes, pressableClass)}
-        {...aria}
-      >
-        {content}
-      </a>
+      <Item asChild data-slot="list-row" className={cn(classes, pressableClass)}>
+        <a href={href} rel="noreferrer" onClick={guard} {...aria}>
+          {content}
+        </a>
+      </Item>
     )
   }
 
   if (onClick) {
     return (
-      <button data-slot="list-row" type="button" onClick={onClick} className={cn(classes, pressableClass)} {...aria}>
-        {content}
-      </button>
+      <Item asChild data-slot="list-row" className={cn(classes, pressableClass)}>
+        <button type="button" onClick={onClick} {...aria}>
+          {content}
+        </button>
+      </Item>
     )
   }
 
   return (
-    <div data-slot="list-row" className={classes}>
+    <Item data-slot="list-row" className={classes}>
       {content}
-    </div>
+    </Item>
   )
 }
 

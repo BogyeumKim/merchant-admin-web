@@ -1,0 +1,206 @@
+import type { MouseEvent, ReactNode } from 'react'
+import { ChevronRight, type LucideIcon } from 'lucide-react'
+import { Link } from 'react-router'
+
+import { tryAcquireNavigation } from '@/shared/lib/navigation-lock'
+import { cn } from '@/shared/lib/utils'
+
+import { IconBadge, type IconBadgeTone } from './icon-badge'
+import { usePaneLink } from './list-detail'
+
+type ListRowProps = {
+  /** 왼쪽 원형 아이콘 배지. 다른 모양이 필요하면 `leading`. */
+  icon?: LucideIcon
+  /** 아이콘 배지의 범주색(메뉴·서비스 목록). 없으면 무채색(탐색·도구·설정·거래 목록). */
+  iconTone?: IconBadgeTone
+  leading?: ReactNode
+  /**
+   * 아이콘이 뜻을 가질 때(예: 결제수단) 스크린리더가 읽을 이름. 아이콘은 장식으로 숨기고 이 글자를 제목 앞에 읽는다.
+   * 큰 글씨에서 아이콘을 숨겨도 이 글자는 남는다.
+   */
+  iconLabel?: string
+  title: ReactNode
+  /** 제목 옆 배지(예: "미사용"). 자리가 모자라면 제목 아래로 내려간다(큰 글씨에서 제목을 누르지 않게). */
+  badge?: ReactNode
+  /** 제목 아래 보조 줄(14, 회색). 예: `<MetaLine items={[시각, 결제수단, 할부]} />` */
+  description?: ReactNode
+  /**
+   * 보조 줄 아래 작은 줄(12, 회색). 예: 가맹점명. 이름 끝(지점 번호)이 가장 중요한 구분자라 한 줄 말줄임으로 자르지 않고
+   * 낱말 단위로 두 줄까지 꺾고, 그래도 넘치면 말줄임한다.
+   */
+  caption?: ReactNode
+  /** 오른쪽 값(금액·건수 등, 굵게). `Amount`나 짧은 글자. */
+  value?: ReactNode
+  /** 값 아래 회색 보조 값(14). 예: 상태 글자 "취소", 거래 후 잔액, 또는 상태 `Badge`. */
+  valueDescription?: ReactNode
+  /** 오른쪽 끝 요소. 화살표 앞에 온다. 배지는 `badge`로(오른쪽에 두면 큰 글씨에서 제목 폭을 빼앗는다). */
+  trailing?: ReactNode
+  /** 오른쪽 화살표. 기본: `to`가 있으면 표시. */
+  chevron?: boolean
+  /** 흐리게(예: 미사용 메뉴). 누를 수는 있다: disabled로 만들지 않는다. */
+  muted?: boolean
+  /** 화면 이동. 연타 잠금(`tryAcquireNavigation`)이 들어 있다. */
+  to?: string
+  /**
+   * 앱 밖 주소(예: 카카오톡 채널). 일반 `<a href>`(target 없음)로 이동하고 앱 WebView가 외부로 연다.
+   * 연타 잠금이 들어 있다. `to`·`onClick`과 함께 쓰지 않는다. 외부라는 표시(아이콘)와 `aria-label`은 사용처가 단다.
+   */
+  href?: string
+  /** 이동 대신 동작(시트 열기 등). `to`와 함께 쓰지 않는다. */
+  onClick?: () => void
+  'aria-label'?: string
+  'aria-haspopup'?: 'dialog'
+  className?: string
+}
+
+/**
+ * 행은 컨테이너 쿼리 기준(`@container`)이다. 폭을 rem으로 재므로 글자가 커질수록 같은 화면에서도 "좁은 행"이 된다.
+ * 기준은 행 안쪽 폭 15rem(좌우 여백 3rem을 뺀 값, `RowList`의 18rem과 같은 지점): 375px 화면이면 글자 약 120% 이상. 좁은 행에서는
+ * - 왼쪽 아이콘 배지를 숨긴다(아이콘 40 + 간격이 글자 칸을 반 가까이 먹어 제목이 한 단어씩 꺾인다).
+ * - 오른쪽 값(금액·배지)을 제목 아래 왼쪽 정렬로 내린다.
+ * 화살표는 늘 행 오른쪽 끝 세로 가운데에 있다(글자 흐름 밖의 형제 요소).
+ */
+const rowClass =
+  '@container flex min-h-18 w-full min-w-0 items-center gap-4 px-6 py-4 text-left outline-none transition-colors focus-visible:bg-muted/60'
+const pressableClass = 'active:bg-muted hover:bg-muted/60'
+/**
+ * 넓은 창 목록·상세에서 상세 칸에 연 행(`aria-current="page"`): 면을 깔고 왼쪽에 ink 막대를 둔다.
+ * 색 하나에만 기대지 않게 막대 모양을 같이 쓴다. 빨강은 주 버튼·링크 전용이라 쓰지 않는다.
+ */
+const selectedClass =
+  'relative aria-[current=page]:bg-muted aria-[current=page]:after:absolute aria-[current=page]:after:inset-y-3 aria-[current=page]:after:left-0 aria-[current=page]:after:w-1 aria-[current=page]:after:rounded-r-full aria-[current=page]:after:bg-ink'
+
+/**
+ * 목록 한 줄: [아이콘 배지] 제목/부제/캡션 [값] [trailing] [>].
+ * 거래형 2단 줄(SOL·토스): 왼쪽 굵은 이름 + 회색 보조 줄, 오른쪽 굵은 금액 + 회색 보조 값. 제목·금액을 말줄임으로 숨기지 않는다(큰 글씨는 값을 아래로 내림). 카드(`Card padding="list"`) 안의 `RowList > li`에 둔다.
+ * `to`면 링크, `onClick`이면 버튼, 둘 다 없으면 정적 행. 행 전체가 누르는 영역(최소 72px, 위아래 여백 16),
+ * 글자가 커지면 같이 늘어난다.
+ */
+export function ListRow({
+  icon,
+  iconTone,
+  leading,
+  iconLabel,
+  title,
+  badge,
+  description,
+  caption,
+  value,
+  valueDescription,
+  trailing,
+  chevron,
+  muted = false,
+  to,
+  href,
+  onClick,
+  className,
+  ...aria
+}: ListRowProps) {
+  const showChevron = chevron ?? to !== undefined
+  // 목록·상세 묶음 안이면 이동 방법(push/replace)과 선택 표시를 칸이 정한다. 밖이면 보통 링크(연타 잠금만).
+  const link = usePaneLink(to)
+  const lead = leading ?? (icon && <IconBadge icon={icon} tone={iconTone} muted={muted} />)
+  const hasValue = value !== undefined || valueDescription !== undefined
+
+  const content = (
+    <>
+      {lead && <span className="flex shrink-0 @max-[15rem]:hidden">{lead}</span>}
+      <span className="flex min-w-0 flex-1 items-center gap-4 @max-[15rem]:flex-col @max-[15rem]:items-start @max-[15rem]:gap-1">
+        <span className="flex w-full min-w-0 flex-1 flex-col gap-0.5">
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className={cn('text-base font-semibold', muted && 'text-muted-foreground')}>
+              {iconLabel && <span className="sr-only">{iconLabel}, </span>}
+              {title}
+            </span>
+            {badge}
+          </span>
+          {description && <span className="text-sm text-muted-foreground">{description}</span>}
+          {caption && (
+            <span className="line-clamp-2 text-xs wrap-break-word break-keep text-muted-foreground">{caption}</span>
+          )}
+        </span>
+        {hasValue && (
+          <span className="flex shrink-0 flex-col items-end gap-0.5 text-right @max-[15rem]:flex-row @max-[15rem]:flex-wrap @max-[15rem]:items-center @max-[15rem]:gap-x-2 @max-[15rem]:text-left">
+            {value !== undefined && <span className="text-base font-semibold tabular-nums">{value}</span>}
+            {valueDescription !== undefined && (
+              <span className="text-sm text-muted-foreground">{valueDescription}</span>
+            )}
+          </span>
+        )}
+      </span>
+      {trailing}
+      {showChevron && <ChevronRight className="-mr-1 size-5 shrink-0 text-muted-foreground" aria-hidden />}
+    </>
+  )
+
+  const classes = cn(rowClass, className)
+
+  if (link !== undefined) {
+    return (
+      <Link data-slot="list-row" className={cn(classes, pressableClass, selectedClass)} {...link} {...aria}>
+        {content}
+      </Link>
+    )
+  }
+
+  if (href !== undefined) {
+    const guard = (event: MouseEvent) => {
+      if (!tryAcquireNavigation()) event.preventDefault()
+    }
+    return (
+      <a
+        data-slot="list-row"
+        href={href}
+        rel="noreferrer"
+        onClick={guard}
+        className={cn(classes, pressableClass)}
+        {...aria}
+      >
+        {content}
+      </a>
+    )
+  }
+
+  if (onClick) {
+    return (
+      <button data-slot="list-row" type="button" onClick={onClick} className={cn(classes, pressableClass)} {...aria}>
+        {content}
+      </button>
+    )
+  }
+
+  return (
+    <div data-slot="list-row" className={classes}>
+      {content}
+    </div>
+  )
+}
+
+/**
+ * `ListRow`들을 담는 목록. 행 사이에 1px 구분선(`separator`, hairline보다 한 단계 진함)을 둔다:
+ * 여백만으로는 같은 카드 안 행들이 붙어 보인다(iOS inset grouped·TDS List와 같은 구성).
+ * 선은 제목 시작 위치부터 그린다(iOS 묶음 목록처럼, 아이콘 열은 비워 둔다). 아이콘 없는 행이면 `inset="none"`.
+ */
+export function RowList({
+  children,
+  inset = 'icon',
+  className,
+}: {
+  children: ReactNode
+  inset?: 'icon' | 'none'
+  className?: string
+}) {
+  return (
+    <ul
+      className={cn(
+        '@container [&>li]:relative [&>li+li]:before:absolute [&>li+li]:before:top-0 [&>li+li]:before:right-6 [&>li+li]:before:h-px [&>li+li]:before:bg-separator',
+        // 24(행 좌우 여백) + 40(배지) + 16(간격) = 80
+        // 좁은 행(큰 글씨)에서는 ListRow가 아이콘을 숨기므로 선을 제목 시작(24)에 맞춘다.
+        inset === 'icon' ? '[&>li+li]:before:left-20 @max-[18rem]:[&>li+li]:before:left-6' : '[&>li+li]:before:left-6',
+        className,
+      )}
+    >
+      {children}
+    </ul>
+  )
+}
