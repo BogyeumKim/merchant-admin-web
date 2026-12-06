@@ -58,7 +58,7 @@ export const OPEN_SOURCE_LICENSES: readonly OpenSourceLicense[] = [
     "version": "0.3.13",
     "license": "MIT",
     "copyright": [
-      "Copyright 2024 Justin Ridgewell <justin@ridgewell.name>"
+      "Copyright 2024 Justin Ridgewell"
     ]
   },
   {
@@ -66,7 +66,7 @@ export const OPEN_SOURCE_LICENSES: readonly OpenSourceLicense[] = [
     "version": "2.3.5",
     "license": "MIT",
     "copyright": [
-      "Copyright 2024 Justin Ridgewell <justin@ridgewell.name>"
+      "Copyright 2024 Justin Ridgewell"
     ]
   },
   {
@@ -74,7 +74,7 @@ export const OPEN_SOURCE_LICENSES: readonly OpenSourceLicense[] = [
     "version": "3.1.3",
     "license": "MIT",
     "copyright": [
-      "Copyright 2019 Justin Ridgewell <jridgewell@google.com>"
+      "Copyright 2019 Justin Ridgewell"
     ]
   },
   {
@@ -82,7 +82,7 @@ export const OPEN_SOURCE_LICENSES: readonly OpenSourceLicense[] = [
     "version": "1.6.0",
     "license": "MIT",
     "copyright": [
-      "Copyright 2024 Justin Ridgewell <justin@ridgewell.name>"
+      "Copyright 2024 Justin Ridgewell"
     ]
   },
   {
@@ -90,7 +90,7 @@ export const OPEN_SOURCE_LICENSES: readonly OpenSourceLicense[] = [
     "version": "0.3.31",
     "license": "MIT",
     "copyright": [
-      "Copyright 2024 Justin Ridgewell <justin@ridgewell.name>"
+      "Copyright 2024 Justin Ridgewell"
     ]
   },
   {
@@ -645,7 +645,7 @@ export const OPEN_SOURCE_LICENSES: readonly OpenSourceLicense[] = [
     "version": "2.1.1",
     "license": "MIT",
     "copyright": [
-      "Copyright (c) Luke Edwards <luke.edwards05@gmail.com> (lukeed.com)"
+      "Copyright (c) Luke Edwards (lukeed.com)"
     ]
   },
   {
@@ -661,9 +661,9 @@ export const OPEN_SOURCE_LICENSES: readonly OpenSourceLicense[] = [
     "version": "3.1.1",
     "license": "MIT",
     "copyright": [
-      "Copyright (c) 2012-2014 Roman Shtylman <shtylman@gmail.com>",
-      "Copyright (c) 2015 Douglas Christopher Wilson <doug@somethingdoug.com>",
-      "Copyright (c) 2015 Nathan Friedly <nathan@nfriedly.com> (http://nfriedly.com/)"
+      "Copyright (c) 2012-2014 Roman Shtylman",
+      "Copyright (c) 2015 Douglas Christopher Wilson",
+      "Copyright (c) 2015 Nathan Friedly"
     ]
   },
   {
@@ -722,7 +722,7 @@ export const OPEN_SOURCE_LICENSES: readonly OpenSourceLicense[] = [
     "version": "2.7.0",
     "license": "MIT",
     "copyright": [
-      "Copyright (c) Pooya Parsa <pooya@pi0.io>"
+      "Copyright (c) Pooya Parsa"
     ]
   },
   {
@@ -772,7 +772,7 @@ export const OPEN_SOURCE_LICENSES: readonly OpenSourceLicense[] = [
     "version": "10.0.2",
     "license": "MIT",
     "copyright": [
-      "Copyright (c) 2014-2026 Giampaolo Bellavite <io@gpbl.dev> and contributors"
+      "Copyright (c) 2014-2026 Giampaolo Bellavite and contributors"
     ]
   },
   {
@@ -796,7 +796,7 @@ export const OPEN_SOURCE_LICENSES: readonly OpenSourceLicense[] = [
     "version": "2.3.8",
     "license": "MIT",
     "copyright": [
-      "Copyright (c) Anton Korzunov <thekashey@gmail.com>"
+      "Copyright (c) Anton Korzunov"
     ]
   },
   {

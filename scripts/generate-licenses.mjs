@@ -30,6 +30,20 @@ const licenseText = (pkg) => {
   return 'UNKNOWN'
 }
 
+/**
+ * 저작권 줄에서 이메일·연락처 주소를 뺀다. 고지에는 저작권자 이름·연도면 충분하고, 앱 화면에 개인 연락처를 싣지 않는다
+ * (개인정보 금지 규칙). "Name <a@b.c> (https://…)" → "Name".
+ */
+function stripContacts(line) {
+  return line
+    .replace(/<[^>]*>/g, '')
+    .replace(/\((?:https?:\/\/|mailto:)[^)]*\)/gi, '')
+    .replace(/\S+@\S+\.\S+/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/\s+([,.])/g, '$1')
+    .trim()
+}
+
 /** LICENSE 파일의 "Copyright ..." 줄. 없으면 package.json author. */
 function copyrightLines(dir, pkg) {
   const file = readdirSync(dir).find((entry) => /^licen[cs]e(\.|$)/i.test(entry))
@@ -39,9 +53,9 @@ function copyrightLines(dir, pkg) {
         .map((line) => line.trim())
         .filter((line) => /^(copyright|\(c\)|©)/i.test(line))
     : []
-  if (lines.length > 0) return [...new Set(lines)]
+  if (lines.length > 0) return [...new Set(lines.map(stripContacts))]
   const author = typeof pkg.author === 'string' ? pkg.author : pkg.author?.name
-  return author ? [`Copyright (c) ${author}`] : []
+  return author ? [`Copyright (c) ${stripContacts(author)}`] : []
 }
 
 const rootPkg = readJson(path.join(root, 'package.json'))
