@@ -55,7 +55,7 @@ export function ListBody<T>({ kind, state, query, getTime, getKey, renderRow, em
   const selectable = merchantScope?.selectable ?? false
 
   const parts = summaryParts(t, locale, kind, conditions, selectable)
-  const changed = changedCount(conditions, selectable)
+  const changed = changedCount(kind, conditions, selectable)
   const summaryLabel = [
     t('txList.filter.summaryLabel', { summary: parts.join(', ') }),
     changed > 0 ? t('txList.filter.changedCount', { count: formatNumber(changed, locale) }) : null,

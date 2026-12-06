@@ -22,7 +22,7 @@ import { ToolIcon } from '@/shared/ui/tool-icon'
 
 import { periodText, PRESET_LABEL, SORT_LABEL } from '../model/condition-text'
 import type { ListKind, ListOption } from '../model/list-kind'
-import { defaultConditions, periodToRange, type ListConditions } from '../model/use-list-conditions'
+import { periodToRange, resetConditions, type ListConditions } from '../model/use-list-conditions'
 import { PeriodStep } from './period-step'
 import { ScopeStep } from './scope-step'
 
@@ -36,7 +36,7 @@ type FilterSheetProps = {
 }
 
 /**
- * 조회 조건 시트 하나(SOL "조회 조건 설정"). 순서: 가맹점(고를 수 있을 때만) → 기간 → 상태 → 결제수단 → 정렬(고를 수 있을 때만) → 금액,
+ * 조회 조건 시트 하나(SOL "조회 조건 설정"). 순서: 가맹점(고를 수 있을 때만) → 기간 → 상태(탭으로 고르는 목록은 빼고) → 결제수단 → 정렬(고를 수 있을 때만) → 금액,
  * 하단 고정 [초기화](회색) [조회](주 버튼). 선택지는 칩이 아니라 같은 너비 상자 격자다(SOL 유형·정렬).
  * 시트 안 선택은 초안이고 [조회]를 눌러야 반영된다(조건이 여럿이라 고르는 즉시 닫지 않는다). 닫으면(X·바깥 탭·Esc·뒤로가기) 초안을 버린다
  * (닫히면 안쪽이 내려가고 다음에 열 때 적용값으로 새로 시작한다). [초기화]는 기본값으로만 되돌리고 시트는 닫지 않는다.
@@ -193,7 +193,8 @@ function FilterBody({ kind, applied, merchantScope, titleRef, onApply }: FilterB
           </p>
         </section>
 
-        {kind.statuses.length > 0 && (
+        {/* 상태를 화면 탭으로 고르는 목록은 시트에 상태 묶음을 두지 않는다(같은 조건을 두 곳에서 고르지 않게). */}
+        {kind.statuses.length > 0 && !kind.statusInTabs && (
           <OptionSection
             title={t(kind.statusTitle)}
             options={kind.statuses}
@@ -254,7 +255,7 @@ function FilterBody({ kind, applied, merchantScope, titleRef, onApply }: FilterB
           variant="secondary"
           size="lg"
           className={FOOTER_BUTTON_CLASS}
-          onClick={() => setDraft(defaultConditions(kind))}
+          onClick={() => setDraft(resetConditions(kind, draft))}
         >
           {t('txList.filter.reset')}
         </Button>

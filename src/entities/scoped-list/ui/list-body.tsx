@@ -24,12 +24,7 @@ import { ListSkeleton, Skeleton } from '@/shared/ui/skeleton'
 import { emptyTitle, summaryParts } from '../model/condition-text'
 import { FilterSheet } from './filter-sheet'
 import type { ListKind } from '../model/list-kind'
-import {
-  changedCount,
-  defaultConditions,
-  type ListConditionsState,
-  type ListSearch,
-} from '../model/use-list-conditions'
+import { changedCount, resetConditions, type ListConditionsState, type ListSearch } from '../model/use-list-conditions'
 
 /** 행을 그릴 때 함께 받는 화면 정보. */
 export type RowContext = {
@@ -47,6 +42,10 @@ type ListBodyProps<T> = {
   renderRow: (item: T, context: RowContext) => ReactNode
   /** 조건을 바꾸지 않았는데 비었을 때의 행동(예: 결제 요청 보내기). 없으면 [3개월로 보기]. */
   emptyAction?: ReactNode
+  /**
+   * 날짜 묶음 머리 오른쪽 요약(그날 합계). 정산 내역 월별 보기만 넘긴다(달력 응답의 그날 금액). 없으면 날짜만.
+   */
+  daySummary?: (dateKey: string) => ReactNode
   /** "HH:mm 기준 ↻"를 누르면 목록과 함께 다시 부를 것(예: 정산 내역 위 달력). 같은 시각 줄 하나로 화면 전체를 새로 고친다. */
   onRefresh?: () => void
 }
@@ -66,6 +65,7 @@ export function ListBody<T>({
   getKey,
   renderRow,
   emptyAction,
+  daySummary,
   onRefresh,
 }: ListBodyProps<T>) {
   const t = useT()
@@ -75,7 +75,7 @@ export function ListBody<T>({
   const selectable = merchantScope?.selectable ?? false
 
   const parts = summaryParts(t, locale, kind, conditions, selectable)
-  const changed = changedCount(conditions, selectable)
+  const changed = changedCount(kind, conditions, selectable)
   const { search } = state
   // 검색칸은 🔍로 열고 [닫기]로 닫는다. 닫으면 검색어도 지운다(검색은 이 화면 메모리에만 있다).
   const [searchOpen, setSearchOpen] = useState(false)
@@ -99,7 +99,7 @@ export function ListBody<T>({
     />
   )
 
-  const reset = () => state.apply(defaultConditions(kind))
+  const reset = () => state.apply(resetConditions(kind, conditions))
   const expand = () => state.apply({ ...conditions, period: { type: 'preset', preset: 'threeMonths' } })
   // 월별 목록은 달을 넘겨 보므로 [3개월로 보기]를 두지 않는다(그 달이 빈 것은 기간을 늘릴 일이 아니다).
   const canExpand =
@@ -110,7 +110,8 @@ export function ListBody<T>({
     <>
       {/*
         조회 조건 줄(SOL): 지금 조건을 그대로 보여 주는 요약 라벨 하나 + ∨. 라벨이 줄 전체 폭 버튼이고(44px 이상) 오른쪽에 🔍.
-        라벨은 토큰 단위로 줄바꿈한다(큰 글씨에서도 말줄임 없음). 🔍는 늘 첫 줄 오른쪽에 둔다.
+        라벨은 토큰 단위로 줄바꿈한다(큰 글씨에서도 말줄임 없음). ∨와 🔍는 늘 첫 줄 오른쪽에 둔다: 위로 붙이고(items-start)
+        한 줄일 때 48px 안에서 가운데로 보이게 위아래 여백을 12로 둔다(글자 줄 24 + 12×2). 여러 줄이면 ∨가 첫 줄 끝에 남는다.
       */}
       <div className="-mt-1 flex items-start gap-1">
         <button
@@ -118,7 +119,7 @@ export function ListBody<T>({
           onClick={() => setOpen(true)}
           aria-haspopup="dialog"
           aria-label={t('txList.filter.summaryLabel', { summary: parts.join(', ') })}
-          className="-ml-2 flex min-h-12 min-w-0 flex-1 items-center gap-1 rounded-2xl px-2 py-1.5 text-left transition-colors outline-none hover:bg-card/60 active:bg-card"
+          className="-ml-2 flex min-h-12 min-w-0 flex-1 items-start gap-1 rounded-2xl px-2 py-3 text-left transition-colors outline-none hover:bg-card/60 active:bg-card"
         >
           <MetaLine className="min-w-0 text-base font-semibold break-words tabular-nums" items={parts} />
           <ToolIcon icon={ChevronDown} className="text-muted-foreground" />
@@ -215,6 +216,7 @@ export function ListBody<T>({
           getTime={getTime}
           getKey={getKey}
           renderRow={(item) => renderRow(item, context)}
+          daySummary={daySummary}
           inset={kind.inset}
           busy={busy}
           footer={

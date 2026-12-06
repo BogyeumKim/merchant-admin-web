@@ -22,6 +22,8 @@ export const SETTLEMENT_LIST_KINDS = {
     empty: 'settle.history.empty',
     emptySubject: 'settle.history.emptySubject',
     emptyIcon: Wallet,
+    // 상태는 화면 위 탭이 고른다: 시트·요약 줄에서는 뺀다.
+    statusInTabs: true,
     notice: 'settle.bankNotice',
     inset: 'none',
     // 정산 달력과 합친 화면: 기본은 이번 달("◀ 12월 ▶" + 달력), 시트에서 직접 설정 기간으로 바꿀 수 있다.
@@ -54,7 +56,7 @@ export const SETTLEMENT_LIST_KINDS = {
     empty: 'settle.payoutHold.empty',
     emptySubject: 'settle.payoutHold.emptySubject',
     emptyIcon: CirclePause,
-    notice: 'settle.payoutHold.listNotice',
+    // 묶음 기준 안내는 화면 맨 위 안내 한 줄(+ 자세히 시트)에 합쳤다.
     inset: 'none',
     // 보류는 드물어 7일로는 대개 비어 보인다(선지급 내역과 같은 이유로 3개월).
     defaultPeriod: 'threeMonths',

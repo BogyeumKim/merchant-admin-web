@@ -64,6 +64,15 @@ export const defaultConditions = (kind: ListKind): ListConditions => ({
   scope: null,
 })
 
+/**
+ * [초기화]·[조건 초기화]가 돌아갈 값. 상태를 탭으로 고르는 목록(`statusInTabs`)은 고른 탭을 남긴다:
+ * 탭은 늘 보이는 화면 위치라 시트에서 지우면 사용자가 고르지 않은 탭으로 옮겨 간다.
+ */
+export const resetConditions = (kind: ListKind, current: ListConditions): ListConditions => ({
+  ...defaultConditions(kind),
+  status: kind.statusInTabs ? current.status : undefined,
+})
+
 /** 한 번에 조회할 수 있는 최대 길이(개월). 과거 날짜 자체는 막지 않는다(사용자 결정). */
 export const MAX_PERIOD_MONTHS = 3
 
@@ -129,11 +138,14 @@ const parseOption = (raw: string | null, options: readonly { value: string }[]) 
 const sameScope = (a: ScopeSelection | null, b: ScopeSelection | null) =>
   a === b || (a !== null && b !== null && a.level === b.level && a.id === b.id)
 
-/** 기본값에서 바꾼 거르기 조건 수(기간은 늘 있고 정렬은 결과를 줄이지 않으므로 세지 않는다). 빈 상태 행동([조건 초기화])에 쓴다. */
-export function changedCount(conditions: ListConditions, selectable: boolean): number {
+/**
+ * 기본값에서 바꾼 거르기 조건 수(기간은 늘 있고 정렬은 결과를 줄이지 않으므로 세지 않는다). 빈 상태 행동([조건 초기화])에 쓴다.
+ * 탭으로 고른 상태(`statusInTabs`)는 세지 않는다: 초기화가 탭을 바꾸지 않는다(`resetConditions`).
+ */
+export function changedCount(kind: ListKind, conditions: ListConditions, selectable: boolean): number {
   return [
     selectable && conditions.scope !== null,
-    conditions.status !== undefined,
+    !kind.statusInTabs && conditions.status !== undefined,
     conditions.method !== undefined,
     conditions.min !== null || conditions.max !== null,
   ].filter(Boolean).length

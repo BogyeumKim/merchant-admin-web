@@ -71,7 +71,7 @@ function pickedOptions(kind: ListKind, conditions: ListConditions) {
 
 /**
  * 요약 한 줄 조각(SOL "3개월 · 전체 · 최신순"): 기간 · 가맹점(고를 수 있을 때만) · 거른 조건(없으면 "전체") · 정렬(고를 수 있을 때만).
- * 고른 값이 그대로 보인다: 결제수단·상태·금액을 고르면 "전체" 대신 그 값들이 들어간다.
+ * 고른 값이 그대로 보인다: 결제수단·상태·금액을 고르면 "전체" 대신 그 값들이 들어간다(상태가 탭이면 상태는 빼고).
  */
 export function summaryParts(
   t: Translate,
@@ -83,7 +83,8 @@ export function summaryParts(
   const { method, status } = pickedOptions(kind, conditions)
   const filters = [
     method ? t(method.label) : null,
-    status ? t(status.label) : null,
+    // 탭으로 고르는 상태는 탭이 이미 보여 주므로 요약 줄에 되풀이하지 않는다.
+    status && !kind.statusInTabs ? t(status.label) : null,
     amountText(t, locale, conditions),
   ].filter((part): part is string => part !== null)
   return [
