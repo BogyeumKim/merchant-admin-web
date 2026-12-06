@@ -67,7 +67,7 @@ export const en = {
   'menuTab.customerCenter': 'Help center',
   'menuTab.links': 'Help center and settings',
   'menuSearch.label': 'Search menus',
-  'menuSearch.placeholder': 'Search',
+  'menuSearch.placeholder': 'Find by menu name or feature',
   'menuSearch.clear': 'Clear search',
   'menuSearch.empty': 'No menus match “{query}”',
   'menuSearch.emptyHint': 'Try a shorter word.',
@@ -437,7 +437,7 @@ export const en = {
   'appInfo.platform.IOS': 'iOS',
   'appInfo.platform.ANDROID': 'Android',
   'appInfo.openSource': 'Open-source licenses',
-  'appInfo.openSourcePreparing': 'We’ll list the open-source software we use here soon.',
+  'appInfo.openSourceIntro': 'Open-source software used in these screens and their licenses.',
 
   'notice.important': 'Important',
   'notice.unread': 'Unread',
@@ -484,6 +484,7 @@ export const en = {
   'support.center.title': 'Customer center',
   'support.center.hours': 'Weekdays 09:00–18:00 (sample)',
   'support.center.sampleNote': 'Sample number for screen preview.',
+  'support.center.call': 'Call',
 
   'terms.effectiveDate': 'Effective',
   'terms.sample.title': 'These aren’t the real terms',

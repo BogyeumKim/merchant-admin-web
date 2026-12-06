@@ -1,18 +1,21 @@
 import { useId, useMemo, useState } from 'react'
-import { ChevronDown, Headset, SearchX } from 'lucide-react'
+import { ChevronDown, SearchX } from 'lucide-react'
 import { useSearchParams } from 'react-router'
 
 import { FAQ_CATEGORIES, useFaqsData, type FaqCategory, type FaqItem } from '@/entities/support'
 import { useT, type MessageKey } from '@/shared/i18n'
 import { cn } from '@/shared/lib/utils'
-import { Card, Section } from '@/shared/ui/card'
+import { Card } from '@/shared/ui/card'
 import { ChipGroup } from '@/shared/ui/chip-group'
 import { EmptyState } from '@/shared/ui/empty-state'
-import { ErrorState } from '@/shared/ui/error-state'
-import { IconBadge } from '@/shared/ui/icon-badge'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
+import { RefreshStatus } from '@/shared/ui/refresh-status'
 import { ListSkeleton } from '@/shared/ui/skeleton'
 import { SearchField } from '@/shared/ui/search-field'
+import { ToolIcon } from '@/shared/ui/tool-icon'
+import { ValueUnavailableRows } from '@/shared/ui/value-unavailable'
+
+import { CustomerCenterSection } from '../ui/customer-center'
 
 type CategoryFilter = 'all' | FaqCategory
 
@@ -26,12 +29,6 @@ const CATEGORY_LABEL: Record<CategoryFilter, MessageKey> = {
 }
 
 const isCategory = (value: string | null): value is FaqCategory => FAQ_CATEGORIES.some((category) => category === value)
-
-/**
- * 고객센터 전화번호: 실제 번호가 정해지지 않아 누가 봐도 예시인 값. 전화 걸기(tel:)는 WebView 처리 확인 전이라
- * 링크 없이 글자로만 보인다(docs/pending-decisions.md "고객센터 전화번호와 전화 걸기").
- */
-const CUSTOMER_CENTER_PHONE = '1588-0000'
 
 /** 검색은 띄어쓰기·대소문자를 무시하고 질문과 답변에서 찾는다. */
 const normalize = (text: string) => text.replace(/\s+/g, '').toLowerCase()
@@ -96,9 +93,17 @@ export function FaqPage() {
         {query.isPending ? (
           <ListSkeleton icon={false} />
         ) : query.isError ? (
-          <Card padding="none">
-            <ErrorState error={query.error} onRetry={() => void query.refetch()} />
-          </Card>
+          // 못 불러와도 목록 자리는 그대로: 위 상태 줄 + 줄 모양에 "-"(오류 화면으로 바꾸지 않는다).
+          <>
+            <RefreshStatus
+              className="-mb-2 px-1"
+              updatedAt={query.dataUpdatedAt}
+              refreshing={query.isFetching}
+              failed
+              onRefresh={() => void query.refetch()}
+            />
+            <ValueUnavailableRows />
+          </>
         ) : filtered.length === 0 ? (
           <Card padding="none">
             <EmptyState
@@ -120,19 +125,7 @@ export function FaqPage() {
           </Card>
         )}
 
-        <Section title={t('support.center.question')}>
-          <div className="flex items-center gap-4">
-            <IconBadge icon={Headset} />
-            <div className="flex min-w-0 flex-col gap-0.5">
-              <p className="text-base font-medium">
-                {t('support.center.title')}{' '}
-                <span className="whitespace-nowrap tabular-nums">{CUSTOMER_CENTER_PHONE}</span>
-              </p>
-              <p className="text-sm text-muted-foreground">{t('support.center.hours')}</p>
-              <p className="text-xs text-muted-foreground">{t('support.center.sampleNote')}</p>
-            </div>
-          </div>
-        </Section>
+        <CustomerCenterSection />
       </PageContent>
     </Page>
   )
@@ -142,6 +135,8 @@ export function FaqPage() {
  * 질문 → 답변 아코디언(WAI-ARIA Accordion 패턴): 제목(h3) 안의 버튼이 `aria-expanded`·`aria-controls`를 갖고,
  * 답변은 `role="region"`으로 질문에 이름을 붙인다. 닫힌 답변은 `hidden`이라 스크린리더·Tab 순서에서 빠진다.
  * 여러 개를 함께 펼칠 수 있다(비교하며 읽기 쉽게).
+ * 배치는 [Q] 질문 [∨] 한 줄이다. 줄이 좁아지면(큰 글씨, 줄 폭 18rem 미만: `RowList`와 같은 기준) Q와 ∨를 위 줄 양 끝으로 올리고 질문은 아래 줄
+ * 전체 폭을 쓴다(그대로 두면 질문이 한 글자씩 꺾이고 "?"만 혼자 남는다). Q는 무채색 굵은 글자(빨강은 주 버튼·링크 전용).
  */
 function FaqAccordionItem({ item }: { item: FaqItem }) {
   const [open, setOpen] = useState(false)
@@ -151,23 +146,23 @@ function FaqAccordionItem({ item }: { item: FaqItem }) {
 
   return (
     <>
-      <h3>
+      <h3 className="@container">
         <button
           type="button"
           id={buttonId}
           aria-expanded={open}
           aria-controls={panelId}
           onClick={() => setOpen((value) => !value)}
-          className="flex min-h-14 w-full items-center gap-3 px-6 py-4 text-left text-base font-medium transition-colors outline-none hover:bg-muted/60 focus-visible:bg-muted active:bg-muted"
+          className="grid min-h-14 w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-6 py-4 text-left text-base font-medium transition-colors outline-none hover:bg-muted/60 focus-visible:bg-muted active:bg-muted"
         >
-          <span aria-hidden className="shrink-0 font-semibold text-action-text">
+          <span aria-hidden className="font-bold text-foreground">
             Q
           </span>
-          <span className="min-w-0 flex-1">{item.question}</span>
-          <ChevronDown
-            aria-hidden
+          <span className="break-keep @max-[18rem]:col-span-full @max-[18rem]:row-start-2">{item.question}</span>
+          <ToolIcon
+            icon={ChevronDown}
             className={cn(
-              'size-5 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none',
+              'col-start-3 row-start-1 justify-self-end text-muted-foreground transition-transform motion-reduce:transition-none',
               open && 'rotate-180',
             )}
           />

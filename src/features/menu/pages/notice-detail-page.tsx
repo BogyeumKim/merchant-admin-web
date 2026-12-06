@@ -9,9 +9,12 @@ import { useLocale } from '@/shared/model/prefs-store'
 import { Badge } from '@/shared/ui/badge'
 import { Card } from '@/shared/ui/card'
 import { EmptyState } from '@/shared/ui/empty-state'
-import { ErrorState } from '@/shared/ui/error-state'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
+import { RefreshStatus } from '@/shared/ui/refresh-status'
 import { Skeleton } from '@/shared/ui/skeleton'
+import { ValueUnavailable } from '@/shared/ui/value-unavailable'
+
+import { TextWithPhoneLink } from '../ui/customer-center'
 
 /**
  * `/menu/notices/:noticeId`. 본문은 plain text 문단 배열을 `<p>`로만 그린다(HTML 해석 금지).
@@ -44,13 +47,27 @@ export function NoticeDetailPage() {
               <Skeleton className="h-4 w-2/3" />
             </div>
           </Card>
-        ) : query.isError ? (
+        ) : query.isError && query.error.status === 404 ? (
           <Card padding="none">
-            {query.error.status === 404 ? (
-              <EmptyState icon={FileQuestion} title={t('notice.notFound')} />
-            ) : (
-              <ErrorState error={query.error} onRetry={() => void query.refetch()} />
-            )}
+            <EmptyState icon={FileQuestion} title={t('notice.notFound')} />
+          </Card>
+        ) : query.isError ? (
+          // 못 불러와도 같은 머리 모양: 제목·날짜 자리는 "-", 머리 아래 "불러오지 못했어요 ↻".
+          <Card padding="none">
+            <header className="flex flex-col gap-2 p-6">
+              <h2 className="text-2xl leading-snug font-bold">
+                <ValueUnavailable />
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                <ValueUnavailable />
+              </p>
+              <RefreshStatus
+                updatedAt={query.dataUpdatedAt}
+                refreshing={query.isFetching}
+                failed
+                onRefresh={() => void query.refetch()}
+              />
+            </header>
           </Card>
         ) : (
           <Card padding="none">
@@ -65,7 +82,9 @@ export function NoticeDetailPage() {
               <div className="flex flex-col gap-4 p-6 text-base leading-relaxed break-words whitespace-pre-line">
                 {query.data.paragraphs.map((paragraph, index) => (
                   // 문단은 순서만 있고 id가 없다. 목록이 바뀌지 않으므로 인덱스 키로 충분하다.
-                  <p key={index}>{paragraph}</p>
+                  <p key={index}>
+                    <TextWithPhoneLink text={paragraph} />
+                  </p>
                 ))}
               </div>
             </article>

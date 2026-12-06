@@ -68,7 +68,7 @@ export const ko: Messages = {
   'menuTab.customerCenter': '고객센터',
   'menuTab.links': '고객센터와 설정',
   'menuSearch.label': '메뉴 검색',
-  'menuSearch.placeholder': '검색',
+  'menuSearch.placeholder': '메뉴 이름이나 기능으로 찾기',
   'menuSearch.clear': '검색어 지우기',
   'menuSearch.empty': '‘{query}’에 맞는 메뉴가 없어요',
   'menuSearch.emptyHint': '더 짧은 낱말로 찾아보세요.',
@@ -430,7 +430,7 @@ export const ko: Messages = {
   'appInfo.platform.IOS': 'iOS',
   'appInfo.platform.ANDROID': 'Android',
   'appInfo.openSource': '오픈소스 라이선스',
-  'appInfo.openSourcePreparing': '사용한 오픈소스 소프트웨어 목록은 준비 중이에요.',
+  'appInfo.openSourceIntro': '이 화면에 쓰인 오픈소스 소프트웨어와 라이선스예요.',
 
   'notice.important': '중요',
   'notice.unread': '읽지 않음',
@@ -474,6 +474,7 @@ export const ko: Messages = {
   'support.center.title': '고객센터',
   'support.center.hours': '평일 09:00~18:00 (예시)',
   'support.center.sampleNote': '화면 확인용 예시 번호예요.',
+  'support.center.call': '전화 걸기',
 
   'terms.effectiveDate': '시행일',
   'terms.sample.title': '실제 약관이 아니에요',
