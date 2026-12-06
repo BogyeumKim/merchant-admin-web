@@ -539,6 +539,7 @@ export const en = {
   'settle.history.notice':
     'Searched by deposit date. If the period ends today, deposits scheduled in the next 7 days are included.',
   'settle.history.empty': 'No settlements in this period',
+  'settle.history.emptySubject': 'settlement',
 
   'settle.detail.title': 'Settlement details',
   'settle.detail.calc': 'How the deposit is calculated',
@@ -569,6 +570,7 @@ export const en = {
   'settle.pre.repaidOn': 'Fully repaid {date}',
   'settle.pre.waiting': 'Waiting to be paid out',
   'settle.pre.empty': 'No prepayments in this period',
+  'settle.pre.emptySubject': 'prepayment',
   'settle.pre.total': 'Total prepaid',
   'settle.pre.detail.title': 'Prepayment details',
   'settle.pre.detail.requestedDate': 'Requested',
@@ -655,6 +657,7 @@ export const en = {
   'settle.payoutHold.status.released': 'Released',
   'settle.payoutHold.total': 'Total amount',
   'settle.payoutHold.empty': 'No unpaid or held payouts',
+  'settle.payoutHold.emptySubject': 'payout hold',
   'settle.payoutHold.listNotice': 'Grouped by the original deposit date. Released payouts are included.',
   'settle.payoutHold.releaseOn': 'Expected release {date}',
   'settle.payoutHold.releasedOn': 'Deposited {date}',

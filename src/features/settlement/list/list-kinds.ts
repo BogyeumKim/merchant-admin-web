@@ -9,6 +9,7 @@ import { PAYOUT_HOLD_STATUSES, PREPAYMENT_STATUSES, SETTLEMENT_STATUSES } from '
  * - 상태는 entity의 상태 값 그대로. 줄 오른쪽 아래에 늘 상태 글자를 둔다(평상 상태는 회색 글자, 보류·미입금만 배지:
  *   `ui/status-badges`). 그래서 `plainStatuses`(틀의 배지 빼기)는 비워 둔다.
  * - 금액 조건은 입금액·선지급 금액 기준.
+ * - 빈 상태는 거래 목록과 같은 틀: "최근 3개월 지급 보류 내역이 없어요"(기간 이름 + `emptySubject`, 상태를 고르면 그 상태 이름).
  */
 export const SETTLEMENT_LIST_KINDS = {
   history: {
@@ -19,6 +20,7 @@ export const SETTLEMENT_LIST_KINDS = {
     methods: [],
     total: { type: 'amount', label: 'settle.history.total' },
     empty: 'settle.history.empty',
+    emptySubject: 'settle.history.emptySubject',
     emptyIcon: Wallet,
     notice: 'settle.history.notice',
     inset: 'none',
@@ -31,6 +33,7 @@ export const SETTLEMENT_LIST_KINDS = {
     methods: [],
     total: { type: 'amount', label: 'settle.pre.total' },
     empty: 'settle.pre.empty',
+    emptySubject: 'settle.pre.emptySubject',
     emptyIcon: HandCoins,
     // 신청은 앱 홈의 신청 카드가 맡는다(여기에는 신청 버튼을 두지 않는다).
     notice: 'settle.pre.applyHint',
@@ -46,6 +49,7 @@ export const SETTLEMENT_LIST_KINDS = {
     methods: [],
     total: { type: 'amount', label: 'settle.payoutHold.total' },
     empty: 'settle.payoutHold.empty',
+    emptySubject: 'settle.payoutHold.emptySubject',
     emptyIcon: CirclePause,
     notice: 'settle.payoutHold.listNotice',
     inset: 'none',

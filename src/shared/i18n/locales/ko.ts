@@ -531,6 +531,7 @@ export const ko: Messages = {
   'settle.history.total': '입금액 합계',
   'settle.history.notice': '입금일로 찾아요. 기간이 오늘까지면 앞으로 7일 안의 입금 예정도 함께 보여요.',
   'settle.history.empty': '이 기간에는 정산 내역이 없어요',
+  'settle.history.emptySubject': '정산',
 
   'settle.detail.title': '정산 상세',
   'settle.detail.calc': '입금액 계산',
@@ -561,6 +562,7 @@ export const ko: Messages = {
   'settle.pre.repaidOn': '{date} 상환 완료',
   'settle.pre.waiting': '지급을 기다리고 있어요',
   'settle.pre.empty': '이 기간에는 선지급 내역이 없어요',
+  'settle.pre.emptySubject': '선지급',
   'settle.pre.total': '선지급 합계',
   'settle.pre.detail.title': '선지급 상세',
   'settle.pre.detail.requestedDate': '신청일',
@@ -645,6 +647,7 @@ export const ko: Messages = {
   'settle.payoutHold.status.released': '해제됨',
   'settle.payoutHold.total': '금액 합계',
   'settle.payoutHold.empty': '미입금·지급보류된 정산이 없어요',
+  'settle.payoutHold.emptySubject': '지급 보류',
   'settle.payoutHold.listNotice': '원래 입금 예정일로 묶어 보여요. 해제된 건도 함께 있어요.',
   'settle.payoutHold.releaseOn': '{date} 해제 예정',
   'settle.payoutHold.releasedOn': '{date} 입금됨',
