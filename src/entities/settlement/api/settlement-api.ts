@@ -1,7 +1,13 @@
 import { z } from 'zod'
 
 import type { ScopeFilter } from '@/entities/merchant'
-import { cursorPageWithTotalSchema, dummyResponse, type CursorPageParams, type CursorPageWithTotal } from '@/shared/api'
+import {
+  cursorPageWithTotalSchema,
+  dummyResponse,
+  type CursorPageParams,
+  type CursorPageWithTotal,
+  type SortOrder,
+} from '@/shared/api'
 
 import {
   buildDepositReport,
@@ -88,6 +94,8 @@ export type SettlementFilters = {
   /** 입금액 범위(원, 양 끝 포함) */
   minAmount?: number
   maxAmount?: number
+  /** 입금일 정렬. 없으면 최신순(앞으로 들어올 돈이 맨 위). */
+  sort?: SortOrder
 }
 
 export const settlementItemSchema = z.object({
@@ -107,8 +115,9 @@ export type SettlementItem = z.infer<typeof settlementItemSchema>
 const settlementPageSchema = cursorPageWithTotalSchema(settlementItemSchema)
 
 /**
- * 최근 입금일 순(앞으로 들어올 돈이 맨 위). 서버가 생기면 `apiJson(\`/api/settlements${toQueryString({ from, to,
- * scopeLevel: scope?.level, scopeId: scope?.id, status, minAmount, maxAmount, cursor, size })}\`, ...)`로 바꾼다.
+ * 기본은 최근 입금일 순(앞으로 들어올 돈이 맨 위), `sort: 'oldest'`면 오래된 입금일부터. 서버가 생기면
+ * `apiJson(\`/api/settlements${toQueryString({ from, to, scopeLevel: scope?.level, scopeId: scope?.id, status, minAmount,
+ * maxAmount, sort, cursor, size })}\`, ...)`로 바꾼다.
  */
 export function fetchSettlements(
   filters: SettlementFilters,
@@ -194,6 +203,12 @@ export const settlementCalendarSchema = z.object({
   totals: calendarAmountsSchema,
   /** 입금이 있는 날만, 날짜순. `count`는 그날 입금 건수(가맹점별 정산 건). */
   days: z.array(calendarAmountsSchema.extend({ date: dateKeySchema, count: z.number().int().nonnegative() })),
+  /**
+   * 범위 안 입금 예정 중 가장 늦은 입금일(달과 상관없다, 없으면 null). 화면이 "◀ 12월 ▶"를 어느 달까지 열지 정한다:
+   * 월말에 다음 달 초 입금 예정이 있으면 다음 달까지 연다. 정산 주기·영업일·공휴일은 서버가 판단한다(웹은 계산하지 않음).
+   * 서버 필드 후보(서버 계약 전).
+   */
+  scheduledUntil: dateKeySchema.nullable(),
 })
 export type SettlementCalendar = z.infer<typeof settlementCalendarSchema>
 

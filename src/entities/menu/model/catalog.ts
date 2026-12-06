@@ -2,7 +2,6 @@ import {
   BadgePercent,
   Bell,
   CalendarClock,
-  CalendarDays,
   ChartColumn,
   CircleHelp,
   CirclePause,
@@ -74,6 +73,11 @@ export type PageMenuItem = MenuItemBase & {
    * 없으면 늘 사용 가능(거래내역·실패 내역처럼 기능과 무관한 조회).
    */
   requires?: FeatureKey
+  /**
+   * 예전 메뉴 id(없어진 메뉴를 합친 화면). 앱이 아직 여는 옛 주소 `/<tab>/<alias>[/<itemId>]`를 `resolveNavPath`가
+   * `/<tab>/<id>[/<itemId>]`로 바꿔 연다. 화면 라우트·메뉴 목록에는 나오지 않는다.
+   */
+  aliases?: readonly string[]
 }
 
 /**
@@ -243,10 +247,18 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
         id: 'deposit',
         titleKey: 'section.deposit',
         items: [
-          // 정산 내역은 필수 항목이라 늘 맨 위.
-          { kind: 'page', id: 'history', titleKey: 'menu.settlementHistory', icon: Wallet, tone: 'indigo' },
-          // 앱 딥링크(`nav.open`)가 `/settlement/calendar`·`/settlement/payout-holds`를 연다. id를 바꾸면 앱도 고쳐야 한다.
-          { kind: 'page', id: 'calendar', titleKey: 'menu.settlementCalendar', icon: CalendarDays, tone: 'indigo' },
+          // 정산 내역은 필수 항목이라 늘 맨 위. 정산 달력을 합친 화면이다(2026-12-06): 앱 딥링크가 여는 옛 주소
+          // `/settlement/calendar`는 별칭으로 이 화면에 온다. 달력이 메뉴 이름에 없어 키워드로 알린다(메뉴 검색도 찾는다).
+          {
+            kind: 'page',
+            id: 'history',
+            titleKey: 'menu.settlementHistory',
+            icon: Wallet,
+            tone: 'indigo',
+            aliases: ['calendar'],
+            keywords: ['menuKeyword.depositCalendar', 'menuKeyword.scheduledDeposits'],
+          },
+          // 앱 딥링크(`nav.open`)가 `/settlement/payout-holds`를 연다. id를 바꾸면 앱도 고쳐야 한다.
           { kind: 'page', id: 'payout-holds', titleKey: 'menu.payoutHolds', icon: CirclePause, tone: 'indigo' },
           { kind: 'page', id: 'prepayments', titleKey: 'menu.prepayments', icon: HandCoins, tone: 'indigo' },
         ],

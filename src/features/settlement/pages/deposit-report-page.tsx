@@ -8,7 +8,7 @@ import {
   type DepositReportKind,
 } from '@/entities/settlement'
 import { useT } from '@/shared/i18n'
-import { formatDayHeading } from '@/shared/lib/format'
+import { formatDayHeading, formatMonthLabel } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
@@ -23,7 +23,7 @@ import { ListSkeleton, Skeleton } from '@/shared/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs'
 import { ValueUnavailableRows } from '@/shared/ui/value-unavailable'
 
-import { addMonthKey, currentMonthKey, formatMonthLabel } from '../lib/settlement-format'
+import { addMonthKey, currentMonthKey } from '../lib/settlement-format'
 import { useRememberedPeriod } from '../model/period-store'
 import { LINE_TABS_LIST_CLASS, LINE_TABS_TRIGGER_CLASS } from '../ui/line-tabs'
 import { MonthStepper } from '../ui/month-stepper'

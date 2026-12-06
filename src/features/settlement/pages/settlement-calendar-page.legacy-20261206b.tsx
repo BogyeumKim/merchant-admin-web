@@ -12,6 +12,7 @@ import {
 } from '@/entities/settlement'
 import { useT } from '@/shared/i18n'
 import { addDays, addMonths, todayKey } from '@/shared/lib/date'
+import { formatMonthLabel } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
@@ -26,7 +27,7 @@ import { ListSkeleton, Skeleton } from '@/shared/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs'
 import { ValueUnavailableRows } from '@/shared/ui/value-unavailable'
 
-import { addMonthKey, currentMonthKey, formatMonth, formatMonthLabel } from '../lib/settlement-format'
+import { addMonthKey, currentMonthKey, formatMonth } from '../lib/settlement-format'
 import { useRememberedPeriod, type CalendarTab } from '../model/period-store'
 import { LINE_TABS_LIST_CLASS, LINE_TABS_TRIGGER_CLASS } from '../ui/line-tabs'
 

@@ -22,8 +22,11 @@ export const SETTLEMENT_LIST_KINDS = {
     empty: 'settle.history.empty',
     emptySubject: 'settle.history.emptySubject',
     emptyIcon: Wallet,
-    notice: 'settle.history.notice',
+    notice: 'settle.bankNotice',
     inset: 'none',
+    // 정산 달력과 합친 화면: 기본은 이번 달("◀ 12월 ▶" + 달력), 시트에서 직접 설정 기간으로 바꿀 수 있다.
+    monthly: true,
+    sortable: true,
   },
   prepayments: {
     title: 'menu.prepayments',

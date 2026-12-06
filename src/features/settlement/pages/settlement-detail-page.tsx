@@ -8,14 +8,16 @@ import { DepositReportPage } from './deposit-report-page'
 import { PayoutHoldsPage } from './payout-holds-page'
 import { PrepaymentDetailPage } from './prepayment-detail-page'
 import { PrepaymentsPage } from './prepayments-page'
-import { SettlementCalendarPage } from './settlement-calendar-page'
 import { SettlementHistoryDetailPage } from './settlement-history-detail-page'
 import { SettlementHistoryPage } from './settlement-history-page'
 import { VatReportPage } from './vat-report-page'
 
 type ListDetailScreens = { List: ComponentType; Detail: ComponentType<{ id: string }> }
 
-/** 목록 → 항목 상세가 있는 메뉴. 넓은 창에서는 두 칸(`ListDetailLayout`). 상세 주소는 `/settlement/<menuId>/<itemId>`. */
+/**
+ * 목록 → 항목 상세가 있는 메뉴. 넓은 창에서는 두 칸(`ListDetailLayout`). 상세 주소는 `/settlement/<menuId>/<itemId>`.
+ * 정산 내역(`history`)은 정산 달력을 합친 화면이다. 옛 주소 `/settlement/calendar`는 카탈로그 별칭으로 여기에 온다.
+ */
 const LIST_DETAIL: Partial<Record<string, ListDetailScreens>> = {
   history: { List: SettlementHistoryPage, Detail: SettlementHistoryDetailPage },
   prepayments: { List: PrepaymentsPage, Detail: PrepaymentDetailPage },
@@ -23,7 +25,6 @@ const LIST_DETAIL: Partial<Record<string, ListDetailScreens>> = {
 
 /** 메뉴 id → 전용 화면(상세 없음). 화면이 생기면 한 줄씩 더한다. 없는 id는 준비 중 화면. */
 const PAGES: Partial<Record<string, ComponentType>> = {
-  calendar: SettlementCalendarPage,
   'payout-holds': PayoutHoldsPage,
   'deposit-report': DepositReportPage,
   'vat-report': VatReportPage,

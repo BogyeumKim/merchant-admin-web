@@ -17,8 +17,6 @@ function parseKey(key: string): [number, number, number] {
 }
 
 const monthLong = new Map<Locale, Intl.DateTimeFormat>()
-const monthNameLong = new Map<Locale, Intl.DateTimeFormat>()
-const monthNameShort = new Map<Locale, Intl.DateTimeFormat>()
 const monthDay = new Map<Locale, Intl.DateTimeFormat>()
 
 function formatter(cache: Map<Locale, Intl.DateTimeFormat>, locale: Locale, options: Intl.DateTimeFormatOptions) {
@@ -36,22 +34,6 @@ export function formatMonth(monthKey: string, locale: Locale): string {
   return formatter(monthLong, locale, { year: 'numeric', month: 'long' }).format(utc(year, month))
 }
 
-/**
- * 기간 이동 줄·빈 상태의 달 이름: 올해면 달만(ko "12월", en "December", 토스 "◀ 12월 ▶"), 다른 해면 연도까지("2025년 11월").
- */
-export function formatMonthLabel(monthKey: string, locale: Locale, currentMonth: string): string {
-  return monthKey.slice(0, 4) === currentMonth.slice(0, 4)
-    ? formatMonthName(monthKey, locale)
-    : formatMonth(monthKey, locale)
-}
-
-/** 달 이름만. ko "12월", en "December"(`short`면 "Dec": 월 선택 시트 칸처럼 연도 제목 아래 좁은 칸). */
-export function formatMonthName(monthKey: string, locale: Locale, width: 'long' | 'short' = 'long'): string {
-  const [year, month] = parseKey(monthKey)
-  const cache = width === 'long' ? monthNameLong : monthNameShort
-  return formatter(cache, locale, { month: locale === 'ko' ? 'long' : width }).format(utc(year, month))
-}
-
 /** 날짜 키 → ko "11월 30일", en "Nov 30" (요일 없이 짧게: 기간 표기용) */
 export function formatMonthDay(dateKey: string, locale: Locale): string {
   const [year, month, day] = parseKey(dateKey)
@@ -67,6 +49,19 @@ export function formatDateRange(from: string, to: string, locale: Locale): strin
 }
 
 export const currentMonthKey = () => todayKey().slice(0, 7)
+
+/**
+ * 정산 내역 "◀ 12월 ▶"의 마지막 달(다음 달 열기 규칙, 2026-12-06 결정).
+ * 이번 달과 "입금 예정이 있는 가장 늦은 날"(`scheduledUntil`, 서버 값)이 든 달 중 늦은 쪽까지 연다.
+ * - 정산은 D+1 영업일이라 앞으로의 입금 예정은 며칠 뒤까지만 있다. 늘 다음 달을 열면 한 달 중 대부분은 빈 달로 가는
+ *   길이 되고, 월말(말일, 다음 영업일이 다음 달, 연휴)에는 다음 달 초 입금 예정이 있어야 한다.
+ * - 정산 주기(D+2·주 정산)·공휴일·보류 해제일은 서버가 안다. 웹은 영업일을 계산하지 않고 서버가 준 날짜만 본다.
+ * - 토스 소비 화면의 "볼 것이 있는 달까지만 ▶" 규칙을 앞으로 올 입금까지 넓힌 것이다.
+ */
+export function latestOpenMonth(currentMonth: string, scheduledUntil: string | null | undefined): string {
+  const scheduledMonth = scheduledUntil?.slice(0, 7)
+  return scheduledMonth !== undefined && scheduledMonth > currentMonth ? scheduledMonth : currentMonth
+}
 
 /** 월 키에 달을 더한다. */
 export const addMonthKey = (monthKey: string, months: number) => addMonths(`${monthKey}-01`, months).slice(0, 7)

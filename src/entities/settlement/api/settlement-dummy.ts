@@ -10,6 +10,7 @@ import {
   createSeededRandom,
   dummySeed,
   paginateDummy,
+  sortDummy,
   type CursorPageParams,
   type ListTotal,
   type SeededRandom,
@@ -306,7 +307,7 @@ export function buildSettlementPage(filters: SettlementFilters, page: CursorPage
     amount: rows.reduce((sum, row) => sum + row.amount, 0),
     canceledCount: 0,
   }
-  return { ...paginateDummy(rows, page), total }
+  return { ...paginateDummy(sortDummy(rows, filters.sort), page), total }
 }
 
 export function buildSettlementDetail(id: string) {
@@ -351,9 +352,14 @@ export function buildSettlementCalendar({ month, scope }: SettlementCalendarPara
   const merchantIds = dummyMerchantIdsInScope(scope)
   const totals = { paid: 0, scheduled: 0, held: 0 }
   const days = new Map<string, { date: string; paid: number; scheduled: number; held: number; count: number }>()
+  let scheduledUntil: string | null = null
   for (const row of allSettlements()) {
-    if (monthOf(row.depositDate) !== month) continue
     if (merchantIds !== null && !merchantIds.has(row.merchantId)) continue
+    // D+1 영업일: 오늘 매출은 다음 영업일 입금이라 이 값은 대개 내일~며칠 뒤(말일·금요일·연휴면 다음 달일 수 있다).
+    if (row.status === 'scheduled' && (scheduledUntil === null || row.depositDate > scheduledUntil)) {
+      scheduledUntil = row.depositDate
+    }
+    if (monthOf(row.depositDate) !== month) continue
     const day = days.get(row.depositDate) ?? { date: row.depositDate, paid: 0, scheduled: 0, held: 0, count: 0 }
     day[row.status] += row.amount
     day.count += 1
@@ -361,7 +367,7 @@ export function buildSettlementCalendar({ month, scope }: SettlementCalendarPara
     days.set(row.depositDate, day)
   }
   // 전체 목록이 최근순이라 뒤집어 날짜순으로 준다.
-  return { month, totals, days: [...days.values()].reverse() }
+  return { month, totals, days: [...days.values()].reverse(), scheduledUntil }
 }
 
 // ---- 부가세 ----
