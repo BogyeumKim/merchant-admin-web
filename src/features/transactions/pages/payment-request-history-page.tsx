@@ -91,14 +91,19 @@ function HistoryBody({ channel }: { channel: PaymentRequestChannel }) {
           title={item.productName}
           description={
             <span className="flex flex-col gap-1">
+              {/*
+                받는 사람(가린 이름 + 가린 번호)은 한 토큰이다: 따로 두면 이름 길이에 따라 번호만 다음 줄로 떨어져 줄마다 다르게
+                꺾였다. 한 덩이면 시각 옆에 들어가거나 통째로 다음 줄로 내려가 모든 줄이 같은 모양이다.
+              */}
               <MetaLine
                 className="tabular-nums"
-                items={[formatTime(item.sentAt, locale), item.maskedCustomerName, item.maskedPhone]}
+                items={[formatTime(item.sentAt, locale), `${item.maskedCustomerName} ${item.maskedPhone}`]}
               />
               <DeliveryNote channel={channel} delivery={item.delivery} />
             </span>
           }
           value={<Amount value={item.amount} />}
+          // 링크 상태가 이 목록의 정보라 모든 줄에 둔다(평상은 회색 글자, 만료만 배지).
           valueDescription={exceptionBadge(kind, item.linkStatus, <LinkStatusMark status={item.linkStatus} />)}
         />
       )}
