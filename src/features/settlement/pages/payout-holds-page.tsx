@@ -1,4 +1,4 @@
-import type { MouseEvent } from 'react'
+import { useState, type MouseEvent } from 'react'
 import { ExternalLink } from 'lucide-react'
 
 import { ListBody, useListConditions } from '@/entities/scoped-list'
@@ -13,9 +13,12 @@ import { useT, type Translate } from '@/shared/i18n'
 import { tryAcquireNavigation } from '@/shared/lib/navigation-lock'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
+import { BottomSheetContent, BottomSheetHeader, SHEET_BODY_CLASS } from '@/shared/ui/bottom-sheet'
+import { Button } from '@/shared/ui/button'
 import { ListRow } from '@/shared/ui/list-row'
 import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
+import { Sheet, SheetDescription } from '@/shared/ui/sheet'
 
 import type { Locale } from '@/shared/bridge'
 
@@ -30,8 +33,9 @@ const getTime = (item: PayoutHoldItem) => item.depositDate
 const getKey = (item: PayoutHoldItem) => item.id
 
 /**
- * `/settlement/payout-holds`: [지급보류 안내 + 문의] → 정산 내역과 같은 목록 틀
- * ([요약 줄 + 필터] → [금액 합계] → 원래 입금 예정일별 목록). 행을 누르면 그 정산의 상세로 간다.
+ * `/settlement/payout-holds`: [안내 한 줄 + 자세히(시트)] → 정산 내역과 같은 목록 틀
+ * ([요약 줄 + 필터] → [금액 합계] → 원래 입금 예정일별 목록). 행을 누르면 그 정산의 상세가 열린다
+ * (`/settlement/payout-holds/<정산 id>`, 넓은 창이면 오른쪽 칸).
  * 위험 용어(보류·압류)는 순화하지 않는다(docs/references.md 10절).
  */
 export function PayoutHoldsPage() {
@@ -79,7 +83,7 @@ function PayoutHoldRow({ item, showMerchant }: { item: PayoutHoldItem; showMerch
   const locale = useLocale()
   return (
     <ListRow
-      to={`/settlement/history/${item.settlementId}`}
+      to={`/settlement/payout-holds/${item.settlementId}`}
       title={t(`settle.hold.${item.reason}`)}
       description={releaseText(item, t, locale)}
       caption={showMerchant ? item.merchantName : undefined}
@@ -90,35 +94,65 @@ function PayoutHoldRow({ item, showMerchant }: { item: PayoutHoldItem; showMerch
 }
 
 /**
- * 지급보류가 무엇이고 무엇을 하면 되는지. 해결은 고객센터가 하므로 문의 길을 함께 둔다:
- * 상담 주소가 설정돼 있으면 카카오톡 상담 링크(전체메뉴의 상담 행과 같은 주소·같은 외부 링크 방식), 없으면 전체메뉴 안내 글.
+ * 안내 한 줄 + [자세히]. 이 목록이 무엇을 어떻게 묶었는지만 늘 보이고, 지급보류 설명·문의 길은 시트로 연다
+ * (목록 위를 5줄 안내가 차지하지 않게). 주 동작이 없는 안내 시트라 하단 버튼을 두지 않는다(X만).
  */
 function HoldGuide() {
   const t = useT()
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <Notice>
+        <p>{t('settle.payoutHold.notice')}</p>
+        <Button
+          variant="link"
+          size="sm"
+          className="-my-1 w-fit px-0"
+          aria-haspopup="dialog"
+          onClick={() => setOpen(true)}
+        >
+          {t('settle.payoutHold.more')}
+        </Button>
+      </Notice>
+      <Sheet open={open} onOpenChange={setOpen}>
+        <BottomSheetContent>
+          <BottomSheetHeader title={t('settle.payoutHold.guideTitle')}>
+            <SheetDescription className="sr-only">{t('settle.payoutHold.notice')}</SheetDescription>
+          </BottomSheetHeader>
+          <div className={SHEET_BODY_CLASS}>
+            <div className="flex flex-col gap-3 pb-2 text-base">
+              <p>{t('settle.payoutHold.guideBody')}</p>
+              <p>{t('settle.payoutHold.guideAction')}</p>
+              <ContactLink />
+            </div>
+          </div>
+        </BottomSheetContent>
+      </Sheet>
+    </>
+  )
+}
+
+/**
+ * 문의 길: 상담 주소가 설정돼 있으면 카카오톡 상담 링크(전체메뉴의 상담 행과 같은 주소·같은 외부 링크 방식), 없으면 전체메뉴 안내 글.
+ */
+function ContactLink() {
+  const t = useT()
   const contactTitle = t('menu.kakaoChannel')
+  if (!env.kakaoChannelUrl) return <p>{t('settle.payoutHold.contactMenu', { menu: contactTitle })}</p>
   const guard = (event: MouseEvent) => {
     if (!tryAcquireNavigation()) event.preventDefault()
   }
   return (
-    <Notice title={t('settle.payoutHold.guideTitle')}>
-      <div className="flex flex-col gap-1">
-        <p>{t('settle.payoutHold.guideBody')}</p>
-        <p>{t('settle.payoutHold.guideAction')}</p>
-        {env.kakaoChannelUrl ? (
-          <a
-            href={env.kakaoChannelUrl}
-            rel="noreferrer"
-            onClick={guard}
-            aria-label={t('menu.externalLinkLabel', { title: contactTitle })}
-            className="-my-2 inline-flex min-h-11 w-fit items-center gap-1 font-semibold text-action-text underline-offset-4 outline-none hover:underline"
-          >
-            {contactTitle}
-            <ExternalLink className="size-4" aria-hidden />
-          </a>
-        ) : (
-          <p>{t('settle.payoutHold.contactMenu', { menu: contactTitle })}</p>
-        )}
-      </div>
-    </Notice>
+    <Button asChild variant="link" size="sm" className="-my-1 w-fit px-0 text-base">
+      <a
+        href={env.kakaoChannelUrl}
+        rel="noreferrer"
+        onClick={guard}
+        aria-label={t('menu.externalLinkLabel', { title: contactTitle })}
+      >
+        {contactTitle}
+        <ExternalLink aria-hidden />
+      </a>
+    </Button>
   )
 }

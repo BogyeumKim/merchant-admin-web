@@ -1,7 +1,7 @@
 import type { ComponentType } from 'react'
-import { useOutlet, useParams } from 'react-router'
+import { Navigate, useLocation, useOutlet, useParams } from 'react-router'
 
-import { MenuPlaceholderPage } from '@/entities/menu'
+import { MENU_CATALOG, MenuPlaceholderPage, resolveNavPath } from '@/entities/menu'
 import { ListDetailLayout } from '@/shared/ui/list-detail'
 
 import { DepositReportPage } from './deposit-report-page'
@@ -17,23 +17,37 @@ type ListDetailScreens = { List: ComponentType; Detail: ComponentType<{ id: stri
 /**
  * 목록 → 항목 상세가 있는 메뉴. 넓은 창에서는 두 칸(`ListDetailLayout`). 상세 주소는 `/settlement/<menuId>/<itemId>`.
  * 정산 내역(`history`)은 정산 달력을 합친 화면이다. 옛 주소 `/settlement/calendar`는 카탈로그 별칭으로 여기에 온다.
+ * 미입금·지급보류(`payout-holds`)의 줄은 멈춘 정산 한 건이라 상세는 정산 상세 그대로다(`/settlement/payout-holds/<정산 id>`).
  */
 const LIST_DETAIL: Partial<Record<string, ListDetailScreens>> = {
   history: { List: SettlementHistoryPage, Detail: SettlementHistoryDetailPage },
+  'payout-holds': { List: PayoutHoldsPage, Detail: SettlementHistoryDetailPage },
   prepayments: { List: PrepaymentsPage, Detail: PrepaymentDetailPage },
 }
 
 /** 메뉴 id → 전용 화면(상세 없음). 화면이 생기면 한 줄씩 더한다. 없는 id는 준비 중 화면. */
 const PAGES: Partial<Record<string, ComponentType>> = {
-  'payout-holds': PayoutHoldsPage,
   'deposit-report': DepositReportPage,
   'vat-report': VatReportPage,
 }
 
+/** 주소의 메뉴 id → 카탈로그의 지금 메뉴 id(별칭이면 바뀐 id). 모르는 id면 `undefined`(준비 중 화면이 그린다). */
+function canonicalMenuId(menuId: string): string | undefined {
+  return resolveNavPath(`/settlement/${menuId}`, 'settlement', MENU_CATALOG)?.split('/')[2]
+}
+
 /** `/settlement/:menuId`(자식 `:itemId`). */
 export function SettlementDetailPage() {
-  const { menuId } = useParams()
+  const { menuId, itemId } = useParams()
+  const location = useLocation()
   const item = useOutlet()
+  // 합쳐서 없어진 메뉴의 옛 주소(브라우저 기록에 남은 `/settlement/calendar` 등)는 지금 메뉴 주소로 바꾼다.
+  // 별칭 표는 `nav.open`과 같은 함수(`resolveNavPath`) 하나로만 읽는다. 항목 id와 목록 조건(쿼리)은 그대로 둔다.
+  const canonical = menuId ? canonicalMenuId(menuId) : undefined
+  if (menuId && canonical && canonical !== menuId) {
+    const pathname = ['/settlement', canonical, itemId].filter((segment) => segment !== undefined).join('/')
+    return <Navigate replace to={{ pathname, search: location.search }} />
+  }
   const screens = menuId ? LIST_DETAIL[menuId] : undefined
   if (screens) {
     return (

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Landmark } from 'lucide-react'
+import { useParams } from 'react-router'
 
 import { useSettlementDetailData, type SettlementDetail } from '@/entities/settlement'
 import { Message, useT } from '@/shared/i18n'
@@ -26,9 +27,11 @@ import { SettlementStatusBadge } from '../ui/status-badges'
 /**
  * `/settlement/history/:itemId`: 입금 한 건. [입금액 큰 금액 + 상태 → 이름–값 줄] → 계산식(매출 → 취소 → 수수료 → 조정 = 입금액)
  * → 매출 구성(결제수단·카드사) → 입금 계좌.
+ * 정산 내역과 미입금·지급보류 내역(`/settlement/payout-holds/:itemId`)이 같이 쓴다. 기록 없이 열었을 때의 [뒤로]는 연 목록으로.
  */
 export function SettlementHistoryDetailPage({ id }: { id: string }) {
   const t = useT()
+  const { menuId = 'history' } = useParams()
   const query = useSettlementDetailData(id)
   // 실패해도 같은 배치: 첫 카드 모양 그대로 값은 "-", 카드 안 "불러오지 못했어요 ↻"로 다시 부른다.
   const refresh = (
@@ -43,7 +46,7 @@ export function SettlementHistoryDetailPage({ id }: { id: string }) {
 
   return (
     <Page>
-      <PageHeader title={t('settle.detail.title')} backTo="/settlement/history" />
+      <PageHeader title={t('settle.detail.title')} backTo={`/settlement/${menuId}`} />
       <PageContent>
         {query.data ? (
           <DetailBody detail={query.data} refresh={refresh} />
