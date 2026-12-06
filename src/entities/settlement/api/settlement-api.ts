@@ -228,8 +228,8 @@ export function fetchSettlementCalendar(
 /**
  * 신고 기간: 연도 + 1기(1~6월) / 2기(7~12월). 예정·확정(분기) 단위는 docs/pending-decisions.md에서 정한다.
  * 부가세는 사업자 단위로 신고하므로 여러 곳 계정은 가맹점(mid) 하나를 골라 부른다(`scope.level === 'mid'`). 1곳 계정은 생략.
- * 서버 계약 후보: `GET /api/settlements/vat-report?year=&half=&mid=` → 서버가 mid의 사업자등록번호로 같은 사업자 가맹점을 묶어 합칠지는
- * 서버가 정한다(docs/pending-decisions.md).
+ * 서버 계약 후보: `GET /api/settlements/vat-report?year=&half=&scope=mid:<값>`(다른 API와 같은 범위 파라미터·검증 규칙).
+ * 사업자 단위 조회로 확정되면 `businessId=`(사업자 목록에서 고름)로 바뀐다(도메인 확인 대기, docs/pending-decisions.md).
  */
 export type VatReportParams = { year: number; half: 1 | 2; scope?: ScopeFilter }
 
