@@ -5,17 +5,15 @@ import { useT } from '@/shared/i18n'
 import { formatDayHeading } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
-import { Badge } from '@/shared/ui/badge'
 import { Card, Section } from '@/shared/ui/card'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { ErrorState } from '@/shared/ui/error-state'
 import { ListRow, RowList } from '@/shared/ui/list-row'
 import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
-import { ListSkeleton } from '@/shared/ui/skeleton'
 
 import { accountText, formatMonthDay } from '../lib/settlement-format'
-import { DetailDivider, DetailRow, DetailRows } from '../ui/detail-rows'
+import { DetailDivider, DetailHero, DetailHeroSkeleton, DetailRow } from '../ui/detail-rows'
 import { PrepaymentStatusBadge } from '../ui/status-badges'
 
 /** `/settlement/prepayments/:itemId`: 선지급 한 건. 금액·이용료·상환 진행과 정산금 차감 일정. */
@@ -28,7 +26,7 @@ export function PrepaymentDetailPage({ id }: { id: string }) {
       <PageHeader title={t('settle.pre.detail.title')} backTo="/settlement/prepayments" />
       <PageContent>
         {isPending ? (
-          <ListSkeleton rows={4} icon={false} />
+          <DetailHeroSkeleton rows={6} />
         ) : error ? (
           <Card padding="none">
             <ErrorState error={error} onRetry={() => void refetch()} />
@@ -50,40 +48,41 @@ function DetailBody({ detail }: { detail: PrepaymentDetail }) {
 
   return (
     <>
-      <Card>
-        <div className="flex flex-col items-start gap-2">
-          <PrepaymentStatusBadge status={detail.status} />
-          <Amount size="hero" value={detail.amount} />
-        </div>
-        {detail.status !== 'requested' && (
-          // 상환 진행 막대. 글자로도 같은 정보를 보여주므로 막대는 보조다.
-          <div
-            role="progressbar"
-            aria-label={t('settle.pre.detail.repaid')}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={percent}
-            className="h-2 overflow-hidden rounded-full bg-muted"
-          >
-            <div className="h-full rounded-full bg-success" style={{ width: `${percent}%` }} />
+      <DetailHero
+        label={t('settle.pre.detail.amount')}
+        amount={detail.amount}
+        status={
+          <div className="flex flex-col gap-3">
+            <PrepaymentStatusBadge status={detail.status} />
+            {detail.status !== 'requested' && (
+              // 상환 진행 막대. 아래 "상환한 금액"·"남은 금액" 글자가 같은 정보를 알려 주므로 막대는 보조다.
+              <div
+                role="progressbar"
+                aria-label={t('settle.pre.detail.repaid')}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={percent}
+                className="h-2 overflow-hidden rounded-full bg-muted"
+              >
+                <div className="h-full rounded-full bg-success" style={{ width: `${percent}%` }} />
+              </div>
+            )}
           </div>
+        }
+      >
+        <DetailRow
+          label={t('settle.pre.detail.requestedDate')}
+          value={formatDayHeading(detail.requestedDate, locale)}
+        />
+        {detail.paidDate && (
+          <DetailRow label={t('settle.pre.detail.paidDate')} value={formatDayHeading(detail.paidDate, locale)} />
         )}
-        <DetailRows>
-          <DetailRow
-            label={t('settle.pre.detail.requestedDate')}
-            value={formatDayHeading(detail.requestedDate, locale)}
-          />
-          {detail.paidDate && (
-            <DetailRow label={t('settle.pre.detail.paidDate')} value={formatDayHeading(detail.paidDate, locale)} />
-          )}
-          <DetailRow label={t('settle.pre.detail.amount')} value={<Amount value={detail.amount} />} />
-          <DetailRow label={t('settle.pre.detail.fee')} value={<Amount value={detail.fee} />} />
-          <DetailRow label={t('settle.pre.detail.repayTotal')} value={<Amount value={detail.repayTotal} />} />
-          <DetailRow label={t('settle.pre.detail.repaid')} value={<Amount value={detail.repaidAmount} />} />
-          <DetailDivider />
-          <DetailRow strong label={t('settle.pre.detail.remaining')} value={<Amount value={remaining} />} />
-        </DetailRows>
-      </Card>
+        <DetailRow label={t('settle.pre.detail.fee')} value={<Amount value={detail.fee} />} />
+        <DetailRow label={t('settle.pre.detail.repayTotal')} value={<Amount value={detail.repayTotal} />} />
+        <DetailRow label={t('settle.pre.detail.repaid')} value={<Amount value={detail.repaidAmount} />} />
+        <DetailDivider />
+        <DetailRow strong label={t('settle.pre.detail.remaining')} value={<Amount value={remaining} />} />
+      </DetailHero>
 
       <Section title={t('settle.pre.detail.schedule')} padding={detail.repayments.length > 0 ? 'list' : 'none'}>
         {detail.repayments.length > 0 ? (
@@ -92,12 +91,8 @@ function DetailBody({ detail }: { detail: PrepaymentDetail }) {
               <li key={entry.date}>
                 <ListRow
                   title={formatDayHeading(entry.date, locale)}
-                  badge={
-                    <Badge tone={entry.done ? 'success' : 'neutral'}>
-                      {t(entry.done ? 'settle.pre.detail.done' : 'settle.pre.detail.upcoming')}
-                    </Badge>
-                  }
                   value={<Amount value={-entry.amount} />}
+                  valueDescription={t(entry.done ? 'settle.pre.detail.done' : 'settle.pre.detail.upcoming')}
                 />
               </li>
             ))}

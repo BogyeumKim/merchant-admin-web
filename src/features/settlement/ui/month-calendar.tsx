@@ -1,15 +1,23 @@
+import { createContext, use, useEffect, useRef, type ComponentProps } from 'react'
+import { ChevronDown, ChevronUp } from 'lucide-react'
+import type { DayButtonProps, WeekProps } from 'react-day-picker'
+import { enUS, ko } from 'react-day-picker/locale'
+
 import type { SettlementCalendar } from '@/entities/settlement'
 import { useT, type MessageKey } from '@/shared/i18n'
-import { formatCompactApprox, formatDayHeading, weekdayNames } from '@/shared/lib/format'
+import { calendarDateToKey, dateKeyToCalendarDate } from '@/shared/lib/date'
+import { formatCompactApprox, formatDayHeading } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
 import { useHideAmounts, useLocale } from '@/shared/model/prefs-store'
+import { Button } from '@/shared/ui/button'
+import { Calendar } from '@/shared/ui/calendar'
 
 type CalendarDay = SettlementCalendar['days'][number]
 
 /**
  * 날짜 칸 표시 종류. 한 날에 여럿이면 보류 → 예정 → 완료 순으로 하나만 고른다(손이 가야 하는 것을 먼저).
  * 칸 안 금액도 이 종류의 금액만 쓴다: 보류 표시 칸에 그날 전체 입금을 적으면 위 합계 카드의 "보류" 금액과 어긋난다
- * (같은 날 다른 가맹점은 입금 완료). 그날의 나머지 입금은 날짜를 누르면 아래 목록에 나온다.
+ * (같은 날 다른 가맹점은 입금 완료). 그날의 나머지 입금은 아래 목록의 그날 묶음에 있다.
  */
 export type DepositMarkKind = 'held' | 'scheduled' | 'paid'
 
@@ -38,7 +46,7 @@ const MARK_LABEL: Record<DepositMarkKind, MessageKey> = {
   held: 'settle.cal.held',
 }
 
-/** 오늘 칸의 입금예정은 정산 배지와 같이 "오늘 입금 예정"으로 읽는다(아직 들어오지 않은 돈이라 표시는 ○ 그대로). */
+/** 오늘 칸의 입금예정은 정산 상태 글자와 같이 "오늘 입금 예정"으로 읽는다(아직 들어오지 않은 돈이라 표시는 ○ 그대로). */
 const markLabelOf = (kind: DepositMarkKind, isToday: boolean): MessageKey =>
   kind === 'scheduled' && isToday ? 'settle.status.dueToday' : MARK_LABEL[kind]
 
@@ -57,115 +65,201 @@ export function DepositMarkLabel({ kind }: { kind: DepositMarkKind }) {
   )
 }
 
-/** 월 키 → 일요일 시작 주 배열. 달 밖 칸은 `null`. 날짜 키는 UTC로 계산한다(기기 시간대 영향 없음). */
-function weeksOf(month: string): (string | null)[][] {
-  const [year = 1970, mon = 1] = month.split('-').map(Number)
-  const lead = new Date(Date.UTC(year, mon - 1, 1)).getUTCDay()
-  const length = new Date(Date.UTC(year, mon, 0)).getUTCDate()
-  const cells: (string | null)[] = [
-    ...Array.from({ length: lead }, () => null),
-    ...Array.from({ length }, (_, index) => `${month}-${String(index + 1).padStart(2, '0')}`),
-  ]
-  while (cells.length % 7 !== 0) cells.push(null)
-  return Array.from({ length: cells.length / 7 }, (_, week) => cells.slice(week * 7, week * 7 + 7))
+/** 칸·주 부품이 읽는 값. DayPicker의 부품 자리(`components`)에는 고정된 함수를 넘겨야 칸이 매번 다시 마운트되지 않는다. */
+type CellContext = {
+  byDate: ReadonlyMap<string, CalendarDay>
+  today: string
+  focus: string
+  expanded: boolean
+  onFocusDay: (date: string) => void
+}
+const CalendarCellContext = createContext<CellContext>({
+  byDate: new Map(),
+  today: '',
+  focus: '',
+  expanded: true,
+  onFocusDay: () => undefined,
+})
+/** 이 칸이 든 주가 보이는지(접힌 달력에서 다른 주는 숨긴다). */
+const WeekShownContext = createContext(true)
+
+/**
+ * 접힌 달력은 고른 날이 든 주 한 줄만 보인다(토스 소비 화면의 주간 줄). 펼치면 모든 주.
+ * 다른 주는 지우지 않고 `hidden`으로 숨긴다: DayPicker의 방향키 이동이 그 주로 넘어가면 칸이 알아채고 그 주를 보이게 한다.
+ */
+function FocusWeek({ week, ...props }: WeekProps) {
+  const { focus, expanded } = use(CalendarCellContext)
+  const shown = expanded || week.days.some((day) => calendarDateToKey(day.date) === focus)
+  return (
+    <WeekShownContext value={shown}>
+      <tr {...props} hidden={!shown} />
+    </WeekShownContext>
+  )
+}
+
+/**
+ * 날짜 칸 = 날짜 + 표시(●완료 ○예정 ◆보류) + 그날 어림 금액 하나(ko "1901만", en "19M").
+ * - 어림 금액은 칸 자기 폭(컨테이너 쿼리, rem)이 가장 긴 표기("9999만" 약 2.45rem)에 양옆 틈을 더한 2.75rem 이상일 때만 보인다.
+ *   모자라면(좁은 폰·큰 글씨) 표시만 남긴다: 금액이 칸 밖으로 넘쳐 옆 칸 금액과 붙어 읽히는 일("1900.5만3628.2만")이 없게.
+ *   화면 폭이 아니라 칸 폭으로 재므로 넓은 창·큰 글씨(rem이 커짐)에도 같은 규칙이 맞는다.
+ * - 금액 숨기기(prefs)면 표시만 남긴다.
+ * - 스크린리더는 "12월 3일 (목), 입금 예정"처럼 읽고 금액은 읽지 않는다(숨기기 설정을 지키고, 정확한 금액은 아래 목록이 읽는다).
+ * DayPicker가 넘기는 초점·키보드·누르기 처리(`props`)는 그대로 두고 모양과 이름만 바꾼다.
+ */
+function DepositDayButton({ day, modifiers, className, ...props }: DayButtonProps) {
+  const t = useT()
+  const locale = useLocale()
+  const hideAmounts = useHideAmounts()
+  const { byDate, today, focus, onFocusDay } = use(CalendarCellContext)
+  const weekShown = use(WeekShownContext)
+  const ref = useRef<HTMLButtonElement>(null)
+  const date = calendarDateToKey(day.date)
+
+  // 방향키로 초점이 이 칸에 오면 DOM 초점을 옮긴다(shadcn CalendarDayButton과 같은 처리).
+  // 숨은 주라면 먼저 그 주를 보이게 하고(다시 그려지면) 초점을 옮긴다.
+  useEffect(() => {
+    if (!modifiers.focused) return
+    // preventScroll: 날짜를 누른 뒤 화면이 목록으로 스크롤하는 동안 다시 그려져도 달력으로 끌려 올라가지 않게.
+    if (weekShown) ref.current?.focus({ preventScroll: true })
+    else onFocusDay(date)
+  }, [modifiers.focused, weekShown, onFocusDay, date])
+
+  const entry = byDate.get(date)
+  const mark = entry ? markOf(entry) : null
+  const isToday = date === today
+  const isFocus = date === focus
+  const heading = formatDayHeading(date, locale)
+
+  return (
+    <button
+      {...props}
+      ref={ref}
+      aria-label={mark ? t('settle.cal.dayLabel', { date: heading, status: t(markLabelOf(mark, isToday)) }) : heading}
+      aria-current={isToday ? 'date' : undefined}
+      className={cn(
+        className,
+        '@container flex min-h-14 w-full flex-col items-center gap-1 rounded-xl py-1.5 transition-colors outline-none hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50 active:bg-muted',
+        isFocus && 'bg-secondary hover:bg-secondary',
+      )}
+    >
+      <span
+        className={cn(
+          // 원 지름은 28px이되 칸보다 넓어지지 않는다(큰 글씨 360px에서 칸이 원보다 좁아 옆 칸을 덮었다).
+          'inline-flex size-[min(--spacing(7),100cqw)] items-center justify-center rounded-full text-sm tabular-nums',
+          isToday && 'bg-ink font-bold text-card',
+          isFocus && !isToday && 'font-bold',
+        )}
+      >
+        {day.date.getDate()}
+      </span>
+      {entry && mark && (
+        <>
+          <DepositMark kind={mark} />
+          {!hideAmounts && (
+            <span
+              className={cn(
+                'text-xs tracking-tight whitespace-nowrap tabular-nums @max-[2.75rem]:hidden',
+                AMOUNT_CLASS[mark],
+              )}
+            >
+              {formatCompactApprox(entry[mark], locale)}
+            </span>
+          )}
+        </>
+      )}
+    </button>
+  )
+}
+
+const CALENDAR_COMPONENTS: ComponentProps<typeof Calendar>['components'] = {
+  DayButton: DepositDayButton,
+  Week: FocusWeek,
+}
+
+/** 원본 Calendar 모양(정사각 칸·가운데 정렬 w-fit)을 이 달력에 맞게 덮는다. 원본 파일은 고치지 않는다. */
+const CALENDAR_CLASS_NAMES: ComponentProps<typeof Calendar>['classNames'] = {
+  root: 'w-full',
+  months: 'flex flex-col',
+  month: 'flex w-full flex-col',
+  // 달 이름은 위 "◀ 12월 ▶"가 보여 주므로 화면에서는 숨기고 표 이름으로만 남긴다.
+  month_caption: 'sr-only',
+  month_grid: 'w-full border-collapse',
+  weekdays: 'flex',
+  weekday: 'flex-1 pb-1 text-xs font-medium text-muted-foreground select-none',
+  week: 'mt-1 flex w-full',
+  day: 'min-w-0 flex-1 p-0 text-center align-top select-none',
+  today: '',
+  selected: '',
 }
 
 type MonthCalendarProps = {
+  /** 달 키(`YYYY-MM`) */
   month: string
   today: string
-  selected: string | null
+  /** 고른 날(목록이 그 날짜로 스크롤된 날). 접힌 달력은 이 날이 든 주를 보여 준다. */
+  focus: string
   days: readonly CalendarDay[]
+  expanded: boolean
+  onExpandedChange: (expanded: boolean) => void
+  /** 날짜를 눌렀을 때(필터가 아니라 아래 목록의 그 날짜로 이동). */
   onSelect: (date: string) => void
+  /** 접힌 달력에서 방향키로 다른 주의 날짜로 옮겼을 때(그 날을 고른 날로 바꿔 그 주가 보이게, 스크롤은 하지 않는다). */
+  onFocusDay: (date: string) => void
   /** 표 이름(예: "2026년 12월 정산 달력") */
   label: string
 }
 
 /**
- * 한 달 달력(일요일 시작). 칸 = 날짜 + 표시(●완료 ○예정 ◆보류) + 그날 합계 어림 금액 하나(ko "1901만", en "19M").
- * react-day-picker(shadcn Calendar)는 칸이 정사각형 고정 크기라 금액 줄을 넣을 수 없어 표로 직접 그린다.
- * - 칸에는 금액을 하나만 둔다(완료·예정·보류 합). 종류별 금액은 위 합계 카드와 아래 그날 내역이 정확히 알려 준다.
- * - 어림 금액은 칸 자기 폭(컨테이너 쿼리, rem)이 가장 긴 표기("9999만" 약 2.45rem)에 양옆 틈을 더한 2.75rem 이상일 때만 보인다.
- *   모자라면(좁은 폰·큰 글씨) 표시만 남긴다: 금액이 칸 밖으로 넘쳐 옆 칸 금액과 붙어 읽히는 일("1900.5만3628.2만")이 없게.
- *   화면 폭이 아니라 칸 폭으로 재므로 넓은 창 두 칸·큰 글씨(rem이 커짐)에도 같은 규칙이 맞는다.
- * - 금액 숨기기(prefs)여도 표시만 남긴다.
- * - 모든 날짜가 버튼이다(입금 없는 날도 눌러 "입금 없음"을 확인). 스크린리더는 "12월 3일 (목), 입금 예정"처럼 읽고
- *   금액은 읽지 않는다(숨기기 설정을 지키고, 정확한 금액은 아래 내역이 읽는다).
+ * 정산 달력(shadcn `Calendar` = react-day-picker, 일요일 시작). 접으면 주간 한 줄, ⌄로 월 달력을 펼친다(토스 소비 화면).
+ * 날짜를 누르면 달력은 주간으로 접히고 화면이 아래 목록의 그 날짜로 스크롤한다(사용처). 달 이동은 위 "◀ 12월 ▶"가 맡으므로
+ * 달력 자체의 이동 버튼은 숨긴다. 키보드 방향키 이동·초점 관리는 DayPicker가 한다.
  */
-export function MonthCalendar({ month, today, selected, days, onSelect, label }: MonthCalendarProps) {
+export function MonthCalendar({
+  month,
+  today,
+  focus,
+  days,
+  expanded,
+  onExpandedChange,
+  onSelect,
+  onFocusDay,
+  label,
+}: MonthCalendarProps) {
   const t = useT()
   const locale = useLocale()
-  const hideAmounts = useHideAmounts()
-  const byDate = new Map(days.map((day) => [day.date, day]))
+  const context: CellContext = {
+    byDate: new Map(days.map((day) => [day.date, day])),
+    today,
+    focus,
+    expanded,
+    onFocusDay,
+  }
 
   return (
-    <table className="w-full table-fixed border-collapse" aria-label={label}>
-      <thead>
-        <tr>
-          {weekdayNames(locale).map((name) => (
-            <th key={name.long} scope="col" className="pb-1 text-xs font-medium text-muted-foreground">
-              <span aria-hidden>{name.narrow}</span>
-              <span className="sr-only">{name.long}</span>
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {weeksOf(month).map((week) => (
-          <tr key={week.find((date) => date !== null) ?? month}>
-            {week.map((date, index) => {
-              if (date === null) return <td key={`empty-${index}`} />
-              const day = byDate.get(date)
-              const mark = day ? markOf(day) : null
-              const isToday = date === today
-              const heading = formatDayHeading(date, locale)
-              return (
-                <td key={date} className="p-0 align-top">
-                  <button
-                    type="button"
-                    onClick={() => onSelect(date)}
-                    aria-pressed={date === selected}
-                    aria-current={isToday ? 'date' : undefined}
-                    aria-label={
-                      mark
-                        ? t('settle.cal.dayLabel', { date: heading, status: t(markLabelOf(mark, isToday)) })
-                        : heading
-                    }
-                    className={cn(
-                      '@container flex min-h-14 w-full flex-col items-center gap-1 rounded-xl py-1.5 transition-colors outline-none hover:bg-muted/60 active:bg-muted',
-                      date === selected && 'bg-secondary hover:bg-secondary',
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        'inline-flex size-7 items-center justify-center rounded-full text-sm tabular-nums',
-                        isToday && 'bg-ink font-bold text-card',
-                        date === selected && !isToday && 'font-bold',
-                      )}
-                    >
-                      {Number(date.slice(8))}
-                    </span>
-                    {day && mark && (
-                      <>
-                        <DepositMark kind={mark} />
-                        {!hideAmounts && (
-                          <span
-                            className={cn(
-                              'text-xs tracking-tight whitespace-nowrap tabular-nums @max-[2.75rem]:hidden',
-                              AMOUNT_CLASS[mark],
-                            )}
-                          >
-                            {formatCompactApprox(day[mark], locale)}
-                          </span>
-                        )}
-                      </>
-                    )}
-                  </button>
-                </td>
-              )
-            })}
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <CalendarCellContext value={context}>
+      <Calendar
+        mode="single"
+        month={dateKeyToCalendarDate(`${month}-01`)}
+        selected={dateKeyToCalendarDate(focus)}
+        onDayClick={(date) => onSelect(calendarDateToKey(date))}
+        hideNavigation
+        disableNavigation
+        showOutsideDays={false}
+        locale={locale === 'ko' ? ko : enUS}
+        labels={{ labelGrid: () => label }}
+        components={CALENDAR_COMPONENTS}
+        classNames={CALENDAR_CLASS_NAMES}
+        className="bg-transparent p-0"
+      />
+      <Button
+        variant="ghost"
+        onClick={() => onExpandedChange(!expanded)}
+        aria-expanded={expanded}
+        aria-label={t(expanded ? 'settle.cal.collapse' : 'settle.cal.expand')}
+        className="mt-1 min-h-11 w-full rounded-xl text-muted-foreground"
+      >
+        {expanded ? <ChevronUp aria-hidden /> : <ChevronDown aria-hidden />}
+      </Button>
+    </CalendarCellContext>
   )
 }

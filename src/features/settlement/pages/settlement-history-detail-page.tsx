@@ -10,13 +10,15 @@ import { ErrorState } from '@/shared/ui/error-state'
 import { ListRow, RowList } from '@/shared/ui/list-row'
 import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
-import { ListSkeleton } from '@/shared/ui/skeleton'
 
 import { accountText, formatDateRange } from '../lib/settlement-format'
-import { DetailDivider, DetailRow, DetailRows } from '../ui/detail-rows'
+import { DetailDivider, DetailHero, DetailHeroSkeleton, DetailRow, DetailRows } from '../ui/detail-rows'
 import { SettlementStatusBadge } from '../ui/status-badges'
 
-/** `/settlement/history/:itemId`: 입금 한 건. 계산식(매출 → 취소 → 수수료 → 조정 = 입금액)과 그 안의 매출 구성. */
+/**
+ * `/settlement/history/:itemId`: 입금 한 건. [입금액 큰 금액 + 상태 → 이름–값 줄] → 계산식(매출 → 취소 → 수수료 → 조정 = 입금액)
+ * → 매출 구성(결제수단·카드사) → 입금 계좌.
+ */
 export function SettlementHistoryDetailPage({ id }: { id: string }) {
   const t = useT()
   const { data, error, isPending, refetch } = useSettlementDetailData(id)
@@ -26,7 +28,7 @@ export function SettlementHistoryDetailPage({ id }: { id: string }) {
       <PageHeader title={t('settle.detail.title')} backTo="/settlement/history" />
       <PageContent>
         {isPending ? (
-          <ListSkeleton rows={4} icon={false} />
+          <DetailHeroSkeleton rows={4} />
         ) : error ? (
           <Card padding="none">
             <ErrorState error={error} onRetry={() => void refetch()} />
@@ -54,23 +56,22 @@ function DetailBody({ detail }: { detail: SettlementDetail }) {
         </Notice>
       )}
 
-      <Card>
-        <div className="flex flex-col items-start gap-2">
-          <SettlementStatusBadge status={detail.status} depositDate={detail.depositDate} />
-          <Amount size="hero" value={detail.amount} />
-        </div>
-        <DetailRows>
-          <DetailRow label={t('settle.detail.depositDate')} value={formatDayHeading(detail.depositDate, locale)} />
-          <DetailRow
-            label={t('settle.detail.salesPeriod')}
-            value={formatDateRange(detail.salesFrom, detail.salesTo, locale)}
-          />
-          <DetailRow
-            label={t('settle.detail.transactions')}
-            value={t('settle.count', { count: detail.transactionCount })}
-          />
-        </DetailRows>
-      </Card>
+      <DetailHero
+        label={t('settle.detail.amount')}
+        amount={detail.amount}
+        status={<SettlementStatusBadge status={detail.status} depositDate={detail.depositDate} />}
+      >
+        <DetailRow label={t('settle.detail.merchant')} value={detail.merchantName} />
+        <DetailRow label={t('settle.detail.depositDate')} value={formatDayHeading(detail.depositDate, locale)} />
+        <DetailRow
+          label={t('settle.detail.salesPeriod')}
+          value={formatDateRange(detail.salesFrom, detail.salesTo, locale)}
+        />
+        <DetailRow
+          label={t('settle.detail.transactions')}
+          value={t('settle.count', { count: detail.transactionCount })}
+        />
+      </DetailHero>
 
       {/* 계산식 카드: 어디서 얼마가 빠졌는지 한눈에(배민 "매출 - 비용 = 실제 입금액"). 빼는 값은 음수로 보인다. */}
       <Card>

@@ -1,5 +1,5 @@
+import { useState } from 'react'
 import { BadgePercent } from 'lucide-react'
-import { useSearchParams } from 'react-router'
 
 import { useVatReportData, type VatAmount, type VatReport } from '@/entities/settlement'
 import { Message, useT } from '@/shared/i18n'
@@ -8,51 +8,67 @@ import { cn } from '@/shared/lib/utils'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
 import { Card, Section } from '@/shared/ui/card'
-import { ChipGroup } from '@/shared/ui/chip-group'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { ErrorState } from '@/shared/ui/error-state'
 import { ListRow, RowList } from '@/shared/ui/list-row'
 import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
-import { ListSkeleton } from '@/shared/ui/skeleton'
+import { PeriodPickerSheet, type PeriodPickerGroup } from '@/shared/ui/period-picker-sheet'
+import { PeriodStepper } from '@/shared/ui/period-stepper'
+import { Skeleton } from '@/shared/ui/skeleton'
 
 import { formatMonth } from '../lib/settlement-format'
+import { useRememberedPeriod } from '../model/period-store'
 import { DetailRow, DetailRows } from '../ui/detail-rows'
-import { PeriodStepper } from '@/shared/ui/period-stepper'
 import { VatFilingSchedule } from '../ui/vat-filing-schedule'
 
 /** 부가세 경정청구 기간(5년)에 맞춰 5년 전까지 거슬러 본다. */
 const YEARS_BACK = 5
-const HALVES = ['1', '2'] as const
-type Half = (typeof HALVES)[number]
+
+/** 신고 기간 키 `YYYY-1|2`(1기 1~6월, 2기 7~12월). 문자열 비교가 시간 순서와 같다. */
+const halfKeyOf = (year: number, half: 1 | 2) => `${year}-${half}`
+const parseHalf = (key: string): { year: number; half: 1 | 2 } => ({
+  year: Number(key.slice(0, 4)),
+  half: key.endsWith('-1') ? 1 : 2,
+})
+const stepHalf = (key: string, step: 1 | -1) => {
+  const { year, half } = parseHalf(key)
+  if (step === 1) return half === 1 ? halfKeyOf(year, 2) : halfKeyOf(year + 1, 1)
+  return half === 2 ? halfKeyOf(year, 1) : halfKeyOf(year - 1, 2)
+}
 
 /**
- * `/settlement/vat-report`: 신고 기간(연도 + 1기/2기) → 결제수단별 공급가액·부가세 → 월별 합계.
- * 예정·확정(분기) 단위 선택과 파일 내보내기·세무사 전달은 계약이 없어 두지 않는다(docs/pending-decisions.md).
+ * `/settlement/vat-report`: "◀ 2026년 2기 ▶"(누르면 연도 × 1기·2기 격자 시트) → 결제수단별 공급가액·부가세 → 월별 합계.
+ * 연도와 반기를 따로 고르던 두 줄을 신고 기간 하나로 합쳤다(정산 탭 다른 화면의 "◀ 12월 ▶"과 같은 틀).
+ * 기간은 화면 상태(`useRememberedPeriod`, URL에 두지 않음). 예정·확정(분기) 단위 선택과 파일 내보내기·세무사 전달은
+ * 계약이 없어 두지 않는다(docs/pending-decisions.md).
  */
 export function VatReportPage() {
   const t = useT()
   const locale = useLocale()
-  const [searchParams, setSearchParams] = useSearchParams()
+  const [pickerOpen, setPickerOpen] = useState(false)
 
   const today = todayKey()
   const thisYear = Number(today.slice(0, 4))
-  const thisHalf: Half = Number(today.slice(5, 7)) <= 6 ? '1' : '2'
-  const rawYear = Number(searchParams.get('year'))
-  const year = Number.isInteger(rawYear) && rawYear >= thisYear - YEARS_BACK && rawYear <= thisYear ? rawYear : thisYear
-  const half = HALVES.find((value) => value === searchParams.get('half')) ?? thisHalf
+  const current = halfKeyOf(thisYear, Number(today.slice(5, 7)) <= 6 ? 1 : 2)
+  const earliest = halfKeyOf(thisYear - YEARS_BACK, 1)
+  const [period, setPeriod] = useRememberedPeriod('vatReport', () => current)
+  const { year, half } = parseHalf(period)
+  const periodLabel = t('settle.vat.period', { year, half })
 
-  const { data, error, isPending, isPlaceholderData, refetch } = useVatReportData({
-    year,
-    half: half === '1' ? 1 : 2,
+  const { data, error, isPending, isPlaceholderData, refetch } = useVatReportData({ year, half })
+  const inProgress = period === current
+
+  const pickerGroups: PeriodPickerGroup[] = Array.from({ length: YEARS_BACK + 1 }, (_, index) => {
+    const groupYear = thisYear - index
+    return {
+      label: t('settle.period.year', { year: groupYear }),
+      options: ([1, 2] as const).map((value) => {
+        const key = halfKeyOf(groupYear, value)
+        return { value: key, label: t('settle.vat.halfShort', { half: value }), disabled: key > current }
+      }),
+    }
   })
-  const inProgress = year === thisYear && half === thisHalf
-
-  const setParams = (next: Partial<Record<'year' | 'half', string>>) => {
-    const params = new URLSearchParams(searchParams)
-    for (const [key, value] of Object.entries(next)) params.set(key, value)
-    setSearchParams(params, { replace: true })
-  }
 
   return (
     <Page>
@@ -61,33 +77,40 @@ export function VatReportPage() {
         {/* 고정 안내: 다른 단말기·배달앱·현금 매출은 빠져 있다(docs/references.md 8절). */}
         <Notice tone="warning">{t('settle.vat.notice')}</Notice>
 
-        <div className="flex flex-col gap-3">
-          <PeriodStepper
-            label={t('settle.vat.year', { year })}
-            prevLabel={t('settle.vat.prevYear')}
-            nextLabel={t('settle.vat.nextYear')}
-            canPrev={year > thisYear - YEARS_BACK}
-            canNext={year < thisYear}
-            onPrev={() => setParams({ year: String(year - 1) })}
-            onNext={() => setParams({ year: String(year + 1) })}
-          />
-          <ChipGroup<Half>
-            label={t('settle.vat.half')}
-            options={HALVES.map((value) => ({ value, label: t(`settle.vat.half.${value}`) }))}
-            value={half}
-            onValueChange={(value) => setParams({ half: value })}
-          />
-        </div>
+        <PeriodStepper
+          label={periodLabel}
+          prevLabel={t('settle.vat.prevPeriod')}
+          nextLabel={t('settle.vat.nextPeriod')}
+          canPrev={period > earliest}
+          canNext={period < current}
+          onPrev={() => setPeriod(stepHalf(period, -1))}
+          onNext={() => setPeriod(stepHalf(period, 1))}
+          onPick={() => setPickerOpen(true)}
+          pickerLabel={t('settle.vat.pickPeriodLabel', { period: periodLabel })}
+          nextBlockedNote={t('settle.vat.latestPeriod')}
+        />
+        <PeriodPickerSheet
+          open={pickerOpen}
+          onOpenChange={setPickerOpen}
+          title={t('settle.vat.pickPeriod')}
+          description={t('settle.period.pickHint')}
+          groups={pickerGroups}
+          value={period}
+          onSelect={(next) => {
+            setPickerOpen(false)
+            setPeriod(next)
+          }}
+        />
 
         {isPending ? (
-          <ListSkeleton rows={4} icon={false} />
+          <VatSkeleton />
         ) : error ? (
           <Card padding="none">
             <ErrorState error={error} onRetry={() => void refetch()} />
           </Card>
         ) : data.months.length === 0 ? (
           <Card padding="none">
-            <EmptyState icon={BadgePercent} title={t('settle.vat.empty')} />
+            <EmptyState icon={BadgePercent} title={t('settle.vat.emptyPeriod', { period: periodLabel })} />
           </Card>
         ) : (
           <div
@@ -102,6 +125,21 @@ export function VatReportPage() {
         <VatFilingSchedule />
       </PageContent>
     </Page>
+  )
+}
+
+/** 첫 로딩: 결제수단 묶음(이름 + 세 줄) 모양 그대로. */
+function VatSkeleton() {
+  return (
+    <Card aria-hidden className="gap-4">
+      {Array.from({ length: 3 }, (_, index) => (
+        <div key={index} className="flex flex-col gap-3">
+          <Skeleton className="h-5 w-24" />
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-4 w-full" />
+        </div>
+      ))}
+    </Card>
   )
 }
 

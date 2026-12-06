@@ -17,6 +17,8 @@ function parseKey(key: string): [number, number, number] {
 }
 
 const monthLong = new Map<Locale, Intl.DateTimeFormat>()
+const monthNameLong = new Map<Locale, Intl.DateTimeFormat>()
+const monthNameShort = new Map<Locale, Intl.DateTimeFormat>()
 const monthDay = new Map<Locale, Intl.DateTimeFormat>()
 
 function formatter(cache: Map<Locale, Intl.DateTimeFormat>, locale: Locale, options: Intl.DateTimeFormatOptions) {
@@ -32,6 +34,22 @@ function formatter(cache: Map<Locale, Intl.DateTimeFormat>, locale: Locale, opti
 export function formatMonth(monthKey: string, locale: Locale): string {
   const [year, month] = parseKey(monthKey)
   return formatter(monthLong, locale, { year: 'numeric', month: 'long' }).format(utc(year, month))
+}
+
+/**
+ * 기간 이동 줄·빈 상태의 달 이름: 올해면 달만(ko "12월", en "December", 토스 "◀ 12월 ▶"), 다른 해면 연도까지("2025년 11월").
+ */
+export function formatMonthLabel(monthKey: string, locale: Locale, currentMonth: string): string {
+  return monthKey.slice(0, 4) === currentMonth.slice(0, 4)
+    ? formatMonthName(monthKey, locale)
+    : formatMonth(monthKey, locale)
+}
+
+/** 달 이름만. ko "12월", en "December"(`short`면 "Dec": 월 선택 시트 칸처럼 연도 제목 아래 좁은 칸). */
+export function formatMonthName(monthKey: string, locale: Locale, width: 'long' | 'short' = 'long'): string {
+  const [year, month] = parseKey(monthKey)
+  const cache = width === 'long' ? monthNameLong : monthNameShort
+  return formatter(cache, locale, { month: locale === 'ko' ? 'long' : width }).format(utc(year, month))
 }
 
 /** 날짜 키 → ko "11월 30일", en "Nov 30" (요일 없이 짧게: 기간 표기용) */

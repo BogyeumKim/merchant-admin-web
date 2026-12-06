@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 
-import { exceptionBadge, ListBody, useListConditions } from '@/entities/scoped-list'
+import { ListBody, useListConditions } from '@/entities/scoped-list'
 import {
   SETTLEMENT_STATUSES,
   useSettlementHoldsData,
@@ -15,14 +15,12 @@ import { formatDayHeading } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
 import { usePaneLink } from '@/shared/ui/list-detail'
-import { ListRow } from '@/shared/ui/list-row'
 import { MetaLine } from '@/shared/ui/meta-line'
 import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 
-import { formatDateRange } from '../lib/settlement-format'
 import { SETTLEMENT_LIST_KINDS } from '../list/list-kinds'
-import { SettlementStatusBadge } from '../ui/status-badges'
+import { SettlementRow } from '../ui/settlement-row'
 
 const KIND = SETTLEMENT_LIST_KINDS.history
 
@@ -73,25 +71,6 @@ export function SettlementHistoryPage() {
         />
       </PageContent>
     </Page>
-  )
-}
-
-/** 행: 매출 기간 / (가맹점) … 입금액 (입금예정·보류 배지). 입금일은 묶음 제목에 있다. */
-function SettlementRow({ item, showMerchant }: { item: SettlementItem; showMerchant: boolean }) {
-  const t = useT()
-  const locale = useLocale()
-  return (
-    <ListRow
-      to={`/settlement/history/${item.id}`}
-      title={t('settle.history.sales', { range: formatDateRange(item.salesFrom, item.salesTo, locale) })}
-      caption={showMerchant ? item.merchantName : undefined}
-      value={<Amount value={item.amount} />}
-      valueDescription={exceptionBadge(
-        KIND,
-        item.status,
-        <SettlementStatusBadge status={item.status} depositDate={item.depositDate} />,
-      )}
-    />
   )
 }
 

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-import { exceptionBadge, ListBody, useListConditions } from '@/entities/scoped-list'
+import { ListBody, useListConditions } from '@/entities/scoped-list'
 import {
   PREPAYMENT_STATUSES,
   usePrepaymentsData,
@@ -94,7 +94,7 @@ function PrepaymentRow({ item, showMerchant }: { item: PrepaymentItem; showMerch
       }
       caption={showMerchant ? item.merchantName : undefined}
       value={<Amount value={item.amount} />}
-      valueDescription={exceptionBadge(KIND, item.status, <PrepaymentStatusBadge status={item.status} />)}
+      valueDescription={<PrepaymentStatusBadge status={item.status} />}
     />
   )
 }

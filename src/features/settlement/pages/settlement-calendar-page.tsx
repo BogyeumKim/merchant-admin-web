@@ -1,144 +1,130 @@
+import { useEffect, useRef, useState } from 'react'
 import { CalendarDays } from 'lucide-react'
-import { useSearchParams } from 'react-router'
 
 import { toScopeFilter, useMerchantScope, type ScopeFilter } from '@/entities/merchant'
 import { ScopePicker } from '@/entities/scoped-list'
 import {
   useSettlementCalendarData,
   useSettlementsData,
+  type SettlementCalendar,
   type SettlementCalendarAmounts,
   type SettlementItem,
 } from '@/entities/settlement'
 import { useT } from '@/shared/i18n'
-import { todayKey } from '@/shared/lib/date'
-import { formatDayHeading } from '@/shared/lib/format'
+import { addDays, addMonths, todayKey } from '@/shared/lib/date'
 import { cn } from '@/shared/lib/utils'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
-import { Button } from '@/shared/ui/button'
-import { Card, Section } from '@/shared/ui/card'
+import { Card } from '@/shared/ui/card'
+import { DayGroupedList, scrollToDateGroup } from '@/shared/ui/day-grouped-list'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { ErrorState } from '@/shared/ui/error-state'
-import { ListRow, RowList } from '@/shared/ui/list-row'
 import { LoadMoreFooter } from '@/shared/ui/load-more-footer'
 import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { ListSkeleton, Skeleton } from '@/shared/ui/skeleton'
 
-import { addMonthKey, currentMonthKey, formatDateRange, formatMonth } from '../lib/settlement-format'
-import { DepositMarkLabel, MonthCalendar, type DepositMarkKind } from '../ui/month-calendar'
-import { PeriodStepper } from '@/shared/ui/period-stepper'
+import { addMonthKey, currentMonthKey, formatMonth, formatMonthLabel } from '../lib/settlement-format'
+import { useRememberedPeriod } from '../model/period-store'
 import { DetailRow, DetailRows } from '../ui/detail-rows'
-import { SettlementStatusBadge } from '../ui/status-badges'
+import { DepositMarkLabel, MonthCalendar, type DepositMarkKind } from '../ui/month-calendar'
+import { MonthStepper } from '../ui/month-stepper'
+import { SettlementRow } from '../ui/settlement-row'
 
-/** 입금 리포트와 같은 이동 범위: 지난 12개월 ~ 다음 달(입금 예정은 며칠 앞까지만 정해진다). */
+/** 입금 리포트와 같은 이동 범위: 지난 12개월 ~ 이번 달. */
 const MONTHS_BACK = 12
-const MONTHS_AHEAD = 1
-const MONTH_PATTERN = /^\d{4}-\d{2}$/
-const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/
 
 /** 합계 카드 줄 순서. 보류는 있을 때만 보인다. */
 const SUMMARY_KINDS: readonly DepositMarkKind[] = ['paid', 'scheduled', 'held']
 
+const getTime = (item: SettlementItem) => item.depositDate
+const getKey = (item: SettlementItem) => item.id
+
+/** 달의 첫날·마지막 날(입금 예정일까지 보이도록 오늘에서 자르지 않는다). */
+const monthBounds = (month: string) => {
+  const from = `${month}-01`
+  return { from, to: addDays(addMonths(from, 1), -1) }
+}
+
 /**
- * `/settlement/calendar`: [가맹점 범위] → [<] 월 [>] → 월 합계 카드 → 달력 → 고른 날의 입금 내역.
- * 날짜를 누르면 시트 대신 달력 아래에 그날 내역을 보여 준다(토스 비즈니스·사장님플러스 입금 달력과 같은 방식):
- * 달력과 내역을 함께 보며 날짜를 바로 바꿀 수 있고, 내역에서 정산 상세로 갔다 돌아와도 고른 날이 남는다(URL `day`).
- * 범위는 목록 화면과 같은 메모리 store라 정산 내역에서 고른 가맹점이 그대로 이어진다.
+ * `/settlement/calendar`(토스 소비 화면 방식): [가맹점 범위] → "◀ 12월 ▶" → 달 합계 → 주간 달력(⌄로 월 달력) → 그 달 입금 목록.
+ * - 날짜를 누르면 거르지 않고 아래 목록이 그 날짜 묶음으로 스크롤된다(같은 화면 안 이동, 주소 그대로, 동작 줄이기면 바로).
+ *   그날 입금이 없으면 목록에서 그 자리(그보다 이른 날 중 가장 가까운 날)로 간다. 아직 안 불러온 날이면 다음 쪽을 불러 온 뒤 간다.
+ * - 달은 화면 상태(`useRememberedPeriod`): 상세에 갔다 돌아오면 보던 달, 새로 들어오면 이번 달.
+ * - 범위는 목록 화면과 같은 메모리 store라 정산 내역에서 고른 가맹점이 그대로 이어진다.
  */
 export function SettlementCalendarPage() {
   const t = useT()
   const locale = useLocale()
-  const [searchParams, setSearchParams] = useSearchParams()
   const { scope: merchantScope } = useMerchantScope()
   const scope = toScopeFilter(merchantScope?.selected ?? null)
 
   const today = todayKey()
   const thisMonth = currentMonthKey()
-  const minMonth = addMonthKey(thisMonth, -MONTHS_BACK)
-  const maxMonth = addMonthKey(thisMonth, MONTHS_AHEAD)
-  const rawMonth = searchParams.get('month')
-  const month =
-    rawMonth && MONTH_PATTERN.test(rawMonth) && rawMonth >= minMonth && rawMonth <= maxMonth ? rawMonth : thisMonth
+  const [month, setMonth] = useRememberedPeriod('calendar', () => thisMonth)
+  const [expanded, setExpanded] = useState(false)
+  // 고른 날은 그 달과 함께 둔다: 달을 바꾸면 따로 지우지 않아도 기본 날(아래)로 돌아간다.
+  const [picked, setPicked] = useState<{ month: string; date: string } | null>(null)
+  const [jump, setJump] = useState<{ date: string; seq: number } | null>(null)
 
-  const { data, error, isPending, isPlaceholderData, refetch } = useSettlementCalendarData({ month, scope })
+  const calendar = useSettlementCalendarData({ month, scope })
+  const calendarData = calendar.data?.month === month ? calendar.data : undefined
+  // 고른 날이 없으면: 이번 달은 오늘, 지난 달은 그 달 마지막 입금일(목록 맨 위와 같은 날), 그것도 없으면 1일.
+  const focus =
+    picked?.month === month
+      ? picked.date
+      : month === thisMonth
+        ? today
+        : (calendarData?.days.at(-1)?.date ?? `${month}-01`)
+  const monthLabel = formatMonthLabel(month, locale, thisMonth)
 
-  // 고른 날: 주소 값(이 달 안일 때만) → 이번 달이면 오늘 → 그 밖에는 그 달 첫 입금일.
-  const rawDay = searchParams.get('day')
-  const fallbackDay = month === thisMonth ? today : data?.month === month ? (data.days[0]?.date ?? null) : null
-  const day = rawDay && DAY_PATTERN.test(rawDay) && rawDay.startsWith(`${month}-`) ? rawDay : fallbackDay
-
-  // 달·날짜를 바꿀 때 히스토리를 쌓지 않는다(뒤로가기가 정산 탭으로 바로 가게).
-  const setParams = (next: { month: string; day: string | null }) => {
-    const params = new URLSearchParams(searchParams)
-    params.set('month', next.month)
-    if (next.day) params.set('day', next.day)
-    else params.delete('day')
-    setSearchParams(params, { replace: true })
+  const select = (date: string) => {
+    setPicked({ month, date })
+    setExpanded(false)
+    setJump((prev) => ({ date, seq: (prev?.seq ?? 0) + 1 }))
   }
 
   return (
     <Page>
       <PageHeader title={t('menu.settlementCalendar')} backTo="/settlement" />
       <PageContent>
-        {/* [가맹점 범위] ... [오늘]. 오늘 버튼은 늘 둔다(1곳 계정이면 범위 버튼이 없어 이 줄이 비지 않게, 누르면 이번 달·오늘로). */}
-        <div className="flex flex-wrap items-center gap-2">
-          <ScopePicker />
-          <Button
-            variant="secondary"
-            size="sm"
-            className="ml-auto min-h-11 rounded-full px-4"
-            aria-label={t('settle.cal.todayLabel')}
-            onClick={() => setParams({ month: thisMonth, day: today })}
-          >
-            {t('settle.cal.today')}
-          </Button>
-        </div>
-
-        <PeriodStepper
-          label={formatMonth(month, locale)}
-          prevLabel={t('settle.report.prevMonth')}
-          nextLabel={t('settle.report.nextMonth')}
-          canPrev={month > minMonth}
-          canNext={month < maxMonth}
-          onPrev={() => setParams({ month: addMonthKey(month, -1), day: null })}
-          onNext={() => setParams({ month: addMonthKey(month, 1), day: null })}
+        <ScopePicker />
+        <MonthStepper
+          month={month}
+          minMonth={addMonthKey(thisMonth, -MONTHS_BACK)}
+          currentMonth={thisMonth}
+          onChange={setMonth}
         />
 
-        {isPending ? (
-          <>
-            <SummarySkeleton />
-            <ListSkeleton rows={5} icon={false} />
-          </>
-        ) : error ? (
+        {calendar.isPending ? (
+          <CalendarSkeleton />
+        ) : calendar.error ? (
           <Card padding="none">
-            <ErrorState error={error} onRetry={() => void refetch()} />
+            <ErrorState error={calendar.error} onRetry={() => void calendar.refetch()} />
           </Card>
         ) : (
           <div
-            aria-busy={isPlaceholderData}
-            className={cn('flex flex-col gap-6 transition-opacity', isPlaceholderData && 'opacity-60')}
+            aria-busy={calendar.isPlaceholderData}
+            className={cn('flex flex-col gap-6 transition-opacity', calendar.isPlaceholderData && 'opacity-60')}
           >
-            <SummaryCard title={t('settle.cal.total', { month: formatMonth(month, locale) })} totals={data.totals} />
-
-            <Card padding="none" className="px-1 pt-3 pb-2">
+            <SummaryCard title={t('settle.cal.total', { month: monthLabel })} totals={calendar.data.totals} />
+            <Card padding="none" className="px-1 pt-3 pb-1">
               <MonthCalendar
                 month={month}
                 today={today}
-                selected={day}
-                days={data.days}
+                focus={focus}
+                days={calendar.data.days}
+                expanded={expanded}
+                onExpandedChange={setExpanded}
+                onSelect={select}
+                onFocusDay={(date) => setPicked({ month, date })}
                 label={t('settle.cal.gridLabel', { month: formatMonth(month, locale) })}
-                onSelect={(date) => setParams({ month, day: date })}
               />
             </Card>
           </div>
         )}
 
-        {day ? (
-          <DayDeposits key={day} day={day} scope={scope} />
-        ) : (
-          !isPending && !error && <p className="px-1 text-sm text-muted-foreground">{t('settle.cal.pickDay')}</p>
-        )}
+        <MonthDeposits month={month} monthLabel={monthLabel} scope={scope} calendar={calendarData} jump={jump} />
 
         <Notice>{t('settle.bankNotice')}</Notice>
       </PageContent>
@@ -163,87 +149,117 @@ function SummaryCard({ title, totals }: { title: string; totals: SettlementCalen
   )
 }
 
-function SummarySkeleton() {
+/** 첫 로딩: 합계 카드 + 주간 달력 한 줄 모양 그대로(데이터가 와도 자리가 흔들리지 않게). */
+function CalendarSkeleton() {
   return (
-    <Card aria-hidden className="gap-3">
-      <Skeleton className="h-4 w-24" />
-      <Skeleton className="h-8 w-1/2" />
-      <Skeleton className="h-5 w-full" />
-      <Skeleton className="h-5 w-full" />
-    </Card>
+    <div aria-hidden className="flex flex-col gap-6">
+      <Card className="gap-3">
+        <Skeleton className="h-4 w-24" />
+        <Skeleton className="h-8 w-1/2" />
+        <Skeleton className="h-5 w-full" />
+        <Skeleton className="h-5 w-full" />
+      </Card>
+      <Card padding="none" className="grid grid-cols-7 gap-y-2 px-1 pt-3 pb-4">
+        {Array.from({ length: 7 }, (_, index) => (
+          <div key={index} className="flex flex-col items-center gap-2">
+            <Skeleton className="h-3 w-3" />
+            <Skeleton className="size-7 rounded-full" />
+            <Skeleton className="h-3 w-8" />
+          </div>
+        ))}
+      </Card>
+    </div>
+  )
+}
+
+type MonthDepositsProps = {
+  month: string
+  monthLabel: string
+  scope: ScopeFilter | undefined
+  /** 날짜 묶음 머리의 그날 합계(목록을 다 불러오지 않아도 정확한 합). */
+  calendar: SettlementCalendar | undefined
+  jump: { date: string; seq: number } | null
+}
+
+/**
+ * 그 달 입금(가맹점별 정산 건)을 입금일별로 묶은 목록. 정산 내역 목록 API를 그 달 하루~말일로 불러 쓴다(따로 API를 두지 않음).
+ * 행은 정산 내역과 같은 모양이고 누르면 정산 상세로 간다.
+ */
+function MonthDeposits({ month, monthLabel, scope, calendar, jump }: MonthDepositsProps) {
+  const t = useT()
+  const { scope: merchantScope } = useMerchantScope()
+  const query = useSettlementsData({ ...monthBounds(month), scope })
+  // 정산 내역 목록과 같은 기준: 여러 가맹점을 함께 볼 때만 가맹점 이름을 줄 이름으로 쓴다.
+  const showMerchant = (merchantScope?.selectable ?? false) && merchantScope?.selected?.level !== 'mid'
+  const items = query.data?.pages.flatMap((page) => page.items) ?? []
+  const dayTotals = new Map(calendar?.days.map((day) => [day.date, day.paid + day.scheduled + day.held]))
+
+  useJumpToDay(jump, query)
+
+  if (!query.data) {
+    return query.error ? (
+      <Card padding="none">
+        <ErrorState error={query.error} onRetry={() => void query.refetch()} />
+      </Card>
+    ) : (
+      <div className="flex flex-col gap-2">
+        <Skeleton className="mx-1 mt-2 h-4 w-32" />
+        <ListSkeleton rows={3} icon={false} />
+      </div>
+    )
+  }
+
+  if (items.length === 0) {
+    return (
+      <Card padding="none" aria-busy={query.isPlaceholderData} className={cn(query.isPlaceholderData && 'opacity-60')}>
+        <EmptyState icon={CalendarDays} title={t('settle.cal.empty', { month: monthLabel })} />
+      </Card>
+    )
+  }
+
+  return (
+    <DayGroupedList
+      items={items}
+      getTime={getTime}
+      getKey={getKey}
+      renderRow={(item) => <SettlementRow item={item} showMerchant={showMerchant} />}
+      daySummary={(dateKey) => {
+        const total = dayTotals.get(dateKey)
+        return total === undefined ? undefined : <Amount value={total} className="text-sm text-muted-foreground" />
+      }}
+      busy={query.isPlaceholderData}
+      footer={
+        <LoadMoreFooter
+          hasNextPage={query.hasNextPage}
+          isFetchingNextPage={query.isFetchingNextPage}
+          isFetchNextPageError={query.isFetchNextPageError}
+          onLoadMore={() => void query.fetchNextPage()}
+        />
+      }
+    />
   )
 }
 
 /**
- * 고른 날의 입금(가맹점별 정산 건). 정산 내역 목록 API를 그날 하루로 불러 쓴다(따로 API를 두지 않음).
- * 행은 정산 내역과 같은 모양이고 누르면 정산 상세로 간다.
+ * 고른 날짜 묶음으로 스크롤한다. 목록은 최근 입금일부터라, 고른 날보다 이른 날이 아직 안 불러졌으면 다음 쪽을 먼저 불러온다.
+ * 같은 날을 다시 눌러도 다시 가도록 누를 때마다 번호(`seq`)가 바뀐다. 처리한 번호는 기억해 목록이 갱신돼도 다시 움직이지 않는다.
+ * 그리기가 끝난 뒤(effect) 움직여야 달력이 주간으로 접힌 자리에서 정확히 멈춘다.
  */
-function DayDeposits({ day, scope }: { day: string; scope: ScopeFilter | undefined }) {
-  const t = useT()
-  const locale = useLocale()
-  const { scope: merchantScope } = useMerchantScope()
-  const query = useSettlementsData({ from: day, to: day, scope })
-  // 정산 내역 목록과 같은 기준: 여러 가맹점을 함께 볼 때만 가맹점 이름을 앞에 둔다.
-  const showMerchant = (merchantScope?.selectable ?? false) && merchantScope?.selected?.level !== 'mid'
-  const items = query.data?.pages.flatMap((page) => page.items) ?? []
-  const total = query.data?.pages[0]?.total
+function useJumpToDay(jump: { date: string; seq: number } | null, query: ReturnType<typeof useSettlementsData>) {
+  const handled = useRef(0)
+  const { data, isPlaceholderData, hasNextPage, isFetchingNextPage, fetchNextPage } = query
 
-  return (
-    <Section
-      title={formatDayHeading(day, locale)}
-      action={
-        total && total.count > 0 ? (
-          <span className="text-sm text-muted-foreground tabular-nums">
-            {t('settle.cal.dayCount', { count: total.count })}
-          </span>
-        ) : undefined
-      }
-      padding={items.length > 0 ? 'list' : 'none'}
-    >
-      {!query.data ? (
-        query.error ? (
-          <ErrorState error={query.error} onRetry={() => void query.refetch()} />
-        ) : (
-          <ListSkeleton rows={3} icon={false} />
-        )
-      ) : items.length === 0 ? (
-        <EmptyState icon={CalendarDays} title={t('settle.cal.dayEmpty')} />
-      ) : (
-        <>
-          <RowList inset="none">
-            {items.map((item) => (
-              <li key={item.id}>
-                <DepositRow item={item} showMerchant={showMerchant} />
-              </li>
-            ))}
-          </RowList>
-          {(query.hasNextPage || query.isFetchNextPageError) && (
-            <div className="px-6 pb-2">
-              <LoadMoreFooter
-                hasNextPage={query.hasNextPage}
-                isFetchingNextPage={query.isFetchingNextPage}
-                isFetchNextPageError={query.isFetchNextPageError}
-                onLoadMore={() => void query.fetchNextPage()}
-              />
-            </div>
-          )}
-        </>
-      )}
-    </Section>
-  )
-}
-
-function DepositRow({ item, showMerchant }: { item: SettlementItem; showMerchant: boolean }) {
-  const t = useT()
-  const locale = useLocale()
-  const sales = t('settle.history.sales', { range: formatDateRange(item.salesFrom, item.salesTo, locale) })
-  return (
-    <ListRow
-      to={`/settlement/history/${item.id}`}
-      title={showMerchant ? item.merchantName : sales}
-      description={showMerchant ? sales : undefined}
-      value={<Amount value={item.amount} />}
-      valueDescription={<SettlementStatusBadge status={item.status} depositDate={item.depositDate} />}
-    />
-  )
+  useEffect(() => {
+    // 달·범위를 바꾸는 중(이전 목록을 흐리게 보여 주는 동안)에는 새 목록이 올 때까지 기다린다.
+    if (!jump || jump.seq === handled.current || !data || isPlaceholderData) return
+    const dates = [...new Set(data.pages.flatMap((page) => page.items.map((item) => item.depositDate)))]
+    const oldest = dates.at(-1)
+    if (hasNextPage && oldest !== undefined && oldest > jump.date) {
+      if (!isFetchingNextPage) void fetchNextPage()
+      return
+    }
+    handled.current = jump.seq
+    const target = dates.find((date) => date <= jump.date) ?? oldest
+    if (target) scrollToDateGroup(target)
+  }, [jump, data, isPlaceholderData, hasNextPage, isFetchingNextPage, fetchNextPage])
 }

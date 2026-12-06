@@ -6,7 +6,8 @@ import { PAYOUT_HOLD_STATUSES, PREPAYMENT_STATUSES, SETTLEMENT_STATUSES } from '
 /**
  * 정산 탭 목록 종류 설정(틀은 `entities/scoped-list`, 거래 탭 목록과 같은 필터 시트·합계 카드).
  * - 결제수단 묶음은 없다: 입금·선지급은 결제수단별로 나뉘지 않는다(수단별 내역은 정산 상세에 따로 있다).
- * - 상태는 entity의 상태 값 그대로. 배지는 예외에만: 입금완료·상환완료는 평상 상태라 뺀다.
+ * - 상태는 entity의 상태 값 그대로. 줄 오른쪽 아래에 늘 상태 글자를 둔다(평상 상태는 회색 글자, 보류·미입금만 배지:
+ *   `ui/status-badges`). 그래서 `plainStatuses`(틀의 배지 빼기)는 비워 둔다.
  * - 금액 조건은 입금액·선지급 금액 기준.
  */
 export const SETTLEMENT_LIST_KINDS = {
@@ -14,7 +15,7 @@ export const SETTLEMENT_LIST_KINDS = {
     title: 'menu.settlementHistory',
     statusTitle: 'txList.section.status',
     statuses: SETTLEMENT_STATUSES.map((value) => ({ value, label: `settle.status.${value}` as const })),
-    plainStatuses: ['paid'],
+    plainStatuses: [],
     methods: [],
     total: { type: 'amount', label: 'settle.history.total' },
     empty: 'settle.history.empty',
@@ -26,7 +27,7 @@ export const SETTLEMENT_LIST_KINDS = {
     title: 'menu.prepayments',
     statusTitle: 'txList.section.status',
     statuses: PREPAYMENT_STATUSES.map((value) => ({ value, label: `settle.pre.status.${value}` as const })),
-    plainStatuses: ['repaid'],
+    plainStatuses: [],
     methods: [],
     total: { type: 'amount', label: 'settle.pre.total' },
     empty: 'settle.pre.empty',
@@ -41,7 +42,6 @@ export const SETTLEMENT_LIST_KINDS = {
     title: 'menu.payoutHolds',
     statusTitle: 'txList.section.status',
     statuses: PAYOUT_HOLD_STATUSES.map((value) => ({ value, label: `settle.payoutHold.status.${value}` as const })),
-    // 이 목록은 상태 자체가 정보라(멈춤·미입금·해제) 모든 행에 배지를 둔다.
     plainStatuses: [],
     methods: [],
     total: { type: 'amount', label: 'settle.payoutHold.total' },

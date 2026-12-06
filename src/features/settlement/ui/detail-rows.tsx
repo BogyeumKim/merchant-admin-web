@@ -1,6 +1,11 @@
 import type { ReactNode } from 'react'
 
+import { useT } from '@/shared/i18n'
 import { cn } from '@/shared/lib/utils'
+import { Amount } from '@/shared/ui/amount'
+import { Card } from '@/shared/ui/card'
+import { Separator } from '@/shared/ui/separator'
+import { Skeleton } from '@/shared/ui/skeleton'
 
 /** 이름–값 목록(`dl`). 카드(`Card`) 안에 둔다. 큰 글씨에서 값이 넘치면 다음 줄로 내려간다(가로 스크롤 없음). */
 export function DetailRows({ children, className }: { children: ReactNode; className?: string }) {
@@ -17,7 +22,7 @@ type DetailRowProps = {
 }
 
 /**
- * 첫 줄: 이름(왼쪽) + 값(오른쪽). 보조 줄은 그 아래 왼쪽에 따로 둔다.
+ * 첫 줄: 이름(왼쪽 회색) + 값(오른쪽). 보조 줄은 그 아래 왼쪽에 따로 둔다.
  * 보조 줄을 이름 칸 안에 넣으면 이름 칸이 넓어져 값이 아래로 떨어지므로, 줄 전체 폭(basis-full)의 별도 `dd`로 둔다.
  */
 export function DetailRow({ label, value, hint, strong = false }: DetailRowProps) {
@@ -39,5 +44,57 @@ export function DetailRow({ label, value, hint, strong = false }: DetailRowProps
 
 /** 합계 줄 위의 구분선. */
 export function DetailDivider() {
-  return <div aria-hidden className="h-px bg-separator" />
+  return <Separator className="bg-separator" />
+}
+
+type DetailHeroProps = {
+  /** 큰 금액 위 작은 이름(예: "입금액") */
+  label: string
+  amount: number
+  /** 금액 아래 상태(`SettlementStatusBadge` 등: 평상 상태는 회색 글자, 예외는 배지) */
+  status: ReactNode
+  /** 구분선 아래 이름–값 줄(`DetailRow`) */
+  children: ReactNode
+}
+
+/**
+ * 상세 첫 카드(토스·SOL 상세): 이름 → 큰 금액 → 상태, 구분선 아래 이름–값 줄.
+ * 정산 상세·선지급 상세가 같이 쓴다. 증빙·서류·계좌 같은 줄은 이 카드 아래 따로 이어서 둔다.
+ */
+export function DetailHero({ label, amount, status, children }: DetailHeroProps) {
+  return (
+    <Card>
+      <div className="flex flex-col items-start gap-1">
+        <p className="text-sm font-medium text-muted-foreground">{label}</p>
+        <Amount size="hero" value={amount} />
+        <div className="self-stretch pt-1">{status}</div>
+      </div>
+      <DetailDivider />
+      <DetailRows>{children}</DetailRows>
+    </Card>
+  )
+}
+
+/** 상세 첫 로딩: 위 카드 모양 그대로(이름·큰 금액·상태 + 이름–값 줄). */
+export function DetailHeroSkeleton({ rows = 3 }: { rows?: number }) {
+  const t = useT()
+  return (
+    <div role="status" aria-busy>
+      <span className="sr-only">{t('common.loading')}</span>
+      <Card aria-hidden className="gap-4">
+        <div className="flex flex-col gap-2">
+          <Skeleton className="h-4 w-16" />
+          <Skeleton className="h-8 w-1/2" />
+          <Skeleton className="h-4 w-20" />
+        </div>
+        <Skeleton className="h-px w-full" />
+        {Array.from({ length: rows }, (_, index) => (
+          <div key={index} className="flex justify-between gap-4">
+            <Skeleton className="h-4 w-20" />
+            <Skeleton className="h-4 w-24" />
+          </div>
+        ))}
+      </Card>
+    </div>
+  )
 }
