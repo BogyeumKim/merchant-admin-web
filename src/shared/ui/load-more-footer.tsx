@@ -15,6 +15,12 @@ type LoadMoreFooterProps = {
   onLoadMore: () => void
   /** 끝까지 불러왔을 때 문구. 기본 "모두 불러왔어요". */
   endLabel?: string
+  /**
+   * 지금까지 받은 페이지 수(`query.data?.pages.length`). 1이면 끝 문구를 두지 않는다: 한 화면에 다 보이는 짧은 목록
+   * (예: 가맹점 2곳)에 "2곳을 모두 불러왔어요"는 더 불러올 것이 있었던 것처럼 읽힌다(토스·당근도 짧은 목록엔 끝 표시가 없다).
+   * 넘기지 않으면 지금처럼 늘 보인다.
+   */
+  pageCount?: number
   /** 추가 로딩 스켈레톤에 아이콘 자리를 둘지(행에 아이콘 배지가 있는 목록). 기본 false. */
   skeletonIcon?: boolean
   /**
@@ -29,11 +35,12 @@ type LoadMoreFooterProps = {
  * - 미리 불러오기: 보이기 600px 전부터 다음 페이지를 부른다(IntersectionObserver).
  * - 추가 로딩: 행 모양 스켈레톤 2줄.
  * - 실패: 받은 목록은 그대로 두고 문구 + [다시 시도]. 자동 재시도 없음.
- * - 끝까지 불러옴: 작은 회색 문구.
+ * - 끝까지 불러옴: 작은 회색 문구. 페이지가 하나뿐이면(`pageCount` 1) 두지 않는다.
  * 첫 로딩·빈 상태·전체 실패는 화면이 따로 그린다.
  *
  * 예: `<LoadMoreFooter hasNextPage={q.hasNextPage} isFetchingNextPage={q.isFetchingNextPage}
- *       isFetchNextPageError={q.isFetchNextPageError} onLoadMore={() => void q.fetchNextPage()} />`
+ *       isFetchNextPageError={q.isFetchNextPageError} onLoadMore={() => void q.fetchNextPage()}
+ *       pageCount={q.data?.pages.length} />`
  */
 export function LoadMoreFooter({
   hasNextPage,
@@ -41,6 +48,7 @@ export function LoadMoreFooter({
   isFetchNextPageError,
   onLoadMore,
   endLabel,
+  pageCount,
   skeletonIcon = false,
   scrollRoot,
 }: LoadMoreFooterProps) {
@@ -82,6 +90,8 @@ export function LoadMoreFooter({
   if (isFetchingNextPage) return <ListSkeleton rows={2} icon={skeletonIcon} />
 
   if (hasNextPage) return <div ref={sentinelRef} aria-hidden className="h-px" />
+
+  if (pageCount === 1) return null
 
   return <p className="py-2 text-center text-sm text-muted-foreground">{endLabel ?? t('list.end')}</p>
 }
