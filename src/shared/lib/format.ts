@@ -53,10 +53,21 @@ const dateGroupHeading = perLocale(
 
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/
 
-/** 서버 값(ISO 문자열·epoch ms)을 Date로. 날짜만 있는 문자열은 한국 날짜의 자정으로 본다. */
+/**
+ * 오프셋 없는 서버 시각(Java `LocalDateTime`, 예: "2026-12-06T09:30:00"). 서버가 한국 시간으로 준다.
+ * JS `new Date()`는 오프셋 없는 시각을 기기 시간대로 읽으므로(해외 기기에서 시각이 밀린다) `toDate`가 +09:00을 붙여 읽는다.
+ * zod 스키마도 이 모양으로 검증한다(`z.string().regex(LOCAL_DATE_TIME)`).
+ */
+export const LOCAL_DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?$/
+
+/**
+ * 서버 값(ISO 문자열·epoch ms)을 Date로. 날짜만 있는 문자열은 한국 날짜의 자정, 오프셋 없는 시각(`LOCAL_DATE_TIME`)은
+ * 한국 시각으로 본다(한국은 서머타임이 없어 +09:00 고정).
+ */
 export function toDate(input: string | number | Date): Date {
   if (input instanceof Date) return input
   if (typeof input === 'string' && DATE_ONLY.test(input)) return new Date(`${input}T00:00:00+09:00`)
+  if (typeof input === 'string' && LOCAL_DATE_TIME.test(input)) return new Date(`${input}+09:00`)
   return new Date(input)
 }
 
@@ -90,6 +101,36 @@ export const formatDayHeading = (dateKey: string, locale: Locale) => dayHeading(
 /** 목록 날짜 머리(`DateGroupHeader`). 날짜 키를 받는다. ko "11월 29일 일요일", en "Sunday, November 29" */
 export const formatDateGroupHeading = (dateKey: string, locale: Locale) =>
   dateGroupHeading(locale).format(keyToUtcDate(dateKey))
+
+// ---- 알림 목록의 상대 시각 ----
+
+const relativeTime = perLocale((tag) => new Intl.RelativeTimeFormat(tag, { numeric: 'auto' }))
+const seoulYear = new Intl.DateTimeFormat('en-US', { timeZone: BUSINESS_TIME_ZONE, year: 'numeric' })
+const seoulMonthDay = perLocale((tag) =>
+  tag === 'ko-KR'
+    ? new Intl.DateTimeFormat(tag, { timeZone: BUSINESS_TIME_ZONE, month: 'long', day: 'numeric' })
+    : new Intl.DateTimeFormat(tag, { timeZone: BUSINESS_TIME_ZONE, month: 'short', day: 'numeric' }),
+)
+
+const MINUTE_MS = 60_000
+const HOUR_MS = 60 * MINUTE_MS
+const DAY_MS = 24 * HOUR_MS
+
+/**
+ * 알림 시각(토스 알림): 1분 안 "지금", 1시간 안 "51분 전", 하루 안 "10시간 전", 그 뒤로 "12월 4일"(해가 다르면 "2025.12.04").
+ * 날짜는 한국 시간 기준이다. `now`는 부르는 쪽이 준다(렌더 중 `Date.now()`를 부르지 않게: 목록은 받아 온 시각을 넘긴다).
+ * 기기 시계가 서버보다 늦어 미래 시각이 되면 "지금"으로 둔다.
+ */
+export function formatRelativeTime(input: string | number | Date, now: number, locale: Locale): string {
+  const date = toDate(input)
+  const elapsed = Math.max(0, now - date.getTime())
+  if (elapsed < MINUTE_MS) return relativeTime(locale).format(0, 'second')
+  if (elapsed < HOUR_MS) return relativeTime(locale).format(-Math.floor(elapsed / MINUTE_MS), 'minute')
+  if (elapsed < DAY_MS) return relativeTime(locale).format(-Math.floor(elapsed / HOUR_MS), 'hour')
+  return seoulYear.format(date) === seoulYear.format(now)
+    ? seoulMonthDay(locale).format(date)
+    : formatDate(date, locale)
+}
 
 // ---- 차트·리포트용 짧은 표기 ----
 

@@ -18,6 +18,8 @@ export const ERROR_CODES = [
   // 가맹점 기능 상태 API(서버 main 0fd571b)와 요청 재검증(결제 요청 등): 계정에 가맹점이 없음(400), 쓸 수 없는 기능을 요청함(400).
   'MERCHANT_NOT_FOUND',
   'MERCHANT_FEATURE_UNAVAILABLE',
+  // 알림 읽음 처리(400): 없거나 보관 기간(90일)이 지난 알림. 화면은 알리지 않고 목록을 다시 불러온다.
+  'NOTIFICATION_NOT_FOUND',
 ] as const
 
 export type ErrorCode = (typeof ERROR_CODES)[number]
