@@ -20,7 +20,7 @@ import type { ScopeNode, ScopeNodePage, ScopeNodeParams } from './scope-node-api
 
 /**
  * 가맹점 더미(서버 계약 전). 개발용 계정 시나리오(`?devScenario=`, shared/config/dev-scenario.ts)에 따라 범위가 바뀐다.
- * 값은 모두 가짜다(상호 "테스트상점 n호점", MID "TESTMID0001"). 서버가 생기면 이 파일을 지운다.
+ * 값은 모두 가짜다(상호 "테스트 가맹점 n호점", MID "TESTMID0001"). 서버가 생기면 이 파일을 지운다.
  */
 type DummyScenario = {
   levels: readonly [ScopeLevel, ...ScopeLevel[]]
@@ -92,8 +92,11 @@ type DummyMerchant = {
   keyinOn: boolean
 }
 
-/** 상호 앞부분 후보(검색 부분 일치를 시험할 수 있게 몇 가지를 섞는다). 누가 봐도 가짜인 이름만 둔다. */
-const NAME_STEMS = ['테스트상점', '테스트카페', '테스트마트', '테스트식당', '테스트약국'] as const
+/**
+ * 상호 앞부분. 앱 더미와 같은 "테스트 가맹점" 이름 계열로 둔다(누가 봐도 가짜). 호점 번호가 가맹점마다 달라
+ * 검색 부분 일치("12호점", "가맹점 3")도 시험할 수 있다.
+ */
+const NAME_STEM = '테스트 가맹점'
 const cache = new Map<DevScenario, DummyMerchant[]>()
 
 const scenario = () => SCENARIOS[getDevScenario()]
@@ -110,7 +113,7 @@ function scenarioMerchants(): DummyMerchant[] {
     return {
       index,
       merchantId: `TESTMID${String(index + 1).padStart(4, '0')}`,
-      merchantName: `${index === 0 ? NAME_STEMS[0] : random.pick(NAME_STEMS)} ${index + 1}호점`,
+      merchantName: `${NAME_STEM} ${index + 1}호점`,
       paymentType,
       suspended,
       smsOn: !random.chance(flagsOff.sms),
@@ -183,7 +186,7 @@ export function buildAccountScope(): AccountScope {
   const [only] = merchants
   return {
     // 1곳이면 그 상호, 여러 곳이면 누가 봐도 가짜인 대표 이름.
-    displayName: merchants.length === 1 && only ? only.merchantName : '테스트상점 본사',
+    displayName: merchants.length === 1 && only ? only.merchantName : `${NAME_STEM} 본사`,
     levels: scenario().levels,
     merchantCount: merchants.length,
     paymentTypes: [...new Set(merchants.map((item) => item.paymentType))],

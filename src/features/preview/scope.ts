@@ -50,8 +50,8 @@ export type ScopeData = {
 
 export type ScopedFeature = { status: 'available'; count: number } | { status: BlockedStatus; count: 0 }
 
-/** 상호 앞부분 후보. 검색(상호 부분 일치)을 시험할 수 있게 몇 가지를 섞는다. 누가 봐도 가짜인 이름만 둔다. */
-const NAME_STEMS = ['테스트상점', '테스트카페', '테스트마트', '테스트식당', '테스트약국'] as const
+/** 상호 앞부분. 앱 더미와 같은 "테스트 가맹점" 이름 계열(누가 봐도 가짜). 호점 번호로 검색 부분 일치를 시험한다. */
+const NAME_STEM = '테스트 가맹점'
 const merchantCache = new Map<string, DummyMerchant[]>()
 
 /**
@@ -67,7 +67,7 @@ export function allMerchants(scenario: Scenario): DummyMerchant[] {
     return {
       index,
       mid: `TESTMID${String(index + 1).padStart(4, '0')}`,
-      name: `${index === 0 ? NAME_STEMS[0] : random.pick(NAME_STEMS)} ${index + 1}호점`,
+      name: `${NAME_STEM} ${index + 1}호점`,
       paymentCode,
       paymentType: PAYMENT_TYPE_LABELS[paymentCode],
       suspended: scenario.merchantSuspended,
