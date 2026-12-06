@@ -20,7 +20,9 @@ export function MetaLine({ items, className }: { items: readonly ReactNode[]; cl
           <span
             // 토큰 순서는 바뀌지 않는 고정 목록이라 순번 키로 충분하다.
             key={index}
-            className="min-w-0 before:inline-block before:w-[1em] before:text-center before:content-['·'_/_'']"
+            // 토큰을 flex로 두어 점(::before)을 글자 흐름 밖 칸으로 뺀다: 한 줄보다 긴 토큰이 안에서 꺾여도 이어지는 줄이
+            // 점 칸 오른쪽에서 시작해 잘리지 않는다(inline 점이면 둘째 줄이 1em 왼쪽에서 시작해 바깥에서 잘렸다).
+            className="flex min-w-0 before:w-[1em] before:shrink-0 before:text-center before:content-['·'_/_'']"
           >
             {part}
           </span>

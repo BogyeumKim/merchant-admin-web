@@ -7,11 +7,15 @@ export {
   cursorPageWithTotalSchema,
   DEFAULT_PAGE_SIZE,
   listTotalSchema,
+  matchesDummyQuery,
   paginateDummy,
+  sortDummy,
+  SORT_ORDERS,
   toQueryString,
   type CursorPage,
   type CursorPageParams,
   type CursorPageWithTotal,
   type ListTotal,
+  type SortOrder,
 } from './pagination'
 export type { UseMutationCallback } from './types'

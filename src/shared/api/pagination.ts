@@ -46,6 +46,27 @@ export function paginateDummy<T>(
   return { items: rows.slice(start, end), nextCursor: end < rows.length ? String(end) : null }
 }
 
+/**
+ * 목록 정렬(시각 기준). 서버 목록 API의 `sort` 값과 같다. 기본은 최신순이라 주소·요청에서는 `oldest`만 보낸다.
+ */
+export const SORT_ORDERS = ['latest', 'oldest'] as const
+export type SortOrder = (typeof SORT_ORDERS)[number]
+
+/** 더미 전용: 최신순으로 만든 목록을 정렬 값에 맞춘다(원본은 그대로 둔다). */
+export const sortDummy = <T>(rows: readonly T[], sort: SortOrder | undefined): readonly T[] =>
+  sort === 'oldest' ? rows.toReversed() : rows
+
+/**
+ * 더미 전용 검색: 검색어(앞뒤 공백 제거, 대소문자·띄어쓰기 무시)가 필드 하나에라도 들어 있으면 맞다.
+ * 서버가 생기면 서버가 같은 규칙으로 찾는다(검색어는 요청 본문·쿼리로만 보내고 로그에 남기지 않는다).
+ */
+export function matchesDummyQuery(query: string | undefined, fields: readonly (string | null)[]): boolean {
+  const normalize = (value: string) => value.replaceAll(/\s+/g, '').toLowerCase()
+  const needle = normalize(query ?? '')
+  if (needle === '') return true
+  return fields.some((field) => field !== null && normalize(field).includes(needle))
+}
+
 type QueryValue = string | number | boolean | null | undefined
 
 /** `{ from: '2026-11-01', status: undefined }` → `?from=2026-11-01`. 빈 값은 뺀다. 값이 없으면 빈 문자열. */
