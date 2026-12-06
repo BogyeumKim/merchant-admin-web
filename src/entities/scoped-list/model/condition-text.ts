@@ -1,3 +1,4 @@
+import type { SortOrder } from '@/shared/api'
 import type { Locale } from '@/shared/bridge'
 import type { Translate } from '@/shared/i18n'
 import { todayKey, type PeriodPreset } from '@/shared/lib/date'
@@ -53,9 +54,23 @@ export function amountText(t: Translate, locale: Locale, { min, max }: Pick<List
   return null
 }
 
+/** 정렬 글자(시트 선택지와 요약 줄이 같은 말을 쓴다). */
+export const SORT_LABEL = {
+  latest: 'txList.sort.latest',
+  oldest: 'txList.sort.oldest',
+} as const satisfies Record<SortOrder, string>
+
+/** 고른 상태·결제수단 선택지(기본값 "전체"면 빠진다). */
+function pickedOptions(kind: ListKind, conditions: ListConditions) {
+  return {
+    method: kind.methods.find((option) => option.value === conditions.method),
+    status: kind.statuses.find((option) => option.value === conditions.status),
+  }
+}
+
 /**
- * 요약 한 줄 조각: 기간 · 가맹점(고를 수 있을 때만) · 상태 · 결제수단 · 금액. 기본값인 상태·결제수단·금액은 뺀다.
- * 기간은 기본값이어도 늘 보인다(무엇을 보고 있는지 알려 주는 첫 정보).
+ * 요약 한 줄 조각(SOL "3개월 · 전체 · 최신순"): 기간 · 가맹점(고를 수 있을 때만) · 거른 조건(없으면 "전체") · 정렬(고를 수 있을 때만).
+ * 고른 값이 그대로 보인다: 결제수단·상태·금액을 고르면 "전체" 대신 그 값들이 들어간다.
  */
 export function summaryParts(
   t: Translate,
@@ -64,13 +79,33 @@ export function summaryParts(
   conditions: ListConditions,
   selectable: boolean,
 ): string[] {
-  const status = kind.statuses.find((option) => option.value === conditions.status)
-  const method = kind.methods.find((option) => option.value === conditions.method)
-  return [
-    periodText(t, locale, conditions.period),
-    selectable ? (conditions.scope?.name ?? t('txList.scope.all')) : null,
-    status ? t(status.label) : null,
+  const { method, status } = pickedOptions(kind, conditions)
+  const filters = [
     method ? t(method.label) : null,
+    status ? t(status.label) : null,
     amountText(t, locale, conditions),
   ].filter((part): part is string => part !== null)
+  return [
+    periodText(t, locale, conditions.period),
+    ...(selectable ? [conditions.scope?.name ?? t('txList.scope.all')] : []),
+    ...(filters.length > 0 ? filters : [t('txList.filter.all')]),
+    ...(kind.sortable ? [t(SORT_LABEL[conditions.sort])] : []),
+  ]
+}
+
+/**
+ * 빈 상태 한 줄: "{기간} {결제수단} {상태 또는 목록 이름} 내역이 없어요"("최근 7일 취소 내역이 없어요").
+ * 요약 줄과 같은 조건 값에서 만들므로 고른 탭·필터와 문구가 어긋나지 않는다(토스 소비 탭 문구 오류 참고).
+ * 종류에 `emptySubject`가 없으면 예전 고정 문구(`empty`).
+ */
+export function emptyTitle(t: Translate, locale: Locale, kind: ListKind, conditions: ListConditions): string {
+  if (!kind.emptySubject) return t(kind.empty)
+  const { method, status } = pickedOptions(kind, conditions)
+  const subject = [
+    method ? t(method.emptyLabel ?? method.label) : null,
+    status ? t(status.emptyLabel ?? status.label) : t(kind.emptySubject),
+  ]
+    .filter((part) => part !== null)
+    .join(' ')
+  return t('txList.empty.title', { period: periodText(t, locale, conditions.period), subject })
 }

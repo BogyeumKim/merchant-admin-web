@@ -1,6 +1,6 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { InfiniteData, UseInfiniteQueryResult } from '@tanstack/react-query'
-import { SlidersHorizontal } from 'lucide-react'
+import { ChevronDown, Search } from 'lucide-react'
 
 import type { CursorPageWithTotal, ListTotal } from '@/shared/api'
 import { useT } from '@/shared/i18n'
@@ -12,16 +12,23 @@ import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { DayGroupedList } from '@/shared/ui/day-grouped-list'
 import { EmptyState } from '@/shared/ui/empty-state'
-import { ErrorState } from '@/shared/ui/error-state'
+import { MissingValue } from '@/shared/ui/error-state'
 import { LoadMoreFooter } from '@/shared/ui/load-more-footer'
 import { Notice } from '@/shared/ui/notice'
 import { MetaLine } from '@/shared/ui/meta-line'
+import { RefreshStatus } from '@/shared/ui/refresh-status'
+import { SearchField } from '@/shared/ui/search-field'
 import { ListSkeleton, Skeleton } from '@/shared/ui/skeleton'
 
-import { summaryParts } from '../model/condition-text'
+import { emptyTitle, summaryParts } from '../model/condition-text'
 import { FilterSheet } from './filter-sheet'
 import type { ListKind } from '../model/list-kind'
-import { changedCount, defaultConditions, type ListConditionsState } from '../model/use-list-conditions'
+import {
+  changedCount,
+  defaultConditions,
+  type ListConditionsState,
+  type ListSearch,
+} from '../model/use-list-conditions'
 
 /** 행을 그릴 때 함께 받는 화면 정보. */
 export type RowContext = {
@@ -43,9 +50,10 @@ type ListBodyProps<T> = {
 
 /**
  * 목록 화면 틀(거래 탭: 거래내역·실패·취소 요청·발송 내역·현금영수증, 정산 탭: 정산내역·선지급 내역 공통). 종류별 차이는 `ListKind` 표 값으로만 받는다.
- * [요약 한 줄 = 전체 폭 버튼 + 오른쪽 [필터 N]] → [합계 카드] → (안내) → [날짜별 묶음 목록 + 하단 무한 스크롤].
- * 요약 줄을 누르면 필터 시트 하나가 열린다(가맹점 → 기간 → 상태 → 결제수단 → 금액, [초기화][적용]).
- * 상태: 첫 로딩 스켈레톤 / 전체 오류(재시도) / 빈 결과 / 조건 변경 중(이전 목록 흐리게) / 추가 로딩·오류·끝(`LoadMoreFooter`).
+ * [조회 조건 줄 = 요약 라벨 "최근 7일 · 전체 · 최신순 ∨" + 오른쪽 🔍(검색이 있는 종류)] → (검색칸) → [합계 카드] → (안내)
+ * → [날짜별 묶음 목록 + 하단 무한 스크롤]. 라벨을 누르면 필터 시트 하나에 모든 조건이 있다(SOL 조회 조건 시트).
+ * 상태: 첫 로딩 스켈레톤 / 첫 조회 실패(배치 그대로 값만 "-", 합계 카드의 "HH:mm 기준 ↻" 줄이 "불러오지 못했어요") / 빈 결과(기간·조건 이름을 넣은 한 줄) / 조건 변경 중(이전 목록 흐리게) /
+ * 추가 로딩·오류·끝(`LoadMoreFooter`).
  */
 export function ListBody<T>({ kind, state, query, getTime, getKey, renderRow, emptyAction }: ListBodyProps<T>) {
   const t = useT()
@@ -56,17 +64,25 @@ export function ListBody<T>({ kind, state, query, getTime, getKey, renderRow, em
 
   const parts = summaryParts(t, locale, kind, conditions, selectable)
   const changed = changedCount(conditions, selectable)
-  const summaryLabel = [
-    t('txList.filter.summaryLabel', { summary: parts.join(', ') }),
-    changed > 0 ? t('txList.filter.changedCount', { count: formatNumber(changed, locale) }) : null,
-  ]
-    .filter(Boolean)
-    .join(', ')
+  const { search } = state
+  // 검색칸은 🔍로 열고 [닫기]로 닫는다. 닫으면 검색어도 지운다(검색은 이 화면 메모리에만 있다).
+  const [searchOpen, setSearchOpen] = useState(false)
+  const searching = search.query !== undefined
 
   const context: RowContext = { showMerchant: selectable && conditions.scope?.level !== 'mid' }
   const firstPage = query.data?.pages[0]
   const items = query.data?.pages.flatMap((page) => page.items) ?? []
   const busy = query.isPlaceholderData
+  // 다음 페이지 실패·추가 로딩은 목록 끝(`LoadMoreFooter`)이 따로 알린다: 맨 위 줄은 첫 조회·새로고침만 본다.
+  const failed = query.isError && !query.isFetchNextPageError
+  const refresh = (
+    <RefreshStatus
+      updatedAt={query.dataUpdatedAt}
+      refreshing={query.isFetching && !query.isFetchingNextPage}
+      failed={failed}
+      onRefresh={() => void query.refetch()}
+    />
+  )
 
   const reset = () => state.apply(defaultConditions(kind))
   const expand = () => state.apply({ ...conditions, period: { type: 'preset', preset: 'threeMonths' } })
@@ -75,65 +91,105 @@ export function ListBody<T>({ kind, state, query, getTime, getKey, renderRow, em
   return (
     <>
       {/*
-        조회 조건 줄: 카드가 아닌 바탕 위 한 줄(아래 합계 카드와 위계를 나눔). 줄 전체가 버튼 하나(44px 이상).
-        요약 글자 칸은 최소 10rem: 큰 글씨에서 좁은 칸에 한 단어씩 꺾이지 않고 [필터]가 다음 줄 오른쪽으로 내려간다.
+        조회 조건 줄(SOL): 지금 조건을 그대로 보여 주는 요약 라벨 하나 + ∨. 라벨이 줄 전체 폭 버튼이고(44px 이상) 오른쪽에 🔍.
+        라벨은 토큰 단위로 줄바꿈한다(큰 글씨에서도 말줄임 없음). 🔍는 늘 첫 줄 오른쪽에 둔다.
       */}
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        aria-haspopup="dialog"
-        aria-label={summaryLabel}
-        className="-mx-1 flex min-h-12 flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl py-1 pr-1 pl-2 text-left transition-colors outline-none hover:bg-card/60 active:bg-card"
-      >
-        <MetaLine className="min-w-0 flex-[1_1_10rem] text-base font-semibold break-words tabular-nums" items={parts} />
-        <span className="ml-auto inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-card px-4 text-sm font-semibold shadow-[0_1px_2px_rgb(25_30_40/0.08)]">
-          <SlidersHorizontal className="size-4" aria-hidden />
-          {t('txList.filter.button')}
-          {changed > 0 && (
-            <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-ink px-1.5 text-xs text-card tabular-nums">
-              {formatNumber(changed, locale)}
-            </span>
-          )}
-        </span>
-      </button>
+      <div className="-mt-1 flex items-start gap-1">
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-haspopup="dialog"
+          aria-label={t('txList.filter.summaryLabel', { summary: parts.join(', ') })}
+          className="-ml-2 flex min-h-12 min-w-0 flex-1 items-center gap-1 rounded-2xl px-2 py-1.5 text-left transition-colors outline-none hover:bg-card/60 active:bg-card"
+        >
+          <MetaLine className="min-w-0 text-base font-semibold break-words tabular-nums" items={parts} />
+          <ChevronDown className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+        </button>
+        {kind.searchPlaceholder && !searchOpen && (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="-mr-2 shrink-0"
+            aria-label={t('txList.search.open')}
+            onClick={() => setSearchOpen(true)}
+          >
+            <Search className="size-6" aria-hidden />
+          </Button>
+        )}
+      </div>
 
-      {firstPage ? (
-        <TotalCard kind={kind} total={firstPage.total} busy={busy} />
+      {kind.searchPlaceholder && searchOpen && (
+        <ListSearchBar
+          search={search}
+          placeholder={t(kind.searchPlaceholder)}
+          onClose={() => {
+            search.setText('')
+            setSearchOpen(false)
+          }}
+        />
+      )}
+
+      {/*
+        실패해도 배치를 바꾸지 않는다(배너·[다시 시도] 버튼 없음): 합계 카드 값만 "-", 맨 아래 "HH:mm 기준 ↻" 줄이
+        "불러오지 못했어요 ↻"가 되고 같은 ↻로 다시 불러온다. 추가 페이지 실패는 목록 끝(`LoadMoreFooter`)이 맡는다.
+      */}
+      {firstPage || failed ? (
+        <TotalCard kind={kind} total={firstPage?.total ?? null} busy={busy} refresh={refresh} />
       ) : (
-        !query.error && <TotalSkeleton amount={kind.total.type === 'amount'} />
+        <TotalSkeleton amount={kind.total.type === 'amount'} />
       )}
 
       {kind.notice && <Notice>{t(kind.notice)}</Notice>}
 
       {!query.data ? (
-        query.error ? (
-          <Card padding="none">
-            <ErrorState error={query.error} onRetry={() => void query.refetch()} />
+        failed ? (
+          // 목록 틀은 그대로 두고 값 자리만 "-".
+          <Card>
+            <p className="text-base text-muted-foreground">
+              <MissingValue />
+            </p>
           </Card>
         ) : (
-          <ListSkeleton rows={6} icon={kind.inset === 'icon'} />
+          // 실제 목록처럼 날짜 머리 한 줄 + 행 카드(데이터가 와도 자리가 흔들리지 않게).
+          <div className="flex flex-col gap-2 pt-2">
+            <Skeleton className="mx-1 h-4 w-32" />
+            <ListSkeleton rows={6} icon={kind.inset === 'icon'} />
+          </div>
         )
       ) : items.length === 0 ? (
         <Card padding="none" aria-busy={busy} className={cn(busy && 'opacity-60')}>
-          <EmptyState
-            icon={kind.emptyIcon}
-            title={t(kind.empty)}
-            description={changed > 0 ? t('txList.empty.filtered') : undefined}
-            action={
-              changed > 0 ? (
-                <Button variant="tonal" onClick={reset}>
-                  {t('txList.empty.reset')}
+          {searching ? (
+            <EmptyState
+              icon={Search}
+              title={t('txList.empty.search', { query: search.query ?? '' })}
+              description={t('txList.empty.searchScope', { conditions: parts.join(', ') })}
+              action={
+                <Button variant="tonal" onClick={() => search.setText('')}>
+                  {t('txList.search.clear')}
                 </Button>
-              ) : (
-                (emptyAction ??
-                (!isThreeMonths && (
-                  <Button variant="tonal" onClick={expand}>
-                    {t('txList.empty.expand')}
+              }
+            />
+          ) : (
+            <EmptyState
+              icon={kind.emptyIcon}
+              title={emptyTitle(t, locale, kind, conditions)}
+              description={changed > 0 ? t('txList.empty.filtered') : undefined}
+              action={
+                changed > 0 ? (
+                  <Button variant="tonal" onClick={reset}>
+                    {t('txList.empty.reset')}
                   </Button>
-                )))
-              )
-            }
-          />
+                ) : (
+                  (emptyAction ??
+                  (!isThreeMonths && (
+                    <Button variant="tonal" onClick={expand}>
+                      {t('txList.empty.expand')}
+                    </Button>
+                  )))
+                )
+              }
+            />
+          )}
         </Card>
       ) : (
         <DayGroupedList
@@ -172,13 +228,58 @@ export function ListBody<T>({ kind, state, query, getTime, getKey, renderRow, em
 }
 
 /**
+ * 검색 줄(🔍를 누르면 조건 줄 아래에 열림): 공용 검색칸(`SearchField`) + [닫기]. 입력을 멈추면 바로 찾고(300ms),
+ * 조회 조건(기간·상태 …) 안에서 찾는다. 검색어는 이 화면 메모리에만 두고 주소·로그에 싣지 않는다.
+ * [닫기]는 검색어를 지우고 줄을 닫는다.
+ */
+function ListSearchBar({
+  search,
+  placeholder,
+  onClose,
+}: {
+  search: ListSearch
+  placeholder: string
+  onClose: () => void
+}) {
+  const t = useT()
+  const ref = useRef<HTMLDivElement>(null)
+  // 사용자가 🔍를 눌러 연 줄이라 바로 칠 수 있게 입력칸에 포커스를 둔다(공용 검색칸은 자동 포커스를 하지 않는다).
+  useEffect(() => {
+    ref.current?.querySelector('input')?.focus()
+  }, [])
+  return (
+    <div ref={ref} className="flex items-center gap-2">
+      <SearchField
+        value={search.text}
+        onValueChange={search.setText}
+        label={placeholder}
+        placeholder={placeholder}
+        clearLabel={t('txList.search.clear')}
+      />
+      <Button variant="ghost" className="shrink-0 px-3" onClick={onClose}>
+        {t('common.close')}
+      </Button>
+    </div>
+  )
+}
+
+/**
  * 합계 카드(시안 polish): 금액이 주인공(28 굵게), 건수는 그 아래 보통 크기, 계산 기준은 가장 작게.
  * 건수만 두는 목록(`total.type === 'count'`)은 건수를 주인공으로 둔다. 목록 응답 `total`(조건 전체 기준)이다.
  */
-function TotalCard({ kind, total, busy }: { kind: ListKind; total: ListTotal; busy: boolean }) {
+type TotalCardProps = {
+  kind: ListKind
+  total: ListTotal | null
+  busy: boolean
+  /** 맨 아래 "HH:mm 기준 ↻" 줄(늘 보인다) */
+  refresh: ReactNode
+}
+
+function TotalCard({ kind, total, busy, refresh }: TotalCardProps) {
   const t = useT()
   const locale = useLocale()
-  const count = t('tx.count', { count: total.count })
+  // 불러오지 못했으면(null) 같은 카드 모양에 값 자리만 "-"로 둔다.
+  const count = total ? t('tx.count', { count: total.count }) : <MissingValue />
 
   return (
     <Card
@@ -190,17 +291,23 @@ function TotalCard({ kind, total, busy }: { kind: ListKind; total: ListTotal; bu
       {kind.total.type === 'amount' ? (
         <>
           <p className="text-sm font-medium text-muted-foreground">{t(kind.total.label)}</p>
-          <Amount value={total.amount} size="hero" />
+          {total ? (
+            <Amount value={total.amount} size="hero" />
+          ) : (
+            <p className="text-3xl font-bold">
+              <MissingValue />
+            </p>
+          )}
           <p className="text-base font-semibold tabular-nums">
             {count}
-            {total.canceledCount > 0 && (
+            {total && total.canceledCount > 0 && (
               <span className="font-normal text-muted-foreground">
                 {' · '}
                 {t('txList.total.canceledIncluded', { count: formatNumber(total.canceledCount, locale) })}
               </span>
             )}
           </p>
-          {total.canceledCount > 0 && (
+          {total && total.canceledCount > 0 && (
             <p className="pt-2 text-xs text-muted-foreground">{t('txList.total.canceledNote')}</p>
           )}
         </>
@@ -210,6 +317,7 @@ function TotalCard({ kind, total, busy }: { kind: ListKind; total: ListTotal; bu
           <p className="text-3xl font-bold tracking-tight tabular-nums">{count}</p>
         </>
       )}
+      {refresh}
     </Card>
   )
 }
@@ -221,6 +329,7 @@ function TotalSkeleton({ amount }: { amount: boolean }) {
       <Skeleton className="h-4 w-16" />
       <Skeleton className="h-8 w-1/2" />
       {amount && <Skeleton className="h-5 w-24" />}
+      <Skeleton className="h-5 w-28" />
     </Card>
   )
 }

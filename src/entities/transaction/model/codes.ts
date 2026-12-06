@@ -56,15 +56,44 @@ export const FAILURE_REASONS = [
 ] as const
 export type FailureReason = (typeof FAILURE_REASONS)[number]
 
-export const FAILURE_REASON_TEXT: Record<FailureReason, { title: MessageKey; hint: MessageKey }> = {
-  insufficientBalance: { title: 'tx.failure.insufficientBalance', hint: 'tx.failureHint.otherCard' },
-  limitExceeded: { title: 'tx.failure.limitExceeded', hint: 'tx.failureHint.otherCard' },
-  expiredCard: { title: 'tx.failure.expiredCard', hint: 'tx.failureHint.otherCard' },
-  wrongCardInfo: { title: 'tx.failure.wrongCardInfo', hint: 'tx.failureHint.checkInfo' },
-  suspendedCard: { title: 'tx.failure.suspendedCard', hint: 'tx.failureHint.otherCard' },
-  installmentNotAllowed: { title: 'tx.failure.installmentNotAllowed', hint: 'tx.failureHint.lumpSum' },
-  issuerUnavailable: { title: 'tx.failure.issuerUnavailable', hint: 'tx.failureHint.retryLater' },
-  declined: { title: 'tx.failure.declined', hint: 'tx.failureHint.otherCard' },
+/** title: 행·상세 제목(쉬운 문장), short: 빈 상태 문장에 넣는 짧은 이름("잔액 부족"), hint: 다음에 할 일. */
+export const FAILURE_REASON_TEXT: Record<FailureReason, { title: MessageKey; short: MessageKey; hint: MessageKey }> = {
+  insufficientBalance: {
+    title: 'tx.failure.insufficientBalance',
+    short: 'tx.failureShort.insufficientBalance',
+    hint: 'tx.failureHint.otherCard',
+  },
+  limitExceeded: {
+    title: 'tx.failure.limitExceeded',
+    short: 'tx.failureShort.limitExceeded',
+    hint: 'tx.failureHint.otherCard',
+  },
+  expiredCard: {
+    title: 'tx.failure.expiredCard',
+    short: 'tx.failureShort.expiredCard',
+    hint: 'tx.failureHint.otherCard',
+  },
+  wrongCardInfo: {
+    title: 'tx.failure.wrongCardInfo',
+    short: 'tx.failureShort.wrongCardInfo',
+    hint: 'tx.failureHint.checkInfo',
+  },
+  suspendedCard: {
+    title: 'tx.failure.suspendedCard',
+    short: 'tx.failureShort.suspendedCard',
+    hint: 'tx.failureHint.otherCard',
+  },
+  installmentNotAllowed: {
+    title: 'tx.failure.installmentNotAllowed',
+    short: 'tx.failureShort.installmentNotAllowed',
+    hint: 'tx.failureHint.lumpSum',
+  },
+  issuerUnavailable: {
+    title: 'tx.failure.issuerUnavailable',
+    short: 'tx.failureShort.issuerUnavailable',
+    hint: 'tx.failureHint.retryLater',
+  },
+  declined: { title: 'tx.failure.declined', short: 'tx.failureShort.declined', hint: 'tx.failureHint.otherCard' },
 }
 
 export const CANCEL_REQUEST_STATUSES = ['requested', 'processing', 'completed', 'rejected'] as const

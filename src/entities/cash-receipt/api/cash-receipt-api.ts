@@ -1,7 +1,13 @@
 import { z } from 'zod'
 
 import type { ScopeFilter } from '@/entities/merchant'
-import { cursorPageWithTotalSchema, dummyResponse, type CursorPageParams, type CursorPageWithTotal } from '@/shared/api'
+import {
+  cursorPageWithTotalSchema,
+  dummyResponse,
+  type CursorPageParams,
+  type CursorPageWithTotal,
+  type SortOrder,
+} from '@/shared/api'
 
 import { buildCashReceiptDetail, buildCashReceiptPage } from './cash-receipt-dummy'
 
@@ -60,11 +66,15 @@ export type CashReceiptFilters = {
   /** 거래 금액 범위(원, 양 끝 포함) */
   minAmount?: number
   maxAmount?: number
+  /** 발행 시각 정렬. 없으면 최신순. */
+  sort?: SortOrder
+  /** 검색어(승인번호·식별번호 끝자리). 화면 메모리에만 있고 주소·로그에 남기지 않는다. */
+  query?: string
 }
 
 /**
  * 서버: `apiJson(\`/api/cash-receipts${toQueryString({ from, to, scopeLevel: scope?.level, scopeId: scope?.id, status,
- * minAmount, maxAmount, cursor, size })}\`, cashReceiptPageSchema, { signal })`
+ * minAmount, maxAmount, sort, query, cursor, size })}\`, cashReceiptPageSchema, { signal })`
  */
 export function fetchCashReceipts(
   filters: CashReceiptFilters,

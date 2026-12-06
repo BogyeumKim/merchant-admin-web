@@ -1,7 +1,13 @@
 import { z } from 'zod'
 
 import type { ScopeFilter } from '@/entities/merchant'
-import { cursorPageWithTotalSchema, dummyResponse, type CursorPageParams, type CursorPageWithTotal } from '@/shared/api'
+import {
+  cursorPageWithTotalSchema,
+  dummyResponse,
+  type CursorPageParams,
+  type CursorPageWithTotal,
+  type SortOrder,
+} from '@/shared/api'
 
 import { buildPaymentRequestDetail, buildPaymentRequestPage, buildSentPaymentRequest } from './payment-request-dummy'
 
@@ -78,9 +84,13 @@ export type PaymentRequestFilters = {
   /** 요청 금액 범위(원, 양 끝 포함) */
   minAmount?: number
   maxAmount?: number
+  /** 발송 시각 정렬. 없으면 최신순. */
+  sort?: SortOrder
+  /** 검색어(상품명). 화면 메모리에만 있고 주소·로그에 남기지 않는다. */
+  query?: string
 }
 
-/** 발송 내역(최근 발송 순). */
+/** 발송 내역(기본 최근 발송 순, `sort`로 바꾼다). */
 export function fetchPaymentRequests(
   filters: PaymentRequestFilters,
   page: CursorPageParams,

@@ -17,7 +17,7 @@ const KIND = LIST_KINDS.history
 const getTime = (tx: Transaction) => tx.approvedAt
 const getKey = (tx: Transaction) => tx.id
 
-/** `/transactions/history`: 기간·가맹점 범위·상태·결제수단·금액으로 거른 거래를 날짜별로 본다. 위에 조건 전체 합계. */
+/** `/transactions/history`: 기간·가맹점 범위·상태·결제수단·금액·정렬·검색어로 거른 거래를 날짜별로 본다. 위에 조건 전체 합계. */
 export function TransactionHistoryPage() {
   const t = useT()
   const state = useListConditions(KIND)
@@ -29,6 +29,8 @@ export function TransactionHistoryPage() {
     status: TRANSACTION_STATUS_FILTERS.find((value) => value === conditions.status),
     minAmount: conditions.min ?? undefined,
     maxAmount: conditions.max ?? undefined,
+    sort: conditions.sort,
+    query: state.search.query,
   }
   const query = useTransactionsData(filters)
 

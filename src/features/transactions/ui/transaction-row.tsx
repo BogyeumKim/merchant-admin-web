@@ -1,5 +1,4 @@
 import {
-  PAYMENT_METHOD_ICON,
   PAYMENT_METHOD_LABEL,
   paymentSummaryItems,
   TRANSACTION_STATUS_BADGE,
@@ -8,29 +7,37 @@ import {
 import { useT } from '@/shared/i18n'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
-import { Badge } from '@/shared/ui/badge'
 import { ListRow } from '@/shared/ui/list-row'
 import { MetaLine } from '@/shared/ui/meta-line'
 
 /**
- * 거래 한 줄(거래내역 목록과 거래 탭 첫 화면의 최근 거래가 같이 쓴다). 누르면 거래 상세.
- * [결제수단 아이콘] 카드사 / "13:07 · 일시불 · *1234" / (가맹점명) … 금액 (취소 배지)
+ * 거래 한 줄(SOL·토스 거래 목록: 로고 없이 텍스트 2줄 × 2열). 누르면 거래 상세.
+ * - 왼쪽: 이름(굵게) / 회색 "13:07 · 신용카드 · *1234 · 3개월". 여러 가맹점을 함께 보면 이름이 가맹점명이고 카드사는 보조 줄로,
+ *   한 가맹점이면 이름이 카드사(없으면 결제수단)다. 분기는 이 한 곳.
+ * - 오른쪽: 금액(굵게) / 회색 상태. 승인은 평소 상태라 쓰지 않고 취소·부분취소만 글자로 둔다.
+ *   전체 취소는 금액 앞 "−"와 "취소" 글자를 같이 둔다(색만으로 알리지 않음).
  */
 export function TransactionRow({ tx, showMerchant }: { tx: Transaction; showMerchant: boolean }) {
   const t = useT()
   const locale = useLocale()
-  const badge = TRANSACTION_STATUS_BADGE[tx.status]
+  const method = t(PAYMENT_METHOD_LABEL[tx.method])
+  const payer = tx.issuer ?? method
   return (
     <ListRow
       to={`/transactions/history/${encodeURIComponent(tx.id)}`}
-      icon={PAYMENT_METHOD_ICON[tx.method]}
-      iconLabel={t(PAYMENT_METHOD_LABEL[tx.method])}
-      title={tx.issuer ?? t(PAYMENT_METHOD_LABEL[tx.method])}
-      description={<MetaLine items={paymentSummaryItems(t, locale, { time: tx.approvedAt, ...tx })} />}
-      caption={showMerchant ? tx.merchantName : undefined}
+      title={showMerchant ? tx.merchantName : payer}
+      description={
+        <MetaLine
+          items={paymentSummaryItems(t, locale, {
+            time: tx.approvedAt,
+            // 제목이 카드사면 결제수단(신용·체크)을, 가맹점명이면 카드사를 보조 줄에 둔다. 같은 말을 두 번 쓰지 않는다.
+            methodText: showMerchant ? payer : tx.issuer === null ? undefined : method,
+            ...tx,
+          })}
+        />
+      }
       value={<Amount value={tx.amount} canceled={tx.status === 'canceled'} />}
-      // 승인은 평소 상태라 배지를 달지 않는다(행마다 "승인"이 붙으면 소음). 취소·부분취소만 표시.
-      valueDescription={tx.status === 'approved' ? undefined : <Badge tone={badge.tone}>{t(badge.label)}</Badge>}
+      valueDescription={tx.status === 'approved' ? undefined : t(TRANSACTION_STATUS_BADGE[tx.status].label)}
     />
   )
 }

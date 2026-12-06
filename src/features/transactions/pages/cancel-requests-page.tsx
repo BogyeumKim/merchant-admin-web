@@ -3,7 +3,6 @@ import {
   CANCEL_REQUEST_STATUS_BADGE,
   CANCEL_REQUEST_STATUSES,
   formatShortDate,
-  PAYMENT_METHOD_ICON,
   PAYMENT_METHOD_LABEL,
   PAYMENT_METHODS,
   useCancelRequestsData,
@@ -42,37 +41,33 @@ export function CancelRequestsPage() {
     method: PAYMENT_METHODS.find((value) => value === conditions.method),
     minAmount: conditions.min ?? undefined,
     maxAmount: conditions.max ?? undefined,
+    sort: conditions.sort,
+    query: state.search.query,
   })
 
   const renderRow = (item: CancelRequest, showMerchant: boolean) => {
     const badge = CANCEL_REQUEST_STATUS_BADGE[item.status]
     const partial = item.cancelAmount < item.originalAmount
+    const payer = item.issuer ?? t(PAYMENT_METHOD_LABEL[item.method])
     return (
       <ListRow
         to={`/transactions/cancel-requests/${encodeURIComponent(item.id)}`}
-        icon={PAYMENT_METHOD_ICON[item.method]}
-        iconLabel={t(PAYMENT_METHOD_LABEL[item.method])}
-        title={item.issuer ?? t(PAYMENT_METHOD_LABEL[item.method])}
-        // "요청 06:04 · 원거래 11.28": 요청일은 묶음 제목이 알려 주므로 시각만, 원거래는 날짜만.
+        // 거래 줄과 같은 규칙: 여러 가맹점이면 가맹점명, 아니면 카드사.
+        title={showMerchant ? item.merchantName : payer}
+        // "06:04 요청 · 원거래 11.28 · 부분 취소": 요청일은 묶음 제목이 알려 주므로 시각만, 원거래는 날짜만.
         description={
           <MetaLine
             items={[
               t('tx.cancel.requestedInline', { time: formatTime(item.requestedAt, locale) }),
+              showMerchant ? payer : null,
               t('tx.cancel.originalInline', { time: formatShortDate(item.transactionApprovedAt, locale) }),
+              partial ? t('tx.cancel.partial') : null,
             ]}
           />
         }
-        caption={showMerchant ? item.merchantName : undefined}
         value={<Amount value={item.cancelAmount} />}
-        valueDescription={
-          // 라벨과 배지는 각각 꺾이지 않게 두고, 자리가 모자라면 묶음째 다음 줄로 내려간다.
-          <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap">
-            {partial && (
-              <span className="text-xs whitespace-nowrap text-muted-foreground">{t('tx.cancel.partial')}</span>
-            )}
-            {exceptionBadge(KIND, item.status, <Badge tone={badge.tone}>{t(badge.label)}</Badge>)}
-          </span>
-        }
+        // 처리 상태가 이 목록의 정보라 모든 행에 배지를 둔다(거절·처리 중은 색 + 글자).
+        valueDescription={exceptionBadge(KIND, item.status, <Badge tone={badge.tone}>{t(badge.label)}</Badge>)}
       />
     )
   }

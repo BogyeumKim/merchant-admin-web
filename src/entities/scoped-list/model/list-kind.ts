@@ -3,7 +3,12 @@ import type { LucideIcon } from 'lucide-react'
 import type { MessageKey } from '@/shared/i18n'
 import type { PeriodPreset } from '@/shared/lib/date'
 
-export type ListOption = { value: string; label: MessageKey }
+export type ListOption = {
+  value: string
+  label: MessageKey
+  /** 빈 상태 문장에 넣을 이름(문장형 라벨 "잔액이 부족해요" → "잔액 부족"). 없으면 `label`. */
+  emptyLabel?: MessageKey
+}
 
 /**
  * 목록 종류 하나의 차이. 목록 틀(`ListBody`)과 필터 시트는 종류 이름을 보지 않고 이 값만 쓴다.
@@ -29,6 +34,15 @@ export type ListKind = {
   inset: 'icon' | 'none'
   /** 끝까지 불러왔을 때 문구. 없으면 공용 기본 문구. */
   endLabel?: MessageKey
+  /**
+   * 빈 상태 문장의 대상 이름(예: "거래" → "최근 7일 거래 내역이 없어요", 상태를 고르면 그 이름 "최근 7일 취소 내역이 없어요").
+   * 문장을 화면의 요약 줄과 같은 값(기간·고른 상태)으로 만들어 탭·필터와 문구가 어긋나지 않게 한다. 없으면 `empty` 문구.
+   */
+  emptySubject?: MessageKey
+  /** 검색(🔍)을 둘 때 검색칸 안내 문구(무엇으로 찾는지). 없으면 검색 버튼을 두지 않는다. 목록 API가 `query`를 받아야 한다. */
+  searchPlaceholder?: MessageKey
+  /** 정렬(최신순·오래된순)을 고를 수 있으면 true. 목록 API가 `sort`를 받아야 한다. */
+  sortable?: boolean
   /** 기본 조회 기간. 없으면 최근 7일. [초기화]·주소에 기간이 없을 때 이 값으로 연다(선지급 내역은 3개월, 사용자 결정). */
   defaultPeriod?: PeriodPreset
 }

@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState, type RefObject } from 'react'
-import { ChevronRight, CircleAlert } from 'lucide-react'
+import { CalendarDays, ChevronRight, CircleAlert } from 'lucide-react'
 
 import type { MerchantScope } from '@/entities/merchant'
+import { SORT_ORDERS } from '@/shared/api'
 import { useT } from '@/shared/i18n'
 import { PERIOD_PRESETS, type PeriodPreset } from '@/shared/lib/date'
 import { cn } from '@/shared/lib/utils'
@@ -18,7 +19,7 @@ import { Button } from '@/shared/ui/button'
 import { Sheet, SheetDescription, SheetFooter } from '@/shared/ui/sheet'
 import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group'
 
-import { periodText, PRESET_LABEL } from '../model/condition-text'
+import { periodText, PRESET_LABEL, SORT_LABEL } from '../model/condition-text'
 import type { ListKind, ListOption } from '../model/list-kind'
 import { defaultConditions, periodToRange, type ListConditions } from '../model/use-list-conditions'
 import { PeriodStep } from './period-step'
@@ -34,8 +35,9 @@ type FilterSheetProps = {
 }
 
 /**
- * 필터 시트 하나(공용 바텀시트). 순서: 가맹점(고를 수 있을 때만) → 기간 → 상태 → 결제수단 → 금액, 하단 [초기화] [적용].
- * 시트 안 선택은 초안이고 [적용]을 눌러야 반영된다. 닫으면(X·바깥 탭·Esc·뒤로가기) 초안을 버린다
+ * 조회 조건 시트 하나(SOL "조회 조건 설정"). 순서: 가맹점(고를 수 있을 때만) → 기간 → 상태 → 결제수단 → 정렬(고를 수 있을 때만) → 금액,
+ * 하단 고정 [초기화](회색) [조회](주 버튼). 선택지는 칩이 아니라 같은 너비 상자 격자다(SOL 유형·정렬).
+ * 시트 안 선택은 초안이고 [조회]를 눌러야 반영된다(조건이 여럿이라 고르는 즉시 닫지 않는다). 닫으면(X·바깥 탭·Esc·뒤로가기) 초안을 버린다
  * (닫히면 안쪽이 내려가고 다음에 열 때 적용값으로 새로 시작한다). [초기화]는 기본값으로만 되돌리고 시트는 닫지 않는다.
  */
 export function FilterSheet({ open, onOpenChange, kind, applied, merchantScope, onApply }: FilterSheetProps) {
@@ -142,11 +144,15 @@ function FilterBody({ kind, applied, merchantScope, titleRef, onApply }: FilterB
 
         <section className="flex flex-col gap-2">
           <h3 className="text-base font-bold">{t('txList.section.period')}</h3>
+          {/*
+            프리셋 4칸(오늘·1주일·1개월·3개월) + 아래 줄 전체 폭 [직접 설정](SOL 기간별: 프리셋 + 시작일–종료일).
+            칸 수는 rem 최소 폭으로만 정한다: 폰 기본 글자는 4칸, 큰 글씨는 2칸.
+          */}
           <ToggleGroup
             type="single"
             spacing={2}
             aria-label={t('txList.section.period')}
-            className="flex-wrap"
+            className={cn(GRID_CLASS, 'grid-cols-[repeat(auto-fill,minmax(min(100%,4.25rem),1fr))]')}
             value={mode}
             onValueChange={(value) => {
               // 직접 설정은 값을 바로 바꾸지 않고 단계를 연다(아래 onClick). 빈 값(선택 해제)도 무시한다:
@@ -155,17 +161,18 @@ function FilterBody({ kind, applied, merchantScope, titleRef, onApply }: FilterB
             }}
           >
             {PERIOD_PRESETS.map((preset) => (
-              <ToggleGroupItem key={preset} value={preset} className={SHEET_TOGGLE_ITEM_CLASS}>
+              <ToggleGroupItem key={preset} value={preset} className={GRID_ITEM_CLASS}>
                 {t(PRESET_LABEL[preset])}
               </ToggleGroupItem>
             ))}
             <ToggleGroupItem
               value="custom"
-              className={cn(SHEET_TOGGLE_ITEM_CLASS, 'tabular-nums')}
-              // 날짜를 보여 줄 때는 무엇을 하는 칩인지 이름에 함께 넣는다.
+              className={cn(GRID_ITEM_CLASS, 'col-span-full gap-2 tabular-nums')}
+              // 날짜를 보여 줄 때는 무엇을 하는 칸인지 이름에 함께 넣는다.
               aria-label={customRange === null ? undefined : t('txList.period.customApplied', { range: customRange })}
               onClick={() => setStep('period')}
             >
+              <CalendarDays className="size-5 shrink-0" aria-hidden />
               {customRange ?? t('txList.period.custom')}
             </ToggleGroupItem>
           </ToggleGroup>
@@ -188,6 +195,29 @@ function FilterBody({ kind, applied, merchantScope, titleRef, onApply }: FilterB
             value={draft.method}
             onChange={(method) => update({ method })}
           />
+        )}
+
+        {kind.sortable && (
+          <section className="flex flex-col gap-2">
+            <h3 className="text-base font-bold">{t('txList.section.sort')}</h3>
+            <ToggleGroup
+              type="single"
+              spacing={2}
+              aria-label={t('txList.section.sort')}
+              className={cn(GRID_CLASS, 'grid-cols-2')}
+              value={draft.sort}
+              onValueChange={(next) => {
+                const sort = SORT_ORDERS.find((value) => value === next)
+                if (sort) update({ sort })
+              }}
+            >
+              {SORT_ORDERS.map((sort) => (
+                <ToggleGroupItem key={sort} value={sort} className={GRID_ITEM_CLASS}>
+                  {t(SORT_LABEL[sort])}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+          </section>
         )}
 
         <AmountRange
@@ -225,9 +255,17 @@ function FilterBody({ kind, applied, merchantScope, titleRef, onApply }: FilterB
 /** 하단 두 버튼: 좌우 여백을 줄이고 글자가 넘치면 버튼 안에서 줄바꿈(높이는 내용대로). */
 const FOOTER_BUTTON_CLASS = 'h-auto px-3 whitespace-normal'
 
+/**
+ * 선택지 격자(SOL 유형·정렬 상자): 같은 너비 칸, 칸 수는 rem 최소 폭으로만 정한다(큰 글씨면 칸이 줄어든다).
+ * 원본 ToggleGroup의 `w-fit flex`를 격자로 바꾼다(원본 파일은 고치지 않는다).
+ */
+const GRID_CLASS = 'grid w-full items-stretch'
+/** 격자 칸: 시트 토글 모양(회색 면, 고르면 ink 채움)을 알약 대신 둥근 상자로. 긴 이름은 칸 안에서 줄바꿈한다. */
+const GRID_ITEM_CLASS = cn(SHEET_TOGGLE_ITEM_CLASS, 'w-full rounded-xl px-2 text-center')
+
 const ALL = '__all__'
 
-/** 하나만 고르는 묶음(상태·결제수단). 앞에 "전체"를 붙인다. 칩처럼 떨어뜨려 줄바꿈한다(가로 스크롤 없음). */
+/** 하나만 고르는 묶음(상태·결제수단). 앞에 "전체"를 붙인다. 같은 너비 상자 격자(가로 스크롤 없음, 긴 이름은 상자 안에서 줄바꿈). */
 function OptionSection({
   title,
   options,
@@ -247,14 +285,14 @@ function OptionSection({
         type="single"
         spacing={2}
         aria-label={title}
-        className="flex-wrap"
+        className={cn(GRID_CLASS, 'grid-cols-[repeat(auto-fill,minmax(min(100%,6rem),1fr))]')}
         value={value ?? ALL}
         onValueChange={(next) => {
           if (next) onChange(next === ALL ? undefined : next)
         }}
       >
         {[{ value: ALL, label: 'txList.filter.all' as const }, ...options].map((option) => (
-          <ToggleGroupItem key={option.value} value={option.value} className={SHEET_TOGGLE_ITEM_CLASS}>
+          <ToggleGroupItem key={option.value} value={option.value} className={GRID_ITEM_CLASS}>
             {t(option.label)}
           </ToggleGroupItem>
         ))}

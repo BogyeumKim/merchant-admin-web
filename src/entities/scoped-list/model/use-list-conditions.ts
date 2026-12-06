@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
 
 import {
@@ -9,6 +9,7 @@ import {
   type ScopeFilter,
   type ScopeSelection,
 } from '@/entities/merchant'
+import { SORT_ORDERS, type SortOrder } from '@/shared/api'
 import {
   addDays,
   addMonths,
@@ -18,6 +19,7 @@ import {
   type DateRange,
   type PeriodPreset,
 } from '@/shared/lib/date'
+import { useDebouncedValue } from '@/shared/lib/use-debounced-value'
 import { useReplaceListSearch } from '@/shared/ui/list-detail'
 
 import type { ListKind } from './list-kind'
@@ -32,6 +34,8 @@ export type ListConditions = {
   method: string | undefined
   min: number | null
   max: number | null
+  /** 시각 정렬. 정렬을 고를 수 없는 종류(`sortable` 아님)는 늘 최신순. */
+  sort: SortOrder
   /** 고른 범위. 메모리 store(`useSelectScope`) 값이고 URL에는 넣지 않는다. */
   scope: ScopeSelection | null
 }
@@ -46,6 +50,7 @@ export const defaultConditions = (kind: ListKind): ListConditions => ({
   method: undefined,
   min: null,
   max: null,
+  sort: 'latest',
   scope: null,
 })
 
@@ -95,7 +100,7 @@ const parseOption = (raw: string | null, options: readonly { value: string }[]) 
 const sameScope = (a: ScopeSelection | null, b: ScopeSelection | null) =>
   a === b || (a !== null && b !== null && a.level === b.level && a.id === b.id)
 
-/** 기본값에서 바꾼 조건 수(기간은 늘 있으므로 세지 않는다). [필터 N]과 빈 상태 행동에 쓴다. */
+/** 기본값에서 바꾼 거르기 조건 수(기간은 늘 있고 정렬은 결과를 줄이지 않으므로 세지 않는다). 빈 상태 행동([조건 초기화])에 쓴다. */
 export function changedCount(conditions: ListConditions, selectable: boolean): number {
   return [
     selectable && conditions.scope !== null,
@@ -114,10 +119,20 @@ export type ListConditionsState = {
   /** 범위 데이터. 아직 받지 못했으면 `undefined`. */
   merchantScope: MerchantScope | undefined
   apply: (next: ListConditions) => void
+  /** 검색(`searchPlaceholder`가 있는 종류만). 조건과 달리 주소에 넣지 않고 화면 메모리에만 둔다. */
+  search: ListSearch
+}
+
+export type ListSearch = {
+  /** 검색칸에 보이는 글자 */
+  text: string
+  setText: (text: string) => void
+  /** 목록 요청에 넘기는 검색어(입력을 멈추고 300ms 뒤, 앞뒤 공백 제거). 비어 있으면 `undefined`. */
+  query: string | undefined
 }
 
 /**
- * 목록 화면 조건 상태. 기간·상태·결제수단·금액은 URL 쿼리(`period`, `from`, `to`, `status`, `method`, `min`, `max`)에 둔다:
+ * 목록 화면 조건 상태. 기간·상태·결제수단·금액·정렬은 URL 쿼리(`period`, `from`, `to`, `status`, `method`, `min`, `max`, `sort`)에 둔다:
  * 상세에 갔다 뒤로 와도(WebView 뒤로가기) 그대로다. 기본값인 항목은 주소에서 뺀다.
  * 가맹점 범위는 URL에 넣지 않고(브리지 계약: 범위 id는 URL 금지) 메모리 store(`useScopeSelection`)를 쓴다.
  * 바꿀 때는 히스토리를 쌓지 않는다(replace): 뒤로가기가 조건 단계를 하나씩 되감지 않게.
@@ -129,6 +144,9 @@ export function useListConditions(kind: ListKind): ListConditionsState {
   const { scope: merchantScope } = useMerchantScope()
   const selectScope = useSelectScope()
   const selected = merchantScope?.selected ?? null
+  // 검색어는 개인정보(가맹점명·승인번호)일 수 있어 주소·저장소에 두지 않는다. 화면을 떠나면 사라진다(토스 검색과 같음).
+  const [searchText, setSearchText] = useState('')
+  const debouncedQuery = useDebouncedValue(searchText.trim(), 300)
 
   const periodParam = params.get('period')
   const fromParam = params.get('from')
@@ -147,12 +165,13 @@ export function useListConditions(kind: ListKind): ListConditionsState {
     method: parseOption(params.get('method'), kind.methods),
     min: parseAmount(params.get('min')),
     max: parseAmount(params.get('max')),
+    sort: kind.sortable ? (SORT_ORDERS.find((value) => value === params.get('sort')) ?? 'latest') : 'latest',
     scope: selected,
   }
 
   const apply = (next: ListConditions) => {
     const result = new URLSearchParams(params)
-    for (const key of ['period', 'from', 'to', 'status', 'method', 'min', 'max']) result.delete(key)
+    for (const key of ['period', 'from', 'to', 'status', 'method', 'min', 'max', 'sort']) result.delete(key)
     if (next.period.type === 'custom') {
       result.set('period', 'custom')
       result.set('from', next.period.from)
@@ -164,6 +183,7 @@ export function useListConditions(kind: ListKind): ListConditionsState {
     if (next.method !== undefined) result.set('method', next.method)
     if (next.min !== null) result.set('min', String(next.min))
     if (next.max !== null) result.set('max', String(next.max))
+    if (next.sort !== 'latest') result.set('sort', next.sort)
     const search = result.toString()
     replaceSearch(search ? `?${search}` : '')
     if (!sameScope(next.scope, selected)) selectScope(next.scope)
@@ -175,5 +195,6 @@ export function useListConditions(kind: ListKind): ListConditionsState {
     scopeFilter: toScopeFilter(selected),
     merchantScope,
     apply,
+    search: { text: searchText, setText: setSearchText, query: debouncedQuery === '' ? undefined : debouncedQuery },
   }
 }

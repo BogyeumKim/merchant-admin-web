@@ -10,7 +10,9 @@ import {
   createSeededRandom,
   dummyNowMs,
   dummySeed,
+  matchesDummyQuery,
   paginateDummy,
+  sortDummy,
   type CursorPageParams,
   type ListTotal,
   type SeededRandom,
@@ -292,6 +294,9 @@ const plainTotal = <T>(rows: readonly T[], amount: (item: T) => number): ListTot
   canceledCount: 0,
 })
 
+/** 검색용 카드 끝 4자리("1234"). 마스킹 번호 전체로 찾으면 "****"가 모든 거래에 맞는다. */
+const cardLast4 = ({ maskedCardNumber }: { maskedCardNumber: string | null }) => maskedCardNumber?.slice(-4) ?? null
+
 const notFound = () => new ApiError({ status: 404, code: 'UNKNOWN' })
 
 /** 합계는 원거래 승인일 기준: 승인 금액 - 취소 금액(부분취소는 취소된 만큼만 뺀다). */
@@ -301,14 +306,15 @@ export function buildTransactionPage(filters: TransactionFilters, page: CursorPa
     (tx) =>
       common(tx.approvedAt, tx.merchantId, tx.amount) &&
       (filters.method === undefined || tx.method === filters.method) &&
-      (filters.status === undefined || (filters.status === 'approved') === (tx.status === 'approved')),
+      (filters.status === undefined || (filters.status === 'approved') === (tx.status === 'approved')) &&
+      matchesDummyQuery(filters.query, [tx.merchantName, tx.approvalNumber, tx.issuer, tx.productName, cardLast4(tx)]),
   )
   const total: ListTotal = {
     count: rows.length,
     amount: rows.reduce((sum, tx) => sum + tx.amount - tx.canceledAmount, 0),
     canceledCount: rows.filter((tx) => tx.canceledAmount > 0).length,
   }
-  return { ...paginateDummy(rows, page), total }
+  return { ...paginateDummy(sortDummy(rows, filters.sort), page), total }
 }
 
 export function buildTransaction(id: string): Transaction {
@@ -323,9 +329,16 @@ export function buildFailedTransactionPage(filters: FailedTransactionFilters, pa
     (item) =>
       common(item.attemptedAt, item.merchantId, item.amount) &&
       (filters.method === undefined || item.method === filters.method) &&
-      (filters.reason === undefined || item.reason === filters.reason),
+      (filters.reason === undefined || item.reason === filters.reason) &&
+      matchesDummyQuery(filters.query, [
+        item.merchantName,
+        item.responseCode,
+        item.issuer,
+        item.productName,
+        cardLast4(item),
+      ]),
   )
-  return { ...paginateDummy(rows, page), total: plainTotal(rows, (item) => item.amount) }
+  return { ...paginateDummy(sortDummy(rows, filters.sort), page), total: plainTotal(rows, (item) => item.amount) }
 }
 
 export function buildFailedTransaction(id: string): FailedTransaction {
@@ -340,9 +353,10 @@ export function buildCancelRequestPage(filters: CancelRequestFilters, page: Curs
     (item) =>
       common(item.requestedAt, item.merchantId, item.cancelAmount) &&
       (filters.status === undefined || item.status === filters.status) &&
-      (filters.method === undefined || item.method === filters.method),
+      (filters.method === undefined || item.method === filters.method) &&
+      matchesDummyQuery(filters.query, [item.merchantName, item.issuer, item.transactionId]),
   )
-  return { ...paginateDummy(rows, page), total: plainTotal(rows, (item) => item.cancelAmount) }
+  return { ...paginateDummy(sortDummy(rows, filters.sort), page), total: plainTotal(rows, (item) => item.cancelAmount) }
 }
 
 export function buildCancelRequest(id: string): CancelRequest {

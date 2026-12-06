@@ -62,6 +62,8 @@ function HistoryBody({ channel }: { channel: PaymentRequestChannel }) {
     status: LINK_STATUSES.find((value) => value === conditions.status),
     minAmount: conditions.min ?? undefined,
     maxAmount: conditions.max ?? undefined,
+    sort: conditions.sort,
+    query: state.search.query,
   })
 
   return (
@@ -91,7 +93,7 @@ function HistoryBody({ channel }: { channel: PaymentRequestChannel }) {
             <span className="flex flex-col gap-1">
               <MetaLine
                 className="tabular-nums"
-                items={[item.maskedCustomerName, item.maskedPhone, formatTime(item.sentAt, locale)]}
+                items={[formatTime(item.sentAt, locale), item.maskedCustomerName, item.maskedPhone]}
               />
               <DeliveryNote channel={channel} delivery={item.delivery} />
             </span>

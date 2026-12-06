@@ -1,5 +1,13 @@
 import { dummyMerchantIdsInScope, getDummyMerchants } from '@/entities/merchant'
-import { ApiError, createSeededRandom, dummyNowMs, paginateDummy, type CursorPageParams } from '@/shared/api'
+import {
+  ApiError,
+  createSeededRandom,
+  dummyNowMs,
+  matchesDummyQuery,
+  paginateDummy,
+  sortDummy,
+  type CursorPageParams,
+} from '@/shared/api'
 import { toDateKey, todayKey } from '@/shared/lib/date'
 
 import type {
@@ -130,6 +138,7 @@ export function buildPaymentRequestPage(filters: PaymentRequestFilters, page: Cu
     if (dateKey < filters.from || dateKey > filters.to) return false
     if (filters.minAmount !== undefined && row.amount < filters.minAmount) return false
     if (filters.maxAmount !== undefined && row.amount > filters.maxAmount) return false
+    if (!matchesDummyQuery(filters.query, [row.productName])) return false
     if (merchantIds !== null) {
       const merchantId = rowMerchants?.get(row.id)
       if (merchantId !== undefined && !merchantIds.has(merchantId)) return false
@@ -137,7 +146,7 @@ export function buildPaymentRequestPage(filters: PaymentRequestFilters, page: Cu
     return filters.status === undefined || row.linkStatus === filters.status
   })
   const total = { count: rows.length, amount: rows.reduce((sum, row) => sum + row.amount, 0), canceledCount: 0 }
-  return { ...paginateDummy(rows, page), total }
+  return { ...paginateDummy(sortDummy(rows, filters.sort), page), total }
 }
 
 export function buildPaymentRequestDetail(channel: PaymentRequestChannel, id: string) {

@@ -1,7 +1,13 @@
 import { z } from 'zod'
 
 import type { ScopeFilter } from '@/entities/merchant'
-import { cursorPageWithTotalSchema, dummyResponse, type CursorPageParams, type CursorPageWithTotal } from '@/shared/api'
+import {
+  cursorPageWithTotalSchema,
+  dummyResponse,
+  type CursorPageParams,
+  type CursorPageWithTotal,
+  type SortOrder,
+} from '@/shared/api'
 
 import { FAILURE_REASONS, PAYMENT_METHODS, type FailureReason, type PaymentMethod } from '../model/codes'
 
@@ -34,12 +40,16 @@ export type FailedTransactionFilters = {
   reason?: FailureReason
   minAmount?: number
   maxAmount?: number
+  /** 시각 정렬. 없으면 최신순. */
+  sort?: SortOrder
+  /** 검색어(더미: 가맹점명·승인번호 등). 화면 메모리에만 있고 주소·로그에 남기지 않는다. */
+  query?: string
 }
 
 /** `total.amount`는 시도 금액 합(돈이 오가지 않았으므로 화면은 건수만 쓴다). */
 const failedTransactionPageSchema = cursorPageWithTotalSchema(failedTransactionSchema)
 
-/** `GET /api/transactions/failed?from&to&scopeLevel&scopeId&method&reason&minAmount&maxAmount&cursor&size` 자리. */
+/** `GET /api/transactions/failed?from&to&scopeLevel&scopeId&method&reason&minAmount&maxAmount&sort&query&cursor&size` 자리. */
 export function fetchFailedTransactions(
   filters: FailedTransactionFilters,
   page: CursorPageParams,

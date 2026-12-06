@@ -1,8 +1,7 @@
-import { exceptionBadge, ListBody, useListConditions } from '@/entities/scoped-list'
+import { ListBody, useListConditions } from '@/entities/scoped-list'
 import {
   FAILURE_REASON_TEXT,
   FAILURE_REASONS,
-  PAYMENT_METHOD_ICON,
   PAYMENT_METHOD_LABEL,
   PAYMENT_METHODS,
   paymentSummaryItems,
@@ -12,7 +11,6 @@ import {
 import { useT } from '@/shared/i18n'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
-import { Badge } from '@/shared/ui/badge'
 import { ListRow } from '@/shared/ui/list-row'
 import { MetaLine } from '@/shared/ui/meta-line'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
@@ -25,8 +23,8 @@ const getTime = (item: FailedTransaction) => item.attemptedAt
 const getKey = (item: FailedTransaction) => item.id
 
 /**
- * `/transactions/failed`: 승인이 거절된 결제 시도. 행 제목은 사장님이 이해할 말로 쓴 사유,
- * 부제에 원래 응답 코드를 함께 둔다(카드사·고객센터 문의용). 합계 카드는 건수만(돈이 오가지 않음).
+ * `/transactions/failed`: 승인이 거절된 결제 시도. 행 제목은 사장님이 이해할 말로 쓴 사유, 보조 줄은 시각·카드사,
+ * 오른쪽은 시도 금액과 원래 응답 코드(카드사·고객센터 문의용). 합계 카드는 건수만(돈이 오가지 않음).
  */
 export function FailedTransactionsPage() {
   const t = useT()
@@ -40,6 +38,8 @@ export function FailedTransactionsPage() {
     reason: FAILURE_REASONS.find((value) => value === conditions.status),
     minAmount: conditions.min ?? undefined,
     maxAmount: conditions.max ?? undefined,
+    sort: conditions.sort,
+    query: state.search.query,
   })
 
   return (
@@ -55,21 +55,20 @@ export function FailedTransactionsPage() {
           renderRow={(item, { showMerchant }) => (
             <ListRow
               to={`/transactions/failed/${encodeURIComponent(item.id)}`}
-              icon={PAYMENT_METHOD_ICON[item.method]}
-              iconLabel={t(PAYMENT_METHOD_LABEL[item.method])}
               title={t(FAILURE_REASON_TEXT[item.reason].title)}
               description={
                 <MetaLine
-                  items={[
-                    ...paymentSummaryItems(t, locale, { time: item.attemptedAt, ...item }),
-                    t('tx.failed.codeInline', { code: item.responseCode }),
-                  ]}
+                  items={paymentSummaryItems(t, locale, {
+                    time: item.attemptedAt,
+                    methodText: item.issuer ?? t(PAYMENT_METHOD_LABEL[item.method]),
+                    ...item,
+                  })}
                 />
               }
               caption={showMerchant ? item.merchantName : undefined}
               value={<Amount value={item.amount} />}
-              // 실패 내역은 모든 행이 예외 상태라 배지를 둔다(표의 plainStatuses가 비어 있음).
-              valueDescription={exceptionBadge(KIND, item.reason, <Badge tone="danger">{t('tx.failed.badge')}</Badge>)}
+              // 모든 행이 실패라 "실패" 배지는 소음이다. 오른쪽 회색 보조 값에는 문의용 응답 코드를 둔다.
+              valueDescription={t('tx.failed.codeInline', { code: item.responseCode })}
             />
           )}
         />

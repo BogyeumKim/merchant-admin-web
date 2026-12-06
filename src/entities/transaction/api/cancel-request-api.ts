@@ -1,7 +1,13 @@
 import { z } from 'zod'
 
 import type { ScopeFilter } from '@/entities/merchant'
-import { cursorPageWithTotalSchema, dummyResponse, type CursorPageParams, type CursorPageWithTotal } from '@/shared/api'
+import {
+  cursorPageWithTotalSchema,
+  dummyResponse,
+  type CursorPageParams,
+  type CursorPageWithTotal,
+  type SortOrder,
+} from '@/shared/api'
 
 import {
   CANCEL_REJECT_REASONS,
@@ -45,12 +51,16 @@ export type CancelRequestFilters = {
   /** 취소 요청 금액 범위(원, 양 끝 포함) */
   minAmount?: number
   maxAmount?: number
+  /** 시각 정렬. 없으면 최신순. */
+  sort?: SortOrder
+  /** 검색어(더미: 가맹점명·승인번호 등). 화면 메모리에만 있고 주소·로그에 남기지 않는다. */
+  query?: string
 }
 
 /** `total.amount`는 요청 금액 합(처리 상태가 섞여 있어 화면은 건수만 쓴다). */
 const cancelRequestPageSchema = cursorPageWithTotalSchema(cancelRequestSchema)
 
-/** `GET /api/transactions/cancel-requests?from&to&scopeLevel&scopeId&status&method&minAmount&maxAmount&cursor&size` 자리. */
+/** `GET /api/transactions/cancel-requests?from&to&scopeLevel&scopeId&status&method&minAmount&maxAmount&sort&query&cursor&size` 자리. */
 export function fetchCancelRequests(
   filters: CancelRequestFilters,
   page: CursorPageParams,

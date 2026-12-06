@@ -1,5 +1,13 @@
 import { dummyMerchantIdsInScope, getDummyMerchants } from '@/entities/merchant'
-import { ApiError, createSeededRandom, dummyNowMs, paginateDummy, type CursorPageParams } from '@/shared/api'
+import {
+  ApiError,
+  createSeededRandom,
+  dummyNowMs,
+  matchesDummyQuery,
+  paginateDummy,
+  sortDummy,
+  type CursorPageParams,
+} from '@/shared/api'
 import { toDateKey, todayKey } from '@/shared/lib/date'
 
 import type { CashReceiptDetail, CashReceiptFilters } from './cash-receipt-api'
@@ -71,11 +79,12 @@ export function buildCashReceiptPage(filters: CashReceiptFilters, page: CursorPa
     if (filters.status !== undefined && row.status !== filters.status) return false
     if (filters.minAmount !== undefined && row.amount < filters.minAmount) return false
     if (filters.maxAmount !== undefined && row.amount > filters.maxAmount) return false
+    if (!matchesDummyQuery(filters.query, [row.approvalNumber, row.maskedIdentifier.slice(-4)])) return false
     const merchantId = rowMerchantId(index)
     return merchantIds === null || (merchantId !== undefined && merchantIds.has(merchantId))
   })
   const issued = rows.filter((row) => row.status === 'issued')
-  const result = paginateDummy(rows, page)
+  const result = paginateDummy(sortDummy(rows, filters.sort), page)
   return {
     ...result,
     total: {
