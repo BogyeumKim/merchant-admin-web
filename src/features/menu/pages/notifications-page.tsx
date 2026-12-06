@@ -144,12 +144,19 @@ export function NotificationsPage() {
 }
 
 /**
- * 한 줄(토스 알림): [범주 아이콘] "결제 · 51분 전" / 굵은 제목 / 본문. 안 읽은 줄은 연빨강 면 + 보조 줄 앞 점(색만으로 알리지 않게
- * 모양도 함께), 스크린리더는 "읽지 않음". 점을 오른쪽 끝에 두지 않는 까닭: 큰 글씨에서 글자 칸을 빼앗는다.
+ * 한 줄(토스 알림): [범주 아이콘] "결제 · 51분 전" / 굵은 제목 / 본문. 안 읽은 줄은 아주 옅은 면(`UNREAD_ROW_CLASS`) + 보조 줄 앞 빨간 점
+ * (상태 표시라 브랜드 빨강. 색만으로 알리지 않게 점 모양도 함께), 스크린리더는 "읽지 않음". 점을 오른쪽 끝에 두지 않는 까닭: 큰 글씨에서 글자 칸을 빼앗는다.
  * 시각은 목록을 받아 온 때(`now`) 기준이라 렌더마다 바뀌지 않는다. 갈 곳이 있는 줄만 화살표를 단다.
  * 큰 글씨: 보조 줄 토큰("15시간 전")은 꺾지 않고 토큰 단위로만 내린다. 좁은 행(`ListRow`의 15rem 기준, 아이콘이 숨는 지점)에서는
  * 오른쪽 화살표도 숨겨 본문이 그 폭을 쓴다(알림 줄은 본문이 길어 화살표 칸만큼 낱말마다 꺾였다). 줄 전체가 누르는 영역이라 동작은 같다.
  */
+/**
+ * 안 읽은 줄의 면: 토스처럼 겨우 알아볼 만큼만 브랜드색을 깐다(라이트 3%, 다크 4.5%: 어두운 카드 위에서 비슷한 정도로 보이게).
+ * 진한 연빨강 면(`bg-action-surface`)은 카드처럼 튀어 줄마다 무게가 생겼다. 누르는 동안·hover는 원래 행 면이 덮는다.
+ * 안 읽음은 이 면이 아니라 점 + "읽지 않음"이 알린다(면은 보조).
+ */
+const UNREAD_ROW_CLASS = 'bg-primary/[0.03] dark:bg-primary/[0.045]'
+
 function NotificationRow({
   notification,
   now,
@@ -193,7 +200,7 @@ function NotificationRow({
       description={<span className="text-base text-foreground">{notification.body}</span>}
       chevron={targetOf(notification.target) !== null}
       onClick={onSelect}
-      className={cn('@max-[15rem]:[&>[data-slot=tool-icon]]:hidden', unread && 'bg-action-surface')}
+      className={cn('@max-[15rem]:[&>[data-slot=tool-icon]]:hidden', unread && UNREAD_ROW_CLASS)}
     />
   )
 }
