@@ -68,7 +68,7 @@ function CashReceiptDetailContent({ receipt }: { receipt: CashReceiptDetail }) {
     <>
       <Card>
         <div className="flex flex-wrap gap-2">
-          <Badge tone={status.tone}>{t(status.label)}</Badge>
+          <Badge tone={status.tone ?? undefined}>{t(status.label)}</Badge>
           <Badge tone="neutral">{t(PURPOSE_LABEL[receipt.purpose])}</Badge>
         </div>
         <Amount size="hero" value={receipt.amount} canceled={canceled} />

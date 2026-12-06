@@ -18,7 +18,7 @@ export {
   type TransactionStatus,
   type TransactionStatusFilter,
 } from './model/codes'
-export { cardLast4, formatInstallment, formatShortDate, paymentSummaryItems } from './model/text'
+export { cardLast4, formatInstallment, formatShortDate, issuerLabelKey, paymentSummaryItems } from './model/text'
 export { TRANSACTION_QUERY_KEYS } from './queries/query-keys'
 export { useCancelRequestData } from './queries/use-cancel-request-data'
 export { useCancelRequestsData } from './queries/use-cancel-requests-data'
@@ -27,6 +27,7 @@ export { useFailedTransactionsData } from './queries/use-failed-transactions-dat
 export { useTransactionData } from './queries/use-transaction-data'
 export { useTransactionsData } from './queries/use-transactions-data'
 export {
+  CopyableValue,
   DetailError,
   DetailHero,
   DetailList,
@@ -34,4 +35,5 @@ export {
   type DetailItem,
   type DetailQuery,
 } from './ui/detail-parts'
+export { StatusMark } from './ui/status-mark'
 export { TransactionMemoCard } from './ui/transaction-memo'

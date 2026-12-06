@@ -30,7 +30,9 @@ export function TransactionRow({ tx, showMerchant }: { tx: Transaction; showMerc
       caption={showMerchant ? tx.merchantName : undefined}
       value={<Amount value={tx.amount} canceled={tx.status === 'canceled'} />}
       // 승인은 평소 상태라 배지를 달지 않는다(행마다 "승인"이 붙으면 소음). 취소·부분취소만 표시.
-      valueDescription={tx.status === 'approved' ? undefined : <Badge tone={badge.tone}>{t(badge.label)}</Badge>}
+      valueDescription={
+        tx.status === 'approved' ? undefined : <Badge tone={badge.tone ?? undefined}>{t(badge.label)}</Badge>
+      }
     />
   )
 }

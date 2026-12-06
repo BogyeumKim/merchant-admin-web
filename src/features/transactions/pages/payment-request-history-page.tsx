@@ -4,7 +4,7 @@ import { FeatureGate } from '@/entities/menu'
 import {
   DeliveryNote,
   LINK_STATUSES,
-  LinkStatusBadge,
+  LinkStatusMark,
   usePaymentRequestListData,
   type PaymentRequestChannel,
   type PaymentRequestSummary,
@@ -99,7 +99,7 @@ function HistoryBody({ channel }: { channel: PaymentRequestChannel }) {
             </span>
           }
           value={<Amount value={item.amount} />}
-          valueDescription={exceptionBadge(kind, item.linkStatus, <LinkStatusBadge status={item.linkStatus} />)}
+          valueDescription={exceptionBadge(kind, item.linkStatus, <LinkStatusMark status={item.linkStatus} />)}
         />
       )}
     />

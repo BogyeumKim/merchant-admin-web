@@ -1,7 +1,9 @@
 import type { Locale } from '@/shared/bridge'
-import type { Translate } from '@/shared/i18n'
+import type { MessageKey, Translate } from '@/shared/i18n'
 import { toDateKey } from '@/shared/lib/date'
 import { formatNumber, formatTime } from '@/shared/lib/format'
+
+import type { PaymentMethod } from './codes'
 
 /** 0 → "일시불", 3 → "3개월" */
 export const formatInstallment = (t: Translate, months: number, locale: Locale) =>
@@ -39,3 +41,7 @@ export function paymentSummaryItems(
     installmentMonths >= 2 ? formatInstallment(t, installmentMonths, locale) : null,
   ].filter((item) => item !== null)
 }
+
+/** 상세의 카드사 줄 이름. 간편결제의 값(샘플페이 등)은 카드사가 아니라 결제사라 이름을 바꾼다. */
+export const issuerLabelKey = (method: PaymentMethod): MessageKey =>
+  method === 'easyPay' ? 'tx.detail.easyPayProvider' : 'tx.detail.issuer'

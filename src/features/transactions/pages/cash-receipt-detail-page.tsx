@@ -1,10 +1,19 @@
+import { ReceiptText } from 'lucide-react'
+
 import { useCashReceiptDetailData, type CashReceiptDetail } from '@/entities/cash-receipt'
-import { DetailError, DetailHero, DetailList, DetailSkeleton, type DetailQuery } from '@/entities/transaction'
+import {
+  CopyableValue,
+  DetailError,
+  DetailHero,
+  DetailList,
+  DetailSkeleton,
+  StatusMark,
+  type DetailQuery,
+} from '@/entities/transaction'
 import { useT } from '@/shared/i18n'
 import { formatDateTime } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
-import { Badge } from '@/shared/ui/badge'
 import { Section } from '@/shared/ui/card'
 import { ListRow, RowList } from '@/shared/ui/list-row'
 import { MetaLine } from '@/shared/ui/meta-line'
@@ -50,13 +59,16 @@ function CashReceiptDetailContent({ receipt, query }: { receipt: CashReceiptDeta
   return (
     <>
       <DetailHero caption={t(PURPOSE_LABEL[receipt.purpose])} amount={receipt.amount} canceled={canceled} query={query}>
-        <Badge tone={status.tone}>{t(status.label)}</Badge>
+        <StatusMark label={t(status.label)} tone={status.tone} />
       </DetailHero>
 
       <Section title={t('cashReceipt.section.issue')} padding="list">
         <DetailList
           items={[
-            { label: t('cashReceipt.field.approvalNumber'), value: receipt.approvalNumber },
+            {
+              label: t('cashReceipt.field.approvalNumber'),
+              value: <CopyableValue value={receipt.approvalNumber} label={t('cashReceipt.field.approvalNumber')} />,
+            },
             { label: t('cashReceipt.field.identifier'), value: receipt.maskedIdentifier },
             { label: t('cashReceipt.field.purpose'), value: t(PURPOSE_LABEL[receipt.purpose]) },
             { label: t('cashReceipt.field.issuedAt'), value: formatDateTime(receipt.issuedAt, locale) },
@@ -86,9 +98,10 @@ function CashReceiptDetailContent({ receipt, query }: { receipt: CashReceiptDeta
         {original ? (
           <RowList inset="none">
             <li>
-              {/* 거래내역 상세 경로(`/transactions/history/:id`)는 거래내역 화면이 만든다. */}
+              {/* 거래내역 상세 경로(`/transactions/history/:id`)는 거래내역 화면이 만든다. 취소 요청 상세의 "원거래 보기"와 같은 줄. */}
               <ListRow
                 to={`/transactions/history/${encodeURIComponent(original.id)}`}
+                icon={ReceiptText}
                 title={t('cashReceipt.original.view')}
                 description={
                   <MetaLine

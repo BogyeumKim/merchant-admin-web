@@ -1,10 +1,13 @@
 import {
+  CopyableValue,
   DetailError,
   DetailHero,
   DetailList,
   DetailSkeleton,
   formatInstallment,
+  issuerLabelKey,
   PAYMENT_METHOD_LABEL,
+  StatusMark,
   TRANSACTION_STATUS_BADGE,
   TransactionMemoCard,
   useTransactionData,
@@ -13,14 +16,13 @@ import { useT } from '@/shared/i18n'
 import { formatDateTime } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
-import { Badge } from '@/shared/ui/badge'
 import { Section } from '@/shared/ui/card'
 import { ListRow, RowList } from '@/shared/ui/list-row'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 
 /**
  * `/transactions/history/:id`: 거래 한 건(토스·SOL 거래 상세). 위에서 아래로
- * [큰 금액 + 상태] → [이름–값 줄: 취소 정보 · 결제 정보 · 금액 정보] → [메모(더미 저장)] → [증빙: 매출전표].
+ * [상호 + 큰 금액 + 상태] → [이름–값 줄: 취소 정보 · 결제 정보 · 금액 정보] → [메모(더미 저장)] → [증빙: 매출전표].
  * 취소 요청·공유 버튼은 두지 않는다(서버·브리지 계약 없음, docs/pending-decisions.md "거래 상세 동작", 사용자 결정 2026-12-06).
  */
 export function TransactionHistoryItemPage({ id }: { id: string }) {
@@ -38,8 +40,8 @@ export function TransactionHistoryItemPage({ id }: { id: string }) {
     const remaining = tx.amount - tx.canceledAmount
     return (
       <>
-        <DetailHero caption={tx.productName} amount={tx.amount} canceled={tx.status === 'canceled'} query={query}>
-          <Badge tone={badge.tone}>{t(badge.label)}</Badge>
+        <DetailHero caption={tx.merchantName} amount={tx.amount} canceled={tx.status === 'canceled'} query={query}>
+          <StatusMark label={t(badge.label)} tone={badge.tone} />
           {tx.status === 'partiallyCanceled' && (
             <span className="text-sm text-muted-foreground">
               {t('tx.detail.remaining')} <Amount value={remaining} />
@@ -61,15 +63,16 @@ export function TransactionHistoryItemPage({ id }: { id: string }) {
         <Section title={t('tx.detail.paymentSection')} padding="list">
           <DetailList
             items={[
-              { label: t('tx.detail.status'), value: t(badge.label) },
-              { label: t('tx.detail.approvalNumber'), value: tx.approvalNumber },
+              {
+                label: t('tx.detail.approvalNumber'),
+                value: <CopyableValue value={tx.approvalNumber} label={t('tx.detail.approvalNumber')} />,
+              },
               { label: t('tx.detail.approvedAt'), value: formatDateTime(tx.approvedAt, locale) },
               { label: t('tx.detail.method'), value: t(PAYMENT_METHOD_LABEL[tx.method]) },
-              tx.issuer !== null && { label: t('tx.detail.issuer'), value: tx.issuer },
+              tx.issuer !== null && { label: t(issuerLabelKey(tx.method)), value: tx.issuer },
               tx.maskedCardNumber !== null && { label: t('tx.detail.cardNumber'), value: tx.maskedCardNumber },
               { label: t('tx.detail.installment'), value: formatInstallment(t, tx.installmentMonths, locale) },
               { label: t('tx.detail.product'), value: tx.productName },
-              { label: t('tx.detail.merchant'), value: tx.merchantName },
             ]}
           />
         </Section>

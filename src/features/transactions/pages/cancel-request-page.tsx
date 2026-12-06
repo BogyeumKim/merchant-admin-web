@@ -7,20 +7,24 @@ import {
   DetailHero,
   DetailList,
   DetailSkeleton,
+  issuerLabelKey,
   PAYMENT_METHOD_LABEL,
+  StatusMark,
   useCancelRequestData,
 } from '@/entities/transaction'
 import { useT } from '@/shared/i18n'
 import { formatDateTime } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
-import { Badge } from '@/shared/ui/badge'
 import { Section } from '@/shared/ui/card'
 import { ListRow, RowList } from '@/shared/ui/list-row'
 import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 
-/** `/transactions/cancel-requests/:id`: 취소 요청 한 건의 처리 상태와 원거래 링크. */
+/**
+ * `/transactions/cancel-requests/:id`: 취소 요청 한 건의 처리 상태와 원거래 링크.
+ * [상호 + 취소 요청 금액(큰 글자) + 상태] → [요청 정보] → [원거래 + 원거래 보기]. 요청 금액은 큰 금액이 이미 말하므로 줄로 다시 쓰지 않는다.
+ */
 export function CancelRequestPage({ id }: { id: string }) {
   const t = useT()
   const locale = useLocale()
@@ -37,8 +41,8 @@ export function CancelRequestPage({ id }: { id: string }) {
     const pending = item.status === 'requested' || item.status === 'processing'
     return (
       <>
-        <DetailHero caption={t('tx.cancel.cancelAmount')} amount={item.cancelAmount} query={query}>
-          <Badge tone={badge.tone}>{t(badge.label)}</Badge>
+        <DetailHero caption={item.merchantName} amount={item.cancelAmount} query={query}>
+          <StatusMark label={t(badge.label)} tone={badge.tone} />
           <span className="text-sm text-muted-foreground">{t(partial ? 'tx.cancel.partial' : 'tx.cancel.full')}</span>
         </DetailHero>
 
@@ -52,14 +56,12 @@ export function CancelRequestPage({ id }: { id: string }) {
         <Section title={t('tx.cancel.requestSection')} padding="list">
           <DetailList
             items={[
-              { label: t('tx.detail.status'), value: t(badge.label) },
               { label: t('tx.cancel.requestedAt'), value: formatDateTime(item.requestedAt, locale) },
               item.processedAt !== null && {
                 label: t(item.status === 'rejected' ? 'tx.cancel.rejectedAt' : 'tx.cancel.completedAt'),
                 value: formatDateTime(item.processedAt, locale),
               },
               { label: t('tx.cancel.type'), value: t(partial ? 'tx.cancel.partial' : 'tx.cancel.full') },
-              { label: t('tx.cancel.cancelAmount'), value: <Amount value={item.cancelAmount} /> },
               item.rejectReason !== null && {
                 label: t('tx.cancel.rejectReason'),
                 value: t(CANCEL_REJECT_REASON_LABEL[item.rejectReason]),
@@ -74,8 +76,7 @@ export function CancelRequestPage({ id }: { id: string }) {
               { label: t('tx.detail.approvedAt'), value: formatDateTime(item.transactionApprovedAt, locale) },
               { label: t('tx.cancel.originalAmount'), value: <Amount value={item.originalAmount} /> },
               { label: t('tx.detail.method'), value: t(PAYMENT_METHOD_LABEL[item.method]) },
-              item.issuer !== null && { label: t('tx.detail.issuer'), value: item.issuer },
-              { label: t('tx.detail.merchant'), value: item.merchantName },
+              item.issuer !== null && { label: t(issuerLabelKey(item.method)), value: item.issuer },
             ]}
           />
           <RowList inset="none" className="border-t border-separator">

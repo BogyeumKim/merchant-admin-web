@@ -36,7 +36,7 @@ export function TransactionHistoryItemPage({ id }: { id: string }) {
     return (
       <>
         <DetailHero caption={tx.productName} amount={tx.amount} canceled={tx.status === 'canceled'} query={query}>
-          <Badge tone={badge.tone}>{t(badge.label)}</Badge>
+          <Badge tone={badge.tone ?? undefined}>{t(badge.label)}</Badge>
           {tx.status === 'partiallyCanceled' && (
             <span className="text-sm text-muted-foreground">
               {t('tx.detail.remaining')} <Amount value={remaining} />

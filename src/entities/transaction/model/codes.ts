@@ -30,8 +30,12 @@ export const PAYMENT_METHOD_ICON: Record<PaymentMethod, LucideIcon> = {
 export const TRANSACTION_STATUSES = ['approved', 'canceled', 'partiallyCanceled'] as const
 export type TransactionStatus = (typeof TRANSACTION_STATUSES)[number]
 
-export const TRANSACTION_STATUS_BADGE: Record<TransactionStatus, { label: MessageKey; tone: BadgeTone }> = {
-  approved: { label: 'tx.status.approved', tone: 'success' },
+/**
+ * 상태 표기(`StatusMark`). `tone: null`은 평상 상태라 배지 없이 회색 글자다("평상 = 회색 글자, 주의 = 배지").
+ * 취소는 돈이 빠진 일이라 배지로 눈에 띄게 둔다.
+ */
+export const TRANSACTION_STATUS_BADGE: Record<TransactionStatus, { label: MessageKey; tone: BadgeTone | null }> = {
+  approved: { label: 'tx.status.approved', tone: null },
   canceled: { label: 'tx.status.canceled', tone: 'neutral' },
   partiallyCanceled: { label: 'tx.status.partiallyCanceled', tone: 'neutral' },
 }
@@ -99,10 +103,11 @@ export const FAILURE_REASON_TEXT: Record<FailureReason, { title: MessageKey; sho
 export const CANCEL_REQUEST_STATUSES = ['requested', 'processing', 'completed', 'rejected'] as const
 export type CancelRequestStatus = (typeof CANCEL_REQUEST_STATUSES)[number]
 
-export const CANCEL_REQUEST_STATUS_BADGE: Record<CancelRequestStatus, { label: MessageKey; tone: BadgeTone }> = {
-  requested: { label: 'tx.cancelStatus.requested', tone: 'warning' },
-  processing: { label: 'tx.cancelStatus.processing', tone: 'warning' },
-  completed: { label: 'tx.cancelStatus.completed', tone: 'success' },
+/** 요청됨·처리 중·완료는 할 일이 없는 평상 상태(회색 글자), 거절만 배지(다른 방법으로 취소해야 한다). */
+export const CANCEL_REQUEST_STATUS_BADGE: Record<CancelRequestStatus, { label: MessageKey; tone: BadgeTone | null }> = {
+  requested: { label: 'tx.cancelStatus.requested', tone: null },
+  processing: { label: 'tx.cancelStatus.processing', tone: null },
+  completed: { label: 'tx.cancelStatus.completed', tone: null },
   rejected: { label: 'tx.cancelStatus.rejected', tone: 'danger' },
 }
 

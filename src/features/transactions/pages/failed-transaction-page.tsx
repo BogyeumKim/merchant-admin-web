@@ -5,6 +5,7 @@ import {
   DetailSkeleton,
   FAILURE_REASON_TEXT,
   formatInstallment,
+  issuerLabelKey,
   PAYMENT_METHOD_LABEL,
   useFailedTransactionData,
 } from '@/entities/transaction'
@@ -34,7 +35,7 @@ export function FailedTransactionPage({ id }: { id: string }) {
     const reason = FAILURE_REASON_TEXT[item.reason]
     return (
       <>
-        <DetailHero caption={item.productName} amount={item.amount} query={query}>
+        <DetailHero caption={item.merchantName} amount={item.amount} query={query}>
           <Badge tone="danger">{t('tx.failed.badge')}</Badge>
         </DetailHero>
 
@@ -56,11 +57,10 @@ export function FailedTransactionPage({ id }: { id: string }) {
             items={[
               { label: t('tx.failed.attemptedAt'), value: formatDateTime(item.attemptedAt, locale) },
               { label: t('tx.detail.method'), value: t(PAYMENT_METHOD_LABEL[item.method]) },
-              item.issuer !== null && { label: t('tx.detail.issuer'), value: item.issuer },
+              item.issuer !== null && { label: t(issuerLabelKey(item.method)), value: item.issuer },
               item.maskedCardNumber !== null && { label: t('tx.detail.cardNumber'), value: item.maskedCardNumber },
               { label: t('tx.detail.installment'), value: formatInstallment(t, item.installmentMonths, locale) },
               { label: t('tx.detail.product'), value: item.productName },
-              { label: t('tx.detail.merchant'), value: item.merchantName },
             ]}
           />
         </Section>

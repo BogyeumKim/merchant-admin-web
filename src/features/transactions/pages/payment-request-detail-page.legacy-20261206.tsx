@@ -4,7 +4,7 @@ import { SearchX } from 'lucide-react'
 import { FeatureGate } from '@/entities/menu'
 import {
   DeliveryNote,
-  LinkStatusBadge,
+  LinkStatusMark,
   usePaymentRequestDetailData,
   type DeliveryFailureReason,
   type PaymentRequestChannel,
@@ -82,7 +82,7 @@ function DetailContent({ request }: { request: PaymentRequestDetail }) {
     <>
       <Card className="gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <LinkStatusBadge status={request.linkStatus} />
+          <LinkStatusMark status={request.linkStatus} />
           <DeliveryNote channel={request.channel} delivery={delivery} />
         </div>
         <p className="text-base break-words text-muted-foreground">{request.productName}</p>

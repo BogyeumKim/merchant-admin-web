@@ -1,5 +1,6 @@
 import { CASH_RECEIPT_STATUSES, useCashReceiptsData, type CashReceiptSummary } from '@/entities/cash-receipt'
 import { exceptionBadge, ListBody, useListConditions } from '@/entities/scoped-list'
+import { StatusMark } from '@/entities/transaction'
 import { useT } from '@/shared/i18n'
 import { formatTime } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
@@ -52,8 +53,8 @@ export function CashReceiptsPage() {
 }
 
 /**
- * 행(거래 줄과 같은 2줄 × 2열): [용도(굵게) / 회색 "시각 · 식별번호(마스킹)"]  [금액 / 회색 "취소"(취소 건만)].
- * 취소는 금액 앞 "−"와 "취소" 글자로 알린다(색만으로 알리지 않음). 발행은 평상 상태라 쓰지 않는다.
+ * 행(거래 줄과 같은 2줄 × 2열): [용도(굵게) / 회색 "시각 · 식별번호(마스킹)"]  [금액 / "취소" 배지(취소 건만)].
+ * 취소는 금액 앞 "−"와 "취소" 배지로 알린다(색만으로 알리지 않음). 발행은 평상 상태라 쓰지 않는다.
  */
 function CashReceiptRow({ receipt }: { receipt: CashReceiptSummary }) {
   const t = useT()
@@ -67,7 +68,11 @@ function CashReceiptRow({ receipt }: { receipt: CashReceiptSummary }) {
         <MetaLine className="tabular-nums" items={[formatTime(receipt.issuedAt, locale), receipt.maskedIdentifier]} />
       }
       value={<Amount value={receipt.amount} canceled={receipt.status === 'canceled'} />}
-      valueDescription={exceptionBadge(KIND, receipt.status, t(STATUS_BADGE[receipt.status].label))}
+      valueDescription={exceptionBadge(
+        KIND,
+        receipt.status,
+        <StatusMark label={t(STATUS_BADGE[receipt.status].label)} tone={STATUS_BADGE[receipt.status].tone} />,
+      )}
     />
   )
 }

@@ -1,18 +1,21 @@
-import type { ReactNode } from 'react'
-import { SearchX } from 'lucide-react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { Check, Copy, SearchX } from 'lucide-react'
 
 import type { ApiError } from '@/shared/api'
 import { useT } from '@/shared/i18n'
 import { Amount } from '@/shared/ui/amount'
+import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { ValueUnavailable } from '@/shared/ui/value-unavailable'
 import { RefreshStatus } from '@/shared/ui/refresh-status'
 import { Skeleton } from '@/shared/ui/skeleton'
+import { ToolIcon } from '@/shared/ui/tool-icon'
 
 /**
  * 거래 탭 상세 화면(거래·실패·취소 요청·현금영수증·발송 건) 공통 조각.
  * 맨 위 카드에 금액을 크게(+ 늘 보이는 "HH:mm 기준 ↻"), 아래 묶음 카드에 "항목 이름 — 값" 줄을 둔다.
+ * 상태는 큰 금액 아래 한 번만 둔다(`StatusMark`). 아래 이름–값 줄에 "상태"를 또 쓰지 않는다.
  */
 
 /** "HH:mm 기준 ↻" 줄에 필요한 것만. 상세 조회 훅(`useQuery`) 결과를 그대로 넘긴다. */
@@ -35,7 +38,12 @@ function DetailRefresh({ query }: { query: DetailQuery }) {
 }
 
 type DetailHeroProps = {
-  /** 금액 위 작은 글자(상품명·가맹점 등) */
+  /**
+   * 금액 위 작은 글자. 거래 계열(거래·실패·취소 요청)은 늘 가맹점 상호다: 토스 거래 상세가 "상호 + 큰 금액"으로 시작하고,
+   * 여러 가맹점 계정은 어느 가맹점 건인지가 먼저 필요하며, 상호는 세 화면 모두에 있는 값이다(취소 요청에는 상품명이 없다).
+   * 상호를 위에 쓴 화면은 아래 줄에 "가맹점"을 다시 쓰지 않는다. 거래가 아닌 화면은 그 화면의 대상 이름
+   * (결제 요청 = 상품명, 가맹점 값 없음 / 현금영수증 = 용도)을 쓴다.
+   */
   caption: string
   amount: number
   canceled?: boolean
@@ -77,6 +85,50 @@ export function DetailList({ items }: { items: readonly (DetailItem | false | nu
           ),
       )}
     </dl>
+  )
+}
+
+/**
+ * 값 + [복사](승인번호처럼 카드사·고객센터에 불러 줘야 하는 값). 아이콘 버튼은 44px이지만 줄 높이를 늘리지 않게 위아래를 당긴다.
+ * 복사되면 2초 동안 아이콘이 ✓, 버튼 이름이 "복사했어요"가 되고 스크린리더에도 알린다(토스트 없이 그 자리에서).
+ * 클립보드를 쓸 수 없으면(권한·비보안 출처) 조용히 넘어간다: 값은 화면에 그대로 있어 눈으로 읽을 수 있다.
+ * 값은 로그·브리지에 싣지 않는다.
+ */
+export function CopyableValue({ value, label }: { value: string; label: string }) {
+  const t = useT()
+  const [copied, setCopied] = useState(false)
+
+  useEffect(() => {
+    if (!copied) return
+    const timer = window.setTimeout(() => setCopied(false), 2000)
+    return () => window.clearTimeout(timer)
+  }, [copied])
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(value)
+      setCopied(true)
+    } catch {
+      // 복사하지 못해도 알리지 않는다(값이 화면에 있다).
+    }
+  }
+
+  return (
+    <span className="inline-flex items-center gap-1">
+      <span className="break-all">{value}</span>
+      <Button
+        variant="ghost"
+        size="icon"
+        className="-my-2.5 -mr-3 text-muted-foreground"
+        aria-label={copied ? t('tx.detail.copied') : t('tx.detail.copy', { label })}
+        onClick={() => void copy()}
+      >
+        <ToolIcon icon={copied ? Check : Copy} className="size-5" />
+      </Button>
+      <span className="sr-only" aria-live="polite">
+        {copied ? t('tx.detail.copied') : ''}
+      </span>
+    </span>
   )
 }
 

@@ -5,6 +5,7 @@ import {
   formatShortDate,
   PAYMENT_METHOD_LABEL,
   PAYMENT_METHODS,
+  StatusMark,
   useCancelRequestsData,
   type CancelRequest,
 } from '@/entities/transaction'
@@ -12,7 +13,6 @@ import { useT } from '@/shared/i18n'
 import { formatTime } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
-import { Badge } from '@/shared/ui/badge'
 import { ListRow } from '@/shared/ui/list-row'
 import { MetaLine } from '@/shared/ui/meta-line'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
@@ -66,8 +66,8 @@ export function CancelRequestsPage() {
           />
         }
         value={<Amount value={item.cancelAmount} />}
-        // 처리 상태가 이 목록의 정보라 모든 행에 배지를 둔다(거절·처리 중은 색 + 글자).
-        valueDescription={exceptionBadge(KIND, item.status, <Badge tone={badge.tone}>{t(badge.label)}</Badge>)}
+        // 처리 상태가 이 목록의 정보라 모든 행에 상태를 둔다(평상은 회색 글자, 거절만 배지).
+        valueDescription={exceptionBadge(KIND, item.status, <StatusMark label={t(badge.label)} tone={badge.tone} />)}
       />
     )
   }

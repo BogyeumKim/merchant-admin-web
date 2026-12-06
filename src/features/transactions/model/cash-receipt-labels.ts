@@ -7,9 +7,9 @@ export const PURPOSE_LABEL: Record<CashReceiptPurpose, MessageKey> = {
   expenseProof: 'cashReceipt.purpose.expenseProof',
 }
 
-/** 발행 success, 취소 neutral(docs/pending-decisions.md 7번 배지 대응). */
-export const STATUS_BADGE: Record<CashReceiptStatus, { label: MessageKey; tone: BadgeTone }> = {
-  issued: { label: 'cashReceipt.status.issued', tone: 'success' },
+/** 발행은 평상 상태(회색 글자), 취소만 배지(`StatusMark` 규칙 "평상 = 회색 글자, 주의 = 배지"). */
+export const STATUS_BADGE: Record<CashReceiptStatus, { label: MessageKey; tone: BadgeTone | null }> = {
+  issued: { label: 'cashReceipt.status.issued', tone: null },
   canceled: { label: 'cashReceipt.status.canceled', tone: 'neutral' },
 }
 

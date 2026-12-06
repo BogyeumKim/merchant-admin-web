@@ -1,13 +1,20 @@
 import { FeatureGate } from '@/entities/menu'
 import {
   DeliveryNote,
-  LinkStatusBadge,
+  LinkStatusMark,
   usePaymentRequestDetailData,
   type DeliveryFailureReason,
   type PaymentRequestChannel,
   type PaymentRequestDetail,
 } from '@/entities/payment-request'
-import { DetailError, DetailHero, DetailList, DetailSkeleton, type DetailQuery } from '@/entities/transaction'
+import {
+  CopyableValue,
+  DetailError,
+  DetailHero,
+  DetailList,
+  DetailSkeleton,
+  type DetailQuery,
+} from '@/entities/transaction'
 import { useT, type MessageKey } from '@/shared/i18n'
 import { formatDateTime } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
@@ -65,7 +72,7 @@ function DetailContent({ request, query }: { request: PaymentRequestDetail; quer
   return (
     <>
       <DetailHero caption={request.productName} amount={request.amount} query={query}>
-        <LinkStatusBadge status={request.linkStatus} />
+        <LinkStatusMark status={request.linkStatus} />
         <DeliveryNote channel={request.channel} delivery={delivery} />
       </DetailHero>
 
@@ -112,7 +119,10 @@ function DetailContent({ request, query }: { request: PaymentRequestDetail; quer
           <DetailList
             items={[
               { label: t('paylink.detail.paidAt'), value: formatDateTime(payment.paidAt, locale) },
-              { label: t('paylink.detail.approvalNumber'), value: payment.approvalNumber },
+              {
+                label: t('paylink.detail.approvalNumber'),
+                value: <CopyableValue value={payment.approvalNumber} label={t('paylink.detail.approvalNumber')} />,
+              },
               { label: t('paylink.detail.card'), value: `${payment.cardName} ${payment.maskedCardNumber}` },
             ]}
           />
