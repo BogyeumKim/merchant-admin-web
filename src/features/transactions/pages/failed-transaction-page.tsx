@@ -23,17 +23,18 @@ import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 export function FailedTransactionPage({ id }: { id: string }) {
   const t = useT()
   const locale = useLocale()
-  const { data: item, error, refetch } = useFailedTransactionData(id)
+  const query = useFailedTransactionData(id)
+  const { data: item, error } = query
 
   const body = () => {
     if (!item) {
-      if (error) return <DetailError error={error} onRetry={() => void refetch()} />
+      if (error) return <DetailError error={error} query={query} />
       return <DetailSkeleton />
     }
     const reason = FAILURE_REASON_TEXT[item.reason]
     return (
       <>
-        <DetailHero caption={item.productName} amount={item.amount}>
+        <DetailHero caption={item.productName} amount={item.amount} query={query}>
           <Badge tone="danger">{t('tx.failed.badge')}</Badge>
         </DetailHero>
 

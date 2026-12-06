@@ -26,4 +26,12 @@ export { useFailedTransactionData } from './queries/use-failed-transaction-data'
 export { useFailedTransactionsData } from './queries/use-failed-transactions-data'
 export { useTransactionData } from './queries/use-transaction-data'
 export { useTransactionsData } from './queries/use-transactions-data'
-export { DetailError, DetailHero, DetailList, DetailSkeleton, type DetailItem } from './ui/detail-parts'
+export {
+  DetailError,
+  DetailHero,
+  DetailList,
+  DetailSkeleton,
+  type DetailItem,
+  type DetailQuery,
+} from './ui/detail-parts'
+export { TransactionMemoCard } from './ui/transaction-memo'

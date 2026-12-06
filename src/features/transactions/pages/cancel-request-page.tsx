@@ -24,11 +24,12 @@ import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 export function CancelRequestPage({ id }: { id: string }) {
   const t = useT()
   const locale = useLocale()
-  const { data: item, error, refetch } = useCancelRequestData(id)
+  const query = useCancelRequestData(id)
+  const { data: item, error } = query
 
   const body = () => {
     if (!item) {
-      if (error) return <DetailError error={error} onRetry={() => void refetch()} />
+      if (error) return <DetailError error={error} query={query} />
       return <DetailSkeleton />
     }
     const badge = CANCEL_REQUEST_STATUS_BADGE[item.status]
@@ -36,7 +37,7 @@ export function CancelRequestPage({ id }: { id: string }) {
     const pending = item.status === 'requested' || item.status === 'processing'
     return (
       <>
-        <DetailHero caption={t('tx.cancel.cancelAmount')} amount={item.cancelAmount}>
+        <DetailHero caption={t('tx.cancel.cancelAmount')} amount={item.cancelAmount} query={query}>
           <Badge tone={badge.tone}>{t(badge.label)}</Badge>
           <span className="text-sm text-muted-foreground">{t(partial ? 'tx.cancel.partial' : 'tx.cancel.full')}</span>
         </DetailHero>

@@ -1,20 +1,15 @@
-import type { ReactNode } from 'react'
-import { FileQuestion, ReceiptText } from 'lucide-react'
-
 import { useCashReceiptDetailData, type CashReceiptDetail } from '@/entities/cash-receipt'
+import { DetailError, DetailHero, DetailList, DetailSkeleton, type DetailQuery } from '@/entities/transaction'
 import { useT } from '@/shared/i18n'
 import { formatDateTime } from '@/shared/lib/format'
-import { cn } from '@/shared/lib/utils'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
 import { Badge } from '@/shared/ui/badge'
-import { Card, Section } from '@/shared/ui/card'
-import { EmptyState } from '@/shared/ui/empty-state'
-import { ErrorState } from '@/shared/ui/error-state'
+import { Section } from '@/shared/ui/card'
 import { ListRow, RowList } from '@/shared/ui/list-row'
+import { MetaLine } from '@/shared/ui/meta-line'
 import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
-import { Skeleton } from '@/shared/ui/skeleton'
 
 import { PAYMENT_METHOD_LABEL, PURPOSE_LABEL, STATUS_BADGE } from '../model/cash-receipt-labels'
 
@@ -22,6 +17,7 @@ const LIST_PATH = '/transactions/cash-receipts'
 
 /**
  * `/transactions/cash-receipts/:itemId`: 조회 전용. 다시 발행·취소 버튼은 두지 않는다.
+ * 거래 상세와 같은 꼴: [큰 금액 + 상태] → [이름–값 줄: 발행 정보 · 금액 정보] → [원거래 줄].
  * 기능 상태(cashReceipt)는 상위 메뉴 라우트의 `MenuItemGate`가 목록과 함께 감싼다(URL로 바로 열어도 같은 안내).
  */
 export function CashReceiptDetailPage({ id }: { id: string }) {
@@ -33,31 +29,18 @@ export function CashReceiptDetailPage({ id }: { id: string }) {
       <PageHeader title={t('cashReceipt.detailTitle')} backTo={LIST_PATH} />
       <PageContent>
         {query.isPending ? (
-          <Card>
-            <div role="status" className="flex flex-col gap-3">
-              <span className="sr-only">{t('common.loading')}</span>
-              <Skeleton className="h-4 w-1/3" />
-              <Skeleton className="h-8 w-1/2" />
-              <Skeleton className="h-4 w-2/5" />
-            </div>
-          </Card>
+          <DetailSkeleton />
         ) : query.isError ? (
-          <Card padding="none">
-            {query.error.status === 404 ? (
-              <EmptyState icon={FileQuestion} title={t('cashReceipt.notFound')} />
-            ) : (
-              <ErrorState error={query.error} onRetry={() => void query.refetch()} />
-            )}
-          </Card>
+          <DetailError error={query.error} query={query} notFound={{ title: t('cashReceipt.notFound') }} />
         ) : (
-          <CashReceiptDetailContent receipt={query.data} />
+          <CashReceiptDetailContent receipt={query.data} query={query} />
         )}
       </PageContent>
     </Page>
   )
 }
 
-function CashReceiptDetailContent({ receipt }: { receipt: CashReceiptDetail }) {
+function CashReceiptDetailContent({ receipt, query }: { receipt: CashReceiptDetail; query: DetailQuery }) {
   const t = useT()
   const locale = useLocale()
   const canceled = receipt.status === 'canceled'
@@ -66,58 +49,55 @@ function CashReceiptDetailContent({ receipt }: { receipt: CashReceiptDetail }) {
 
   return (
     <>
-      <Card>
-        <div className="flex flex-wrap gap-2">
-          <Badge tone={status.tone}>{t(status.label)}</Badge>
-          <Badge tone="neutral">{t(PURPOSE_LABEL[receipt.purpose])}</Badge>
-        </div>
-        <Amount size="hero" value={receipt.amount} canceled={canceled} />
-        <p className="text-sm text-muted-foreground tabular-nums">{formatDateTime(receipt.issuedAt, locale)}</p>
-      </Card>
+      <DetailHero caption={t(PURPOSE_LABEL[receipt.purpose])} amount={receipt.amount} canceled={canceled} query={query}>
+        <Badge tone={status.tone}>{t(status.label)}</Badge>
+      </DetailHero>
 
-      <Section title={t('cashReceipt.section.issue')}>
-        <dl className="flex flex-col gap-3">
-          <Field label={t('cashReceipt.field.approvalNumber')}>{receipt.approvalNumber}</Field>
-          <Field label={t('cashReceipt.field.identifier')}>{receipt.maskedIdentifier}</Field>
-          <Field label={t('cashReceipt.field.purpose')}>{t(PURPOSE_LABEL[receipt.purpose])}</Field>
-          <Field label={t('cashReceipt.field.issuedAt')}>{formatDateTime(receipt.issuedAt, locale)}</Field>
-          {receipt.canceledAt && (
-            <Field label={t('cashReceipt.field.canceledAt')}>{formatDateTime(receipt.canceledAt, locale)}</Field>
-          )}
-        </dl>
+      <Section title={t('cashReceipt.section.issue')} padding="list">
+        <DetailList
+          items={[
+            { label: t('cashReceipt.field.approvalNumber'), value: receipt.approvalNumber },
+            { label: t('cashReceipt.field.identifier'), value: receipt.maskedIdentifier },
+            { label: t('cashReceipt.field.purpose'), value: t(PURPOSE_LABEL[receipt.purpose]) },
+            { label: t('cashReceipt.field.issuedAt'), value: formatDateTime(receipt.issuedAt, locale) },
+            receipt.canceledAt !== null && {
+              label: t('cashReceipt.field.canceledAt'),
+              value: formatDateTime(receipt.canceledAt, locale),
+            },
+          ]}
+        />
       </Section>
 
-      <Section title={t('cashReceipt.section.amount')}>
-        <dl className="flex flex-col gap-3">
-          <Field label={t('cashReceipt.field.supplyAmount')}>
-            <Amount value={receipt.supplyAmount} />
-          </Field>
-          <Field label={t('cashReceipt.field.vat')}>
-            <Amount value={receipt.vat} />
-          </Field>
-          <Field label={t('cashReceipt.field.serviceFee')}>
-            <Amount value={receipt.serviceFee} />
-          </Field>
-          <Field label={t('cashReceipt.field.total')} strong className="border-t border-separator pt-3">
-            <Amount value={receipt.amount} canceled={canceled} />
-          </Field>
-        </dl>
+      <Section title={t('cashReceipt.section.amount')} padding="list">
+        <DetailList
+          items={[
+            { label: t('cashReceipt.field.supplyAmount'), value: <Amount value={receipt.supplyAmount} /> },
+            { label: t('cashReceipt.field.vat'), value: <Amount value={receipt.vat} /> },
+            { label: t('cashReceipt.field.serviceFee'), value: <Amount value={receipt.serviceFee} /> },
+            {
+              label: t('cashReceipt.field.total'),
+              value: <Amount value={receipt.amount} canceled={canceled} />,
+            },
+          ]}
+        />
       </Section>
 
       <Section title={t('cashReceipt.section.original')} padding={original ? 'list' : 'default'}>
         {original ? (
-          <RowList>
+          <RowList inset="none">
             <li>
               {/* 거래내역 상세 경로(`/transactions/history/:id`)는 거래내역 화면이 만든다. */}
               <ListRow
-                icon={ReceiptText}
                 to={`/transactions/history/${encodeURIComponent(original.id)}`}
                 title={t('cashReceipt.original.view')}
                 description={
-                  <span className="tabular-nums">
-                    {t(PAYMENT_METHOD_LABEL[original.paymentMethod])} · {t('cashReceipt.field.approvalNumber')}{' '}
-                    {original.approvalNumber}
-                  </span>
+                  <MetaLine
+                    className="tabular-nums"
+                    items={[
+                      t(PAYMENT_METHOD_LABEL[original.paymentMethod]),
+                      `${t('cashReceipt.field.approvalNumber')} ${original.approvalNumber}`,
+                    ]}
+                  />
                 }
               />
             </li>
@@ -129,27 +109,5 @@ function CashReceiptDetailContent({ receipt }: { receipt: CashReceiptDetail }) {
 
       <Notice>{t('cashReceipt.pcOnly')}</Notice>
     </>
-  )
-}
-
-/** 정의 목록 한 줄: 왼쪽 라벨(회색), 오른쪽 값. 큰 글씨에서 자리가 모자라면 값이 다음 줄로 내려간다. */
-function Field({
-  label,
-  strong = false,
-  className,
-  children,
-}: {
-  label: string
-  strong?: boolean
-  className?: string
-  children: ReactNode
-}) {
-  return (
-    <div className={cn('flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1', className)}>
-      <dt className={strong ? 'text-base font-semibold' : 'text-sm text-muted-foreground'}>{label}</dt>
-      <dd className={strong ? 'ml-auto text-lg font-bold tabular-nums' : 'ml-auto text-base tabular-nums'}>
-        {children}
-      </dd>
-    </div>
   )
 }

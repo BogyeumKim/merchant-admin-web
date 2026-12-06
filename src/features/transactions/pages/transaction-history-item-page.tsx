@@ -6,6 +6,7 @@ import {
   formatInstallment,
   PAYMENT_METHOD_LABEL,
   TRANSACTION_STATUS_BADGE,
+  TransactionMemoCard,
   useTransactionData,
 } from '@/entities/transaction'
 import { useT } from '@/shared/i18n'
@@ -14,27 +15,30 @@ import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
 import { Badge } from '@/shared/ui/badge'
 import { Section } from '@/shared/ui/card'
+import { ListRow, RowList } from '@/shared/ui/list-row'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 
 /**
- * `/transactions/history/:id`: 거래 한 건. 취소 요청·영수증 공유 버튼은 서버 계약이 없어 두지 않는다
- * (docs/pending-decisions.md "거래 상세 동작").
+ * `/transactions/history/:id`: 거래 한 건(토스·SOL 거래 상세). 위에서 아래로
+ * [큰 금액 + 상태] → [이름–값 줄: 취소 정보 · 결제 정보 · 금액 정보] → [메모(더미 저장)] → [증빙: 매출전표].
+ * 취소 요청·공유 버튼은 두지 않는다(서버·브리지 계약 없음, docs/pending-decisions.md "거래 상세 동작", 사용자 결정 2026-12-06).
  */
 export function TransactionHistoryItemPage({ id }: { id: string }) {
   const t = useT()
   const locale = useLocale()
-  const { data: tx, error, refetch } = useTransactionData(id)
+  const query = useTransactionData(id)
+  const { data: tx, error } = query
 
   const body = () => {
     if (!tx) {
-      if (error) return <DetailError error={error} onRetry={() => void refetch()} />
+      if (error) return <DetailError error={error} query={query} />
       return <DetailSkeleton />
     }
     const badge = TRANSACTION_STATUS_BADGE[tx.status]
     const remaining = tx.amount - tx.canceledAmount
     return (
       <>
-        <DetailHero caption={tx.productName} amount={tx.amount} canceled={tx.status === 'canceled'}>
+        <DetailHero caption={tx.productName} amount={tx.amount} canceled={tx.status === 'canceled'} query={query}>
           <Badge tone={badge.tone}>{t(badge.label)}</Badge>
           {tx.status === 'partiallyCanceled' && (
             <span className="text-sm text-muted-foreground">
@@ -78,6 +82,17 @@ export function TransactionHistoryItemPage({ id }: { id: string }) {
               { label: t('tx.detail.vat'), value: <Amount value={tx.vatAmount} /> },
             ]}
           />
+        </Section>
+
+        <TransactionMemoCard transactionId={tx.id} />
+
+        {/* 거래 한 건의 매출전표 화면·API가 아직 없다(월 단위 서류 발급은 전체메뉴 탭). 숨기지 않고 준비 중으로 둔다. */}
+        <Section title={t('tx.detail.documentSection')} padding="list">
+          <RowList inset="none">
+            <li>
+              <ListRow title={t('tx.detail.salesSlip')} valueDescription={t('tx.detail.salesSlipPending')} />
+            </li>
+          </RowList>
         </Section>
       </>
     )
