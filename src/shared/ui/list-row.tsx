@@ -5,12 +5,14 @@ import { Link } from 'react-router'
 import { tryAcquireNavigation } from '@/shared/lib/navigation-lock'
 import { cn } from '@/shared/lib/utils'
 
-import { IconBadge } from './icon-badge'
+import { IconBadge, type IconBadgeTone } from './icon-badge'
 import { usePaneLink } from './list-detail'
 
 type ListRowProps = {
   /** 왼쪽 원형 아이콘 배지. 다른 모양이 필요하면 `leading`. */
   icon?: LucideIcon
+  /** 아이콘 배지의 범주색(메뉴·서비스 목록). 없으면 무채색(탐색·도구·설정·거래 목록). */
+  iconTone?: IconBadgeTone
   leading?: ReactNode
   /**
    * 아이콘이 뜻을 가질 때(예: 결제수단) 스크린리더가 읽을 이름. 아이콘은 장식으로 숨기고 이 글자를 제목 앞에 읽는다.
@@ -20,16 +22,16 @@ type ListRowProps = {
   title: ReactNode
   /** 제목 옆 배지(예: "미사용"). 자리가 모자라면 제목 아래로 내려간다(큰 글씨에서 제목을 누르지 않게). */
   badge?: ReactNode
-  /** 제목 아래 보조 줄(14, 회색). 예: "14:07 · *1234" */
+  /** 제목 아래 보조 줄(14, 회색). 예: `<MetaLine items={[시각, 결제수단, 할부]} />` */
   description?: ReactNode
   /**
    * 보조 줄 아래 작은 줄(12, 회색). 예: 가맹점명. 이름 끝(지점 번호)이 가장 중요한 구분자라 한 줄 말줄임으로 자르지 않고
    * 낱말 단위로 두 줄까지 꺾고, 그래도 넘치면 말줄임한다.
    */
   caption?: ReactNode
-  /** 오른쪽 값(금액·건수 등). `Amount`나 짧은 글자. */
+  /** 오른쪽 값(금액·건수 등, 굵게). `Amount`나 짧은 글자. */
   value?: ReactNode
-  /** 값 아래 작은 줄(예: 상태 배지). */
+  /** 값 아래 회색 보조 값(14). 예: 상태 글자 "취소", 거래 후 잔액, 또는 상태 `Badge`. */
   valueDescription?: ReactNode
   /** 오른쪽 끝 요소. 화살표 앞에 온다. 배지는 `badge`로(오른쪽에 두면 큰 글씨에서 제목 폭을 빼앗는다). */
   trailing?: ReactNode
@@ -69,12 +71,14 @@ const selectedClass =
   'relative aria-[current=page]:bg-muted aria-[current=page]:after:absolute aria-[current=page]:after:inset-y-3 aria-[current=page]:after:left-0 aria-[current=page]:after:w-1 aria-[current=page]:after:rounded-r-full aria-[current=page]:after:bg-ink'
 
 /**
- * 목록 한 줄: [아이콘 배지] 제목/부제/캡션 [값] [trailing] [>]. 카드(`Card padding="list"`) 안의 `RowList > li`에 둔다.
+ * 목록 한 줄: [아이콘 배지] 제목/부제/캡션 [값] [trailing] [>].
+ * 거래형 2단 줄(SOL·토스): 왼쪽 굵은 이름 + 회색 보조 줄, 오른쪽 굵은 금액 + 회색 보조 값. 제목·금액을 말줄임으로 숨기지 않는다(큰 글씨는 값을 아래로 내림). 카드(`Card padding="list"`) 안의 `RowList > li`에 둔다.
  * `to`면 링크, `onClick`이면 버튼, 둘 다 없으면 정적 행. 행 전체가 누르는 영역(최소 72px, 위아래 여백 16),
  * 글자가 커지면 같이 늘어난다.
  */
 export function ListRow({
   icon,
+  iconTone,
   leading,
   iconLabel,
   title,
@@ -95,7 +99,7 @@ export function ListRow({
   const showChevron = chevron ?? to !== undefined
   // 목록·상세 묶음 안이면 이동 방법(push/replace)과 선택 표시를 칸이 정한다. 밖이면 보통 링크(연타 잠금만).
   const link = usePaneLink(to)
-  const lead = leading ?? (icon && <IconBadge icon={icon} muted={muted} />)
+  const lead = leading ?? (icon && <IconBadge icon={icon} tone={iconTone} muted={muted} />)
   const hasValue = value !== undefined || valueDescription !== undefined
 
   const content = (
@@ -104,7 +108,7 @@ export function ListRow({
       <span className="flex min-w-0 flex-1 items-center gap-4 @max-[15rem]:flex-col @max-[15rem]:items-start @max-[15rem]:gap-1">
         <span className="flex w-full min-w-0 flex-1 flex-col gap-0.5">
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className={cn('text-base font-medium', muted && 'text-muted-foreground')}>
+            <span className={cn('text-base font-semibold', muted && 'text-muted-foreground')}>
               {iconLabel && <span className="sr-only">{iconLabel}, </span>}
               {title}
             </span>
@@ -118,7 +122,9 @@ export function ListRow({
         {hasValue && (
           <span className="flex shrink-0 flex-col items-end gap-0.5 text-right @max-[15rem]:flex-row @max-[15rem]:flex-wrap @max-[15rem]:items-center @max-[15rem]:gap-x-2 @max-[15rem]:text-left">
             {value !== undefined && <span className="text-base font-semibold tabular-nums">{value}</span>}
-            {valueDescription}
+            {valueDescription !== undefined && (
+              <span className="text-sm text-muted-foreground">{valueDescription}</span>
+            )}
           </span>
         )}
       </span>

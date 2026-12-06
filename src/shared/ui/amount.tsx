@@ -4,9 +4,12 @@ import { cn } from '@/shared/lib/utils'
 import { useHideAmounts, useLocale } from '@/shared/model/prefs-store'
 
 type AmountProps = {
-  /** 원 단위 정수. 환불·차감은 음수로 넘긴다("-12,000원"). */
+  /** 원 단위 정수. 환불·차감은 음수로 넘긴다("−12,000원"). */
   value: number
-  /** 취소된 거래: 회색 + 취소선, 스크린리더에는 "취소됨"을 덧붙인다. 부호는 바꾸지 않는다. */
+  /**
+   * 취소된 거래: 금액 앞에 "−"를 붙이고 회색으로 둔다(양수로 넘겨도 된다). 스크린리더에는 "취소됨"을 덧붙인다.
+   * 색만으로는 알리지 않는다: 빨강은 브랜드·오류와 겹치므로 쓰지 않고, 줄의 회색 보조 값이나 배지로 "취소" 라벨을 같이 둔다.
+   */
   canceled?: boolean
   /** 양수에 "+"를 붙인다(입금·정산 증감). */
   signed?: boolean
@@ -30,6 +33,16 @@ const HERO_CLASS = 'block text-3xl text-[length:min(var(--text-3xl),9vw)] font-b
 const withSize = (size: AmountProps['size'], classes: string) =>
   size === 'hero' ? `${HERO_CLASS} ${classes}` : classes
 
+/**
+ * 부호: 음수·취소는 "−"(U+2212, 숫자 폭과 같은 빼기 기호. 하이픈은 너무 짧아 금액 앞에서 잘 안 보인다),
+ * `signed`면 양수에 "+". 0에는 부호를 붙이지 않는다.
+ */
+function signOf(value: number, canceled: boolean, signed: boolean): string {
+  if (value === 0) return ''
+  if (value < 0 || canceled) return '\u2212'
+  return signed ? '+' : ''
+}
+
 /** 원화 금액. 숫자 폭은 고정(tabular-nums). */
 export function Amount({
   value,
@@ -52,14 +65,11 @@ export function Amount({
     )
   }
 
-  const text = `${signed && value > 0 ? '+' : ''}${formatWon(value, locale)}`
+  const text = `${signOf(value, canceled, signed)}${formatWon(Math.abs(value), locale)}`
   return (
     // nowrap: 한글 "원" 앞에서 줄이 바뀌어 "144,900 / 원"으로 끊기지 않게 한다(큰 글씨에서 생김).
     <span
-      className={withSize(
-        size,
-        cn('whitespace-nowrap tabular-nums', canceled && 'text-muted-foreground line-through', className),
-      )}
+      className={withSize(size, cn('whitespace-nowrap tabular-nums', canceled && 'text-muted-foreground', className))}
     >
       {text}
       {canceled && <span className="sr-only">, {t('amount.canceled')}</span>}
