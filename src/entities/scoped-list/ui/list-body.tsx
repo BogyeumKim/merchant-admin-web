@@ -12,12 +12,13 @@ import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { DayGroupedList } from '@/shared/ui/day-grouped-list'
 import { EmptyState } from '@/shared/ui/empty-state'
-import { MissingValue } from '@/shared/ui/error-state'
 import { LoadMoreFooter } from '@/shared/ui/load-more-footer'
 import { Notice } from '@/shared/ui/notice'
 import { MetaLine } from '@/shared/ui/meta-line'
 import { RefreshStatus } from '@/shared/ui/refresh-status'
 import { SearchField } from '@/shared/ui/search-field'
+import { ToolIcon } from '@/shared/ui/tool-icon'
+import { ValueUnavailable } from '@/shared/ui/value-unavailable'
 import { ListSkeleton, Skeleton } from '@/shared/ui/skeleton'
 
 import { emptyTitle, summaryParts } from '../model/condition-text'
@@ -103,7 +104,7 @@ export function ListBody<T>({ kind, state, query, getTime, getKey, renderRow, em
           className="-ml-2 flex min-h-12 min-w-0 flex-1 items-center gap-1 rounded-2xl px-2 py-1.5 text-left transition-colors outline-none hover:bg-card/60 active:bg-card"
         >
           <MetaLine className="min-w-0 text-base font-semibold break-words tabular-nums" items={parts} />
-          <ChevronDown className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+          <ToolIcon icon={ChevronDown} className="text-muted-foreground" />
         </button>
         {kind.searchPlaceholder && !searchOpen && (
           <Button
@@ -113,7 +114,7 @@ export function ListBody<T>({ kind, state, query, getTime, getKey, renderRow, em
             aria-label={t('txList.search.open')}
             onClick={() => setSearchOpen(true)}
           >
-            <Search className="size-6" aria-hidden />
+            <ToolIcon icon={Search} />
           </Button>
         )}
       </div>
@@ -146,7 +147,7 @@ export function ListBody<T>({ kind, state, query, getTime, getKey, renderRow, em
           // 목록 틀은 그대로 두고 값 자리만 "-".
           <Card>
             <p className="text-base text-muted-foreground">
-              <MissingValue />
+              <ValueUnavailable />
             </p>
           </Card>
         ) : (
@@ -279,7 +280,7 @@ function TotalCard({ kind, total, busy, refresh }: TotalCardProps) {
   const t = useT()
   const locale = useLocale()
   // 불러오지 못했으면(null) 같은 카드 모양에 값 자리만 "-"로 둔다.
-  const count = total ? t('tx.count', { count: total.count }) : <MissingValue />
+  const count = total ? t('tx.count', { count: total.count }) : <ValueUnavailable />
 
   return (
     <Card
@@ -291,13 +292,7 @@ function TotalCard({ kind, total, busy, refresh }: TotalCardProps) {
       {kind.total.type === 'amount' ? (
         <>
           <p className="text-sm font-medium text-muted-foreground">{t(kind.total.label)}</p>
-          {total ? (
-            <Amount value={total.amount} size="hero" />
-          ) : (
-            <p className="text-3xl font-bold">
-              <MissingValue />
-            </p>
-          )}
+          {total ? <Amount value={total.amount} size="hero" /> : <Amount unavailable size="hero" />}
           <p className="text-base font-semibold tabular-nums">
             {count}
             {total && total.canceledCount > 0 && (

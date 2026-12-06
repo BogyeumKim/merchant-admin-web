@@ -19,7 +19,9 @@ import { useLocale } from '@/shared/model/prefs-store'
 import { SHEET_FOOTER_CLASS, SHEET_HEADER_CLASS, SHEET_TITLE_CLASS, SheetCloseButton } from '@/shared/ui/bottom-sheet'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
-import { ErrorState } from '@/shared/ui/error-state'
+import { RefreshStatus } from '@/shared/ui/refresh-status'
+import { ToolIcon } from '@/shared/ui/tool-icon'
+import { ValueUnavailable } from '@/shared/ui/value-unavailable'
 import { ListRow, RowList } from '@/shared/ui/list-row'
 import { SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/shared/ui/sheet'
 import { ListSkeleton } from '@/shared/ui/skeleton'
@@ -118,7 +120,7 @@ export function ScopeStep({ levels, value, titleRef, onBack, onDone }: ScopeStep
             aria-label={t('txList.scope.back')}
             onClick={onBack}
           >
-            <ChevronLeft className="size-6" aria-hidden />
+            <ToolIcon icon={ChevronLeft} />
           </Button>
         )}
         <SheetTitle ref={titleRef} tabIndex={-1} className={SHEET_TITLE_CLASS}>
@@ -235,10 +237,27 @@ function LevelList({ level, parent, draft, allName, allSelected, onChooseAll, on
 
   if (!query.data) {
     if (query.error) {
+      // 실패해도 배치를 바꾸지 않는다: 같은 목록 틀에 "전체"(데이터 없이도 고를 수 있음) + 값 자리 "-",
+      // 위 "불러오지 못했어요 ↻" 줄로 다시 불러온다(배너·[다시 시도] 버튼 없음).
       return (
-        <Card padding="none">
-          <ErrorState error={query.error} onRetry={() => void query.refetch()} />
-        </Card>
+        <div className="flex flex-col gap-3">
+          <RefreshStatus
+            updatedAt={query.dataUpdatedAt}
+            refreshing={query.isFetching}
+            failed
+            onRefresh={() => void query.refetch()}
+          />
+          <Card padding="list" role="group" aria-label={t('txList.scope.listLabel', { level: t(LEVEL_LABEL[level]) })}>
+            <RowList inset="none">
+              <li>
+                <ScopeOption name={allName} selected={allSelected} onPress={onChooseAll} />
+              </li>
+              <li className="px-6 py-4 text-base text-muted-foreground">
+                <ValueUnavailable />
+              </li>
+            </RowList>
+          </Card>
+        </div>
       )
     }
     return <ListSkeleton rows={4} icon={false} />

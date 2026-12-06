@@ -11,17 +11,17 @@ import {
   type MerchantListItem,
 } from '@/entities/merchant'
 import type { PaymentRequestChannel } from '@/entities/payment-request'
-import { asApiError } from '@/shared/api'
 import { useT } from '@/shared/i18n'
 import { tryAcquireNavigation } from '@/shared/lib/navigation-lock'
 import { Amount } from '@/shared/ui/amount'
 import { BottomActionBar } from '@/shared/ui/bottom-action-bar'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
-import { ErrorState } from '@/shared/ui/error-state'
 import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
+import { RefreshStatus } from '@/shared/ui/refresh-status'
 import { ListSkeleton } from '@/shared/ui/skeleton'
+import { ValueUnavailable } from '@/shared/ui/value-unavailable'
 
 import { CHANNEL_CONFIG, historyPath } from '../payment-request/channel'
 import { PaymentRequestForm, type SendingMerchant, type SentSummary } from '../payment-request/payment-request-form'
@@ -73,6 +73,7 @@ const readPicked = (value: unknown): SendingMerchant | undefined => {
  * (루트 레이아웃이 화면 전환마다 `location.key`로 화면을 새로 그린다).
  */
 function PaymentRequestFlow({ channel }: { channel: PaymentRequestChannel }) {
+  const t = useT()
   const config = CHANNEL_CONFIG[channel]
   const navigate = useNavigate()
   const location = useLocation()
@@ -94,10 +95,19 @@ function PaymentRequestFlow({ channel }: { channel: PaymentRequestChannel }) {
     )
   }
   if (usable.isError && !usable.data) {
+    // 보낼 가맹점을 몰라 입력 폼은 열 수 없다. 오류 화면 대신 보내는 가맹점 자리(카드)에 값만 "-"를 두고
+    // "불러오지 못했어요 ↻" 줄로 다시 불러온다(배너·[다시 시도] 버튼 없음).
     return (
       <PageContent>
-        <Card>
-          <ErrorState error={asApiError(usable.error)} onRetry={() => void usable.refetch()} />
+        <Card className="gap-1">
+          <span className="text-xs text-muted-foreground">{t('paylink.form.merchant')}</span>
+          <ValueUnavailable className="text-base font-semibold" />
+          <RefreshStatus
+            updatedAt={usable.dataUpdatedAt}
+            refreshing={usable.isFetching}
+            failed
+            onRefresh={() => void usable.refetch()}
+          />
         </Card>
       </PageContent>
     )

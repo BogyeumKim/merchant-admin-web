@@ -18,6 +18,7 @@ import {
 import { Button } from '@/shared/ui/button'
 import { Sheet, SheetDescription, SheetFooter } from '@/shared/ui/sheet'
 import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group'
+import { ToolIcon } from '@/shared/ui/tool-icon'
 
 import { periodText, PRESET_LABEL, SORT_LABEL } from '../model/condition-text'
 import type { ListKind, ListOption } from '../model/list-kind'
@@ -137,7 +138,7 @@ function FilterBody({ kind, applied, merchantScope, titleRef, onApply }: FilterB
               aria-label={t('txList.scope.pick', { name: scopeName })}
             >
               <span className="min-w-0 break-words">{scopeName}</span>
-              <ChevronRight className="shrink-0 text-muted-foreground" aria-hidden />
+              <ToolIcon icon={ChevronRight} className="text-muted-foreground" />
             </Button>
           </section>
         )}
@@ -172,7 +173,7 @@ function FilterBody({ kind, applied, merchantScope, titleRef, onApply }: FilterB
               aria-label={customRange === null ? undefined : t('txList.period.customApplied', { range: customRange })}
               onClick={() => setStep('period')}
             >
-              <CalendarDays className="size-5 shrink-0" aria-hidden />
+              <ToolIcon icon={CalendarDays} />
               {customRange ?? t('txList.period.custom')}
             </ToggleGroupItem>
           </ToggleGroup>

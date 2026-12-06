@@ -6,7 +6,6 @@ export const ko: Messages = {
   'common.retry': '다시 시도',
   'common.preparing': '준비 중인 화면이에요.',
   'common.loading': '불러오는 중',
-  'common.unavailable': '불러오지 못함',
   'refresh.asOf': '{time} 기준',
   'refresh.failed': '불러오지 못했어요',
   'refresh.button': '새로고침',

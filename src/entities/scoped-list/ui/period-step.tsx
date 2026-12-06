@@ -11,6 +11,7 @@ import { SHEET_FOOTER_CLASS, SHEET_HEADER_CLASS, SHEET_TITLE_CLASS, SheetCloseBu
 import { Button } from '@/shared/ui/button'
 import { Calendar, CalendarDayButton } from '@/shared/ui/calendar'
 import { SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/shared/ui/sheet'
+import { ToolIcon } from '@/shared/ui/tool-icon'
 
 import { earliestFrom, latestTo } from '../model/use-list-conditions'
 
@@ -90,7 +91,7 @@ export function PeriodStep({ initial, titleRef, onBack, onDone }: PeriodStepProp
           aria-label={t('txList.scope.back')}
           onClick={onBack}
         >
-          <ChevronLeft className="size-6" aria-hidden />
+          <ToolIcon icon={ChevronLeft} />
         </Button>
         <SheetTitle ref={titleRef} tabIndex={-1} className={SHEET_TITLE_CLASS}>
           {t('txList.period.stepTitle')}

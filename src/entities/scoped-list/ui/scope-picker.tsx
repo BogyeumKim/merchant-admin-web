@@ -6,6 +6,7 @@ import { useT } from '@/shared/i18n'
 import { tryAcquireNavigation } from '@/shared/lib/navigation-lock'
 import { BottomSheetContent } from '@/shared/ui/bottom-sheet'
 import { Sheet } from '@/shared/ui/sheet'
+import { ToolIcon } from '@/shared/ui/tool-icon'
 
 import { ScopeStep } from './scope-step'
 
@@ -36,7 +37,7 @@ export function ScopePicker() {
       >
         <Store className="size-4 shrink-0 text-muted-foreground" aria-hidden />
         <span className="min-w-0 break-words">{name}</span>
-        <ChevronDown className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+        <ToolIcon icon={ChevronDown} className="text-muted-foreground" />
       </button>
       <Sheet open={open} onOpenChange={setOpen}>
         <BottomSheetContent

@@ -6,7 +6,7 @@ import { useT } from '@/shared/i18n'
 import { Amount } from '@/shared/ui/amount'
 import { Card } from '@/shared/ui/card'
 import { EmptyState } from '@/shared/ui/empty-state'
-import { MissingValue } from '@/shared/ui/error-state'
+import { ValueUnavailable } from '@/shared/ui/value-unavailable'
 import { RefreshStatus } from '@/shared/ui/refresh-status'
 import { Skeleton } from '@/shared/ui/skeleton'
 
@@ -131,11 +131,9 @@ export function DetailError({ error, query, notFound }: DetailErrorProps) {
   return (
     <Card className="gap-2">
       <p className="text-sm text-muted-foreground">
-        <MissingValue />
+        <ValueUnavailable />
       </p>
-      <p className="text-3xl font-bold">
-        <MissingValue />
-      </p>
+      <Amount unavailable size="hero" />
       <DetailRefresh query={query} />
     </Card>
   )

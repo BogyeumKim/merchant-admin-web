@@ -46,17 +46,3 @@ export function ErrorState({
     </div>
   )
 }
-
-/**
- * 불러오지 못한 값 자리: 보이는 글자는 "-", 스크린리더는 "불러오지 못함"으로 읽는다.
- * 데이터 화면은 실패해도 배치를 바꾸지 않고 값 자리만 이것으로 두며, 실패 알림은 `RefreshStatus` 줄이 맡는다.
- */
-export function MissingValue() {
-  const t = useT()
-  return (
-    <>
-      <span aria-hidden>-</span>
-      <span className="sr-only">{t('common.unavailable')}</span>
-    </>
-  )
-}

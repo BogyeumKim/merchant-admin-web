@@ -5,7 +5,6 @@ export const en = {
   'common.retry': 'Try again',
   'common.preparing': 'This screen is coming soon.',
   'common.loading': 'Loading',
-  'common.unavailable': 'Couldn’t load',
   'refresh.asOf': 'As of {time}',
   'refresh.failed': "Couldn't load",
   'refresh.button': 'Refresh',

@@ -28,7 +28,6 @@ import { Card, CardGrid } from '@/shared/ui/card'
 import { BarChart, ChartCard, ChartLegend, LineChart, useAmountFormat, type ChartFormat } from '@/shared/ui/chart'
 import { ChipGroup } from '@/shared/ui/chip-group'
 import { EmptyState } from '@/shared/ui/empty-state'
-import { MissingValue } from '@/shared/ui/error-state'
 import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { PeriodStepper } from '@/shared/ui/period-stepper'
@@ -145,9 +144,7 @@ export function SalesReportPage() {
             {query.isError ? (
               <Card className="col-span-full gap-1">
                 <p className="text-sm font-medium text-muted-foreground">{t('report.total', { period: name })}</p>
-                <p className="text-3xl font-bold">
-                  <MissingValue />
-                </p>
+                <Amount unavailable size="hero" />
                 {refresh}
               </Card>
             ) : (
