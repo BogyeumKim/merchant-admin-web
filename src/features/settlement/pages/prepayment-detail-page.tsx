@@ -7,7 +7,6 @@ import { formatDayHeading } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
 import { Section } from '@/shared/ui/card'
-import { EmptyState } from '@/shared/ui/empty-state'
 import { ListRow, RowList } from '@/shared/ui/list-row'
 import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
@@ -104,7 +103,7 @@ function DetailBody({ detail, refresh }: { detail: PrepaymentDetail; refresh: Re
         <DetailRow strong label={t('settle.pre.detail.remaining')} value={<Amount value={remaining} />} />
       </DetailHero>
 
-      <Section title={t('settle.pre.detail.schedule')} padding={detail.repayments.length > 0 ? 'list' : 'none'}>
+      <Section title={t('settle.pre.detail.schedule')} padding={detail.repayments.length > 0 ? 'list' : 'default'}>
         {detail.repayments.length > 0 ? (
           <RowList inset="none">
             {detail.repayments.map((entry) => (
@@ -118,7 +117,8 @@ function DetailBody({ detail, refresh }: { detail: PrepaymentDetail; refresh: Re
             ))}
           </RowList>
         ) : (
-          <EmptyState title={t('settle.pre.detail.noSchedule')} className="py-8" />
+          // 비어 있는 게 아니라 아직 정해지지 않은 것이라 빈 상태(굵은 한 줄) 대신 회색 안내 한 줄로 둔다.
+          <p className="text-base text-muted-foreground">{t('settle.pre.detail.noSchedule')}</p>
         )}
       </Section>
 

@@ -11,6 +11,7 @@ import { Message, useT } from '@/shared/i18n'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
 import { ListRow } from '@/shared/ui/list-row'
+import { MetaLine } from '@/shared/ui/meta-line'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 
 import { formatMonthDay } from '../lib/settlement-format'
@@ -57,17 +58,17 @@ export function PrepaymentsPage() {
   )
 }
 
-/** 행: 지급(신청)일 / 이용료와 상환 진행 / (가맹점) … 선지급 금액 + 상태(상환완료는 배지 없음). */
+/**
+ * 행(2줄): 이름 = 상환 진행("12월 9일부터 차감", "3,500,000원 중 1,000,000원 상환" …), 보조 줄 = 이용료 … 선지급 금액 + 상태.
+ * 신청일은 날짜 묶음 머리에 있으므로 줄 제목에 다른 날짜(지급일)를 두지 않는다(머리와 제목 날짜가 달라 헷갈렸다). 지급일은 상세에 있다.
+ * 여러 가맹점을 함께 보면 이름 = 가맹점, 진행은 보조 줄 앞으로(정산 내역 줄과 같은 규칙).
+ */
 function PrepaymentRow({ item, showMerchant }: { item: PrepaymentItem; showMerchant: boolean }) {
   const t = useT()
   const locale = useLocale()
   const day = (key: string) => formatMonthDay(key, locale)
 
-  const title = item.paidDate
-    ? t('settle.pre.paidOn', { date: day(item.paidDate) })
-    : t('settle.pre.requestedOn', { date: day(item.requestedDate) })
-
-  let progress: ReactNode
+  let progress: ReactNode = t(`settle.pre.status.${item.status}`)
   if (item.status === 'requested') progress = t('settle.pre.waiting')
   else if (item.status === 'paid' && item.nextRepayDate)
     progress = t('settle.pre.repayStarts', { date: day(item.nextRepayDate) })
@@ -80,19 +81,13 @@ function PrepaymentRow({ item, showMerchant }: { item: PrepaymentItem; showMerch
     )
   else if (item.repayEndDate) progress = t('settle.pre.repaidOn', { date: day(item.repayEndDate) })
 
+  const fee = <Message k="settle.pre.feeLine" vars={{ fee: <Amount value={item.fee} /> }} />
+
   return (
     <ListRow
       to={`/settlement/prepayments/${item.id}`}
-      title={title}
-      description={
-        <>
-          <span className="block">
-            <Message k="settle.pre.feeLine" vars={{ fee: <Amount value={item.fee} /> }} />
-          </span>
-          {progress && <span className="block">{progress}</span>}
-        </>
-      }
-      caption={showMerchant ? item.merchantName : undefined}
+      title={showMerchant ? item.merchantName : progress}
+      description={<MetaLine items={[showMerchant ? progress : null, fee]} />}
       value={<Amount value={item.amount} />}
       valueDescription={<PrepaymentStatusBadge status={item.status} />}
     />
