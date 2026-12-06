@@ -89,6 +89,9 @@ const selectedClass =
  * 글자가 커지면 같이 늘어난다.
  * 부제·캡션은 `ItemDescription`을 쓰지 않는다: 원본은 두 줄 말줄임이고, 있으면 아이콘을 위로 붙여(`self-start`) 지금의
  * 세로 가운데 배치가 바뀐다.
+ * 부제·캡션은 한글 표준 줄바꿈 쌍(`break-keep` + `wrap-anywhere`)을 행 한 곳에 둔다: 어절 단위로 꺾되("2,670,000원이"를
+ * 가운데서 자르지 않음), 한 줄보다 긴 어절(큰 글씨의 긴 금액·영문 주소)만 칸 안에서 끊어 행 밖으로 넘치지 않게 한다.
+ * 화면마다 같은 클래스를 덧붙이지 않는다.
  */
 export function ListRow({
   icon,
@@ -132,9 +135,9 @@ export function ListRow({
             </span>
             {badge}
           </ItemTitle>
-          {description && <span className="text-sm text-muted-foreground">{description}</span>}
+          {description && <span className="text-sm wrap-anywhere break-keep text-muted-foreground">{description}</span>}
           {caption && (
-            <span className="line-clamp-2 text-xs wrap-break-word break-keep text-muted-foreground">{caption}</span>
+            <span className="line-clamp-2 text-xs wrap-anywhere break-keep text-muted-foreground">{caption}</span>
           )}
         </ItemContent>
         {hasValue && (

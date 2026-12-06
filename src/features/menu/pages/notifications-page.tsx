@@ -190,7 +190,7 @@ function NotificationRow({
         </span>
       }
       title={notification.title}
-      description={<span className="text-base break-keep text-foreground">{notification.body}</span>}
+      description={<span className="text-base text-foreground">{notification.body}</span>}
       chevron={targetOf(notification.target) !== null}
       onClick={onSelect}
       className={cn('@max-[15rem]:[&>[data-slot=tool-icon]]:hidden', unread && 'bg-action-surface')}
