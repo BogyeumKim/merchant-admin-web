@@ -139,12 +139,12 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
       {
         id: 'inquiry',
         titleKey: 'section.inquiry',
-        // 조회 세 메뉴는 결제(승인·취소) 기록이라 violet. 실패 내역은 앱 홈 "확인할 일"에서 danger지만 그건 알림(상태)이고,
-        // 메뉴 목록의 빨강은 주 버튼과 겹치므로 범주(결제)로 둔다.
+        // 조회 메뉴는 결제(승인·취소) 기록이라 violet. 실패 내역만 앱(홈 결제 실패 배지)과 같이 danger로 둔다(2026-12-07 기기 점검):
+        // 실패·오류 메뉴에만 쓰므로 목록에 빨강은 이 한 줄이다.
         items: [
           { kind: 'page', id: 'history', titleKey: 'menu.transactionHistory', icon: ReceiptText, tone: 'violet' },
           // 거래내역의 필터로 합치지 않고 별도 메뉴로 둔다(결정됨, docs/pending-decisions.md).
-          { kind: 'page', id: 'failed', titleKey: 'menu.failedTransactions', icon: CircleX, tone: 'violet' },
+          { kind: 'page', id: 'failed', titleKey: 'menu.failedTransactions', icon: CircleX, tone: 'danger' },
           {
             kind: 'page',
             id: 'cancel-requests',

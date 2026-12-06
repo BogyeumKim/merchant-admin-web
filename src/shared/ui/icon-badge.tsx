@@ -9,9 +9,11 @@ import { cn } from '@/shared/lib/utils'
  * - teal: 세금·부가세·현금영수증·서류
  * - amber: 공지
  * - green: 혜택
- * 이동·도구(탭·상단 바·쉐브론·설정 목록)는 tone 없이 무채색, 위험·실패는 destructive, 상태 표시는 Badge(warning·success)를 쓴다.
+ * - danger: 실패·오류 메뉴만(거래 실패 내역. 앱 홈 결제 실패 배지와 같다). 범주색이 아니라 `--destructive` 토큰이다:
+ *   글리프/면 라이트 6.05·다크 7.57. 빨강이 흔하면 주 버튼과 경고가 묻히므로 다른 메뉴에 쓰지 않는다.
+ * 이동·도구(탭·상단 바·쉐브론·설정 목록)는 tone 없이 무채색, 상태 표시는 Badge(warning·success)를 쓴다.
  */
-export type IconBadgeTone = 'violet' | 'indigo' | 'teal' | 'amber' | 'green'
+export type IconBadgeTone = 'violet' | 'indigo' | 'teal' | 'amber' | 'green' | 'danger'
 
 /**
  * Tailwind가 클래스 이름을 읽을 수 있게 색마다 글자 그대로 적는다(문자열 조합 금지).
@@ -23,6 +25,7 @@ const TONE_CLASS: Record<IconBadgeTone, { surface: string; glyph: string }> = {
   teal: { surface: '[--badge-surface:var(--color-category-teal-surface)]', glyph: 'text-category-teal' },
   amber: { surface: '[--badge-surface:var(--color-category-amber-surface)]', glyph: 'text-category-amber' },
   green: { surface: '[--badge-surface:var(--color-category-green-surface)]', glyph: 'text-category-green' },
+  danger: { surface: '[--badge-surface:var(--color-destructive-surface)]', glyph: 'text-destructive' },
 }
 
 const NEUTRAL = { surface: '[--badge-surface:var(--color-secondary)]', glyph: 'text-ink' }
