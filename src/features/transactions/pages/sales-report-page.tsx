@@ -20,7 +20,7 @@ import { ScopePicker } from '@/entities/scoped-list'
 import { Message, useT, type Translate } from '@/shared/i18n'
 import type { Locale } from '@/shared/bridge'
 import { addDays, todayKey } from '@/shared/lib/date'
-import { formatMonthDay, formatPercent, formatWeekday, formatYearMonth } from '@/shared/lib/format'
+import { formatMonthDay, formatMonthName, formatPercent, formatWeekday, formatYearMonth } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
@@ -30,6 +30,7 @@ import { ChipGroup } from '@/shared/ui/chip-group'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
+import { PeriodPickerSheet, type PeriodPickerGroup } from '@/shared/ui/period-picker-sheet'
 import { PeriodStepper } from '@/shared/ui/period-stepper'
 import { RefreshStatus } from '@/shared/ui/refresh-status'
 import { ListSkeleton } from '@/shared/ui/skeleton'
@@ -72,9 +73,39 @@ function stepperLabel(t: Translate, locale: Locale, unit: ReportUnit, from: stri
   return t('report.range', { from: formatMonthDay(from, locale), to: formatMonthDay(to, locale) })
 }
 
+/** `YYYY-MM…` → 달 번호(연*12 + 월). 두 달 사이 거리(offset)를 구할 때만 쓴다. */
+const monthIndex = (key: string) => Number(key.slice(0, 4)) * 12 + Number(key.slice(5, 7)) - 1
+
+/**
+ * 월 선택 시트 칸: 최근 연도부터 연도마다 1~12월, 볼 수 있는 달(이번 달 ~ `REPORT_MAX_BACK`달 전) 밖은 흐리게.
+ * 정산 탭 `MonthStepper`와 같은 격자(`PeriodPickerSheet`)라 탭을 오가도 고르는 방법이 같다.
+ */
+function monthGroups(t: Translate, locale: Locale, today: string): PeriodPickerGroup[] {
+  const latest = monthIndex(today)
+  const earliest = latest - REPORT_MAX_BACK
+  const groups: PeriodPickerGroup[] = []
+  for (let year = Math.floor(latest / 12); year >= Math.floor(earliest / 12); year -= 1) {
+    groups.push({
+      label: t('report.pickYear', { year }),
+      options: Array.from({ length: 12 }, (_, index) => {
+        const key = `${year}-${String(index + 1).padStart(2, '0')}`
+        const position = year * 12 + index
+        return {
+          value: key,
+          label: formatMonthName(key, locale, 'short'),
+          disabled: position < earliest || position > latest,
+        }
+      }),
+    })
+  }
+  return groups
+}
+
 /**
  * `/transactions/sales-report`: 매출 리포트(차트 메뉴 1호).
- * [범위] → [주간|월간] → [< 기간 >] → 격자(합계·증감 카드 + "HH:mm 기준 ↻" / 최근 7일 / 결제수단별 / 시간대별 / 요일별 / 전 기간 비교) → 기준 안내.
+ * [범위] [주간|월간] [< 기간 >](넓으면 한 줄) → 격자(합계·증감 카드 + "HH:mm 기준 ↻" / 최근 7일 / 결제수단별 / 시간대별 / 요일별(월간만) / 전 기간 비교) → 기준 안내.
+ * 월간은 가운데 달을 누르면 월 선택 시트가 열린다(정산 "◀ 12월 ▶"과 같음). 주간은 시트를 두지 않는다: 주 이름(날짜 범위)이 길어
+ * 시트의 4.5rem 칸에 들어가지 않고, 볼 수 있는 주가 13개뿐이라 ◀▶로 충분하다.
  * 기간은 URL에 두지 않는다(앱이 쿼리 없이 이 경로로 바로 연다, nav.open 허용 쿼리를 늘리지 않음): 화면 안 상태로만 둔다.
  * 범위는 목록과 같은 메모리 store(`ScopePicker`)라 거래·정산 목록에서 고른 범위가 그대로 적용된다.
  * 펼친 폴더블(`CardGrid` 2칸)은 대시보드 표준 배치: 합계 카드가 맨 위 전체 폭, 높이가 비슷한 막대 차트가 둘씩(최근 7일·결제수단, 시간대·요일)
@@ -86,9 +117,11 @@ export function SalesReportPage() {
   const locale = useLocale()
   const [unit, setUnit] = useState<ReportUnit>('week')
   const [offset, setOffset] = useState(0)
+  const [pickerOpen, setPickerOpen] = useState(false)
   const { scope } = useMerchantScope()
 
-  const period = reportPeriod(unit, offset, todayKey())
+  const today = todayKey()
+  const period = reportPeriod(unit, offset, today)
   const query = useSalesReportData({ unit, from: period.from, scope: toScopeFilter(scope?.selected ?? null) })
   const name = periodName(t, locale, unit, offset, period.from)
   const refresh = (
@@ -104,7 +137,11 @@ export function SalesReportPage() {
     <Page>
       <PageHeader title={t('menu.salesReport')} backTo="/transactions" />
       <PageContent>
-        <div className="flex flex-col gap-3">
+        {/*
+          넓은 창(펼친 폴더블)에서는 범위·단위·기간을 한 줄에 둔다. 기간 넘기기는 최대 24rem이라 ◀와 ▶가 창 끝까지 벌어지지 않고,
+          폰·큰 글씨처럼 자리가 모자라면 다음 줄로 내려가 그 줄을 채운다(폭 기준은 rem, 화면 폭으로 분기하지 않음).
+        */}
+        <div className="flex flex-wrap items-center gap-3">
           <ScopePicker />
           <ChipGroup<ReportUnit>
             label={t('report.unit')}
@@ -115,16 +152,32 @@ export function SalesReportPage() {
               setOffset(0)
             }}
           />
-          <PeriodStepper
-            label={stepperLabel(t, locale, unit, period.from, period.to)}
-            prevLabel={t(UNIT_TEXT[unit].prev)}
-            nextLabel={t(UNIT_TEXT[unit].next)}
-            canPrev={offset > -REPORT_MAX_BACK}
-            canNext={offset < 0}
-            onPrev={() => setOffset(offset - 1)}
-            onNext={() => setOffset(offset + 1)}
-          />
+          <div className="max-w-sm min-w-0 flex-[1_1_18rem]">
+            <PeriodStepper
+              label={stepperLabel(t, locale, unit, period.from, period.to)}
+              prevLabel={t(UNIT_TEXT[unit].prev)}
+              nextLabel={t(UNIT_TEXT[unit].next)}
+              canPrev={offset > -REPORT_MAX_BACK}
+              canNext={offset < 0}
+              onPrev={() => setOffset(offset - 1)}
+              onNext={() => setOffset(offset + 1)}
+              onPick={unit === 'month' ? () => setPickerOpen(true) : undefined}
+              pickerLabel={t('report.pickMonthLabel', { period: formatYearMonth(period.from, locale) })}
+            />
+          </div>
         </div>
+        <PeriodPickerSheet
+          open={pickerOpen}
+          onOpenChange={setPickerOpen}
+          title={t('report.pickMonth')}
+          description={t('report.pickHint')}
+          groups={monthGroups(t, locale, today)}
+          value={period.from.slice(0, 7)}
+          onSelect={(month) => {
+            setPickerOpen(false)
+            setOffset(monthIndex(month) - monthIndex(today))
+          }}
+        />
 
         {/*
           로딩·오류 때도 격자를 둔다: 격자가 빠지면 `Page` 폭 상한이 바뀌어 넓은 화면에서 내용 폭이 튄다.
@@ -178,6 +231,9 @@ function ReportBody({ report, periodName: name, offset, busy, refresh }: ReportB
   const change = salesChange(report)
   // 기간이 바뀌면 차트의 고른 칸(읽기 줄)을 처음으로 되돌린다.
   const chartKey = `${report.unit}:${report.from}`
+  // 요일별 하루 평균은 월간만: 주간은 요일마다 하루뿐이라 평균이 곧 그날 매출이고, 지난 주를 보면 "최근 7일"과 같은 막대가 된다.
+  // 주간에는 짝이 없는 시간대 차트가 한 줄을 다 쓴다(24칸이라 넓을수록 읽기 쉽다).
+  const showWeekday = report.unit === 'month'
 
   return (
     <CardGrid aria-busy={busy} className={cn('transition-opacity motion-reduce:transition-none', busy && 'opacity-60')}>
@@ -196,8 +252,13 @@ function ReportBody({ report, periodName: name, offset, busy, refresh }: ReportB
       {report.total > 0 ? (
         <>
           <MethodChart key={`method-${chartKey}`} report={report} format={format} />
-          <HourChart key={`hour-${chartKey}`} report={report} format={format} />
-          <WeekdayChart key={`weekday-${chartKey}`} report={report} format={format} />
+          <HourChart
+            key={`hour-${chartKey}`}
+            className={cn(!showWeekday && 'col-span-full')}
+            report={report}
+            format={format}
+          />
+          {showWeekday && <WeekdayChart key={`weekday-${chartKey}`} report={report} format={format} />}
           <CompareChart
             className="col-span-full"
             key={`compare-${chartKey}`}
@@ -226,7 +287,8 @@ const CHANGE_ICON: Record<SalesChange['type'], LucideIcon | null> = {
 }
 
 /**
- * 증감 한 줄: [아이콘] "전주 같은 기간 대비 12.3% 늘었어요"(한 문장이라 좁은 화면에서도 자연스럽게 줄바꿈).
+ * 증감 한 줄: [아이콘] "전주 같은 기간 대비 12.3% 늘었어요". 아이콘은 글자 흐름 안의 첫 글자처럼 두어(내어쓰기 없음)
+ * 큰 글씨에서 문장이 꺾여도 둘째 줄이 카드 왼쪽 끝에서 시작하고, 수치("23.9%")는 한 덩어리로 묶어 중간에서 떨어지지 않는다.
  * 방향은 아이콘 모양과 글자로 알린다(색 없음):
  * 국내 금융 관습(빨강 = 상승)과 앱 색 의미(빨강 = 오류·주 버튼)가 반대라 색을 쓰면 어느 쪽으로든 오해가 생긴다.
  */
@@ -236,16 +298,19 @@ function ChangeLine({ change, basis }: { change: SalesChange; basis: string }) {
   const Icon = CHANGE_ICON[change.type]
 
   return (
-    <p className="flex items-start gap-1.5 text-sm tabular-nums">
-      {/* 아이콘은 첫 줄에 맞춘다(문장이 줄바꿈돼도 위에 붙는다). */}
-      {Icon && <Icon className="mt-0.5 size-4 shrink-0" aria-hidden />}
-      <span className="min-w-0 text-muted-foreground">
+    <p className="text-sm text-muted-foreground tabular-nums">
+      {Icon && <Icon className="mr-1.5 inline-block size-4 align-[-0.1875rem] text-foreground" aria-hidden />}
+      <span>
         {change.type === 'up' || change.type === 'down' ? (
           <Message
             k={`report.change.${change.type}`}
             vars={{
               basis,
-              percent: <span className="font-semibold text-foreground">{formatPercent(change.ratio, locale)}</span>,
+              percent: (
+                <span className="font-semibold whitespace-nowrap text-foreground">
+                  {formatPercent(change.ratio, locale)}
+                </span>
+              ),
             }}
           />
         ) : change.type === 'same' ? (
@@ -301,7 +366,9 @@ function RecentChart({ report, format, offset }: ChartProps & { offset: number }
 
 /**
  * 결제수단별 매출(전체에서 차지하는 몫). 수단이 4개뿐이라 원형 차트 대신 같은 막대로 크기를 비교하고,
- * 비중(%)은 요약 문장과 표 보기가 맡는다. 막대 순서는 고정(값이 바뀌어도 자리가 움직이지 않게).
+ * 비중(%)은 요약 문장·읽기 줄("120만원 신용카드 · 62%")·표 보기가 맡는다. 막대 순서는 고정(값이 바뀌어도 자리가 움직이지 않게).
+ * TODO: 범주 비중은 가로 막대 + 막대 끝 % 글자가 더 맞다(dataviz "Part-to-whole: ranked horizontal bars").
+ *   공용 차트(`shared/ui/chart`)에 가로 막대가 생기면 바꾼다. 세로 막대 4칸은 눈금 칸이 좁아 % 글자를 눈금에 붙이지 않는다.
  */
 function MethodChart({ report, format }: ChartProps) {
   const t = useT()
@@ -329,7 +396,7 @@ function MethodChart({ report, format }: ChartProps) {
         data={report.byMethod.map((item) => ({
           key: item.method,
           tick: t(`tx.method.${item.method}`),
-          label: t(`tx.method.${item.method}`),
+          label: t('report.method.readout', { method: t(`tx.method.${item.method}`), percent: share(item.amount) }),
           value: item.amount,
         }))}
         highlightIndex={peak}
@@ -339,13 +406,14 @@ function MethodChart({ report, format }: ChartProps) {
   )
 }
 
-function HourChart({ report, format }: ChartProps) {
+function HourChart({ className, report, format }: ChartProps & { className?: string }) {
   const t = useT()
   const peak = peakIndex(report.byHour) ?? 0
   const hourLabel = (hour: number) => t('report.hour.label', { hour })
 
   return (
     <ChartCard
+      className={className}
       title={t('report.hour.title')}
       takeaway={t('report.hour.peak', { hour: hourLabel(peak) })}
       table={{

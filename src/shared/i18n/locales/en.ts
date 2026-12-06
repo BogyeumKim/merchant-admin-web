@@ -847,6 +847,11 @@ export const en = {
   'report.method.peak': '{method} makes up the most, at {percent}',
   'report.method.column': 'Payment method',
   'report.method.share': 'Share',
+  'report.method.readout': '{method} · {percent}',
+  'report.pickMonth': 'Choose a month',
+  'report.pickMonthLabel': '{period}, choose another month',
+  'report.pickHint': 'Changes as soon as you choose',
+  'report.pickYear': '{year}',
 } as const
 
 export type MessageKey = keyof typeof en

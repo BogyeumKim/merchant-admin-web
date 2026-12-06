@@ -830,4 +830,9 @@ export const ko: Messages = {
   'report.method.peak': '{method}가 {percent}로 가장 많아요',
   'report.method.column': '결제수단',
   'report.method.share': '비중',
+  'report.method.readout': '{method} · {percent}',
+  'report.pickMonth': '조회 월 선택',
+  'report.pickMonthLabel': '{period}, 다른 달 고르기',
+  'report.pickHint': '고르면 바로 바뀌어요',
+  'report.pickYear': '{year}년',
 }
