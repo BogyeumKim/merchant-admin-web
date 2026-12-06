@@ -8,6 +8,7 @@ import { DocumentsPage } from './documents-page'
 import { FaqPage } from './faq-page'
 import { MerchantInfoPage } from './merchant-info-page'
 import { NoticesPage } from './notices-page'
+import { NotificationsPage } from './notifications-page'
 import { SettlementAccountPage } from './settlement-account-page'
 import { TermsPage } from './terms-page'
 
@@ -20,6 +21,7 @@ const PAGES = new Map<string, ReactNode>([
   ['merchant-info', <MerchantInfoPage />],
   ['settlement-account', <SettlementAccountPage />],
   ['documents', <DocumentsPage />],
+  ['notifications', <NotificationsPage />],
   ['notices', <NoticesPage />],
   ['faq', <FaqPage />],
   ['terms', <TermsPage />],

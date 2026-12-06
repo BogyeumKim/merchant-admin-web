@@ -1,5 +1,6 @@
 import {
   BadgePercent,
+  Bell,
   CalendarClock,
   CalendarDays,
   ChartColumn,
@@ -311,6 +312,10 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
         // 공지만 범주색(amber). 질문·약관·상담은 도움말·법적 정보라 설정 목록처럼 무채색으로 둔다
         // (토스는 약관을 설정의 "법적 정보", 고객센터를 머리의 글자 링크에 두고, 당근 고객지원 묶음은 모두 회색 선 아이콘).
         items: [
+          // 알림함. 앱 홈의 종 아이콘이 `nav.open`으로 이 경로(`/menu/notifications`)를 연다. id를 바꾸면 앱도 고쳐야 한다.
+          // 카탈로그에 숨김 장치가 없어(허용 경로도 카탈로그에서 나온다) 목록에도 보인다. 공지 바로 위: 둘 다 "받은 소식".
+          // 결제·정산·공지·보안을 모아 보는 곳이라 한 범주색을 고르지 않고 무채색(종은 상단 바 도구 아이콘과 같은 꼴).
+          { kind: 'page', id: 'notifications', titleKey: 'menu.notifications', icon: Bell },
           { kind: 'page', id: 'notices', titleKey: 'menu.notices', icon: Megaphone, tone: 'amber' },
           {
             kind: 'page',
