@@ -15,7 +15,7 @@ import { cn } from '@/shared/lib/utils'
  * - size: sm(작은 버튼, 반경 12), default(반경 12), lg(큰 필 버튼: 하단 주 버튼·시트 버튼), icon(44 원형)
  */
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center gap-2 border border-transparent bg-clip-padding text-center font-semibold transition-[color,background-color,transform] duration-150 outline-none select-none focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive motion-reduce:active:scale-100 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
+  "group/button inline-flex shrink-0 items-center justify-center gap-2 border border-transparent bg-clip-padding text-center font-semibold transition-[color,background-color,transform] duration-150 outline-none select-none focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive motion-reduce:active:scale-100 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-[20px]",
   {
     variants: {
       variant: {
@@ -29,7 +29,7 @@ const buttonVariants = cva(
         sm: 'min-h-11 rounded-md px-3 py-2 text-sm',
         default: 'min-h-12 rounded-md px-4 py-2.5 text-base',
         lg: 'min-h-14 rounded-full px-6 py-3.5 text-lg',
-        icon: 'size-11 rounded-full',
+        icon: 'size-[44px] rounded-full',
       },
     },
     defaultVariants: {

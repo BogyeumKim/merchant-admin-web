@@ -38,12 +38,13 @@ const MUTED = { surface: '[--badge-surface:var(--color-secondary)]', glyph: 'tex
  * 대신 선으로만 된 부분(닫히지 않은 화살표·막대·기둥)은 사라지므로 메뉴 아이콘은 닫힌 모양 위에 뜻이 파이는 것을 고른다
  * (예: Undo2 → CircleArrowLeft, Landmark → University, HandCoins → Banknote). 새 아이콘을 넣으면 화면에서 꼭 확인한다.
  */
-const GLYPH_CLASS = 'col-start-1 row-start-1 size-5'
+const GLYPH_CLASS = 'col-start-1 row-start-1 size-[20px]'
 const KNOCKOUT_LINE_CLASS = 'fill-none stroke-(--badge-surface)'
 const KNOCKOUT_STROKE_WIDTH = 2
 
 /**
- * 행 맨 앞의 아이콘 타일(둥근 사각, 반경 12 = 40의 30%, 앱 홈 카드 배지와 같은 꼴). 장식이므로 스크린리더에서 숨긴다(뜻은 옆의 제목이 전한다).
+ * 행 맨 앞의 아이콘 타일(둥근 사각, 반경 12 = 40의 30%, 앱 홈 카드 배지와 같은 꼴). 크기는 px(타일 40·글리프 20)라
+ * 큰 글씨에서도 그대로다(글자만 커지고 아이콘이 행 폭을 먹지 않게, `ToolIcon`과 같은 규칙). 장식이므로 스크린리더에서 숨긴다(뜻은 옆의 제목이 전한다).
  * - tone 없음(기본): tonal 면 + ink 글리프. 이동·도구·설정 목록용(세 레퍼런스 앱 공통으로 무채색).
  * - tone: 연한 범주 면 + 진한 범주 글리프(SOL 메뉴 바로가기·토스 홈과 같은 꼴). 범주색 채움 + 흰 글리프는 한 목록에
  *   색 타일이 꽉 차 보여 주 버튼(빨강 채움)과 시선을 다툰다.
@@ -65,7 +66,7 @@ export function IconBadge({
     <span
       aria-hidden
       className={cn(
-        'inline-grid size-10 shrink-0 place-items-center rounded-md bg-(--badge-surface)',
+        'inline-grid size-[40px] shrink-0 place-items-center rounded-[12px] bg-(--badge-surface)',
         colors.surface,
         'in-[[aria-current=page]]:[--badge-surface:var(--color-card)]',
       )}

@@ -33,7 +33,7 @@ export function EmptyState({ icon: Icon, title, description, action, className }
       <EmptyHeader className="max-w-none gap-1">
         {Icon && (
           <EmptyMedia className="mb-3">
-            <Icon aria-hidden className="size-10 text-muted-foreground" strokeWidth={1.5} />
+            <Icon aria-hidden className="size-[40px] text-muted-foreground" strokeWidth={1.5} />
           </EmptyMedia>
         )}
         <EmptyTitle className="font-sans text-base font-semibold tracking-normal break-keep">{title}</EmptyTitle>

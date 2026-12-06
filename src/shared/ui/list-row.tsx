@@ -214,9 +214,11 @@ export function RowList({
     <ul
       className={cn(
         '@container [&>li]:relative [&>li+li]:before:absolute [&>li+li]:before:top-0 [&>li+li]:before:right-6 [&>li+li]:before:h-px [&>li+li]:before:bg-separator',
-        // 24(행 좌우 여백) + 40(배지) + 16(간격) = 80
+        // 행 좌우 여백(1.5rem) + 배지(40px, 글자 크기를 따르지 않음) + 간격(1rem). 100% 글자에서 80.
         // 좁은 행(큰 글씨)에서는 ListRow가 아이콘을 숨기므로 선을 제목 시작(24)에 맞춘다.
-        inset === 'icon' ? '[&>li+li]:before:left-20 @max-[18rem]:[&>li+li]:before:left-6' : '[&>li+li]:before:left-6',
+        inset === 'icon'
+          ? '[&>li+li]:before:left-[calc(2.5rem+40px)] @max-[18rem]:[&>li+li]:before:left-6'
+          : '[&>li+li]:before:left-6',
         className,
       )}
     >

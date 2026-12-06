@@ -43,13 +43,13 @@ export const BOTTOM_SHEET_CLASS =
  * 시트의 세로 여백(머리 위아래·본문 아래·하단 줄 위아래)은 rem으로 두되 기본 글자(16px)의 px를 넘지 않게 한다
  * (`min(Nrem, Npx)`): 큰 글씨(200% 이상)에서 여백까지 커지면 머리·하단 줄이 시트를 차지해 키보드를 띄웠을 때
  * 본문이 칸 하나보다 낮아진다. 100% 글자에서는 지금과 같다.
- * 같은 이유로 머리의 아이콘 버튼([닫기]·[뒤로])은 44px, 하단 버튼은 최소 높이 56px·세로 여백 14px에서 멈춘다
- * (터치 영역 44px 이상 유지). 글자와 아이콘 글리프는 그대로 커지고, 버튼 높이는 글자 줄만큼 자연히 늘어난다.
+ * 같은 이유로 하단 버튼은 최소 높이 56px·세로 여백 14px에서 멈춘다(터치 영역 44px 이상 유지).
+ * 머리의 아이콘 버튼([닫기]·[뒤로])은 `Button size="icon"`이 이미 44px·글리프 24px(px 고정)다. 글자는 그대로 커지고,
+ * 버튼 높이는 글자 줄만큼 자연히 늘어난다.
  */
 
 /** 헤더: 제목 왼쪽, [닫기] 오른쪽 한 줄. */
-export const SHEET_HEADER_CLASS =
-  'flex-row items-center gap-2 px-6 pt-[min(1.25rem,20px)] pb-[min(0.75rem,12px)] [&>button]:size-[min(2.75rem,44px)]'
+export const SHEET_HEADER_CLASS = 'flex-row items-center gap-2 px-6 pt-[min(1.25rem,20px)] pb-[min(0.75rem,12px)]'
 
 /**
  * 제목(17 굵게, 앱 시트 제목과 같은 단계). 열릴 때·단계 전환 때 초점을 받는 자리라 외곽선은 끈다

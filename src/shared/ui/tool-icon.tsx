@@ -8,12 +8,14 @@ import { cn } from '@/shared/lib/utils'
  *   누르는 아이콘은 `Button size="icon"`(44px 원형) 안에 둬 터치 영역 44를 지킨다.
  * - 글자 줄에 붙는 작은 도구 아이콘("13:07 기준 ↻")은 `size="sm"`(18, 앱 새로고침 아이콘과 같다). 24는 14px 글자 옆에서 두 배로 보인다.
  * - 콘텐츠·메뉴 범주는 `IconBadge tone`(범주색 타일)으로 그린다. 파랑은 쓰지 않는다.
+ * 크기는 px이다(글자 크기를 따르지 않음, 2026-12-07 기기 점검): rem이면 글씨 200%에서 아이콘이 48이 돼 글자보다 먼저 자리를 먹는다.
+ * iOS·Android도 큰 글씨에서 글자만 키우고 아이콘·터치 영역은 그대로 둔다.
  */
 const TOOL_ICON_STROKE_WIDTH = 2
 
 const SIZE_CLASS = {
-  default: 'size-6',
-  sm: 'size-4.5',
+  default: 'size-[24px]',
+  sm: 'size-[18px]',
 } as const
 
 type ToolIconProps = Omit<LucideProps, 'ref' | 'size' | 'strokeWidth'> & {

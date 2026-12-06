@@ -9,7 +9,7 @@ import { cn } from '@/shared/lib/utils'
  * 권장 대응: 승인·완료 success, 대기·처리 중 warning, 실패·거절 danger, 취소·미사용·만료 neutral, 새 소식 action.
  */
 const badgeVariants = cva(
-  'inline-flex w-fit shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap [&>svg]:pointer-events-none [&>svg]:size-3',
+  'inline-flex w-fit shrink-0 items-center gap-1 rounded-full px-[8px] py-[2px] text-xs font-semibold whitespace-nowrap [&>svg]:pointer-events-none [&>svg]:size-[12px]',
   {
     variants: {
       tone: {
