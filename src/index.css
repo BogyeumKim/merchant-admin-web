@@ -97,8 +97,11 @@
   /* 화면 전환 */
   --animate-page-push: page-push var(--motion-page) var(--ease-out-quart) both;
   --animate-page-pop: page-pop var(--motion-page) var(--ease-out-quart) both;
-  /* 넓은 창 상세 칸: 칸 안 내용만 바뀌므로 미끄러지지 않고 옅게 나타난다(Material 목록·상세의 fade). */
-  --animate-pane-enter: pane-enter var(--motion-page) var(--ease-out-quart) both;
+  /*
+   * 넓은 창 상세 칸: 칸 안 내용만 바뀌므로 미끄러지지 않고 옅게 나타난다(Material 목록·상세의 fade).
+   * 화면 전환(220)보다 짧게 둔다: 목록에서 행을 옮겨 가며 자주 보는 전환이라 길면 상세가 늦게 뜨는 것처럼 보인다.
+   */
+  --animate-pane-enter: pane-enter var(--motion-pane) var(--ease-out-quart) both;
 }
 
 /*
@@ -144,6 +147,7 @@
   --radius: 0.75rem;
   --gutter: 1rem;
   --motion-page: 220ms;
+  --motion-pane: 150ms;
   --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
 
   --background: #f2f4f8;
@@ -400,5 +404,6 @@ textarea:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   :root {
     --motion-page: 0ms;
+    --motion-pane: 0ms;
   }
 }
