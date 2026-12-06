@@ -102,10 +102,91 @@ export const formatDayHeading = (dateKey: string, locale: Locale) => dayHeading(
 export const formatDateGroupHeading = (dateKey: string, locale: Locale) =>
   dateGroupHeading(locale).format(keyToUtcDate(dateKey))
 
+// ---- 화면 날짜 표기 한 곳(목록 머리·상세 값·요약 줄) ----
+
+const seoulYear = new Intl.DateTimeFormat('en-US', { timeZone: BUSINESS_TIME_ZONE, year: 'numeric' })
+// 날짜 키도 `toDate`가 한국 자정으로 읽으므로 한국 시간대로 다시 읽으면 같은 날이다.
+const labelDate = perLocale(
+  (tag) =>
+    new Intl.DateTimeFormat(tag, {
+      timeZone: BUSINESS_TIME_ZONE,
+      month: tag === 'ko-KR' ? 'long' : 'short',
+      day: 'numeric',
+      weekday: 'short',
+    }),
+)
+const labelDateWithYear = perLocale(
+  (tag) =>
+    new Intl.DateTimeFormat(tag, {
+      timeZone: BUSINESS_TIME_ZONE,
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      weekday: 'short',
+    }),
+)
+// ko Intl은 연도가 붙으면 요일 괄호를 빼고("2025년 12월 7일 일") 올해 표기와 모양이 달라진다. 연도만 앞에 붙인다.
+const koYear = new Intl.DateTimeFormat('ko-KR', { timeZone: BUSINESS_TIME_ZONE, year: 'numeric' })
+const labelDateTime = perLocale(
+  (tag) =>
+    new Intl.DateTimeFormat(tag, {
+      timeZone: BUSINESS_TIME_ZONE,
+      month: tag === 'ko-KR' ? 'long' : 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    }),
+)
+const labelDateTimeWithYear = perLocale(
+  (tag) =>
+    new Intl.DateTimeFormat(tag, {
+      timeZone: BUSINESS_TIME_ZONE,
+      year: 'numeric',
+      month: tag === 'ko-KR' ? 'long' : 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    }),
+)
+
+/** 한국 시간 기준으로 `now`와 같은 해인지(올해면 연도를 빼고 줄인다: 토스·SOL 날짜 표기). */
+const isSameSeoulYear = (date: Date, now: number | Date) => seoulYear.format(date) === seoulYear.format(now)
+
+/**
+ * 날짜만(요일 포함). 화면의 날짜 표기는 이것으로 맞춘다.
+ * ko "12월 7일 (월)", 올해가 아니면 "2025년 12월 7일 (월)". en "Mon, Dec 7"·"Mon, Dec 7, 2025"(Intl 그대로).
+ * 날짜 키(YYYY-MM-DD)·서버 시각·epoch ms 모두 받는다. `now`는 올해 판단 기준(목록은 받아 온 시각을 넘겨도 된다).
+ */
+export function formatDateLabel(
+  input: string | number | Date,
+  locale: Locale,
+  now: number | Date = Date.now(),
+): string {
+  const date = toDate(input)
+  if (isSameSeoulYear(date, now)) return labelDate(locale).format(date)
+  return locale === 'ko'
+    ? `${koYear.format(date)} ${labelDate(locale).format(date)}`
+    : labelDateWithYear(locale).format(date)
+}
+
+/**
+ * 날짜 + 시각(24시간제). ko "12월 6일 08:34", 올해가 아니면 "2025년 12월 6일 08:34". en "Dec 6, 08:34"·"Dec 6, 2025, 08:34".
+ * 요일은 넣지 않는다(시각이 붙으면 한 줄이 길어져 좁은 칸에서 꺾인다).
+ */
+export function formatDateTimeLabel(
+  input: string | number | Date,
+  locale: Locale,
+  now: number | Date = Date.now(),
+): string {
+  const date = toDate(input)
+  return (isSameSeoulYear(date, now) ? labelDateTime : labelDateTimeWithYear)(locale).format(date)
+}
+
 // ---- 알림 목록의 상대 시각 ----
 
 const relativeTime = perLocale((tag) => new Intl.RelativeTimeFormat(tag, { numeric: 'auto' }))
-const seoulYear = new Intl.DateTimeFormat('en-US', { timeZone: BUSINESS_TIME_ZONE, year: 'numeric' })
 const seoulMonthDay = perLocale((tag) =>
   tag === 'ko-KR'
     ? new Intl.DateTimeFormat(tag, { timeZone: BUSINESS_TIME_ZONE, month: 'long', day: 'numeric' })
