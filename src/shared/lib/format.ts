@@ -46,6 +46,10 @@ const dayHeading = perLocale((tag) =>
     ? new Intl.DateTimeFormat(tag, { timeZone: 'UTC', month: 'long', day: 'numeric', weekday: 'short' })
     : new Intl.DateTimeFormat(tag, { timeZone: 'UTC', month: 'short', day: 'numeric', weekday: 'short' }),
 )
+// 목록 날짜 머리는 요일을 다 쓴다(토스와 같은 "12월 1일 화요일" 꼴). 상세 값·달력 칸은 짧은 요일(dayHeading).
+const dateGroupHeading = perLocale(
+  (tag) => new Intl.DateTimeFormat(tag, { timeZone: 'UTC', month: 'long', day: 'numeric', weekday: 'long' }),
+)
 
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/
 
@@ -80,11 +84,12 @@ export const formatTime = (input: string | number | Date, locale: Locale) => clo
 export const formatDateTime = (input: string | number | Date, locale: Locale) =>
   `${formatDate(input, locale)} ${formatTime(input, locale)}`
 
-/** 날짜 묶음 제목. 날짜 키(YYYY-MM-DD)를 받는다. ko "11월 29일 (일)", en "Sun, Nov 29" */
-export function formatDayHeading(dateKey: string, locale: Locale): string {
-  const [year, month, day] = dateKey.split('-').map(Number)
-  return dayHeading(locale).format(new Date(Date.UTC(year ?? 1970, (month ?? 1) - 1, day ?? 1)))
-}
+/** 날짜 + 짧은 요일(상세 값·달력 칸). 날짜 키(YYYY-MM-DD)를 받는다. ko "11월 29일 (일)", en "Sun, Nov 29" */
+export const formatDayHeading = (dateKey: string, locale: Locale) => dayHeading(locale).format(keyToUtcDate(dateKey))
+
+/** 목록 날짜 머리(`DateGroupHeader`). 날짜 키를 받는다. ko "11월 29일 일요일", en "Sunday, November 29" */
+export const formatDateGroupHeading = (dateKey: string, locale: Locale) =>
+  dateGroupHeading(locale).format(keyToUtcDate(dateKey))
 
 // ---- 차트·리포트용 짧은 표기 ----
 
