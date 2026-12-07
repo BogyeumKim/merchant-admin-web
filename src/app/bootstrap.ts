@@ -12,8 +12,6 @@ import { queryClient } from './query-client'
 import { getRouter } from './router'
 
 /** 이 배율부터 큰 글씨로 본다(iOS 접근성 크기·Android 큰 글꼴. 1.3 = 본문 17pt가 22pt 이상). */
-const LARGE_TEXT_SCALE = 1.3
-
 /** 표시 설정을 <html>에 반영한다. 색은 CSS가 `data-theme`/`prefers-color-scheme`으로 고른다. */
 function applyToDocument(prefs: Prefs) {
   const root = document.documentElement
@@ -22,9 +20,6 @@ function applyToDocument(prefs: Prefs) {
   else delete root.dataset.theme
   // 글자 크기만 rem이라 루트 크기를 바꾸면 글자가 커진다(여백·아이콘은 px, index.css `--spacing`). 1이면 브라우저 기본을 그대로 둔다.
   root.style.fontSize = prefs.fontScale === 1 ? '' : `${prefs.fontScale * 100}%`
-  // 큰 글씨 상태 하나(`large-text:` variant). 폭과 무관하게 글자 크기로만 정해야 하는 배치가 이 값 하나를 본다.
-  if (prefs.fontScale >= LARGE_TEXT_SCALE) root.dataset.textSize = 'large'
-  else delete root.dataset.textSize
 }
 
 /** 지금 값(URL 쿼리 초기값 포함)을 바로 한 번 반영하고, 이후 변경을 따라간다. */

@@ -18,12 +18,6 @@
 }
 
 /*
- * 큰 글씨: 앱 글꼴 배율(prefs.fontScale)이 1.3 이상이면 bootstrap이 <html data-text-size="large">를 둔다.
- * 폭으로는 가를 수 없는 배치(펼친 640 폭 + 1.79배처럼 rem으로 재면 폰보다 넓은 경우)를 글자 크기로 정할 때만 쓴다.
- */
-@custom-variant large-text (&:where([data-text-size='large'], [data-text-size='large'] *));
-
-/*
  * 좁은 목록 행(`ListRow`·같은 꼴의 행): 가장 가까운 `@container`(행 안쪽 폭)에서 아이콘(40)·간격(16)·화살표(24)·간격(16)
  * = 96px을 빼고 글자 칸이 9rem(본문 글자 약 9자)보다 좁으면. 아이콘·여백은 px, 글자는 rem이라 두 단위를 더해 잰다:
  * 360px 폰이면 글자 약 125%, 375px 폰이면 약 140% 이상에서 좁은 행이 된다. 좁은 행은 왼쪽 아이콘을 숨기고 오른쪽 값을 제목 아래로 내린다.
@@ -384,8 +378,7 @@
 
   body {
     @apply bg-background text-foreground antialiased;
-    /* 한글은 어절 단위로 줄바꿈한다("요청하기"가 "요/청하기"로 끊기지 않게). 아주 긴 단어만 강제로 끊는다. */
-    word-break: keep-all;
+    /* 글자는 기본 줄바꿈을 따른다. 칸보다 긴 끊김 없는 글자만 강제로 끊어 가로로 넘치지 않게 한다. */
     overflow-wrap: break-word;
     /* safe area 여백은 두지 않는다: 앱이 WebView 바깥에서 맡는다(index.html viewport 주석). */
     overscroll-behavior-y: none;

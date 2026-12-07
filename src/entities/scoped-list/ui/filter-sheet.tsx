@@ -323,10 +323,9 @@ type AmountRangeProps = {
  * 금액: `<fieldset>` + 제목 하나, [최소 ___원] ~ [최대 ___원] 한 줄(채움형 칸). 도움말·오류는 줄 아래에 한 번만 두고
  * 두 칸이 같이 가리킨다(`aria-describedby`). 최소 > 최대면 입력 중에도 바로 이유를 보여 준다: [적용]이 왜 꺼졌는지
  * 보이게(칸에서 벗어나야 보이면 꺼진 버튼만 남는다).
- * 한 줄은 줄 폭(컨테이너, rem)이 17rem 이상이고 큰 글씨(`large-text:`)가 아닐 때만. 17rem은 칸 최소 폭에서 나온 값이다:
+ * 한 줄은 줄 폭(컨테이너, rem)이 17rem 이상일 때만. 17rem은 칸 최소 폭에서 나온 값이다:
  * 칸 = (줄 폭 − 물결·간격 약 1.6rem) / 2 ≥ 7.7rem(100%에서 123px). rem이라 글자가 커지면 같은 화면에서도 쌓이고,
- * 폰 기본 글자(344px 폭, 본문 296px = 18.5rem)에서는 한 줄(칸 134px). 큰 글씨는 펼친 640 폭에서도 rem으로 재면 폰보다
- * 넓어(1.79배 ≈ 20.7rem) 폭으로는 가를 수 없어 늘 쌓는다. 쌓이면 물결은 숨긴다(칸 안 라벨 "최소·최대"가 범위를 알려 준다).
+ * 폰 기본 글자(344px 폭, 본문 296px = 18.5rem)에서는 한 줄(칸 134px). 쌓이면 물결은 숨긴다(칸 안 라벨 "최소·최대"가 범위를 알려 준다).
  * 키보드: 최소의 다음 키 → 최대로, 최대의 완료 키 → 키보드만 닫는다(적용은 사용자가 버튼으로).
  */
 function AmountRange({ min, max, invalid, onMin, onMax }: AmountRangeProps) {
@@ -337,7 +336,7 @@ function AmountRange({ min, max, invalid, onMin, onMax }: AmountRangeProps) {
     <fieldset className="flex min-w-0 flex-col gap-2 pb-2">
       <legend className="mb-2 text-base font-bold">{t('txList.section.amount')}</legend>
       <div className="@container">
-        <div className="grid gap-2 @min-[17rem]:not-large-text:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] @min-[17rem]:not-large-text:items-center">
+        <div className="grid gap-2 @min-[17rem]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] @min-[17rem]:items-center">
           <FilledAmountField
             label={t('txList.amount.minShort')}
             aria-label={t('txList.amount.min')}
@@ -351,7 +350,7 @@ function AmountRange({ min, max, invalid, onMin, onMax }: AmountRangeProps) {
               maxRef.current?.focus()
             }}
           />
-          <span aria-hidden className="hidden text-base text-muted-foreground @min-[17rem]:not-large-text:block">
+          <span aria-hidden className="hidden text-base text-muted-foreground @min-[17rem]:block">
             ~
           </span>
           <FilledAmountField

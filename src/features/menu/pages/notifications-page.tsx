@@ -191,9 +191,7 @@ function NotificationRow({
           <MetaLine
             className="min-w-0"
             items={[
-              <span key="category" className="whitespace-nowrap">
-                {t(`notification.category.${notification.category}`)}
-              </span>,
+              <span key="category">{t(`notification.category.${notification.category}`)}</span>,
               <time key="time" dateTime={notification.createdAt} className="whitespace-nowrap">
                 {formatRelativeTime(notification.createdAt, now, locale)}
               </time>,

@@ -321,8 +321,7 @@ function TotalCard({ kind, total, busy, refresh }: TotalCardProps) {
         <>
           <p className="text-sm font-medium text-muted-foreground">{t(kind.total.label)}</p>
           {total ? <Amount value={total.amount} size="hero" /> : <Amount unavailable size="hero" />}
-          {/* 큰 글씨에서는 건수를 한 단계 내려 hero 금액과의 위계를 분명히 한다. */}
-          <p className="text-base font-semibold tabular-nums large-text:text-sm">
+          <p className="text-base font-semibold tabular-nums">
             {count}
             {total && total.canceledCount > 0 && (
               <span className="font-normal text-muted-foreground">
@@ -357,7 +356,7 @@ function TotalSkeleton({ amount }: { amount: boolean }) {
       {amount ? (
         <>
           <SkeletonText size="3xl" className="w-1/2 leading-tight" />
-          <SkeletonText className="w-24 large-text:text-sm" />
+          <SkeletonText className="w-24" />
         </>
       ) : (
         <SkeletonText size="3xl" className="w-24" />

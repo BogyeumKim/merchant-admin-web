@@ -35,12 +35,9 @@ export function RefreshStatus({ updatedAt, refreshing, failed, onRefresh, classN
       : t('common.loading')
 
   return (
-    // 라벨("23:39 기준")은 한 덩이로 두고(nowrap) 자리가 모자라면 ↻만 다음 줄로 내린다(flex-wrap):
-    // 360px·큰 글씨에서 시각과 "기준"이 두 줄로 갈라지면 무엇의 기준인지 읽히지 않는다.
+    // 자리가 모자라면 ↻가 다음 줄로 내려간다(flex-wrap). 라벨 글자는 기본 흐름을 따른다.
     <div className={cn('flex flex-wrap items-center gap-1 text-sm text-muted-foreground', className)}>
-      <span aria-live="polite" className="whitespace-nowrap">
-        {label}
-      </span>
+      <span aria-live="polite">{label}</span>
       <Button
         variant="ghost"
         size="icon"

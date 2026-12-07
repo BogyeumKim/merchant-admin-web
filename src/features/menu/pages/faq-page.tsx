@@ -166,7 +166,7 @@ function FaqAccordionItem({ item }: { item: FaqItem }) {
           <span aria-hidden className="self-start font-bold text-foreground">
             Q
           </span>
-          <span className="break-keep @max-[calc(10rem+96px)]:col-span-full @max-[calc(10rem+96px)]:row-start-2">
+          <span className="@max-[calc(10rem+96px)]:col-span-full @max-[calc(10rem+96px)]:row-start-2">
             {item.question}
           </span>
         </AccordionTrigger>

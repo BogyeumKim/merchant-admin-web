@@ -22,7 +22,7 @@ export function KakaoPreviewCard({
       <div className="overflow-hidden rounded-xl border border-border bg-background">
         <p className="bg-secondary px-4 py-2 text-sm font-semibold">{t('paylink.preview.header')}</p>
         <div className="flex flex-col gap-3 p-4">
-          <p className="text-base font-semibold break-words break-keep">
+          <p className="text-base font-semibold break-words">
             {t('paylink.preview.greeting', { name: customerName || empty })}
           </p>
           <dl className="flex flex-col gap-1 text-sm">

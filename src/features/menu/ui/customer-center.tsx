@@ -35,7 +35,7 @@ export function CustomerCenterSection() {
         <span className="shrink-0 row-narrow:hidden">
           <IconBadge icon={Phone} />
         </span>
-        <div className="flex min-w-0 flex-col gap-0.5 break-keep">
+        <div className="flex min-w-0 flex-col gap-0.5">
           <p className="text-base font-medium">{t('support.center.title')}</p>
           <p className="text-sm text-muted-foreground">{t('support.center.hours')}</p>
           <p className="text-xs text-muted-foreground">{t('support.center.sampleNote')}</p>
@@ -45,12 +45,12 @@ export function CustomerCenterSection() {
         asChild
         variant="tonal"
         size="lg"
-        // 큰 글씨에서 두 줄이 되면 알약이 타원이 되므로 모서리만 둥근 사각으로 둔다.
-        className="h-auto min-h-12 w-full flex-wrap gap-x-2 gap-y-0 py-3 whitespace-normal large-text:rounded-2xl"
+        className="h-auto min-h-12 w-full flex-wrap gap-x-2 gap-y-0 py-3 whitespace-normal"
       >
         <a href={TEL_HREF} onClick={guard}>
           <ToolIcon icon={Phone} />
-          <span className="whitespace-nowrap">{t('support.center.call')}</span>
+          <span>{t('support.center.call')}</span>
+          {/* 전화번호 한 덩이는 가운데서 꺾지 않는다. */}
           <span className="whitespace-nowrap tabular-nums">{CUSTOMER_CENTER_PHONE}</span>
         </a>
       </Button>

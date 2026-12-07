@@ -67,7 +67,7 @@ export function TermsDetailPage() {
           <Card>
             {/* 공지 상세와 같은 머리: 큰 제목 + 회색 요약 줄(시행일). 상단 바는 메뉴 이름(긴 약관 제목이 바에서 꺾이지 않게). */}
             <header className="flex flex-col gap-2">
-              <h2 className="text-2xl leading-snug font-bold break-keep">{query.data.title}</h2>
+              <h2 className="text-2xl leading-snug font-bold">{query.data.title}</h2>
               <p className="text-sm text-muted-foreground tabular-nums">
                 {t('terms.effectiveDate')} {formatDate(query.data.effectiveDate, locale)}
               </p>

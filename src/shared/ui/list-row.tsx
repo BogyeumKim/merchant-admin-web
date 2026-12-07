@@ -90,8 +90,8 @@ const selectedClass =
  * 글자가 커지면 같이 늘어난다.
  * 부제·캡션은 `ItemDescription`을 쓰지 않는다: 원본은 두 줄 말줄임이고, 있으면 아이콘을 위로 붙여(`self-start`) 지금의
  * 세로 가운데 배치가 바뀐다.
- * 부제·캡션은 한글 표준 줄바꿈 쌍(`break-keep` + `wrap-anywhere`)을 행 한 곳에 둔다: 어절 단위로 꺾되("2,670,000원이"를
- * 가운데서 자르지 않음), 한 줄보다 긴 어절(큰 글씨의 긴 금액·영문 주소)만 칸 안에서 끊어 행 밖으로 넘치지 않게 한다.
+ * 부제·캡션 글자는 기본 흐름을 따르고 줄 수를 자르지 않는다. 한 줄보다 긴 끊김 없는 글자(큰 글씨의 긴 금액·영문 주소)만
+ * 칸 안에서 끊어 행 밖으로 넘치지 않게 한다(`wrap-anywhere`).
  * 화면마다 같은 클래스를 덧붙이지 않는다.
  */
 export function ListRow({
@@ -136,10 +136,8 @@ export function ListRow({
             </span>
             {badge}
           </ItemTitle>
-          {description && <span className="text-sm wrap-anywhere break-keep text-muted-foreground">{description}</span>}
-          {caption && (
-            <span className="line-clamp-2 text-xs wrap-anywhere break-keep text-muted-foreground">{caption}</span>
-          )}
+          {description && <span className="text-sm wrap-anywhere text-muted-foreground">{description}</span>}
+          {caption && <span className="text-xs wrap-anywhere text-muted-foreground">{caption}</span>}
         </ItemContent>
         {hasValue && (
           <span className="flex shrink-0 flex-col items-end gap-0.5 text-right row-narrow:flex-row row-narrow:flex-wrap row-narrow:items-center row-narrow:gap-x-2 row-narrow:text-left">

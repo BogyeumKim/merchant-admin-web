@@ -17,8 +17,8 @@ import { TextWithPhoneLink } from '../ui/customer-center'
 
 /**
  * `/menu/notices/:noticeId`. 본문 `body`는 plain text를 빈 줄로 나눠 `<p>`로만 그린다(HTML 해석 금지).
- * 제목·본문은 어절 단위로 꺾고(`break-keep`) 한 줄보다 긴 어절만 칸 안에서 끊는다(`wrap-anywhere`): 큰 글씨에서 금액·낱말이
- * 가운데서 잘리거나 카드 밖으로 넘치지 않게(알림 줄 `ListRow` 부제와 같은 쌍).
+ * 제목·본문 글자는 기본 흐름을 따르고, 한 줄보다 긴 끊김 없는 글자만 칸 안에서 끊는다(`wrap-anywhere`): 큰 글씨에서
+ * 긴 글자가 카드 밖으로 넘치지 않게(알림 줄 `ListRow` 부제와 같음).
  * 계약의 `image`는 CSP `img-src`를 정하는 실제 연결 때 붙인다. 이전/다음 글·첨부는 계약에 없다.
  */
 export function NoticeDetailPage() {
@@ -68,13 +68,13 @@ export function NoticeDetailPage() {
           <Card padding="none">
             <article className="flex flex-col">
               <header className="flex flex-col gap-2 p-6">
-                <h2 className="text-2xl leading-snug font-bold wrap-anywhere break-keep">{query.data.title}</h2>
+                <h2 className="text-2xl leading-snug font-bold wrap-anywhere">{query.data.title}</h2>
                 <p className="text-sm text-muted-foreground tabular-nums">{formatDateLabel(query.data.date, locale)}</p>
               </header>
               <div
                 className={cn(
                   CARD_DIVIDER_CLASS,
-                  'flex flex-col gap-4 p-6 text-base leading-relaxed wrap-anywhere break-keep whitespace-pre-line',
+                  'flex flex-col gap-4 p-6 text-base leading-relaxed wrap-anywhere whitespace-pre-line',
                 )}
               >
                 {query.data.body.split(/\n{2,}/).map((paragraph, index) => (

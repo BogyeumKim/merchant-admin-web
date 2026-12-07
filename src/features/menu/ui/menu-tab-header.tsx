@@ -9,11 +9,11 @@ import { SkeletonText } from '@/shared/ui/skeleton'
 const CUSTOMER_CENTER_PATH = '/menu/faq'
 
 /**
- * 머리 링크(회색 글자). 자리가 모자라 링크 묶음이 여러 줄이 되면 링크 글자도 칸 안에서 꺾는다(`min-w-0`, 어절 단위):
+ * 머리 링크(회색 글자). 자리가 모자라 링크 묶음이 여러 줄이 되면 링크 글자도 칸 안에서 꺾는다(`min-w-0`):
  * 넓은 창 왼쪽 칸·큰 글씨·영어에서 링크가 칸 밖(오른쪽 칸)으로 넘어가 겹치고 오른쪽 칸 항목 대신 눌리던 것을 막는다.
  */
 const LINK_CLASS =
-  'inline-flex min-h-11 min-w-0 items-center rounded-md px-2 text-base font-medium break-keep text-muted-foreground outline-none transition-colors hover:text-foreground active:bg-muted'
+  'inline-flex min-h-11 min-w-0 items-center rounded-md px-2 text-base font-medium text-muted-foreground outline-none transition-colors hover:text-foreground active:bg-muted'
 
 /**
  * 링크 사이 세로 막대(`|`). `MetaLine`의 가운뎃점과 같은 방식으로 각 링크 앞 칸(`::before`, 폭 13 = 여백 6 + 선 1 + 여백 6)에
