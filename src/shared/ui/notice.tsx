@@ -36,6 +36,7 @@ type NoticeProps = {
  * 아이콘은 끌어내리기(translate) 대신 위 여백으로 첫 줄 가운데에 둔다: 아이콘(20px)은 글자를 따라 커지지 않으므로 여백을
  *   첫 줄 높이(`1lh`)에서 계산한다(100%면 2, 큰 글씨면 그만큼 더 내려감). 한 줄 안내 높이는 그대로다. `lh`가 없는 옛 WebView는 2.
  * 본문 링크는 링크 자기 모양을 따른다: 원본의 늘 밑줄·hover 기본 글자색을 끄고 hover도 링크색(action-text)으로 둔다.
+ * 링크 모양 버튼(`Button variant="link"`)은 본문처럼 왼쪽 정렬한다: 버튼 기본(가운데)이면 큰 글씨·영어에서 두 줄로 꺾일 때 가운데로 몰린다.
  */
 export function Notice({ tone = 'info', title, children, role, className }: NoticeProps) {
   const { box, Icon } = TONE[tone]
@@ -44,7 +45,7 @@ export function Notice({ tone = 'info', title, children, role, className }: Noti
       <Icon className="mt-0.5 size-5 supports-[height:1lh]:mt-[max(2px,calc((1lh-20px)/2))]" aria-hidden />
       {title && <AlertTitle className="font-semibold text-foreground">{title}</AlertTitle>}
       {children && (
-        <AlertDescription className="text-wrap text-foreground md:text-wrap [&_a]:no-underline [&_a]:hover:text-action-text [&_p:not(:last-child)]:mb-0 [[data-slot=alert-title]+&]:mt-1">
+        <AlertDescription className="text-wrap text-foreground md:text-wrap [&_[data-slot=button]]:justify-start [&_[data-slot=button]]:text-left [&_a]:no-underline [&_a]:hover:text-action-text [&_p:not(:last-child)]:mb-0 [[data-slot=alert-title]+&]:mt-1">
           {children}
         </AlertDescription>
       )}
