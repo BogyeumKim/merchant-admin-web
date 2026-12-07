@@ -1,10 +1,9 @@
-import { useId, useState } from 'react'
+import { useState } from 'react'
 import { Store } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router'
 
-import { formatNumber } from '@/shared/lib/format'
 import { tryAcquireNavigation } from '@/shared/lib/navigation-lock'
-import { useLocale } from '@/shared/model/prefs-store'
+import { HeroAmountField } from '@/shared/ui/amount-field'
 import { Button } from '@/shared/ui/button'
 import { Card, Section } from '@/shared/ui/card'
 import { IconBadge } from '@/shared/ui/icon-badge'
@@ -166,7 +165,7 @@ function RequestForm({ title, sendLabel, merchant, changeTo, backTo }: RequestFo
         </Card>
 
         <Card className="gap-2">
-          <HeroAmountField value={amount} onValueChange={setAmount} />
+          <HeroAmountField label="요청 금액" value={amount} onValueChange={setAmount} />
         </Card>
 
         <Section title="결제 정보">
@@ -201,47 +200,6 @@ function RequestForm({ title, sendLabel, merchant, changeTo, backTo }: RequestFo
         <Button size="lg" className="w-full" onClick={() => setTried(true)}>
           {sendLabel}
         </Button>
-      </div>
-    </>
-  )
-}
-
-/**
- * 큰 금액 입력(토스 송금 화면처럼 금액이 화면의 주인공). 공용 AmountField와 같은 규칙(숫자만, 천 단위 쉼표, 숫자 키패드)에
- * 글자 크기만 키웠다. 라벨은 늘 보인다. 큰 글씨에서는 화면 폭에 맞춰 줄어든다(Amount hero와 같은 상한).
- */
-function HeroAmountField({
-  value,
-  onValueChange,
-}: {
-  value: number | null
-  onValueChange: (value: number | null) => void
-}) {
-  const id = useId()
-  const locale = useLocale()
-  return (
-    <>
-      <label htmlFor={id} className="text-sm font-semibold text-muted-foreground">
-        요청 금액<span className="sr-only">(원)</span>
-      </label>
-      <div className="flex items-baseline gap-1 border-b-2 border-input pb-2 transition-colors focus-within:border-ink">
-        <input
-          id={id}
-          type="text"
-          inputMode="numeric"
-          enterKeyHint="next"
-          autoComplete="off"
-          placeholder="0"
-          value={value === null ? '' : formatNumber(value, locale)}
-          onChange={(event) => {
-            const digits = event.target.value.replace(/\D/g, '')
-            onValueChange(digits === '' ? null : Number(digits))
-          }}
-          className="min-w-0 flex-1 bg-transparent text-[length:min(var(--text-3xl),9vw)] leading-[1.25] font-bold tracking-tight tabular-nums outline-none placeholder:text-muted-foreground/60"
-        />
-        <span aria-hidden className="text-[length:min(var(--text-2xl),7vw)] leading-[1.25] font-bold">
-          원
-        </span>
       </div>
     </>
   )
