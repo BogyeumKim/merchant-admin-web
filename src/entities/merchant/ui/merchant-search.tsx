@@ -11,6 +11,7 @@ import { Card } from '@/shared/ui/card'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { ListRow, RowList } from '@/shared/ui/list-row'
 import { LoadMoreFooter } from '@/shared/ui/load-more-footer'
+import { MetaLine } from '@/shared/ui/meta-line'
 import { RefreshStatus } from '@/shared/ui/refresh-status'
 import { SearchField } from '@/shared/ui/search-field'
 import { ListSkeleton } from '@/shared/ui/skeleton'
@@ -248,11 +249,14 @@ function MerchantRow({
       title={<Highlight text={name} part={keyword} />}
       // 상태 배지는 예외(이용 정지)에만 단다.
       badge={merchant.status === 'suspended' && <Badge tone="warning">{t('merchant.status.suspended')}</Badge>}
+      // 큰 글씨에서 "TESTMID0001 ·" 뒤에서 꺾이지 않게 토큰 단위로 내린다(MetaLine).
       description={
-        <>
-          <Highlight text={merchant.merchantId} part={keyword.toUpperCase()} prefixOnly />
-          {typeLabel && ` · ${typeLabel}`}
-        </>
+        <MetaLine
+          items={[
+            <Highlight key="mid" text={merchant.merchantId} part={keyword.toUpperCase()} prefixOnly />,
+            typeLabel,
+          ]}
+        />
       }
       onClick={onSelect}
       chevron={!selectMode}
