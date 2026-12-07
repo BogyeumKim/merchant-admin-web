@@ -110,37 +110,55 @@ export function ChartCardSkeleton({ className }: { className?: string }) {
   )
 }
 
+/**
+ * 표로 보기. 금액 칸은 안에서 끊지 않는다(`whitespace-nowrap`): "₩22,725,63 / 0"처럼 숫자 가운데서 꺾이거나 카드 밖으로
+ * 잘리지 않게(2026-12-07 기기 점검, 200% 글씨). 칸이 좁아(컨테이너 16rem 미만 = 큰 글씨 폰) 열이 다 들어가지 않으면
+ * 행 제목 한 줄 + 값마다 "열 이름 — 값" 줄로 바꾼다(`DetailList`와 같은 모양, 머리 줄이 숨으므로 열 이름을 값 줄에 둔다).
+ * 값이 한 줄에 안 들어가면 값 전체가 다음 줄 오른쪽으로 내려간다. 폭은 rem 컨테이너 쿼리로만 가른다(표마다 분기 없음).
+ */
 function DataTable({ caption, table }: { caption: string; table: ChartTable }) {
   return (
-    <table className="w-full text-sm tabular-nums">
-      <caption className="sr-only">{caption}</caption>
-      <thead>
-        <tr className="border-b border-separator text-muted-foreground">
-          {table.columns.map((column, index) => (
-            <th key={column} scope="col" className={cn('py-2 font-medium', index === 0 ? 'text-left' : 'text-right')}>
-              {column}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {table.rows.map((row) => (
-          <tr key={row.key} className="border-b border-separator last:border-b-0">
-            {row.cells.map((cell, index) =>
-              index === 0 ? (
-                <th key={index} scope="row" className="py-2 text-left font-medium">
-                  {cell}
-                </th>
-              ) : (
-                <td key={index} className="py-2 pl-3 text-right">
-                  {cell}
-                </td>
-              ),
-            )}
+    <div className="@container">
+      <table className="w-full text-sm tabular-nums @max-[16rem]:block">
+        <caption className="sr-only">{caption}</caption>
+        <thead className="@max-[16rem]:sr-only">
+          <tr className="border-b border-separator text-muted-foreground">
+            {table.columns.map((column, index) => (
+              <th key={column} scope="col" className={cn('py-2 font-medium', index === 0 ? 'text-left' : 'text-right')}>
+                {column}
+              </th>
+            ))}
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody className="@max-[16rem]:block">
+          {table.rows.map((row) => (
+            <tr
+              key={row.key}
+              className="border-b border-separator last:border-b-0 @max-[16rem]:flex @max-[16rem]:flex-wrap @max-[16rem]:items-baseline @max-[16rem]:justify-between @max-[16rem]:gap-x-3 @max-[16rem]:gap-y-1 @max-[16rem]:py-2"
+            >
+              {row.cells.map((cell, index) =>
+                index === 0 ? (
+                  <th key={index} scope="row" className="py-2 text-left font-medium @max-[16rem]:py-0">
+                    {cell}
+                  </th>
+                ) : (
+                  <td
+                    key={index}
+                    className="py-2 pl-3 text-right whitespace-nowrap @max-[16rem]:flex @max-[16rem]:basis-full @max-[16rem]:flex-wrap @max-[16rem]:justify-between @max-[16rem]:gap-x-3 @max-[16rem]:p-0"
+                  >
+                    {/* 표 모양에서는 머리 줄이 열 이름을 말하므로 숨긴다(display:none이라 스크린리더도 두 번 읽지 않는다). */}
+                    <span className="hidden whitespace-normal text-muted-foreground @max-[16rem]:inline">
+                      {table.columns[index]}
+                    </span>
+                    <span className="ml-auto">{cell}</span>
+                  </td>
+                ),
+              )}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   )
 }
 
