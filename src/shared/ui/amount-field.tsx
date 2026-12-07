@@ -103,6 +103,7 @@ type HeroAmountFieldProps = AmountValueProps & {
 /**
  * 큰 금액 입력(송금 화면처럼 금액이 화면의 주인공, 28 굵게). `AmountField`와 같은 입력 규칙에 글자 크기만 키웠다.
  * 라벨은 늘 보이고, 오류는 밑줄·아이콘·글자로 함께 알린다(색만으로 알리지 않음, TextField와 같음).
+ * 포커스는 밑줄이 ink로 바뀌는 것으로 알린다(`data-focus-indicator="underline"`: 입력칸 공통 사각 링을 그리지 않음, `index.css`).
  *
  * 글자 크기: `min(3xl, 칸 폭(cqi) ÷ 지금 입력한 글자 폭)`. 칸 폭은 입력 줄(`@container`)로 잰다.
  * 표시용 `Amount size="hero"`는 넘치면 다음 줄로 넘기지만, `<input>`은 줄바꿈할 수 없어 여기만 칸에 맞춰 줄인다.
@@ -127,6 +128,7 @@ export function HeroAmountField({ ref, label, value, onValueChange, max, onBlur,
       <div className="@container">
         <div
           style={{ fontSize }}
+          data-focus-indicator="underline"
           className={cn(
             'flex items-baseline gap-1 border-b-2 pb-2 transition-colors',
             error ? 'border-destructive' : 'border-input focus-within:border-ink',

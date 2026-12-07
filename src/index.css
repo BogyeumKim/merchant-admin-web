@@ -430,6 +430,13 @@ textarea:focus-visible {
    */
   transition-property: none;
 }
+/*
+ * 밑줄형 칸(큰 금액 입력 `HeroAmountField`)은 밑줄이 ink로 바뀌는 것이 포커스 표시다(토스 송금 금액 칸).
+ * 위 규칙의 사각 링까지 그리면 밑줄과 겹쳐 이중 테두리가 된다(다크에서 흰 사각 + 밑줄로 보였다).
+ */
+[data-focus-indicator='underline']:has(> input:focus-visible) {
+  outline: none;
+}
 
 @keyframes page-push {
   from {
