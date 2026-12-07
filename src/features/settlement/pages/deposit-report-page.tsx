@@ -217,7 +217,8 @@ function MonthlyChart({ trend }: { trend: DepositTrend }) {
         }))}
         highlightIndex={Math.max(0, peak)}
         format={format}
-        tickStep={count > 6 ? { every: 2, roomyEvery: 1 } : { every: 1 }}
+        // 넉넉하면(보통 글씨) 달마다, 좁으면(큰 글씨) 12개월은 3달·6개월은 2달마다: "10월"이 칸보다 넓어 겹치지 않게.
+        tickStep={count > 6 ? { every: 3, roomyEvery: 1 } : { every: 2, roomyEvery: 1 }}
       />
     </ChartCard>
   )

@@ -42,6 +42,14 @@ const PRIORITY_CLASS: Record<TickPriority, string> = {
 }
 
 /**
+ * 눈금 글자 배치. 띄엄띄엄 보이는 눈금(`every` > 1, 시간대 "0 6 12 18")은 옆 칸이 비어 있어 한 줄로 두고 옆 칸까지 넘쳐도 된다.
+ * 모든 칸에 글자가 있는 눈금(`every` 1, 결제수단 "신용카드")은 넘치면 옆 글자와 겹치므로 자기 칸 안에서 줄을 바꾼다
+ * (큰 글씨에서 글자를 줄이지 않는다).
+ */
+const SPARSE_TICK_CLASS = 'flex justify-center whitespace-nowrap'
+const DENSE_TICK_CLASS = 'min-w-0 text-center leading-tight wrap-anywhere'
+
+/**
  * 숫자 글자 만들기. 차트는 값이 금액인지 건수인지 모르고, 금액 숨김(`prefs.hideAmounts`)도 부르는 쪽이 정한다.
  * - `value`: 읽기 줄·표의 값(값이 없으면 `null`: 보통 "-")
  * - `axis`: 값 축 눈금(좁은 칸: "120만")
@@ -153,7 +161,10 @@ export function PlotFrame({
             {ticks.map((tick, index) => (
               <span
                 key={index}
-                className={cn('flex justify-center whitespace-nowrap', PRIORITY_CLASS[tickPriority(index, tickStep)])}
+                className={cn(
+                  tickStep.every === 1 ? DENSE_TICK_CLASS : SPARSE_TICK_CLASS,
+                  PRIORITY_CLASS[tickPriority(index, tickStep)],
+                )}
               >
                 {tick}
               </span>
