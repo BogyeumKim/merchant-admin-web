@@ -14,6 +14,7 @@ const TOPICS = [
 ] as const
 
 const NOTICE_COUNT = 34
+const INSTALLMENT_NOTICE_ID = 'notice-installment-202612'
 const IMPORTANT_IDS = new Set(['notice-3', 'notice-11'])
 
 type DummyNotice = {
@@ -53,6 +54,23 @@ function allNotices(): DummyNotice[] {
     })
     at -= random.int(1, 6) * 86_400_000 + random.int(0, 12) * 3_600_000
   }
+  // 앱 홈 공지 블록의 "카드사 무이자" 줄이 여는 공지(id 고정, 앱 세션과 맞춤). "최근 공지"는 notice-1로 남도록 그보다 하루 이르게 둔다.
+  rows.push({
+    id: INSTALLMENT_NOTICE_ID,
+    title: '[예시] 12월 카드사 무이자 할부 안내',
+    important: false,
+    publishedAt: new Date(dummyNowMs(today) - 26 * 3_600_000).toISOString(),
+    read: false,
+    paragraphs: [
+      '이 글은 화면 확인용 예시 공지예요. 실제 카드사 행사 안내가 아니에요.',
+      '이번 달 카드사별 무이자 할부 예시 (카드사 · 대상 금액 · 개월)',
+      '예시카드 A · 5만 원 이상 · 2~3개월',
+      '예시카드 B · 5만 원 이상 · 2~5개월',
+      '예시카드 C · 10만 원 이상 · 2~6개월',
+      '실제 대상 카드사·개월·기간은 카드사 사정에 따라 달라질 수 있어요. 서버가 본문 형식을 정하면 표로 보여 줄 거예요.',
+      '문의: 고객센터 1588-0000(예시 번호)',
+    ],
+  })
   // 서버처럼 중요 공지를 먼저, 그다음 최신순.
   rows.sort((a, b) => Number(b.important) - Number(a.important) || b.publishedAt.localeCompare(a.publishedAt))
   cache = { today, rows }
