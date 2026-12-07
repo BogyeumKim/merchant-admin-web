@@ -1,16 +1,23 @@
-import type { ComponentType } from 'react'
+import { lazy, Suspense, type ComponentType } from 'react'
 import { Navigate, useLocation, useOutlet, useParams } from 'react-router'
 
 import { MENU_CATALOG, MenuPlaceholderPage, resolveNavPath } from '@/entities/menu'
 import { ListDetailLayout } from '@/shared/ui/list-detail'
 
-import { DepositReportPage } from './deposit-report-page'
 import { PayoutHoldsPage } from './payout-holds-page'
 import { PrepaymentDetailPage } from './prepayment-detail-page'
 import { PrepaymentsPage } from './prepayments-page'
 import { SettlementHistoryDetailPage } from './settlement-history-detail-page'
 import { SettlementHistoryPage } from './settlement-history-page'
 import { VatReportPage } from './vat-report-page'
+
+/**
+ * 입금 리포트는 차트 라이브러리(recharts)를 써서 따로 받는다: 정산 탭 첫 화면·다른 메뉴는 차트 코드를 받지 않는다.
+ * 메뉴 이동은 전환(transition)이라 받는 동안 이전 화면이 남고, 주소로 바로 열 때만 잠깐 빈 화면이다.
+ */
+const DepositReportPage = lazy(() =>
+  import('./deposit-report-page').then((module) => ({ default: module.DepositReportPage })),
+)
 
 type ListDetailScreens = { List: ComponentType; Detail: ComponentType<{ id: string }> }
 
@@ -59,7 +66,13 @@ export function SettlementDetailPage() {
   // 목록이 아닌 메뉴 아래 주소(손으로 친 주소 등)는 자식 라우트(준비 중 화면)가 그린다.
   if (item) return item
   const Screen = menuId ? PAGES[menuId] : undefined
-  if (Screen) return <Screen />
+  if (Screen) {
+    return (
+      <Suspense fallback={null}>
+        <Screen />
+      </Suspense>
+    )
+  }
   return <MenuPlaceholderPage tab="settlement" itemId={menuId} />
 }
 

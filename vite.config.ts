@@ -13,7 +13,8 @@ const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 
  * 운영 빌드에만 CSP meta 태그를 넣는다(개발 서버는 HMR 인라인 스크립트가 필요해 넣지 않는다).
  * - 외부 스크립트·분석 도구 없음: script-src 'self'
  * - API는 같은 출처가 기본. `VITE_API_BASE_URL`로 다른 주소를 쓰면 그 출처만 connect-src에 더한다.
- * - style-src 'unsafe-inline': Radix Dialog(시트)의 스크롤 잠금이 <style> 요소를 넣는다. 스크립트는 인라인을 허용하지 않는다.
+ * - style-src 'unsafe-inline': Radix Dialog(시트)의 스크롤 잠금과 shadcn 차트 그릇(`ChartStyle`, 계열 색 변수)이 <style> 요소를 넣는다.
+ *   스크립트는 인라인을 허용하지 않는다.
  * - frame-ancestors 등 meta로 안 되는 지시어는 서빙하는 쪽 응답 헤더로 보낸다(README).
  */
 function cspPlugin(apiBaseUrl: string): Plugin {
@@ -40,6 +41,12 @@ function cspPlugin(apiBaseUrl: string): Plugin {
     ],
   }
 }
+
+/**
+ * 차트 라이브러리(recharts와 그것만 쓰는 의존성). 리포트 화면만 쓰므로 첫 화면 청크(vendor)에 넣지 않는다.
+ * recharts 의존성이 바뀌면 빌드 뒤 index·vendor 청크가 charts 청크를 import하지 않는지 확인한다.
+ */
+const CHART_LIBS = String.raw`recharts|victory-vendor|d3-[^\\/]+|internmap|@reduxjs|redux|redux-thunk|react-redux|reselect|immer|decimal\.js-light|es-toolkit|eventemitter3|tiny-invariant|use-sync-external-store`
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
@@ -91,7 +98,10 @@ export default defineConfig(({ mode }) => {
           codeSplitting: {
             groups: [
               { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler|react-router)[\\/]/ },
-              { name: 'vendor', test: /node_modules[\\/]/ },
+              // 차트 라이브러리는 vendor에서 빼서 따로 묶는다(리포트 청크만 부른다). vendor가 먼저 와야 recharts와 같이 쓰는
+              // 의존성(clsx 등)이 vendor에 남는다: charts가 먼저면 의존성까지 끌고 가 vendor → charts 참조가 생겨 첫 화면이 받는다.
+              { name: 'vendor', test: new RegExp(String.raw`node_modules[\\/](?!(?:${CHART_LIBS})[\\/])`) },
+              { name: 'charts', test: new RegExp(String.raw`node_modules[\\/](?:${CHART_LIBS})[\\/]`) },
             ],
           },
         },

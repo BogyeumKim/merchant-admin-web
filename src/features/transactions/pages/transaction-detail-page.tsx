@@ -1,4 +1,4 @@
-import type { ComponentType } from 'react'
+import { lazy, Suspense, type ComponentType } from 'react'
 import { useOutlet, useParams } from 'react-router'
 
 import { MenuItemGate, MenuPlaceholderPage } from '@/entities/menu'
@@ -13,10 +13,17 @@ import { FailedTransactionsPage } from './failed-transactions-page'
 import { KakaoRequestDetailPage, SmsRequestDetailPage } from './payment-request-detail-page'
 import { KakaoHistoryPage, SmsHistoryPage } from './payment-request-history-page'
 import { PaymentRequestPage } from './payment-request-page'
-import { SalesReportPage } from './sales-report-page'
 import { TransactionHistoryItemPage } from './transaction-history-item-page'
 import { TransactionHistoryPage } from './transaction-history-page'
 import { TransactionReceiptPage } from './transaction-receipt-page'
+
+/**
+ * 매출 리포트는 차트 라이브러리(recharts)를 써서 따로 받는다: 거래 탭 첫 화면·다른 메뉴는 차트 코드를 받지 않는다.
+ * 메뉴 이동은 전환(transition)이라 받는 동안 이전 화면이 남고, 주소로 바로 열 때만 잠깐 빈 화면이다.
+ */
+const SalesReportPage = lazy(() =>
+  import('./sales-report-page').then((module) => ({ default: module.SalesReportPage })),
+)
 
 type ListDetailScreens = { List: ComponentType; Detail: ComponentType<{ id: string }> }
 
@@ -61,7 +68,13 @@ function MenuScreen({ menuId }: { menuId: string | undefined }) {
   // key: 채널이 바뀌면(문자 → 카카오톡) 입력 상태를 새로 시작한다.
   if (menuId === 'sms-request') return <PaymentRequestPage key={menuId} channel="sms" />
   if (menuId === 'kakao-request') return <PaymentRequestPage key={menuId} channel="kakao" />
-  if (menuId === 'sales-report') return <SalesReportPage />
+  if (menuId === 'sales-report') {
+    return (
+      <Suspense fallback={null}>
+        <SalesReportPage />
+      </Suspense>
+    )
+  }
   return <MenuPlaceholderPage tab="transactions" itemId={menuId} />
 }
 
