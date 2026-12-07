@@ -135,8 +135,8 @@ function RequestForm({ title, sendLabel, merchant, changeTo, backTo }: RequestFo
   return (
     <>
       <PageHeader title={title} backTo={backTo} />
-      {/* 포커스된 칸이 하단 버튼에 가리지 않게 스크롤 여백을 둔다. */}
-      <PageContent className="[&_input]:scroll-mt-20 [&_input]:scroll-mb-32">
+      {/* 포커스된 칸이 위에 붙는 헤더에 가리지 않게 한다(하단 버튼 몫은 `BottomActionBar`가 문서 스크롤 여백으로 둔다). */}
+      <PageContent className="[&_input]:scroll-mt-20">
         {/* 큰 글씨로 좁아지면 아이콘을 숨기고 [바꾸기]를 아래 줄로 내린다(상호가 한 글자씩 꺾이지 않게). */}
         <Card padding="none" className="@container flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-4">
           <span className="flex @max-[20rem]:hidden">

@@ -1,16 +1,51 @@
-import { type ReactNode, useRef } from 'react'
+import { type ReactNode, type RefObject, useEffect, useRef } from 'react'
 
 import { useKeepFocusedFieldVisible } from '@/shared/lib/use-keep-focused-field-visible'
 import { useKeyboardInset } from '@/shared/lib/use-keyboard-inset'
 
-const BAR_BASE_CLASS = 'sticky bottom-0 z-10 mt-auto flex flex-col gap-2 bg-background px-gutter pt-3'
-/** 평소: 홈 인디케이터만큼 아래 여백을 더한다. */
-const BAR_CLASS = `${BAR_BASE_CLASS} pb-[max(16px,env(safe-area-inset-bottom))]`
+/**
+ * 바 위로 내용이 스크롤되어 지나갈 때 바 위 끝에서 흐려지는 높이(px). 바는 단색(canvas) 면이라 이 띠가 없으면
+ * 카드가 바 위 끝에서 칼로 자른 듯 끊겨 버튼만 떠 보인다(토스·당근 하단 CTA와 같은 짧은 페이드).
+ * 포커스한 칸을 맞출 때도 이 띠는 가려진 자리로 센다.
+ */
+const FADE_PX = 24
+/** 스크롤로 맞춘 칸과 페이드 사이 여유(`useKeepFocusedFieldVisible`의 여유와 같다). */
+const FIELD_GAP_PX = 16
+
+/**
+ * 단색 바 + 위쪽 페이드(`before:`, 누름은 통과). 위 여백 12, 아래 여백은 12와 safe-area 중 큰 값:
+ * 앱에서는 WebView가 탭 바 위에서 끝나므로(Android 컨테이너 패딩) 버튼과 탭 바 사이가 12px이다.
+ */
+const BAR_BASE_CLASS =
+  'sticky bottom-0 z-10 mt-auto flex flex-col gap-2 bg-background px-gutter pt-3 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-6 before:bg-linear-to-t before:from-background before:to-transparent'
+/** 평소: 홈 인디케이터가 있으면 그만큼, 없으면 12. 둘을 더하지 않는다(더하면 탭 바 위에 빈 띠가 생긴다). */
+const BAR_CLASS = `${BAR_BASE_CLASS} pb-[max(12px,env(safe-area-inset-bottom))]`
 /**
  * 키보드가 떠 있을 때: 홈 인디케이터는 키보드 뒤에 있으므로 safe-area를 더하지 않고 위 여백(pt-3)과 맞춘다.
  * 더하면 버튼과 키보드 사이가 safe-area만큼 벌어진다(iOS 실기기에서 확인).
  */
 const BAR_ON_KEYBOARD_CLASS = `${BAR_BASE_CLASS} pb-3`
+
+/**
+ * 바가 가리는 높이(바 + 페이드 + 칸과의 여유 16)를 문서 스크롤 여백(`scroll-padding-bottom`, `index.css`)으로 알린다.
+ * 그래서 포커스·`scrollIntoView`로 스크롤되는 칸이 바와 페이드 뒤에 멈추지 않는다(화면마다 `scroll-mb`를 두지 않는다).
+ * 높이는 큰 글씨·버튼 두 개·오류 안내로 바뀌므로 재어서 둔다. 바가 사라지면 지운다.
+ */
+function useCoveredHeightAsScrollPadding(barRef: RefObject<HTMLDivElement | null>) {
+  useEffect(() => {
+    const bar = barRef.current
+    if (!bar) return
+    const root = document.documentElement
+    const observer = new ResizeObserver(() => {
+      root.style.setProperty('--bottom-action-bar-cover', `${Math.ceil(bar.offsetHeight) + FADE_PX + FIELD_GAP_PX}px`)
+    })
+    observer.observe(bar)
+    return () => {
+      observer.disconnect()
+      root.style.removeProperty('--bottom-action-bar-cover')
+    }
+  }, [barRef])
+}
 
 type BottomActionBarProps = {
   children: ReactNode
@@ -24,15 +59,20 @@ type BottomActionBarProps = {
 
 /**
  * 화면 아래 고정 주 버튼 자리(`<Button size="lg" className="w-full">`). `Page`의 마지막 자식으로 둔다.
- * `fixed`가 아닌 `sticky`라 내용이 짧으면 화면 맨 아래, 길면 스크롤해도 아래에 붙고, 내용을 가리지 않는다(여백 계산 불필요).
- * 홈 인디케이터만큼 아래 여백을 더한다(앱 WebView에서도 safe-area는 0이 아니다). 이 바가 있는 화면에서는
+ * `fixed`가 아닌 `sticky`라 내용이 짧으면 화면 맨 아래, 길면 스크롤해도 아래에 붙는다. 문서 흐름 안에 있어
+ * 끝까지 스크롤하면 마지막 내용이 바 위로 올라온다(`PageContent` 아래 여백 32 > 페이드 24).
+ * 아래 여백은 12와 홈 인디케이터(safe-area) 중 큰 값이다(iOS 앱 WebView에서도 safe-area는 0이 아니다). 이 바가 있는 화면에서는
  * `Page`가 아래 여백을 더하지 않는다(`data-slot`으로 알아본다, 이중 여백 방지).
  */
 export function BottomActionBar({ children, liftAboveKeyboard = false }: BottomActionBarProps) {
-  return liftAboveKeyboard ? (
-    <KeyboardAwareBar>{children}</KeyboardAwareBar>
-  ) : (
-    <div data-slot="bottom-action-bar" className={BAR_CLASS}>
+  return liftAboveKeyboard ? <KeyboardAwareBar>{children}</KeyboardAwareBar> : <StaticBar>{children}</StaticBar>
+}
+
+function StaticBar({ children }: { children: ReactNode }) {
+  const barRef = useRef<HTMLDivElement>(null)
+  useCoveredHeightAsScrollPadding(barRef)
+  return (
+    <div ref={barRef} data-slot="bottom-action-bar" className={BAR_CLASS}>
       {children}
     </div>
   )
@@ -49,6 +89,7 @@ export function BottomActionBar({ children, liftAboveKeyboard = false }: BottomA
 function KeyboardAwareBar({ children }: { children: ReactNode }) {
   const { keyboardOpen, lift, covered } = useKeyboardInset()
   const barRef = useRef<HTMLDivElement>(null)
+  useCoveredHeightAsScrollPadding(barRef)
   // 포커스한 칸이 보이는 영역 안, 들어 올린 하단 바 위에 있게 문서(window)를 스크롤한다.
   // 시트 등 바깥(고정 위치) 입력칸은 문서를 스크롤해도 움직이지 않으므로 이 화면의 칸만 맞춘다.
   useKeepFocusedFieldVisible(keyboardOpen, (field) => {
@@ -60,7 +101,8 @@ function KeyboardAwareBar({ children }: { children: ReactNode }) {
     const visibleBottom = window.innerHeight - lift
     return {
       top: visibleBottom - viewport.height,
-      bottom: Math.min(bar.getBoundingClientRect().top, visibleBottom),
+      // 바 위 페이드도 가린 자리로 센다(칸 아래 도움말·오류 문구가 흐린 띠에 걸리지 않게).
+      bottom: Math.min(bar.getBoundingClientRect().top - FADE_PX, visibleBottom),
       scrollBy: (dy) => window.scrollBy(0, dy),
     }
   })
@@ -74,7 +116,7 @@ function KeyboardAwareBar({ children }: { children: ReactNode }) {
       {children}
     </div>
   ) : (
-    <div data-slot="bottom-action-bar" className={BAR_CLASS}>
+    <div ref={barRef} data-slot="bottom-action-bar" className={BAR_CLASS}>
       {children}
     </div>
   )

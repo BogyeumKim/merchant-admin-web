@@ -371,6 +371,11 @@
 
   html {
     @apply font-sans;
+    /*
+     * 하단 버튼 바가 있으면 바 + 페이드 + 여유 높이(`BottomActionBar`가 재어 둔다)만큼 아래 스크롤 여백을 둔다:
+     * 포커스·scrollIntoView로 움직인 칸이 바 뒤에 멈추지 않는다. 바가 없으면 기본값.
+     */
+    scroll-padding-bottom: var(--bottom-action-bar-cover, auto);
     /* 앱 글꼴 배율(prefs.fontScale)은 루트 font-size로만 적용한다. 글자 크기는 rem, 여백·아이콘은 px(`--spacing`). */
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;

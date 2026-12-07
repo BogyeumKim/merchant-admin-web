@@ -178,8 +178,8 @@ export function PaymentRequestForm({
 
   return (
     <>
-      {/* 포커스된 칸이 헤더·하단 버튼에 가리지 않게 스크롤 여백을 둔다. */}
-      <PageContent className="[&_input]:scroll-mt-20 [&_input]:scroll-mb-32">
+      {/* 포커스된 칸이 위에 붙는 헤더에 가리지 않게 한다(하단 버튼 몫은 `BottomActionBar`가 문서 스크롤 여백으로 둔다). */}
+      <PageContent className="[&_input]:scroll-mt-20">
         <SendingMerchantCard merchant={merchant} onChange={onChangeMerchant} />
 
         <Section>
