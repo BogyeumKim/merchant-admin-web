@@ -158,7 +158,8 @@ function ChangeLine({ changeAmount, changeRate }: { changeAmount: number; change
 
   return (
     <p className="flex items-start gap-1.5 text-sm tabular-nums">
-      {Icon && <Icon className="mt-0.5 size-4 shrink-0" aria-hidden />}
+      {/* 아이콘(16px)은 글자를 따라 커지지 않아 첫 줄 높이(`1lh`)로 가운데를 맞춘다(100%면 2, 옛 WebView도 2). */}
+      {Icon && <Icon className="mt-0.5 size-4 shrink-0 supports-[height:1lh]:mt-[calc((1lh-16px)/2)]" aria-hidden />}
       <span className="min-w-0 text-muted-foreground">
         {(type === 'up' || type === 'down') && changeRate !== undefined ? (
           <Message
