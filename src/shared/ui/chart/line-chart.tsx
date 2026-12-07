@@ -1,8 +1,8 @@
-import { cn } from '@/shared/lib/utils'
+import { Line, LineChart as RechartsLineChart, ReferenceDot, ReferenceLine } from 'recharts'
 
-import { niceMax, toPercent, type TickStep } from './chart-scale'
-import { TONE_FILL, TONE_STROKE, type ChartTone, type LineStyle } from './chart-tone'
-import { PlotFrame, ReadoutValue, type ChartFormat } from './plot-frame'
+import { niceMax, type TickStep } from './chart-scale'
+import { TONE_STROKE, toneColor, type ChartTone, type LineStyle } from './chart-tone'
+import { PlotAxes, PlotFrame, PlotSurface, ReadoutValue, type ChartFormat } from './plot-frame'
 
 export type LineSeries = {
   key: string
@@ -27,30 +27,24 @@ type LineChartProps = {
   defaultIndex: number
 }
 
-/** 값이 이어지는 구간마다 한 줄(`null`에서 끊는다). 좌표는 칸 가운데(`i + 0.5`), 세로는 0(위)~100(아래). */
-function segments(values: readonly (number | null)[], top: number): string[] {
-  const runs: string[] = []
-  let current: string[] = []
-  values.forEach((value, index) => {
-    if (value === null) {
-      if (current.length > 0) runs.push(current.join(' '))
-      current = []
-      return
-    }
-    current.push(`${index + 0.5},${(100 - toPercent(value, top)).toFixed(2)}`)
-  })
-  if (current.length > 0) runs.push(current.join(' '))
-  return runs
-}
+/** recharts 행: 칸마다 `{ key, [계열 key]: 값 }`. 칸 key는 순번(눈금 글자는 겹칠 수 있다). */
+type LineRow = { key: string } & Record<string, number | null | string>
 
 /**
  * 선 차트(같은 축의 계열 1~3개, 축은 늘 하나). 기간 비교는 이번 기간 실선(chart-1) + 이전 기간 점선(chart-2).
- * SVG는 그림 영역에 맞춰 늘리고(`preserveAspectRatio="none"`) 선 굵기는 화면 기준 2px로 고정한다(`non-scaling-stroke`).
- * 점은 늘어나면 찌그러지므로 SVG가 아니라 HTML 원으로 고른 칸에만 둔다(바탕색 고리 2px로 선 위에서도 보이게).
+ * 선 굵기 2px, `null`에서 선을 끊는다(`connectNulls` 끔). 점은 고른 칸에만 두고(바탕색 고리 2px로 선 위에서도 보이게)
+ * 고른 칸은 세로 hairline으로 표시한다.
  */
 export function LineChart({ series, ticks, labels, format, tickStep = { every: 1 }, defaultIndex }: LineChartProps) {
   const count = ticks.length
   const top = niceMax(Math.max(0, ...series.flatMap((item) => item.values.map((value) => value ?? 0))))
+  const rows: LineRow[] = ticks.map((_, index) => {
+    const row: LineRow = { key: String(index) }
+    for (const item of series) row[item.key] = item.values[index] ?? null
+    return row
+  })
+  // 비교 계열을 먼저 그려 주 계열(선·점)이 위에 오게 한다.
+  const drawOrder = series.toReversed()
 
   return (
     <PlotFrame
@@ -60,7 +54,6 @@ export function LineChart({ series, ticks, labels, format, tickStep = { every: 1
       tickStep={tickStep}
       format={format}
       defaultIndex={defaultIndex}
-      cursor="line"
       renderReadout={(index) => (
         <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
           <span className="font-medium text-muted-foreground">{labels[index]}</span>
@@ -76,49 +69,44 @@ export function LineChart({ series, ticks, labels, format, tickStep = { every: 1
       )}
     >
       {(active) => (
-        <>
-          <svg
-            aria-hidden
-            className="absolute inset-0 size-full overflow-visible"
-            viewBox={`0 0 ${count} 100`}
-            preserveAspectRatio="none"
-          >
-            {/* 비교 계열을 먼저 그려 주 계열이 위에 오게 한다. */}
-            {series
-              .toReversed()
-              .map((item) =>
-                segments(item.values, top).map((points) => (
-                  <polyline
-                    key={`${item.key}-${points}`}
-                    points={points}
-                    fill="none"
-                    strokeWidth={2}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeDasharray={item.line === 'dashed' ? '4 4' : undefined}
-                    vectorEffect="non-scaling-stroke"
-                    className={TONE_STROKE[item.tone]}
-                  />
-                )),
-              )}
-          </svg>
-          {/* 점도 비교 계열을 먼저 그려 주 계열 점이 위에 오게 한다. */}
-          {series.toReversed().map((item) => {
-            const value = item.values[active] ?? null
-            if (value === null) return null
-            return (
-              <span
+        <PlotSurface>
+          <RechartsLineChart data={rows} margin={{ top: 0, right: 0, bottom: 0, left: 0 }} accessibilityLayer={false}>
+            <PlotAxes top={top} />
+            <ReferenceLine x={String(active)} stroke="var(--color-muted-foreground)" strokeOpacity={0.6} />
+            {drawOrder.map((item) => (
+              <Line
                 key={item.key}
-                aria-hidden
-                className={cn(
-                  'absolute size-2.5 -translate-x-1/2 translate-y-1/2 rounded-full ring-2 ring-card',
-                  TONE_FILL[item.tone],
-                )}
-                style={{ left: `${((active + 0.5) / count) * 100}%`, bottom: `${toPercent(value, top)}%` }}
+                dataKey={item.key}
+                type="linear"
+                stroke={toneColor(item.tone)}
+                strokeWidth={2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeDasharray={item.line === 'dashed' ? '4 4' : undefined}
+                dot={false}
+                activeDot={false}
+                connectNulls={false}
+                isAnimationActive={false}
               />
-            )
-          })}
-        </>
+            ))}
+            {drawOrder.map((item) => {
+              const value = item.values[active] ?? null
+              if (value === null) return null
+              return (
+                <ReferenceDot
+                  key={item.key}
+                  x={String(active)}
+                  y={value}
+                  // 반지름 6 = 채움 5 + 바탕색 고리(선 2px의 바깥 절반). 선 위에서도 점이 보인다.
+                  r={6}
+                  fill={toneColor(item.tone)}
+                  stroke="var(--color-card)"
+                  strokeWidth={2}
+                />
+              )
+            })}
+          </RechartsLineChart>
+        </PlotSurface>
       )}
     </PlotFrame>
   )

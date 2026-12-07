@@ -1,8 +1,8 @@
-import { cn } from '@/shared/lib/utils'
+import { Bar, BarChart as RechartsBarChart, Rectangle, ReferenceArea, type BarShapeProps } from 'recharts'
 
-import { niceMax, toPercent, type TickStep } from './chart-scale'
-import { TONE_FILL } from './chart-tone'
-import { PlotFrame, ReadoutValue, type ChartFormat } from './plot-frame'
+import { niceMax, type TickStep } from './chart-scale'
+import { toneColor } from './chart-tone'
+import { PlotAxes, PlotFrame, PlotSurface, ReadoutValue, type ChartFormat } from './plot-frame'
 
 export type BarDatum = {
   key: string
@@ -24,8 +24,16 @@ type BarChartProps = {
 }
 
 /**
+ * 막대 최대 폭(px). 칸이 넓어도 막대가 굵어지지 않고, 좁으면 칸을 거의 채운다.
+ * 칸 안 틈은 양옆 1px씩(recharts `barCategoryGap`은 칸 양쪽에 붙는다): 이웃 막대 사이가 2px.
+ */
+const MAX_BAR_PX = 24
+const BAR_SIDE_GAP_PX = 1
+
+/**
  * 세로 막대(한 계열). 막대는 칸 폭을 다 채우지 않고 최대 24px, 칸 사이 2px 틈, 위 끝만 둥글게(4px), 기준선에서 자란다.
  * 숫자는 막대마다 쓰지 않는다: 요약 문장 + 읽기 줄 + 표 보기가 값을 맡는다.
+ * 고른 칸은 칸 전체 옅은 띠(`ReferenceArea`, 막대 뒤)로 표시한다.
  */
 export function BarChart({ data, highlightIndex, format, tickStep = { every: 1 } }: BarChartProps) {
   const top = niceMax(Math.max(0, ...data.map((datum) => datum.value ?? 0)))
@@ -38,32 +46,48 @@ export function BarChart({ data, highlightIndex, format, tickStep = { every: 1 }
       tickStep={tickStep}
       format={format}
       defaultIndex={highlightIndex}
-      cursor="band"
       renderReadout={(index) => {
         const datum = data[index]
         return datum && <ReadoutValue value={format.value(datum.value)} label={datum.label} />
       }}
     >
-      {() => (
-        <div
-          aria-hidden
-          className="absolute inset-0 grid"
-          style={{ gridTemplateColumns: `repeat(${data.length}, minmax(0, 1fr))` }}
-        >
-          {data.map((datum, index) => (
-            <div key={datum.key} className="flex items-end justify-center px-px">
-              {datum.value !== null && datum.value > 0 && (
-                <div
-                  className={cn(
-                    'w-full max-w-6 rounded-t-[4px]',
-                    TONE_FILL[index === highlightIndex ? 'primary' : 'primaryMuted'],
-                  )}
-                  style={{ height: `${toPercent(datum.value, top)}%` }}
+      {(active) => (
+        <PlotSurface>
+          <RechartsBarChart
+            data={data}
+            margin={{ top: 0, right: 0, bottom: 0, left: 0 }}
+            barCategoryGap={BAR_SIDE_GAP_PX}
+            accessibilityLayer={false}
+          >
+            <PlotAxes top={top} />
+            {data[active] && (
+              <ReferenceArea
+                x1={data[active].key}
+                x2={data[active].key}
+                fill="var(--color-muted)"
+                fillOpacity={1}
+                radius={4}
+                // 마지막 칸은 끝 좌표가 소수점 오차로 그림 범위를 살짝 넘어 기본값('discard')이면 띠가 사라진다.
+                ifOverflow="visible"
+              />
+            )}
+            <Bar
+              dataKey="value"
+              maxBarSize={MAX_BAR_PX}
+              isAnimationActive={false}
+              shape={({ x, y, width, height, index }: BarShapeProps) => (
+                <Rectangle
+                  x={x}
+                  y={y}
+                  width={width}
+                  height={height}
+                  radius={[4, 4, 0, 0]}
+                  fill={toneColor(index === highlightIndex ? 'primary' : 'primaryMuted')}
                 />
               )}
-            </div>
-          ))}
-        </div>
+            />
+          </RechartsBarChart>
+        </PlotSurface>
       )}
     </PlotFrame>
   )

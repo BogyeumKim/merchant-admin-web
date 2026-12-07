@@ -14,10 +14,6 @@ export function niceMax(max: number): number {
 /** 값 축 눈금(아래에서 위로): [0, 위 끝/2, 위 끝]. */
 export const valueTicks = (top: number): readonly number[] => [0, top / 2, top]
 
-/** 값 → 그림 높이 비율(0~100%). 값이 없으면 0. */
-export const toPercent = (value: number | null, top: number) =>
-  value === null || top <= 0 ? 0 : Math.max(0, Math.min(100, (value / top) * 100))
-
 /**
  * 가로 눈금 글자의 우선순위. 칸이 좁으면(작은 폰·큰 글씨) `always`만, 넉넉하면 `roomy`까지 보인다.
  * 판단은 그림 영역 폭을 rem으로 잰 컨테이너 쿼리라 글자가 커질수록 같은 화면에서도 눈금이 줄어든다.

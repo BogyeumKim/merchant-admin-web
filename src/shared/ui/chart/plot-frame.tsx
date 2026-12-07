@@ -1,14 +1,27 @@
-import { useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import {
+  useState,
+  type ComponentProps,
+  type CSSProperties,
+  type KeyboardEvent,
+  type PointerEvent,
+  type ReactNode,
+} from 'react'
+import { CartesianGrid, XAxis, YAxis } from 'recharts'
 
 import { useT } from '@/shared/i18n'
 import { cn } from '@/shared/lib/utils'
 
 import { useChartCardIds } from './chart-card'
-import { tickPriority, toPercent, valueTicks, type TickPriority, type TickStep } from './chart-scale'
+import { tickPriority, valueTicks, type TickPriority, type TickStep } from './chart-scale'
+import { ChartContainer } from './chart'
+import { TONE_CHART_CONFIG } from './chart-tone'
 
 /**
- * 막대·선 차트가 같이 쓰는 틀: [읽기 줄] → [값 축 | 그림 영역(눈금선 + 커서 + 그림)] → [가로 눈금].
- * 칸(category) 수 `count`로 그림 영역을 똑같이 나누고, 막대는 칸 가운데, 선의 점도 칸 가운데에 둔다(눈금 글자가 같은 자리).
+ * 막대·선 차트가 같이 쓰는 틀: [읽기 줄] → [값 축 | 그림 영역] → [가로 눈금].
+ * 그림 영역(눈금선·고른 칸 표시·막대·선)은 recharts가 그리고(`PlotSurface`), 값 축·가로 눈금 글자는 이 틀의 HTML이 그린다:
+ * recharts 축은 SVG라 축 폭·높이가 px로 정해져 큰 글씨(rem)를 따라 자라지 않고, 눈금 줄이기를 컨테이너 쿼리(rem 폭)로 할 수 없다.
+ * 그래서 recharts 축은 숨기고(여백 0) 그림 영역 = SVG 전체로 둔다. 칸(category) 수 `count`로 그림 영역을 똑같이 나누고
+ * (recharts band 축), 막대·선의 점은 칸 가운데에 둔다(HTML 눈금 글자도 같은 칸 격자라 같은 자리).
  *
  * 높이: 그림 영역은 10rem이다. 차트는 글이 아니라 줄바꿈으로 늘어날 수 없어 높이가 필요하다. px가 아니라 rem이라
  * 큰 글씨에서는 글자와 함께 커진다(축 글자와 막대 비율이 유지된다).
@@ -49,11 +62,9 @@ export type PlotFrameProps = {
   format: ChartFormat
   /** 처음·손을 뗐을 때 읽기 줄이 보여 줄 칸 */
   defaultIndex: number
-  /** 고른 칸 표시: 막대는 칸 전체 옅은 띠, 선은 세로 hairline */
-  cursor: 'band' | 'line'
   /** 칸 번호 → 읽기 줄 내용 */
   renderReadout: (index: number) => ReactNode
-  /** 그림(그림 영역을 가득 채우는 absolute 요소). 고른 칸을 받는다. */
+  /** 그림(`PlotSurface` 안 recharts 차트). 고른 칸을 받는다: 고른 칸 표시(막대는 칸 전체 옅은 띠, 선은 세로 hairline)도 그림이 그린다. */
   children: (active: number) => ReactNode
 }
 
@@ -64,7 +75,6 @@ export function PlotFrame({
   tickStep,
   format,
   defaultIndex,
-  cursor,
   renderReadout,
   children,
 }: PlotFrameProps) {
@@ -133,21 +143,6 @@ export function PlotFrame({
           // 높이는 rem(10rem): 옆 값 축 글자가 이 높이 안에 늘어서므로 글자와 같이 커져야 큰 글씨에서 눈금 글자가 겹치지 않는다.
           className="relative h-[10rem] touch-pan-y rounded-sm"
         >
-          {valueTicks(top).map((value) => (
-            <div
-              key={value}
-              aria-hidden
-              className="absolute inset-x-0 h-px bg-chart-grid"
-              style={{ bottom: `${toPercent(value, top)}%` }}
-            />
-          ))}
-          <div
-            aria-hidden
-            className={cn('absolute inset-y-0', cursor === 'band' ? 'rounded-sm bg-muted' : 'flex justify-center')}
-            style={{ left: `${(active / count) * 100}%`, width: `${100 / count}%` }}
-          >
-            {cursor === 'line' && <div className="h-full w-px bg-muted-foreground/60" />}
-          </div>
           {children(active)}
         </div>
 
@@ -179,5 +174,36 @@ export function ReadoutValue({ marker, value, label }: { marker?: ReactNode; val
       <span className="font-semibold whitespace-nowrap text-foreground">{value}</span>
       <span className="text-muted-foreground">{label}</span>
     </span>
+  )
+}
+
+/**
+ * recharts 그림 그릇(shadcn `ChartContainer`). `PlotFrame`의 그림 영역을 가득 채운다.
+ * - `overflow-visible`: 맨 위 눈금선·위 끝 점이 SVG 가장자리에서 반쯤 잘리지 않게.
+ * - 키보드·포커스는 `PlotFrame`의 그룹이 맡으므로 각 차트는 recharts 접근성 층(`accessibilityLayer`)을 끈다(포커스가 두 번 서지 않게).
+ */
+export function PlotSurface({ children }: { children: ComponentProps<typeof ChartContainer>['children'] }) {
+  return (
+    <ChartContainer
+      aria-hidden
+      config={TONE_CHART_CONFIG}
+      className="absolute inset-0 aspect-auto [&_.recharts-surface]:overflow-visible"
+    >
+      {children}
+    </ChartContainer>
+  )
+}
+
+/**
+ * 그림 영역 공통 축·눈금선. 축은 숨긴다(글자는 `PlotFrame`의 HTML). 값 범위는 HTML 값 축과 같은 [0, top]이고
+ * 가로 칸은 band 축이라 칸 폭이 HTML 눈금 격자(`repeat(count, 1fr)`)와 같다(선 차트도 band로 둬 점이 칸 가운데에 온다).
+ */
+export function PlotAxes({ top }: { top: number }) {
+  return (
+    <>
+      <XAxis dataKey="key" hide scale="band" allowDuplicatedCategory={false} />
+      <YAxis hide domain={[0, top]} />
+      <CartesianGrid vertical={false} horizontalValues={[...valueTicks(top)]} stroke="var(--color-chart-grid)" />
+    </>
   )
 }
