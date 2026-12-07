@@ -20,6 +20,8 @@ export const ERROR_CODES = [
   'MERCHANT_FEATURE_UNAVAILABLE',
   // 알림 읽음 처리(400): 없거나 보관 기간(90일)이 지난 알림. 화면은 알리지 않고 목록을 다시 불러온다.
   'NOTIFICATION_NOT_FOUND',
+  // 공지 상세(400): 없거나 지금 보이지 않는 공지(서버 main 7888f41). 화면은 "찾을 수 없어요".
+  'NOTICE_NOT_FOUND',
 ] as const
 
 export type ErrorCode = (typeof ERROR_CODES)[number]

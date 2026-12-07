@@ -4,7 +4,6 @@ import { useNoticesData, type NoticeSummary } from '@/entities/support'
 import { useT } from '@/shared/i18n'
 import { formatDateLabel } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
-import { Badge } from '@/shared/ui/badge'
 import { Card } from '@/shared/ui/card'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { ListRow, RowList } from '@/shared/ui/list-row'
@@ -15,7 +14,7 @@ import { RefreshStatus } from '@/shared/ui/refresh-status'
 import { ListSkeleton } from '@/shared/ui/skeleton'
 import { ValueUnavailableRows } from '@/shared/ui/value-unavailable'
 
-/** `/menu/notices`: 중요 공지를 맨 위에 고정(서버 정렬), 읽지 않은 글에 점. 무한 스크롤. */
+/** `/menu/notices`: 최신순(서버 정렬) 무한 스크롤. 중요 고정·읽음 표시는 서버 계약에 없어 두지 않는다. */
 export function NoticesPage() {
   const t = useT()
   const query = useNoticesData()
@@ -76,27 +75,16 @@ function NoticeRow({ notice }: { notice: NoticeSummary }) {
     <ListRow
       to={`/menu/notices/${encodeURIComponent(notice.id)}`}
       title={<span className="line-clamp-2">{notice.title}</span>}
-      badge={notice.important && <Badge tone="action">{t('notice.important')}</Badge>}
       description={
-        // 안 읽은 글: 날짜 줄 앞 점(알림 화면과 같은 자리). 오른쪽 끝에 두면 제목과 화살표 사이에 떠 보이고 큰 글씨에서 글자 칸을 빼앗는다.
-        <span className="flex items-center gap-1.5">
-          {!notice.read && (
-            <>
-              <span aria-hidden className="size-2 shrink-0 rounded-full bg-primary" />
-              <span className="sr-only">{t('notice.unread')}, </span>
-            </>
-          )}
-          {/* 분류는 일반이 아닐 때만 날짜 앞 회색 글자로(토스 공지처럼 필터 없이). 범주색·배지는 쓰지 않는다(배지는 중요 공지 몫). */}
-          <MetaLine
-            className="min-w-0"
-            items={[
-              notice.category === 'installment' && t('notice.category.installment'),
-              <span key="date" className="tabular-nums">
-                {formatDateLabel(notice.publishedAt, locale)}
-              </span>,
-            ]}
-          />
-        </span>
+        // 분류는 일반이 아닐 때만 날짜 앞 회색 글자로(토스 공지처럼 필터 없이). 범주색·배지는 쓰지 않는다.
+        <MetaLine
+          items={[
+            notice.category === 'installment' && t('notice.category.installment'),
+            <span key="date" className="tabular-nums">
+              {formatDateLabel(notice.date, locale)}
+            </span>,
+          ]}
+        />
       }
     />
   )

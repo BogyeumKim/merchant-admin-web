@@ -1,12 +1,10 @@
-import { useEffect } from 'react'
 import { FileQuestion } from 'lucide-react'
 import { useParams } from 'react-router'
 
-import { useMarkNoticeRead, useNoticeDetailData } from '@/entities/support'
+import { useNoticeDetailData } from '@/entities/support'
 import { useT } from '@/shared/i18n'
 import { formatDateLabel } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
-import { Badge } from '@/shared/ui/badge'
 import { Card } from '@/shared/ui/card'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
@@ -17,22 +15,16 @@ import { ValueUnavailable } from '@/shared/ui/value-unavailable'
 import { TextWithPhoneLink } from '../ui/customer-center'
 
 /**
- * `/menu/notices/:noticeId`. 본문은 plain text 문단 배열을 `<p>`로만 그린다(HTML 해석 금지).
+ * `/menu/notices/:noticeId`. 본문 `body`는 plain text를 빈 줄로 나눠 `<p>`로만 그린다(HTML 해석 금지).
  * 제목·본문은 어절 단위로 꺾고(`break-keep`) 한 줄보다 긴 어절만 칸 안에서 끊는다(`wrap-anywhere`): 큰 글씨에서 금액·낱말이
  * 가운데서 잘리거나 카드 밖으로 넘치지 않게(알림 줄 `ListRow` 부제와 같은 쌍).
- * 이전/다음 글·첨부·이미지는 본문 형식이 정해진 뒤 붙인다(docs/pending-decisions.md).
+ * 계약의 `image`는 CSP `img-src`를 정하는 실제 연결 때 붙인다. 이전/다음 글·첨부는 계약에 없다.
  */
 export function NoticeDetailPage() {
   const t = useT()
   const locale = useLocale()
   const { noticeId = '' } = useParams()
   const query = useNoticeDetailData(noticeId)
-  const markRead = useMarkNoticeRead()
-
-  const loaded = query.isSuccess
-  useEffect(() => {
-    if (loaded) markRead(noticeId)
-  }, [loaded, noticeId, markRead])
 
   return (
     <Page>
@@ -49,7 +41,7 @@ export function NoticeDetailPage() {
               <Skeleton className="h-4 w-2/3" />
             </div>
           </Card>
-        ) : query.isError && query.error.status === 404 ? (
+        ) : query.isError && query.error.code === 'NOTICE_NOT_FOUND' ? (
           <Card padding="none">
             <EmptyState icon={FileQuestion} title={t('notice.notFound')} />
           </Card>
@@ -70,14 +62,11 @@ export function NoticeDetailPage() {
           <Card padding="none">
             <article className="flex flex-col">
               <header className="flex flex-col gap-2 border-b border-separator p-6">
-                {query.data.important && <Badge tone="action">{t('notice.important')}</Badge>}
                 <h2 className="text-2xl leading-snug font-bold wrap-anywhere break-keep">{query.data.title}</h2>
-                <p className="text-sm text-muted-foreground tabular-nums">
-                  {formatDateLabel(query.data.publishedAt, locale)}
-                </p>
+                <p className="text-sm text-muted-foreground tabular-nums">{formatDateLabel(query.data.date, locale)}</p>
               </header>
               <div className="flex flex-col gap-4 p-6 text-base leading-relaxed wrap-anywhere break-keep whitespace-pre-line">
-                {query.data.paragraphs.map((paragraph, index) => (
+                {query.data.body.split(/\n{2,}/).map((paragraph, index) => (
                   // 문단은 순서만 있고 id가 없다. 목록이 바뀌지 않으므로 인덱스 키로 충분하다.
                   <p key={index}>
                     <TextWithPhoneLink text={paragraph} />

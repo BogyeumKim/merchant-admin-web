@@ -1,5 +1,7 @@
 import { ApiError, createSeededRandom, dummyNowMs, paginateDummy, type CursorPageParams } from '@/shared/api'
-import { todayKey } from '@/shared/lib/date'
+import { toDateKey, todayKey } from '@/shared/lib/date'
+
+import type { NoticeFilters } from './notice-api'
 
 /** 화면 확인용 가짜 공지. 제목·본문 모두 "예시"임이 드러나게 쓴다. */
 const TOPICS = [
@@ -15,15 +17,13 @@ const TOPICS = [
 
 const NOTICE_COUNT = 34
 const INSTALLMENT_NOTICE_ID = 'notice-installment-202612'
-const IMPORTANT_IDS = new Set(['notice-3', 'notice-11'])
 
 type DummyNotice = {
   id: string
   category: 'general' | 'installment'
   title: string
-  important: boolean
+  /** 정렬용 게시 시각(ISO). 응답에는 한국 날짜 `date`만 싣는다. */
   publishedAt: string
-  read: boolean
   paragraphs: string[]
 }
 
@@ -43,10 +43,7 @@ function allNotices(): DummyNotice[] {
       id,
       category: 'general',
       title: `[예시] ${topic} (샘플 공지 ${index})`,
-      important: IMPORTANT_IDS.has(id),
       publishedAt: new Date(at).toISOString(),
-      // 최근 글 몇 개만 읽지 않음으로 둔다.
-      read: index > 4,
       paragraphs: [
         '이 글은 화면 확인용 예시 공지예요. 실제 안내가 아니에요.',
         `${topic}에 관한 내용이 이 자리에 들어가요. 서버가 본문 형식을 정하면 문단·목록·이미지 표시 방식을 맞출 거예요.`,
@@ -61,9 +58,7 @@ function allNotices(): DummyNotice[] {
     id: INSTALLMENT_NOTICE_ID,
     category: 'installment',
     title: '[예시] 12월 카드사 무이자 할부 안내',
-    important: false,
     publishedAt: new Date(dummyNowMs(today) - 26 * 3_600_000).toISOString(),
-    read: false,
     paragraphs: [
       '이 글은 화면 확인용 예시 공지예요. 실제 카드사 행사 안내가 아니에요.',
       '이번 달 카드사별 무이자 할부 예시 (카드사 · 대상 금액 · 개월)',
@@ -74,30 +69,26 @@ function allNotices(): DummyNotice[] {
       '문의: 고객센터 1588-0000(예시 번호)',
     ],
   })
-  // 서버처럼 중요 공지를 먼저, 그다음 최신순.
-  rows.sort((a, b) => Number(b.important) - Number(a.important) || b.publishedAt.localeCompare(a.publishedAt))
+  // 서버처럼 최신순 하나(중요 공지 고정 없음).
+  rows.sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
   cache = { today, rows }
   return rows
 }
 
-export function buildNoticePage(page: CursorPageParams) {
-  const result = paginateDummy(allNotices(), page)
+export function buildNoticePage({ category }: NoticeFilters, page: CursorPageParams) {
+  const rows = category ? allNotices().filter((row) => row.category === category) : allNotices()
+  const { items, nextCursor } = paginateDummy(rows, page)
   return {
-    ...result,
-    items: result.items.map(({ id, category, title, important, publishedAt, read }) => ({
-      id,
-      category,
-      title,
-      important,
-      publishedAt,
-      read,
-    })),
+    items: items.map(({ id, category, title, publishedAt }) => ({ id, category, title, date: toDateKey(publishedAt) })),
+    // 서버처럼 마지막 페이지는 nextCursor를 빼고 hasNext false.
+    ...(nextCursor === null ? {} : { nextCursor }),
+    hasNext: nextCursor !== null,
   }
 }
 
 export function buildNoticeDetail(id: string) {
   const notice = allNotices().find((row) => row.id === id)
-  if (!notice) throw new ApiError({ status: 404, code: 'UNKNOWN' })
-  const { category, title, important, publishedAt, paragraphs } = notice
-  return { id, category, title, important, publishedAt, paragraphs }
+  if (!notice) throw new ApiError({ status: 400, code: 'NOTICE_NOT_FOUND' })
+  const { category, title, publishedAt, paragraphs } = notice
+  return { id, category, title, body: paragraphs.join('\n\n'), date: toDateKey(publishedAt) }
 }

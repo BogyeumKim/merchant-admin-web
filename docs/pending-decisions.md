@@ -117,13 +117,13 @@
 
 - **결정할 내용**: 공지(와 FAQ 답변·약관) 본문을 서버가 어떤 형식으로 줄지, 이미지·첨부·링크를 넣을지.
 - **선택지**: A. plain text 문단 배열 / B. Markdown(웹이 허용 목록 렌더러로 그림) / C. HTML(서버 정제 + 웹에서 다시 정제 필요, CSP `img-src` 확장 필요).
-- **현재 임시 결정**: A. 더미는 문단 배열이고 `<p>`로만 그린다. HTML은 그리지 않는다(`dangerouslySetInnerHTML` 금지). 이전/다음 글, 첨부도 아직 없다.
+- **공지 결정(서버 main 7888f41)**: 공지 상세는 `body` plain text(빈 줄 = 문단) + 선택 `image{url,width,height,alt?}`. 웹은 `<p>`로만 그리고 HTML은 해석하지 않는다(`dangerouslySetInnerHTML` 금지). `image`는 CSP `img-src`(서버 이미지 출처)를 정하는 실제 연결 때 그린다(보안 검토 필요). 이전/다음 글·첨부는 계약에 없다. FAQ 답변·약관 본문 형식은 아직 미정.
 - **영향 범위**: `entities/support/api/*-api.ts` 스키마, `features/menu/pages/notice-detail-page.tsx`·`terms-detail-page.tsx`·`faq-page.tsx`, CSP(외부 이미지).
 
 ### 19. 공지 읽음 상태
 
 - **결정할 내용**: 읽음을 서버가 사용자별로 저장할지, 전체메뉴 탭 아이콘·"공지사항" 메뉴 행에 읽지 않음 점을 띄울지.
-- **현재 임시 결정**: 목록 응답의 `read`(더미) + 상세를 열면 목록 캐시만 읽음으로 바꾼다(메모리, 재조회하면 서버 값으로 돌아감). 메뉴 행·탭 아이콘 점은 없다(탭 아이콘은 앱 영역이라 브리지 메시지가 필요).
+- **결정(서버 main 7888f41)**: 공지 계약에 읽음 상태·중요 공지가 없다. 웹은 읽지 않음 점·중요 배지·읽음 캐시 처리를 뺐다(목록은 최신순 하나). 다시 필요하면 서버 계약부터 정한다.
 - **영향 범위**: `entities/support/mutations/use-mark-notice-read.ts`, `entities/menu`(메뉴 행 점), 브리지 계약(탭 배지).
 
 ### 20. 고객센터 전화번호와 전화 걸기

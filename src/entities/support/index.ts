@@ -1,7 +1,6 @@
 export { FAQ_CATEGORIES, type FaqCategory, type FaqItem } from './api/faq-api'
-export { type NoticeDetail, type NoticeSummary } from './api/notice-api'
+export { type NoticeCategory, type NoticeDetail, type NoticeSummary } from './api/notice-api'
 export { type TermsDetail, type TermsSummary } from './api/terms-api'
-export { useMarkNoticeRead } from './mutations/use-mark-notice-read'
 export { SUPPORT_QUERY_KEYS } from './queries/query-keys'
 export { useFaqsData } from './queries/use-faqs-data'
 export { useNoticeDetailData } from './queries/use-notice-detail-data'

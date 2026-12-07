@@ -439,9 +439,7 @@ export const en = {
   'appInfo.openSource': 'Open-source licenses',
   'appInfo.openSourceIntro': 'Open-source software used in these screens and their licenses.',
 
-  'notice.important': 'Important',
   'notice.category.installment': 'Card installments',
-  'notice.unread': 'Unread',
   'notice.empty': 'No notices yet',
   'notice.notFound': 'This notice doesn’t exist or was removed.',
 
