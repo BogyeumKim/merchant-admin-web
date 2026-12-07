@@ -3,7 +3,7 @@
  * 색은 역할(`ChartTone`)로만 고르고 값은 `index.css`의 `--chart-*` 토큰이다.
  */
 export { BarChart, type BarDatum } from './bar-chart'
-export { ChartCard, ChartLegend, type ChartTable, type LegendItem } from './chart-card'
+export { ChartCard, ChartCardSkeleton, ChartLegend, type ChartTable, type LegendItem } from './chart-card'
 export { niceMax, type TickStep } from './chart-scale'
 export type { ChartTone, LineStyle } from './chart-tone'
 export { LineChart, type LineSeries } from './line-chart'

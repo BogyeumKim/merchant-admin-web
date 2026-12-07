@@ -6,6 +6,7 @@ import { cn } from '@/shared/lib/utils'
 
 import { Button } from '../button'
 import { Card, CardTitle } from '../card'
+import { Skeleton, SkeletonText } from '../skeleton'
 
 import { TONE_FILL, TONE_STROKE, type ChartTone, type LineStyle } from './chart-tone'
 
@@ -76,6 +77,36 @@ export function ChartCard({ title, takeaway, legend, table, children, className 
         </div>
       </Card>
     </ChartCardContext>
+  )
+}
+
+/**
+ * 차트 카드 첫 로딩 자리표시. `ChartCard` + 차트(`PlotFrame`)와 같은 줄·간격이다: 제목(lg) → 요약(base) → 읽기 줄(sm, 최소 24)
+ * → [값 축 | 그림 10rem] / 가로 눈금(xs) → [표로 보기](44). 화면이 합계 카드 자리표시만 두면 데이터가 온 순간 아래로 차트 카드가
+ * 한꺼번에 생겨 배치가 튄다. 글자 자리는 `SkeletonText`라 큰 글씨에서도 실제 카드와 높이가 같다.
+ */
+export function ChartCardSkeleton({ className }: { className?: string }) {
+  return (
+    <Card aria-hidden className={cn('gap-5', className)}>
+      <div className="flex flex-col gap-1">
+        <SkeletonText size="lg" className="w-28" />
+        <SkeletonText className="w-3/5" />
+      </div>
+      <div className="flex flex-col gap-3">
+        <div className="flex min-h-6 items-center">
+          <SkeletonText size="sm" className="w-32" />
+        </div>
+        <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 gap-y-2">
+          <SkeletonText size="xs" className="w-8 self-start" />
+          <Skeleton className="h-[10rem] rounded-sm" />
+          <span />
+          <SkeletonText size="xs" />
+        </div>
+      </div>
+      <div className="flex min-h-11 items-center">
+        <SkeletonText size="sm" className="w-24" />
+      </div>
+    </Card>
   )
 }
 
