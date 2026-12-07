@@ -15,6 +15,7 @@ import { RefreshStatus } from '@/shared/ui/refresh-status'
 import { ListSkeleton } from '@/shared/ui/skeleton'
 import { ValueUnavailableRows } from '@/shared/ui/value-unavailable'
 
+import { useDocumentScopeLabel } from '../model/use-document-scope-label'
 import { DOCUMENT_TYPE_ICON } from '../ui/document-type-icon'
 
 /**
@@ -65,6 +66,7 @@ function RecentDocuments() {
   const t = useT()
   const locale = useLocale()
   const query = useRecentDocumentsData()
+  const scopeLabel = useDocumentScopeLabel()
 
   // 못 불러와도 묶음 자리는 그대로: 제목 아래 상태 줄 + 줄 모양에 "-"(오류 화면으로 바꾸지 않는다).
   if (query.isError) {
@@ -101,7 +103,7 @@ function RecentDocuments() {
                 description={
                   <>
                     <MetaLine
-                      items={[formatYearMonth(monthKeyOf(doc.from), locale), doc.scopeName ?? t('doc.allMerchants')]}
+                      items={[formatYearMonth(monthKeyOf(doc.from), locale), scopeLabel(doc.scopeName)]}
                     />
                     <MetaLine
                       className="text-xs break-all tabular-nums"

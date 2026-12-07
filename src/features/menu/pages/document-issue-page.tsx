@@ -27,6 +27,7 @@ import { ListRow, RowList } from '@/shared/ui/list-row'
 import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 
+import { useDocumentScopeLabel } from '../model/use-document-scope-label'
 import { DocumentMerchantSheet } from '../ui/document-merchant-sheet'
 
 const LIST_PATH = '/menu/documents'
@@ -180,6 +181,7 @@ function IssuedView({ document }: { document: IssuedDocument }) {
   const t = useT()
   const locale = useLocale()
   const navigate = useNavigate()
+  const scopeLabel = useDocumentScopeLabel()
   const done = () => {
     if (!tryAcquireNavigation()) return
     if (canGoBackInHistory()) void navigate(-1)
@@ -207,7 +209,7 @@ function IssuedView({ document }: { document: IssuedDocument }) {
                   to: formatDate(document.to, locale),
                 }),
               },
-              { label: t('doc.done.merchant'), value: document.scopeName ?? t('doc.allMerchants') },
+              { label: t('doc.done.merchant'), value: scopeLabel(document.scopeName) },
               { label: t('doc.done.issuedAt'), value: formatDateTime(document.issuedAt, locale) },
             ]}
           />
