@@ -8,6 +8,13 @@ import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
 import { AmountField } from '@/shared/ui/amount-field'
 import { Badge, type BadgeTone } from '@/shared/ui/badge'
+import {
+  BOTTOM_SHEET_CLASS,
+  SHEET_HEADER_CLASS,
+  SHEET_TITLE_CLASS,
+  SHEET_TOGGLE_ITEM_CLASS,
+  SheetCloseButton,
+} from '@/shared/ui/bottom-sheet'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { DayGroupedList } from '@/shared/ui/day-grouped-list'
@@ -22,8 +29,6 @@ import { usePreviewActions, useScopePath } from '../model/preview-store'
 import { previewPath, type Scenario } from '../scenarios'
 import { EMPTY_PATH, resolveScope, type ScopeData, type ScopePath } from '../scope'
 import { ScopePicker } from '../ui/scope-picker'
-import { SheetCloseButton } from '../ui/sheet-close-button'
-import { BOTTOM_SHEET_CLASS, SHEET_HEADER_CLASS, SHEET_TITLE_CLASS, SHEET_TOGGLE_ITEM_CLASS } from '../ui/sheet-style'
 
 type ScreenProps = { scenario: Scenario; scope: ScopeData }
 

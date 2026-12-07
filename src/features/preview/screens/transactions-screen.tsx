@@ -15,6 +15,7 @@ import {
 import { useSearchParams } from 'react-router'
 
 import { Badge } from '@/shared/ui/badge'
+import { BOTTOM_SHEET_CLASS, SHEET_HEADER_CLASS, SHEET_TITLE_CLASS, SheetCloseButton } from '@/shared/ui/bottom-sheet'
 import { Section } from '@/shared/ui/card'
 import { IconBadge } from '@/shared/ui/icon-badge'
 import { ListRow, RowList } from '@/shared/ui/list-row'
@@ -24,8 +25,6 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { useBlockedHint } from '../model/preview-store'
 import { previewPath, type BlockedStatus, type PreviewFeature, type Scenario } from '../scenarios'
 import { EMPTY_PATH, resolveScope, scopedFeature, type ScopeData, type ScopedFeature } from '../scope'
-import { SheetCloseButton } from '../ui/sheet-close-button'
-import { BOTTOM_SHEET_CLASS, SHEET_HEADER_CLASS, SHEET_TITLE_CLASS } from '../ui/sheet-style'
 
 type ScreenProps = { scenario: Scenario; scope: ScopeData }
 
