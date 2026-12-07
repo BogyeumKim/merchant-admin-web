@@ -42,14 +42,7 @@ export function MenuTabHeader({ onOpenSettings }: { onOpenSettings: () => void }
 
   return (
     <header className="flex flex-wrap items-center gap-x-4 gap-y-1 px-gutter pt-6 pb-4">
-      {name === undefined ? (
-        <div role="status" className="min-w-0 flex-auto px-1">
-          <span className="sr-only">{t('common.loading')}</span>
-          <SkeletonText size="2xl" className="w-40 max-w-full" />
-        </div>
-      ) : (
-        <h1 className="min-w-0 flex-auto px-1 text-2xl font-bold tracking-tight">{name}</h1>
-      )}
+      <h1 className="min-w-0 flex-auto px-1 text-2xl font-bold tracking-tight">{name}</h1>
       <nav aria-label={t('menuTab.links')} className="-m-1 ml-auto max-w-[calc(100%+4px)] overflow-hidden p-1">
         <div className="-ml-[13px] flex flex-wrap">
           <span className={SEPARATED_CLASS}>
@@ -68,11 +61,24 @@ export function MenuTabHeader({ onOpenSettings }: { onOpenSettings: () => void }
   )
 }
 
-/** 머리에 쓸 계정 이름. 아직 모르면 `undefined`(자리 표시). */
-function useAccountName(): string | undefined {
+/**
+ * 머리 첫 로딩(범위 응답 전). 이름 길이를 모르므로 머리 높이(이름이 몇 줄인지, 링크가 다음 줄로 내려가는지)를 미리 맞출 수 없다.
+ * 그래서 탭 화면(`MenuPage`)은 응답 전에 머리·검색·목록을 통째로 이 자리표시 + 목록 스켈레톤으로 두고, 응답이 오면 함께 바꾼다.
+ * 높이는 이름 한 줄과 링크 줄(최소 44)이 한 줄에 있을 때와 같다.
+ */
+export function MenuTabHeaderSkeleton() {
+  return (
+    <div aria-hidden className="px-gutter pt-6 pb-4">
+      <div className="flex min-h-11 items-center px-1">
+        <SkeletonText size="2xl" className="w-40 max-w-full" />
+      </div>
+    </div>
+  )
+}
+
+/** 머리에 쓸 계정 이름. 범위를 못 받았으면 이름 대신 탭 이름을 둔다(머리가 비지 않게. 실패 줄은 메뉴 목록 위에 있다). */
+function useAccountName(): string {
   const t = useT()
-  const { scope, error } = useMerchantScope()
-  // 범위를 못 받았으면 이름 대신 탭 이름을 둔다(머리가 비지 않게. 실패 줄은 메뉴 목록 위에 있다).
-  if (error) return t('tab.menu')
-  return scope?.displayName
+  const { scope } = useMerchantScope()
+  return scope?.displayName ?? t('tab.menu')
 }
