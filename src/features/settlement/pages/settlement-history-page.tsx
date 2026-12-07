@@ -105,8 +105,9 @@ export function SettlementHistoryPage() {
   return (
     <Page>
       <PageHeader title={t(KIND.title)} backTo="/settlement" />
-      {/* 날짜를 누르면 그 묶음으로 스크롤한다: 위에 붙은 바(56)와 상태 탭(44 + 여백)만큼 띄워 머리가 가려지지 않게. */}
-      <PageContent className="[&_[data-date-key]]:scroll-mt-28">
+      {/* 날짜를 누르면 그 묶음으로 스크롤한다: 위에 붙은 바(56)·상태 탭·여백(12)만큼 띄워 머리가 가려지지 않게.
+          상태 탭 높이는 글자를 따라 커진다(위아래 여백 16 + 밑줄 2 + 본문 한 줄, 최소 44): 200%면 66이라 고정 112로는 머리가 가렸다. */}
+      <PageContent className="[&_[data-date-key]]:scroll-mt-[calc(68px+max(44px,18px+var(--text-base--line-height)))]">
         {!topPending && holdCount > 0 && <HoldNotice count={holdCount} />}
 
         {month !== null && (
