@@ -9,6 +9,7 @@ import { Card } from '@/shared/ui/card'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { ListRow, RowList } from '@/shared/ui/list-row'
 import { LoadMoreFooter } from '@/shared/ui/load-more-footer'
+import { MetaLine } from '@/shared/ui/meta-line'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { RefreshStatus } from '@/shared/ui/refresh-status'
 import { ListSkeleton } from '@/shared/ui/skeleton'
@@ -85,7 +86,16 @@ function NoticeRow({ notice }: { notice: NoticeSummary }) {
               <span className="sr-only">{t('notice.unread')}, </span>
             </>
           )}
-          <span className="tabular-nums">{formatDateLabel(notice.publishedAt, locale)}</span>
+          {/* 분류는 일반이 아닐 때만 날짜 앞 회색 글자로(토스 공지처럼 필터 없이). 범주색·배지는 쓰지 않는다(배지는 중요 공지 몫). */}
+          <MetaLine
+            className="min-w-0"
+            items={[
+              notice.category === 'installment' && t('notice.category.installment'),
+              <span key="date" className="tabular-nums">
+                {formatDateLabel(notice.publishedAt, locale)}
+              </span>,
+            ]}
+          />
         </span>
       }
     />

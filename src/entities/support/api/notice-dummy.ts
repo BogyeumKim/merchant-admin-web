@@ -19,6 +19,7 @@ const IMPORTANT_IDS = new Set(['notice-3', 'notice-11'])
 
 type DummyNotice = {
   id: string
+  category: 'general' | 'installment'
   title: string
   important: boolean
   publishedAt: string
@@ -40,6 +41,7 @@ function allNotices(): DummyNotice[] {
     const id = `notice-${index}`
     rows.push({
       id,
+      category: 'general',
       title: `[예시] ${topic} (샘플 공지 ${index})`,
       important: IMPORTANT_IDS.has(id),
       publishedAt: new Date(at).toISOString(),
@@ -57,6 +59,7 @@ function allNotices(): DummyNotice[] {
   // 앱 홈 공지 블록의 "카드사 무이자" 줄이 여는 공지(id 고정, 앱 세션과 맞춤). "최근 공지"는 notice-1로 남도록 그보다 하루 이르게 둔다.
   rows.push({
     id: INSTALLMENT_NOTICE_ID,
+    category: 'installment',
     title: '[예시] 12월 카드사 무이자 할부 안내',
     important: false,
     publishedAt: new Date(dummyNowMs(today) - 26 * 3_600_000).toISOString(),
@@ -81,8 +84,9 @@ export function buildNoticePage(page: CursorPageParams) {
   const result = paginateDummy(allNotices(), page)
   return {
     ...result,
-    items: result.items.map(({ id, title, important, publishedAt, read }) => ({
+    items: result.items.map(({ id, category, title, important, publishedAt, read }) => ({
       id,
+      category,
       title,
       important,
       publishedAt,
@@ -94,6 +98,6 @@ export function buildNoticePage(page: CursorPageParams) {
 export function buildNoticeDetail(id: string) {
   const notice = allNotices().find((row) => row.id === id)
   if (!notice) throw new ApiError({ status: 404, code: 'UNKNOWN' })
-  const { title, important, publishedAt, paragraphs } = notice
-  return { id, title, important, publishedAt, paragraphs }
+  const { category, title, important, publishedAt, paragraphs } = notice
+  return { id, category, title, important, publishedAt, paragraphs }
 }

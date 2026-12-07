@@ -433,6 +433,7 @@ export const ko: Messages = {
   'appInfo.openSourceIntro': '이 화면에 쓰인 오픈소스 소프트웨어와 라이선스예요.',
 
   'notice.important': '중요',
+  'notice.category.installment': '무이자 할부',
   'notice.unread': '읽지 않음',
   'notice.empty': '아직 등록된 공지가 없어요',
   'notice.notFound': '없거나 삭제된 공지예요.',
