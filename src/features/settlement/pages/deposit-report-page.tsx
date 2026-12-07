@@ -26,7 +26,7 @@ import { SkeletonText } from '@/shared/ui/skeleton'
 import { currentMonthKey } from '../lib/settlement-format'
 
 /**
- * `/settlement/deposit-report`: 입금 리포트(월별 입금 추이, 사용자 결정 2026-12-06. 이전 달별 일 목록은 `.legacy-20261206c`).
+ * `/settlement/deposit-report`: 입금 리포트(월별 입금 추이, 사용자 결정 2026-12-06).
  * [범위] → [6개월 | 12개월] → 격자(합계 카드: 지난 N개월 합계·월 평균·지난달 증감 + "HH:mm 기준 ↻" / 월별 입금 막대) → 기준 안내.
  * 매출 리포트와 같은 차트 틀(`ChartCard` + `BarChart`, `--chart-*`, 표 보기, 금액 숨김)이고 요약 문장이 주인공이다.
  * 끝난 달(지난달까지)만 담는다(달 중간 합계를 끝난 달과 나란히 두면 줄어든 것처럼 보인다). 이번 달은 정산 내역이 맡는다.
