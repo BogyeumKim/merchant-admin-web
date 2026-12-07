@@ -20,7 +20,7 @@ export const accountScopeSchema = z.object({
  * TODO(서버 계약 변경 예정): 서버 API가 정해지면 아래 한 줄을 `apiJson('/api/...', accountScopeSchema, { signal })`로 바꾸고
  * `buildAccountScope`(merchant-dummy.ts)를 지운다. 이전 계약(userType별 me/features·summary,
  * `fetchAccountFeatureSource`)은 `merchant-features-api.ts`에 남아 있지만 화면은 쓰지 않는다.
- * 더미는 지연 0: 메뉴는 이 값 없이 그리지 않으므로(배지가 늦게 붙어 보임) 빈 화면을 만들지 않는다.
+ * 더미는 지연 0(메뉴 목록은 이 값을 기다리지 않지만 배지가 늦게 붙어 보이지 않게).
  */
 export function fetchAccountScope(signal?: AbortSignal): Promise<AccountScope> {
   return dummyResponse(accountScopeSchema, buildAccountScope, { signal, delayMs: 0 })
