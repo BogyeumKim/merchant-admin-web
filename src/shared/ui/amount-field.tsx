@@ -134,6 +134,7 @@ export function HeroAmountField({ ref, label, value, onValueChange, max, onBlur,
             error ? 'border-destructive' : 'border-input focus-within:border-ink',
           )}
         >
+          {/* 누르는 높이 44 이상(min-h-11): 28 글자 줄(35)만이면 칸 위아래를 눌러도 입력으로 가지 않았다. */}
           <NumericFormat
             {...amountFormatProps({ value, onValueChange, max })}
             getInputRef={ref}
@@ -143,7 +144,7 @@ export function HeroAmountField({ ref, label, value, onValueChange, max, onBlur,
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? errorId : undefined}
             onBlur={onBlur}
-            className="min-w-0 flex-1 bg-transparent text-[length:inherit] leading-[1.25] font-bold tracking-tight tabular-nums outline-none placeholder:text-muted-foreground/60"
+            className="min-h-11 min-w-0 flex-1 bg-transparent text-[length:inherit] leading-[1.25] font-bold tracking-tight tabular-nums outline-none placeholder:text-muted-foreground/60"
           />
           <span aria-hidden className="text-[0.857em] leading-[1.25] font-bold">
             {t('amount.unit')}
