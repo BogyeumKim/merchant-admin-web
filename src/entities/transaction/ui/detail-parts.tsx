@@ -9,7 +9,8 @@ import { Card } from '@/shared/ui/card'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { LoadFailedRetry } from '@/shared/ui/load-failed-retry'
 import { ValueUnavailable } from '@/shared/ui/value-unavailable'
-import { Skeleton } from '@/shared/ui/skeleton'
+import { DetailSectionSkeleton } from '@/shared/ui/detail-list'
+import { SkeletonText } from '@/shared/ui/skeleton'
 import { ToolIcon } from '@/shared/ui/tool-icon'
 
 /**
@@ -127,25 +128,21 @@ export function CopyableValue({ value, label }: { value: string; label: string }
   )
 }
 
-/** 상세 첫 로딩: 위 금액 카드와 항목 카드 모양 그대로(데이터가 와도 자리가 흔들리지 않게). */
+/**
+ * 상세 첫 로딩: 위 금액 카드(`DetailHero`: 이름 sm → hero 금액 → 상태 sm)와 항목 묶음 모양 그대로.
+ * 글자 줄은 `SkeletonText`라 큰 글씨에서도 데이터가 오기 전후 자리가 같다.
+ */
 export function DetailSkeleton() {
   const t = useT()
   return (
     <div role="status" aria-busy className="flex flex-col gap-6">
       <span className="sr-only">{t('common.loading')}</span>
-      <Card className="gap-3">
-        <Skeleton className="h-4 w-1/3" />
-        <Skeleton className="h-8 w-1/2" />
-        <Skeleton className="h-5 w-16 rounded-full" />
+      <Card aria-hidden className="gap-2">
+        <SkeletonText size="sm" className="w-1/3" />
+        <SkeletonText size="3xl" className="w-1/2 leading-tight" />
+        <SkeletonText size="sm" className="w-16" />
       </Card>
-      <Card className="gap-5">
-        {Array.from({ length: 6 }, (_, index) => (
-          <div key={index} className="flex justify-between gap-4">
-            <Skeleton className="h-4 w-20" />
-            <Skeleton className="h-4 w-28" />
-          </div>
-        ))}
-      </Card>
+      <DetailSectionSkeleton rows={6} />
     </div>
   )
 }

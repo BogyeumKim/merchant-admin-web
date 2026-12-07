@@ -8,7 +8,7 @@ import { Card } from '@/shared/ui/card'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/shared/ui/field'
 import { ListRow, RowList } from '@/shared/ui/list-row'
 import { Sheet, SheetDescription, SheetFooter } from '@/shared/ui/sheet'
-import { Skeleton } from '@/shared/ui/skeleton'
+import { SkeletonText } from '@/shared/ui/skeleton'
 import { Spinner } from '@/shared/ui/spinner'
 import { Textarea } from '@/shared/ui/textarea'
 
@@ -27,7 +27,7 @@ export function TransactionMemoCard({ transactionId }: { transactionId: string }
   const memo = query.data?.memo ?? ''
 
   const description = query.isPending ? (
-    <Skeleton className="mt-1 h-4 w-32" />
+    <SkeletonText size="sm" className="w-32" />
   ) : query.isError ? (
     t('tx.memo.loadError')
   ) : memo === '' ? (

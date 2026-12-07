@@ -19,7 +19,7 @@ import { RefreshStatus } from '@/shared/ui/refresh-status'
 import { SearchField } from '@/shared/ui/search-field'
 import { ToolIcon } from '@/shared/ui/tool-icon'
 import { ValueUnavailable } from '@/shared/ui/value-unavailable'
-import { ListSkeleton, Skeleton } from '@/shared/ui/skeleton'
+import { ListSkeleton, SkeletonText } from '@/shared/ui/skeleton'
 
 import { emptyTitle, summaryParts } from '../model/condition-text'
 import { FilterSheet } from './filter-sheet'
@@ -171,7 +171,7 @@ export function ListBody<T>({
         ) : (
           // 실제 목록처럼 날짜 머리 한 줄 + 행 카드(데이터가 와도 자리가 흔들리지 않게).
           <div className="flex flex-col gap-2 pt-2">
-            <Skeleton className="mx-1 h-4 w-32" />
+            <SkeletonText size="sm" className="mx-1 w-32" />
             <ListSkeleton rows={6} icon={kind.inset === 'icon'} />
           </div>
         )
@@ -338,14 +338,25 @@ function TotalCard({ kind, total, busy, refresh }: TotalCardProps) {
   )
 }
 
-/** 합계 첫 로딩: 카드 모양 그대로(데이터가 와도 자리가 흔들리지 않게). */
+/**
+ * 합계 첫 로딩: `TotalCard`의 글자 줄(이름 sm → hero 금액 → 건수 base, 큰 글씨면 sm → "HH:mm 기준 ↻")을 같은 크기의
+ * `SkeletonText`로 둔다(데이터가 와도 자리가 흔들리지 않게). 맨 아래 줄은 ↻ 버튼(44, 위아래 -10)이 줄을 24로 받친다.
+ */
 function TotalSkeleton({ amount }: { amount: boolean }) {
   return (
-    <Card aria-hidden className="-mt-2 gap-3">
-      <Skeleton className="h-4 w-16" />
-      <Skeleton className="h-8 w-1/2" />
-      {amount && <Skeleton className="h-5 w-24" />}
-      <Skeleton className="h-5 w-28" />
+    <Card aria-hidden className="-mt-2 gap-1">
+      <SkeletonText size="sm" className="w-16" />
+      {amount ? (
+        <>
+          <SkeletonText size="3xl" className="w-1/2 leading-tight" />
+          <SkeletonText className="w-24 large-text:text-sm" />
+        </>
+      ) : (
+        <SkeletonText size="3xl" className="w-24" />
+      )}
+      <div className="flex min-h-6 items-center">
+        <SkeletonText size="sm" className="w-28" />
+      </div>
     </Card>
   )
 }
