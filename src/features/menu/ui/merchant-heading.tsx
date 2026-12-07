@@ -1,4 +1,4 @@
-import { Skeleton } from '@/shared/ui/skeleton'
+import { SkeletonText } from '@/shared/ui/skeleton'
 
 /**
  * 가맹점 한 곳 화면 맨 위의 상호·MID. 가맹점 정보와 정산 계좌·수수료가 같은 모양으로 "어느 가맹점인지"를 보여 준다.
@@ -13,11 +13,12 @@ export function MerchantHeading({ merchantId, merchantName }: { merchantId: stri
   )
 }
 
+/** 같은 틀(상호 2xl · MID sm)의 글자 줄 자리표시. */
 export function MerchantHeadingSkeleton() {
   return (
-    <>
-      <Skeleton className="h-7 w-3/5" />
-      <Skeleton className="h-4 w-1/3" />
-    </>
+    <div aria-hidden className="flex flex-col gap-1">
+      <SkeletonText size="2xl" className="w-3/5" />
+      <SkeletonText size="sm" className="w-1/3" />
+    </div>
   )
 }

@@ -9,7 +9,7 @@ import { Card } from '@/shared/ui/card'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { LoadFailedRetry } from '@/shared/ui/load-failed-retry'
-import { Skeleton } from '@/shared/ui/skeleton'
+import { SkeletonText } from '@/shared/ui/skeleton'
 import { ValueUnavailable } from '@/shared/ui/value-unavailable'
 
 import { TextWithPhoneLink } from '../ui/customer-center'
@@ -31,14 +31,19 @@ export function NoticeDetailPage() {
       <PageHeader title={t('menu.notices')} backTo="/menu/notices" />
       <PageContent>
         {query.isPending ? (
-          <Card>
-            <div role="status" className="flex flex-col gap-3">
+          // 실제 글과 같은 틀(머리: 제목 2xl·날짜 sm, 구분선 아래 본문 base)에 글자 줄 자리표시를 둔다.
+          <Card padding="none">
+            <div role="status">
               <span className="sr-only">{t('common.loading')}</span>
-              <Skeleton className="h-6 w-4/5" />
-              <Skeleton className="h-4 w-1/3" />
-              <Skeleton className="mt-4 h-4 w-full" />
-              <Skeleton className="h-4 w-11/12" />
-              <Skeleton className="h-4 w-2/3" />
+              <div className="flex flex-col gap-2 border-b border-separator p-6">
+                <SkeletonText size="2xl" className="w-4/5 leading-snug" />
+                <SkeletonText size="sm" className="w-1/3" />
+              </div>
+              <div className="p-6">
+                <SkeletonText className="w-full leading-relaxed" />
+                <SkeletonText className="w-11/12 leading-relaxed" />
+                <SkeletonText className="w-2/3 leading-relaxed" />
+              </div>
             </div>
           </Card>
         ) : query.isError && query.error.code === 'NOTICE_NOT_FOUND' ? (

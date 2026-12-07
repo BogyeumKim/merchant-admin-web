@@ -16,7 +16,7 @@ import { Card, Section } from '@/shared/ui/card'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { ListRow, RowList } from '@/shared/ui/list-row'
 import { LoadFailedRetry } from '@/shared/ui/load-failed-retry'
-import { Skeleton } from '@/shared/ui/skeleton'
+import { Skeleton, SkeletonText } from '@/shared/ui/skeleton'
 import { ValueUnavailable } from '@/shared/ui/value-unavailable'
 
 import { MerchantHeading, MerchantHeadingSkeleton } from './merchant-heading'
@@ -148,24 +148,25 @@ function MerchantDetailUnavailable({ retry }: { retry: ReactNode }) {
   )
 }
 
+/**
+ * 첫 로딩: 못 불러왔을 때(`MerchantDetailUnavailable`)처럼 같은 부품에 이름은 그대로 두고 값 자리만 자리표시로 채운다.
+ * 상호·MID·값은 `SkeletonText`, 서비스 배지는 `Badge`와 같은 높이(xs 줄 + 위아래 2)의 둥근 막대라 큰 글씨에서도 자리가 같다.
+ */
 export function MerchantDetailSkeleton() {
   const t = useT()
   return (
     <div role="status" aria-busy className="flex flex-col gap-6">
       <span className="sr-only">{t('common.loading')}</span>
-      <Card>
+      <Card aria-hidden>
         <MerchantHeadingSkeleton />
-        <Skeleton className="mt-2 h-4 w-full" />
-        <Skeleton className="h-4 w-full" />
+        <SummaryRows
+          status={<SkeletonText className="w-12" />}
+          paymentType={<SkeletonText className="ml-auto w-20" />}
+        />
       </Card>
-      <Card padding="list">
-        {FEATURE_KEYS.map((feature) => (
-          <div key={feature} className="flex min-h-18 items-center gap-4 px-6 py-4">
-            <Skeleton className="h-4 flex-1" />
-            <Skeleton className="h-5 w-14 rounded-full" />
-          </div>
-        ))}
-      </Card>
+      <div aria-hidden>
+        <ServiceRows value={() => <Skeleton className="h-[calc(1lh+4px)] w-14 rounded-full text-xs" />} />
+      </div>
     </div>
   )
 }

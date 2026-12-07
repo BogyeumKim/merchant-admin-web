@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { useMerchantScope } from '@/entities/merchant'
 import { useT } from '@/shared/i18n'
 import { usePaneLink } from '@/shared/ui/list-detail'
-import { Skeleton } from '@/shared/ui/skeleton'
+import { SkeletonText } from '@/shared/ui/skeleton'
 
 /** 고객센터 안내(전화·운영 시간)가 있는 화면. 카탈로그 고객지원 묶음의 "자주 묻는 질문" 맨 아래에 있다. */
 const CUSTOMER_CENTER_PATH = '/menu/faq'
@@ -47,7 +47,7 @@ export function MenuTabHeader({ onOpenSettings }: { onOpenSettings: () => void }
       {name === undefined ? (
         <div role="status" className="min-w-16 flex-[1_1_0%] px-1">
           <span className="sr-only">{t('common.loading')}</span>
-          <Skeleton className="h-8 w-40 max-w-full" />
+          <SkeletonText size="2xl" className="w-40 max-w-full" />
         </div>
       ) : (
         <h1 title={name} className="min-w-16 flex-[1_1_0%] truncate px-1 text-2xl font-bold tracking-tight">

@@ -24,7 +24,7 @@ import { LoadMoreFooter } from '@/shared/ui/load-more-footer'
 import { MetaLine } from '@/shared/ui/meta-line'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { RefreshStatus } from '@/shared/ui/refresh-status'
-import { Skeleton } from '@/shared/ui/skeleton'
+import { Skeleton, SkeletonText } from '@/shared/ui/skeleton'
 import { ValueUnavailable } from '@/shared/ui/value-unavailable'
 
 import { NotificationCategoryPicker } from '../ui/notification-category-picker'
@@ -207,22 +207,31 @@ function NotificationRow({
 
 const PLACEHOLDER_ROWS = [0, 1, 2, 3, 4]
 
-/** 첫 로딩: 알림 줄과 같은 모양(아이콘 · 보조 줄 · 제목 · 본문)이라 목록이 와도 자리가 흔들리지 않는다. */
+/**
+ * 첫 로딩: 알림 줄과 같은 `ListRow`(아이콘 · 위 보조 줄 sm · 제목 base · 본문 base 두 줄)에 자리표시를 채운다.
+ * 행 여백·큰 글씨의 좁은 행 배치가 실제 줄과 같아 목록이 와도 자리가 흔들리지 않는다.
+ */
 function NotificationsSkeleton() {
   const t = useT()
   return (
     <div role="status" aria-busy>
       <span className="sr-only">{t('common.loading')}</span>
-      <Card padding="none">
+      <Card aria-hidden padding="none">
         <RowList>
           {PLACEHOLDER_ROWS.map((row) => (
-            <li key={row} className="flex items-center gap-4 px-6 py-4">
-              <Skeleton className="size-10 shrink-0 rounded-full" />
-              <div className="flex flex-1 flex-col gap-2">
-                <Skeleton className="h-3.5 w-1/3" />
-                <Skeleton className="h-4 w-3/5" />
-                <Skeleton className="h-4 w-full" />
-              </div>
+            <li key={row}>
+              <ListRow
+                leading={<Skeleton className="size-10" />}
+                overline={<SkeletonText size="sm" className="w-24" />}
+                title={<SkeletonText className="w-40" />}
+                description={
+                  // 알림 본문은 문장이라 폰 폭에서 대개 두 줄이다.
+                  <>
+                    <SkeletonText className="w-full" />
+                    <SkeletonText className="w-2/3" />
+                  </>
+                }
+              />
             </li>
           ))}
         </RowList>

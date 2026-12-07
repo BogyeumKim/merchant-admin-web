@@ -7,11 +7,10 @@ import { bankName } from '@/shared/lib/bank'
 import { formatFeeRate } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Card, Section } from '@/shared/ui/card'
-import { DetailList } from '@/shared/ui/detail-list'
+import { DetailList, DetailSectionSkeleton } from '@/shared/ui/detail-list'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { Notice } from '@/shared/ui/notice'
 import { LoadFailedRetry } from '@/shared/ui/load-failed-retry'
-import { Skeleton } from '@/shared/ui/skeleton'
 import { ValueUnavailable } from '@/shared/ui/value-unavailable'
 
 import { MerchantHeading, MerchantHeadingSkeleton } from './merchant-heading'
@@ -89,9 +88,7 @@ function SettlementInfoView({ info }: { info: SettlementInfo }) {
       </Card>
 
       {/* 서버 계약 전이라 모든 값이 가짜다. 실제 계좌로 오해하지 않게 값보다 먼저 둔다. */}
-      <Notice tone="warning" title={t('settlementInfo.sample.title')}>
-        {t('settlementInfo.sample.body')}
-      </Notice>
+      <SampleNotice />
 
       <Section title={t('settlementInfo.account')} padding="list">
         <DetailList
@@ -130,6 +127,17 @@ function FeeVatHint() {
   return <span className="text-sm text-muted-foreground">{t('settlementInfo.feeVatHint')}</span>
 }
 
+/** 서버 계약 전이라 모든 값이 가짜라는 안내. 정해진 글이라 로딩 중에도 같은 자리에 그대로 둔다(높이가 글자를 따라 바뀌므로 막대로 대신하지 않는다). */
+function SampleNotice() {
+  const t = useT()
+  return (
+    <Notice tone="warning" title={t('settlementInfo.sample.title')}>
+      {t('settlementInfo.sample.body')}
+    </Notice>
+  )
+}
+
+/** 첫 로딩: 머리 카드(상호·MID) · 가짜 값 안내 · 계좌·수수료 묶음 모양 그대로. 글자 줄은 `SkeletonText`. */
 export function SettlementInfoSkeleton() {
   const t = useT()
   return (
@@ -138,17 +146,9 @@ export function SettlementInfoSkeleton() {
       <Card>
         <MerchantHeadingSkeleton />
       </Card>
-      <Skeleton className="h-16 w-full rounded-lg" />
-      {[3, 4].map((rows) => (
-        <Card key={rows} className="gap-5">
-          {Array.from({ length: rows }, (_, index) => (
-            <div key={index} className="flex justify-between gap-4">
-              <Skeleton className="h-4 w-20" />
-              <Skeleton className="h-4 w-28" />
-            </div>
-          ))}
-        </Card>
-      ))}
+      <SampleNotice />
+      <DetailSectionSkeleton rows={3} />
+      <DetailSectionSkeleton rows={4} />
     </div>
   )
 }

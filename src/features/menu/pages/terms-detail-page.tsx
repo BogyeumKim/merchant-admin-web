@@ -10,7 +10,7 @@ import { EmptyState } from '@/shared/ui/empty-state'
 import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { LoadFailedRetry } from '@/shared/ui/load-failed-retry'
-import { Skeleton } from '@/shared/ui/skeleton'
+import { SkeletonText } from '@/shared/ui/skeleton'
 import { ValueUnavailable } from '@/shared/ui/value-unavailable'
 
 /**
@@ -31,14 +31,19 @@ export function TermsDetailPage() {
           {t('terms.sample.body')}
         </Notice>
         {query.isPending ? (
-          <Card>
-            <div role="status" className="flex flex-col gap-3">
-              <span className="sr-only">{t('common.loading')}</span>
-              <Skeleton className="h-7 w-3/5" />
-              <Skeleton className="h-4 w-1/3" />
-              <Skeleton className="mt-4 h-5 w-1/2" />
-              <Skeleton className="h-4 w-full" />
-              <Skeleton className="h-4 w-5/6" />
+          // 실제 약관과 같은 틀(머리: 제목 2xl·시행일 sm, 조항: 제목 base·문단 sm)에 글자 줄 자리표시를 둔다.
+          <Card role="status">
+            <span className="sr-only">{t('common.loading')}</span>
+            <div className="flex flex-col gap-2">
+              <SkeletonText size="2xl" className="w-3/5 leading-snug" />
+              <SkeletonText size="sm" className="w-1/3" />
+            </div>
+            <div className="flex flex-col gap-2">
+              <SkeletonText className="w-1/2" />
+              <div>
+                <SkeletonText size="sm" className="w-full leading-relaxed" />
+                <SkeletonText size="sm" className="w-5/6 leading-relaxed" />
+              </div>
             </div>
           </Card>
         ) : query.isError && query.error.status === 404 ? (
