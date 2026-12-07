@@ -54,7 +54,7 @@ export function CancelRequestPage({ id }: { id: string }) {
         </DetailHero>
 
         {item.status === 'rejected' && (
-          <Notice tone="danger" title={t('tx.cancel.rejectedTitle')}>
+          <Notice tone="warning" title={t('tx.cancel.rejectedTitle')}>
             {item.rejectReason ? t(CANCEL_REJECT_REASON_LABEL[item.rejectReason]) : t('tx.cancel.rejectedUnknown')}
           </Notice>
         )}

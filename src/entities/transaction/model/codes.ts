@@ -108,7 +108,7 @@ export const CANCEL_REQUEST_STATUS_BADGE: Record<CancelRequestStatus, { label: M
   requested: { label: 'tx.cancelStatus.requested', tone: null },
   processing: { label: 'tx.cancelStatus.processing', tone: null },
   completed: { label: 'tx.cancelStatus.completed', tone: null },
-  rejected: { label: 'tx.cancelStatus.rejected', tone: 'danger' },
+  rejected: { label: 'tx.cancelStatus.rejected', tone: 'warning' },
 }
 
 export const CANCEL_REJECT_REASONS = [

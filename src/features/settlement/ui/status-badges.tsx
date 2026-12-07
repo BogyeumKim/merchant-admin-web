@@ -1,7 +1,8 @@
 import type { PayoutHoldStatus, PrepaymentStatus, SettlementStatus } from '@/entities/settlement'
 import { useT, type MessageKey } from '@/shared/i18n'
 import { todayKey } from '@/shared/lib/date'
-import { Badge, type BadgeTone } from '@/shared/ui/badge'
+import type { BadgeTone } from '@/shared/ui/badge'
+import { StatusMark } from '@/shared/ui/status-mark'
 
 /**
  * 정산 탭 상태 표시 한 곳. 상태는 늘 글자로 쓴다(색만으로 알리지 않음).
@@ -34,10 +35,10 @@ const PREPAYMENT: Record<PrepaymentStatus, StatusLook> = {
   repaid: { key: 'settle.pre.status.repaid' },
 }
 
+/** 거래 탭과 같은 상태 표기 부품(`StatusMark`) 하나로 그린다. */
 function StatusLabel({ look }: { look: StatusLook }) {
   const t = useT()
-  if (look.tone) return <Badge tone={look.tone}>{t(look.key)}</Badge>
-  return <span className="text-sm text-muted-foreground">{t(look.key)}</span>
+  return <StatusMark label={t(look.key)} tone={look.tone} />
 }
 
 /**

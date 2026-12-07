@@ -48,7 +48,7 @@ export function FailedTransactionPage({ id }: { id: string }) {
     return (
       <>
         <DetailHero caption={item.merchantName} amount={item.amount} query={query}>
-          <Badge tone="danger">{t('tx.failed.badge')}</Badge>
+          <Badge tone="warning">{t('tx.failed.badge')}</Badge>
         </DetailHero>
 
         <Notice tone="warning" title={t(reason.title)}>
