@@ -14,8 +14,9 @@ const ITEM_CLASS =
   'h-auto min-h-12 w-full justify-start gap-3 rounded-md px-2 py-1.5 text-base font-medium whitespace-normal hover:bg-muted/60 hover:text-foreground data-[state=on]:bg-muted data-[state=on]:font-semibold data-[state=on]:text-foreground'
 
 /**
- * 큰 제목 "알림 ∨"(토스 알림). 누르면 시트가 아니라 제목 아래 팝오버로 분류를 고른다(전체 / 결제 / 정산 / 공지 / 보안).
- * 고른 값은 화면 상태라 부모가 가진다(URL에 두지 않는다). 제목이 "결제 알림 ∨"로 바뀐다.
+ * 알림 분류 고르기 "전체 ∨"(토스 알림). 화면 머리("알림") 아래 첫 줄에 두고, 누르면 시트가 아니라 바로 아래 팝오버로 고른다
+ * (전체 / 결제 / 정산 / 공지 / 보안). 고른 값은 화면 상태라 부모가 가진다(URL에 두지 않는다). 글자가 "결제 ∨"로 바뀐다.
+ * 이름은 "알림 분류, 전체"(보이는 글자를 담는다: 음성 명령으로 "전체"를 불러도 찾는다).
  * 접근성: 트리거는 `aria-expanded`·`aria-haspopup`(Radix), 목록은 ToggleGroup single(라디오 역할·`aria-checked`, 화살표 키 이동,
  * 열면 고른 항목에 초점). 고르면 닫히고 초점은 제목 버튼으로 돌아온다. 선택은 면 색 + 체크 아이콘 두 가지로 보인다.
  */
@@ -31,8 +32,11 @@ export function NotificationCategoryPicker({
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger className="group -mx-1 inline-flex min-h-11 max-w-full items-center gap-1 rounded-lg px-1 text-left hover:bg-muted/60 active:bg-muted">
-        {t(`notification.heading.${value}`)}
+      <PopoverTrigger
+        aria-label={`${t('notification.filterLabel')}, ${t(`notification.category.${value}`)}`}
+        className="group -mx-1 inline-flex min-h-11 max-w-full items-center gap-1 rounded-lg px-1 text-left text-lg font-bold hover:bg-muted/60 active:bg-muted"
+      >
+        {t(`notification.category.${value}`)}
         <ToolIcon
           icon={ChevronDown}
           className="text-muted-foreground transition-transform duration-200 ease-out group-data-[state=open]:rotate-180 motion-reduce:transition-none"

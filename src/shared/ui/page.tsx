@@ -45,16 +45,11 @@ export function PageContent({ children, className }: { children: ReactNode; clas
 }
 
 type PageHeaderProps = {
-  /** 화면 제목. 보통 글자이고, 큰 제목에 분류 고르기 버튼(토스 "알림 ∨")을 둘 때만 요소를 넘긴다. */
+  /** 화면 제목. 분류 고르기 같은 컨트롤은 제목에 넣지 않고 본문 첫 줄에 둔다(알림 화면). */
   title: ReactNode
   /** 상세 화면이면 뒤로 갈 곳(히스토리가 없을 때). 탭 루트면 생략한다: 큰 제목(28)으로 그린다. */
   backTo?: string
-  /**
-   * 상세 화면이지만 제목을 큰 제목(28)으로 그린다(토스 알림: 위 바에는 [뒤로]만, 그 아래 큰 "알림 ∨").
-   * 바에 같은 제목을 또 두지 않는다. 제목 줄 오른쪽에 `trailing`이 온다.
-   */
-  largeTitle?: boolean
-  /** 오른쪽 동작(아이콘 버튼 등, 44px 이상). 큰 제목이면 제목 줄 오른쪽, 아니면 바 오른쪽. */
+  /** 오른쪽 동작(아이콘 버튼 등, 44px 이상). 탭 루트면 제목 줄 오른쪽, 상세면 바 오른쪽. */
   trailing?: ReactNode
 }
 
@@ -63,12 +58,11 @@ type PageHeaderProps = {
  * 상세: 위에 붙는 헤더. [뒤로] 가운데 제목(17) [trailing]. 네이티브 내비게이션 바처럼 바탕은 canvas와 같고
  * 제목은 양쪽 칸 너비를 같게 잡아 정확히 가운데 둔다. 바가 좁으면(큰 글씨) 제목을 왼쪽 정렬해 한 줄 폭을 넓힌다.
  * 긴 제목은 두 줄까지 줄바꿈하고 넘치면 말줄임한다(`line-clamp-2`, 스크린리더는 전체를 읽는다): 큰 글씨에서 세 줄 이상이면
- * 붙는 바가 화면 위를 크게 차지한다. 큰 글씨에서는 바 위아래 여백과 제목 줄 간격을 줄인다(200% 영어 두 줄: 104 → 85px).
+ * 붙는 바가 화면 위를 크게 차지한다. 글씨 크기와 상관없는 한 규칙이다(여백은 px라 글자만 커진다).
  * [뒤로]는 44px 고정이라 그대로다.
- * 상세 + `largeTitle`: [뒤로]만 있는 바(붙지 않음) 아래 큰 제목 줄. 뒤로 버튼이 없는 칸(두 칸의 상세 첫 화면)이면 바도 없다.
  * 뒤로 몇 칸 가는지는 칸이 정한다(`usePaneBackSteps`): 보통 1, 넓은 창 목록 칸은 상세를 연 만큼 더, 상세 칸은 항목 첫 화면이면 버튼 없음(칸 안에서 더 들어간 화면은 1).
  */
-export function PageHeader({ title, backTo, largeTitle = false, trailing }: PageHeaderProps) {
+export function PageHeader({ title, backTo, trailing }: PageHeaderProps) {
   const t = useT()
   const navigate = useNavigate()
   const backSteps = usePaneBackSteps()
@@ -89,12 +83,10 @@ export function PageHeader({ title, backTo, largeTitle = false, trailing }: Page
       </Button>
     )
 
-  if (backTo === undefined || largeTitle) {
-    const hasBar = backTo !== undefined && backSteps !== null
+  if (backTo === undefined) {
     return (
       <header>
-        {hasBar && <div className="flex min-h-14 items-center px-2 py-1">{backButton}</div>}
-        <div className={cn('flex flex-wrap items-center gap-x-4 gap-y-1 px-gutter pb-4', hasBar ? 'pt-2' : 'pt-6')}>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-gutter pt-6 pb-4">
           {/* 최소 높이 44: 오른쪽 버튼(44)이 나타나거나 사라져도 제목 줄 높이가 같다(아래 내용이 들썩이지 않게). */}
           {/*
            * 제목은 가장 긴 낱말 폭(min-content)보다 줄지 않는다: 더 줄면 "Notifications" 같은 한 낱말 제목이 오른쪽 버튼 위로 넘쳐 겹친다.
@@ -113,9 +105,9 @@ export function PageHeader({ title, backTo, largeTitle = false, trailing }: Page
     // 좁은 바(양옆 버튼 칸·여백 120px을 빼고 제목 칸이 12rem 미만: 360px에서 글자 약 125% 이상)는 iOS 큰 글씨 내비게이션 바처럼 오른쪽 빈 칸을 없애고 제목을 왼쪽에 붙인다.
     // 가운데 정렬은 양쪽 칸 폭을 같게 잡아야 해서 [뒤로] 폭만큼 오른쪽이 비고, 큰 글씨에서 "자주 / 묻는 / 질문"처럼 꺾였다.
     <header ref={shareHeight} className="@container sticky top-0 z-10 bg-background">
-      <div className="grid min-h-14 grid-cols-[minmax(44px,1fr)_minmax(0,auto)_minmax(44px,1fr)] items-center gap-2 px-2 py-1 @max-[calc(12rem+120px)]:grid-cols-[auto_minmax(0,1fr)_auto] large-text:py-0">
+      <div className="grid min-h-14 grid-cols-[minmax(44px,1fr)_minmax(0,auto)_minmax(44px,1fr)] items-center gap-2 px-2 py-1 @max-[calc(12rem+120px)]:grid-cols-[auto_minmax(0,1fr)_auto]">
         {backButton}
-        <h1 className="line-clamp-2 text-center text-lg font-semibold @max-[calc(12rem+120px)]:px-1 @max-[calc(12rem+120px)]:text-left large-text:leading-tight">
+        <h1 className="line-clamp-2 text-center text-lg font-semibold @max-[calc(12rem+120px)]:px-1 @max-[calc(12rem+120px)]:text-left">
           {title}
         </h1>
         <div className="flex justify-self-end">{trailing}</div>

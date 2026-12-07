@@ -48,7 +48,8 @@ function targetOf(target: NotificationTarget | undefined): { tab: TabId; path: s
 }
 
 /**
- * `/menu/notifications`(앱 홈 종 아이콘이 연다). 토스 알림: 큰 제목 "알림 ∨"(팝오버로 분류) → "13:07 기준 ↻" → 평평한 최신순 목록.
+ * `/menu/notifications`(앱 홈 종 아이콘이 연다). 머리는 다른 상세 화면과 같은 붙는 바 "알림"이고, 그 아래 첫 줄에
+ * 분류 고르기 "전체 ∨"(토스 알림처럼 팝오버)와 [모두 읽음] → "13:07 기준 ↻" → 평평한 최신순 목록.
  * 날짜 묶음 없이 한 카드 목록이다(토스처럼 시각을 줄마다 "51분 전"·"12월 4일"로 쓴다). 보관 기간(90일) 안내가 맨 아래.
  * 분류는 화면 상태(URL·저장소에 두지 않음). "알림 설정"은 두지 않는다: 앱 네이티브 설정에 있고 웹에서 여는 브리지가 없다.
  */
@@ -77,27 +78,28 @@ export function NotificationsPage() {
 
   return (
     <Page>
-      <PageHeader
-        largeTitle
-        backTo="/menu"
-        title={<NotificationCategoryPicker value={choice} onChange={setChoice} />}
-        trailing={
-          hasUnread &&
-          newest && (
+      <PageHeader backTo="/menu" title={t('menu.notifications')} />
+      <PageContent>
+        {/*
+          분류 고르기와 [모두 읽음] 한 줄. 최소 높이 44: [모두 읽음]이 나타나거나 사라져도 줄 높이가 같다(아래 목록이 들썩이지 않게).
+          자리가 모자라면(큰 글씨·영어) [모두 읽음]이 다음 줄로 내려간다.
+        */}
+        <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-4">
+          <NotificationCategoryPicker value={choice} onChange={setChoice} />
+          {hasUnread && newest && (
             <Button
               variant="ghost"
               size="sm"
+              className="-mr-3"
               disabled={markAllRead.isPending}
               onClick={() => markAllRead.mutate({ ...filters, upToId: newest.id })}
             >
               {t('notification.markAllRead')}
             </Button>
-          )
-        }
-      />
-      <PageContent className="pt-0">
+          )}
+        </div>
         <RefreshStatus
-          className="-mt-2 px-1"
+          className="-mt-5 px-1"
           updatedAt={query.dataUpdatedAt}
           refreshing={query.isFetching && !query.isFetchingNextPage}
           failed={query.isError && !query.isFetchNextPageError}
