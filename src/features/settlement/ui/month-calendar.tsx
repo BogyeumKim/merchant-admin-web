@@ -13,6 +13,7 @@ import { Amount } from '@/shared/ui/amount'
 import { Button } from '@/shared/ui/button'
 import { Calendar } from '@/shared/ui/calendar'
 import { MetaLine } from '@/shared/ui/meta-line'
+import { Skeleton, SkeletonText } from '@/shared/ui/skeleton'
 import { ValueUnavailable } from '@/shared/ui/value-unavailable'
 
 type CalendarDay = SettlementCalendar['days'][number]
@@ -305,13 +306,8 @@ export function MonthCalendar({
         isToday={focus === today}
         day={days ? (context.byDate.get(focus) ?? null) : undefined}
       />
-      {/* 범례(칸 표시의 뜻) + 펼치기. 범례는 화면에 보이는 설명일 뿐이라 스크린리더는 칸 이름("입금 예정")으로 읽는다. */}
       <div className="mt-1 flex items-center justify-between gap-2 pl-3">
-        <p aria-hidden className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
-          {LEGEND_KINDS.map((kind) => (
-            <DepositMarkLabel key={kind} kind={kind} />
-          ))}
-        </p>
+        <CalendarLegend />
         <Button
           variant="ghost"
           size="icon"
@@ -325,5 +321,60 @@ export function MonthCalendar({
         </Button>
       </div>
     </CalendarCellContext>
+  )
+}
+
+/** 범례(칸 표시의 뜻). 화면에 보이는 설명일 뿐이라 스크린리더는 칸 이름("입금 예정")으로 읽는다. */
+function CalendarLegend() {
+  return (
+    <p aria-hidden className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+      {LEGEND_KINDS.map((kind) => (
+        <DepositMarkLabel key={kind} kind={kind} />
+      ))}
+    </p>
+  )
+}
+
+/** 일요일 시작 한 주(0 = 일, 6 = 토). */
+const WEEK_DAYS = [0, 1, 2, 3, 4, 5, 6]
+
+/**
+ * 첫 로딩: 접힌 달력과 같은 틀(요일 xs 줄 → 주간 한 줄 → 고른 날 sm 줄 → 범례·펼치기 44 줄).
+ * 날짜 칸은 실제 칸과 같은 크기(최소 56, 원 지름 min(1.75rem, 칸 폭))이고 평일 칸에는 입금 표시(6)·어림 금액 xs 줄을 둔다
+ * (입금은 평일에 있고, 어림 금액은 실제 칸처럼 칸이 2.75rem보다 좁으면 숨는다). 범례는 정해진 글이라 실제 범례를 그대로 둔다
+ * (큰 글씨에서 두 줄로 꺾이는 것까지 같게). 글자 줄은 `SkeletonText`라 큰 글씨에서도 데이터가 오기 전후 자리가 같다.
+ */
+export function MonthCalendarSkeleton() {
+  return (
+    <div aria-hidden>
+      <div className="flex">
+        {WEEK_DAYS.map((day) => (
+          <div key={day} className="flex flex-1 justify-center pb-1">
+            <SkeletonText size="xs" className="w-3" />
+          </div>
+        ))}
+      </div>
+      <div className="mt-1 flex">
+        {WEEK_DAYS.map((day) => (
+          <div key={day} className="@container flex min-h-14 min-w-0 flex-1 flex-col items-center gap-1 py-1.5">
+            <Skeleton className="size-[min(1.75rem,100cqw)] rounded-full" />
+            {day > 0 && day < 6 && (
+              <>
+                <Skeleton className="size-1.5 rounded-full" />
+                <SkeletonText size="xs" className="w-8 max-w-full @max-[2.75rem]:hidden" />
+              </>
+            )}
+          </div>
+        ))}
+      </div>
+      <div className="px-3 pt-3">
+        <SkeletonText size="sm" className="w-48 max-w-full" />
+      </div>
+      {/* 펼치기 버튼(44) 자리는 비워 두어 범례가 같은 폭에서 꺾이게 한다. */}
+      <div className="mt-1 flex items-center justify-between gap-2 pl-3">
+        <CalendarLegend />
+        <div className="size-11 shrink-0" />
+      </div>
+    </div>
   )
 }

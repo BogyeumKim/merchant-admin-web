@@ -20,7 +20,7 @@ import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { PeriodPickerSheet, type PeriodPickerGroup } from '@/shared/ui/period-picker-sheet'
 import { PeriodStepper } from '@/shared/ui/period-stepper'
 import { RefreshStatus } from '@/shared/ui/refresh-status'
-import { Skeleton } from '@/shared/ui/skeleton'
+import { SkeletonText } from '@/shared/ui/skeleton'
 import { ValueUnavailable } from '@/shared/ui/value-unavailable'
 
 import { useRememberedPeriod } from '../model/period-store'
@@ -179,18 +179,32 @@ function VatReportContent({ scope }: { scope: ScopeFilter | undefined }) {
   )
 }
 
-/** 첫 로딩: 결제수단 묶음(이름 + 세 줄) 모양 그대로. */
+/**
+ * 첫 로딩: 결제수단 묶음(카드 위 sm 제목, 수단마다 base 이름 + 이름–값 세 줄) 모양 그대로(`VatUnavailable`과 같은 틀).
+ * 글자 줄은 `SkeletonText`라 큰 글씨에서도 데이터가 오기 전후 자리가 같다.
+ */
 function VatSkeleton() {
   return (
-    <Card aria-hidden className="gap-4">
-      {Array.from({ length: 3 }, (_, index) => (
-        <div key={index} className="flex flex-col gap-3">
-          <Skeleton className="h-5 w-24" />
-          <Skeleton className="h-4 w-full" />
-          <Skeleton className="h-4 w-full" />
-        </div>
-      ))}
-    </Card>
+    <div aria-hidden className="flex flex-col gap-2">
+      <SkeletonText size="sm" className="mx-1 w-24" />
+      <Card padding="none">
+        <ul className="[&>li+li]:border-t [&>li+li]:border-separator">
+          {VAT_METHODS.map((method) => (
+            <li key={method} className="flex flex-col gap-3 p-6">
+              <SkeletonText className="w-24" />
+              <DetailRows className="gap-2">
+                {[0, 1, 2].map((row) => (
+                  <div key={row} className="flex justify-between gap-4">
+                    <SkeletonText className="w-16" />
+                    <SkeletonText className="w-24" />
+                  </div>
+                ))}
+              </DetailRows>
+            </li>
+          ))}
+        </ul>
+      </Card>
+    </div>
   )
 }
 

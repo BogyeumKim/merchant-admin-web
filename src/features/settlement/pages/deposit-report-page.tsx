@@ -21,7 +21,7 @@ import { EmptyState } from '@/shared/ui/empty-state'
 import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { RefreshStatus } from '@/shared/ui/refresh-status'
-import { ListSkeleton } from '@/shared/ui/skeleton'
+import { SkeletonText } from '@/shared/ui/skeleton'
 
 import { currentMonthKey } from '../lib/settlement-format'
 
@@ -77,9 +77,18 @@ export function DepositReportPage() {
                 {refresh}
               </Card>
             ) : (
-              <div className="col-span-full">
-                <ListSkeleton rows={4} icon={false} />
-              </div>
+              // 합계 카드와 같은 글자 줄(이름 sm → hero 금액 → 월평균 base → 증감 sm → "HH:mm 기준 ↻").
+              // 맨 아래 줄은 ↻ 버튼(44, 위아래 -10)이 줄을 24로 받친다.
+              <Card role="status" className="col-span-full gap-1">
+                <span className="sr-only">{t('common.loading')}</span>
+                <SkeletonText size="sm" className="w-24" />
+                <SkeletonText size="3xl" className="w-1/2 leading-tight" />
+                <SkeletonText className="w-32" />
+                <SkeletonText size="sm" className="w-3/5" />
+                <div className="flex min-h-6 items-center">
+                  <SkeletonText size="sm" className="w-28" />
+                </div>
+              </Card>
             )}
           </CardGrid>
         )}

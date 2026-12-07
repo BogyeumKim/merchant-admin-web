@@ -7,7 +7,7 @@ import { Amount } from '@/shared/ui/amount'
 import { Card } from '@/shared/ui/card'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { Separator } from '@/shared/ui/separator'
-import { Skeleton } from '@/shared/ui/skeleton'
+import { SkeletonText } from '@/shared/ui/skeleton'
 import { ValueUnavailable } from '@/shared/ui/value-unavailable'
 
 /** 이름–값 목록(`dl`). 카드(`Card`) 안에 둔다. 큰 글씨에서 값이 넘치면 다음 줄로 내려간다(가로 스크롤 없음). */
@@ -82,25 +82,33 @@ export function DetailHero({ label, amount, status, retry, children }: DetailHer
   )
 }
 
-/** 상세 첫 로딩: 위 카드 모양 그대로(이름·큰 금액·상태 + 이름–값 줄). */
+/**
+ * 상세 첫 로딩: `DetailHero`와 같은 틀(이름 sm → hero 금액 → 상태, 구분선, 이름–값 base 줄)에 글자 줄 자리표시를 둔다.
+ * 글자 줄은 `SkeletonText`라 큰 글씨에서도 데이터가 오기 전후 자리가 같다.
+ */
 export function DetailHeroSkeleton({ rows = 3 }: { rows?: number }) {
   const t = useT()
   return (
     <div role="status" aria-busy>
       <span className="sr-only">{t('common.loading')}</span>
-      <Card aria-hidden className="gap-4">
-        <div className="flex flex-col gap-2">
-          <Skeleton className="h-4 w-16" />
-          <Skeleton className="h-8 w-1/2" />
-          <Skeleton className="h-4 w-20" />
-        </div>
-        <Skeleton className="h-px w-full" />
-        {Array.from({ length: rows }, (_, index) => (
-          <div key={index} className="flex justify-between gap-4">
-            <Skeleton className="h-4 w-20" />
-            <Skeleton className="h-4 w-24" />
+      <Card aria-hidden>
+        <div className="flex flex-col gap-1">
+          <SkeletonText size="sm" className="w-16" />
+          <SkeletonText size="3xl" className="w-1/2 leading-tight" />
+          {/* 상태 글자(sm)는 블록 칸 안의 inline이라 줄 높이가 그 칸의 base 줄을 따른다. 그래서 자리표시도 base 줄. */}
+          <div className="pt-1">
+            <SkeletonText className="w-20" />
           </div>
-        ))}
+        </div>
+        <DetailDivider />
+        <DetailRows>
+          {Array.from({ length: rows }, (_, index) => (
+            <div key={index} className="flex justify-between gap-4">
+              <SkeletonText className="w-20" />
+              <SkeletonText className="w-24" />
+            </div>
+          ))}
+        </DetailRows>
       </Card>
     </div>
   )

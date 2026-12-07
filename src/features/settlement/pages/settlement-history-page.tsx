@@ -31,13 +31,12 @@ import { scrollToDateGroup } from '@/shared/ui/day-grouped-list'
 import { usePaneLink } from '@/shared/ui/list-detail'
 import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
-import { Skeleton } from '@/shared/ui/skeleton'
 import { Tabs, TabsContent } from '@/shared/ui/tabs'
 
 import { SETTLEMENT_LIST_KINDS } from '../list/list-kinds'
 import { addMonthKey, currentMonthKey, latestOpenMonth } from '../lib/settlement-format'
 import { LineTabsList, LineTabsTrigger } from '../ui/line-tabs'
-import { MonthCalendar } from '../ui/month-calendar'
+import { MonthCalendar, MonthCalendarSkeleton } from '../ui/month-calendar'
 import { MonthStepper } from '../ui/month-stepper'
 import { SettlementRow } from '../ui/settlement-row'
 
@@ -233,7 +232,7 @@ function MonthView({ month, calendar, sort, query, onMonthChange }: MonthViewPro
         className={cn('px-1 pt-3 pb-1 transition-opacity', calendar.isPlaceholderData && 'opacity-60')}
       >
         {calendar.isPending ? (
-          <WeekSkeleton />
+          <MonthCalendarSkeleton />
         ) : (
           <MonthCalendar
             month={month}
@@ -264,26 +263,6 @@ function dayTotalOf(calendar: SettlementCalendar, status: SettlementFilters['sta
     if (!day) return null
     return <Amount value={status ? day[status] : day.paid + day.scheduled + day.held} />
   }
-}
-
-/** 첫 로딩: 주간 달력 한 줄 + 범례·펼치기 줄 모양 그대로(데이터가 와도 자리가 흔들리지 않게). */
-function WeekSkeleton() {
-  return (
-    <div aria-hidden className="flex flex-col gap-1">
-      <div className="grid grid-cols-7 gap-y-2 pb-2">
-        {Array.from({ length: 7 }, (_, index) => (
-          <div key={index} className="flex flex-col items-center gap-2">
-            <Skeleton className="h-3 w-3" />
-            <Skeleton className="size-7 rounded-full" />
-            <Skeleton className="h-3 w-8" />
-          </div>
-        ))}
-      </div>
-      <div className="flex min-h-11 items-center pl-3">
-        <Skeleton className="h-3 w-40" />
-      </div>
-    </div>
-  )
 }
 
 /**
