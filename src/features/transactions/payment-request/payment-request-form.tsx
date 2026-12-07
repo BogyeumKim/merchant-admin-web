@@ -1,4 +1,7 @@
-import { useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { Controller, useForm, useWatch } from 'react-hook-form'
+import { z } from 'zod'
 
 import { merchantDisplayName, type MerchantListItem } from '@/entities/merchant'
 import {
@@ -12,7 +15,8 @@ import {
   type SentPaymentRequest,
 } from '@/entities/payment-request'
 import type { ApiError } from '@/shared/api'
-import { useT } from '@/shared/i18n'
+import type { Locale } from '@/shared/bridge'
+import { useT, type Translate } from '@/shared/i18n'
 import { formatWon } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
 import { BottomActionBar } from '@/shared/ui/bottom-action-bar'
@@ -28,12 +32,50 @@ import { KakaoPreviewCard } from './kakao-preview'
 import type { PaymentRequestPrefill } from './prefill'
 import { SendingMerchantCard } from './sending-merchant-card'
 
-type Field = 'amount' | 'productName' | 'customerName' | 'customerPhone'
-type Errors = Partial<Record<Field, string>>
-/** 입력 순서이자 [보내기] 때 포커스를 옮기는 순서. */
-const FIELD_ORDER: readonly Field[] = ['amount', 'productName', 'customerName', 'customerPhone']
+/** 검증 규칙(문구 포함). 기본만 확인하고 서버가 다시 검증한다(docs/pending-decisions.md 12번). */
+function paymentRequestSchema(t: Translate, locale: Locale) {
+  return z.object({
+    amount: z
+      .number()
+      .nullable()
+      .superRefine((amount, ctx) => {
+        if (amount === null) ctx.addIssue({ code: 'custom', message: t('paylink.error.amountRequired') })
+        else if (amount < PAYMENT_REQUEST_LIMITS.minAmount)
+          ctx.addIssue({
+            code: 'custom',
+            message: t('paylink.error.amountMin', { amount: formatWon(PAYMENT_REQUEST_LIMITS.minAmount, locale) }),
+          })
+      }),
+    productName: z.string().trim().min(1, t('paylink.error.productRequired')),
+    customerName: z
+      .string()
+      .trim()
+      .min(1, t('paylink.error.customerNameRequired'))
+      // 붙여넣기 등으로 maxLength를 넘는 경우를 대비해 다시 확인한다(maxLength와 같은 UTF-16 길이 기준).
+      .max(
+        PAYMENT_REQUEST_LIMITS.customerNameMax,
+        t('paylink.error.customerNameTooLong', { max: PAYMENT_REQUEST_LIMITS.customerNameMax }),
+      ),
+    customerPhone: z.string().superRefine((phone, ctx) => {
+      const digits = toPhoneDigits(phone)
+      if (digits === '') ctx.addIssue({ code: 'custom', message: t('paylink.error.phoneRequired') })
+      else if (!isValidMobilePhone(digits)) ctx.addIssue({ code: 'custom', message: t('paylink.error.phoneInvalid') })
+    }),
+  })
+}
 
-type Values = Record<Exclude<Field, 'amount'>, string> & { amount: number | null }
+type FormValues = z.input<ReturnType<typeof paymentRequestSchema>>
+
+/**
+ * 입력 순서이자 [보내기] 때 포커스를 옮기는 순서. RHF `shouldFocusError`는 칸이 마운트(등록)된 순서를 따르는데
+ * Controller 칸(금액·번호)은 등록이 늦어 화면 순서와 어긋나므로 이 순서로 직접 옮긴다.
+ */
+const FIELD_ORDER = [
+  'amount',
+  'productName',
+  'customerName',
+  'customerPhone',
+] as const satisfies readonly (keyof FormValues)[]
 
 /** 보내는 가맹점(상호·MID만). */
 export type SendingMerchant = Pick<MerchantListItem, 'merchantId' | 'merchantName'>
@@ -44,8 +86,8 @@ export type SentSummary = { result: SentPaymentRequest; amount: number; productN
 /**
  * 문자·카카오톡 결제 요청 폼. 보내는 가맹점(맨 위, 바꾸기) → 큰 금액 → 결제 정보(상품명) → 고객 정보(이름·휴대폰 번호)
  * → 하단 고정 주 버튼(iOS 키보드 위로 올라감). 입력은 네 칸뿐이다.
- * 검증은 기본만 하고(서버 검증 기준은 docs/pending-decisions.md 12번), blur 때 검사하고 고치면 바로 지운다.
- * 고객 성명·번호는 개인정보라 이 컴포넌트 상태와 요청 본문에만 둔다(로그·브리지·URL·쿼리 키 금지).
+ * 폼은 react-hook-form + zod(`paymentRequestSchema`). 처음 칸을 떠날 때 검사하고 그 뒤로는 입력마다 다시 검사한다(onTouched).
+ * 고객 성명·번호는 개인정보라 폼 메모리와 요청 본문에만 둔다(로그·브리지·URL·쿼리 키·저장소 금지).
  */
 export function PaymentRequestForm({
   channel,
@@ -66,94 +108,68 @@ export function PaymentRequestForm({
   const locale = useLocale()
   const config = CHANNEL_CONFIG[channel]
 
-  const [amount, setAmount] = useState<number | null>(prefill?.amount ?? null)
-  const [productName, setProductName] = useState(prefill?.productName ?? '')
-  const [customerName, setCustomerName] = useState('')
-  const [customerPhone, setCustomerPhone] = useState('')
-  const [errors, setErrors] = useState<Errors>({})
+  const schema = useMemo(() => paymentRequestSchema(t, locale), [t, locale])
+  // onTouched: 칸을 처음 떠날 때 검사하고, 그 뒤로는 입력할 때마다 다시 검사한다(고치면 바로 지워짐).
+  // 값은 RHF 메모리(control)에만 있다. 개인정보라 저장소·URL·로그·브리지에 싣지 않는다.
+  const { control, register, handleSubmit, getValues, setFocus, formState } = useForm<FormValues>({
+    mode: 'onTouched',
+    resolver: zodResolver(schema),
+    defaultValues: {
+      amount: prefill?.amount ?? null,
+      productName: prefill?.productName ?? '',
+      customerName: '',
+      customerPhone: '',
+    },
+    shouldFocusError: false,
+  })
+  const { errors } = formState
+  // 카카오 미리보기·확인 시트가 쓰는 현재 값.
+  const [amount, productName, customerName, customerPhone] = useWatch({
+    control,
+    name: ['amount', 'productName', 'customerName', 'customerPhone'],
+  })
   const [confirmOpen, setConfirmOpen] = useState(false)
-
-  const amountRef = useRef<HTMLInputElement>(null)
-  const productNameRef = useRef<HTMLInputElement>(null)
-  const customerNameRef = useRef<HTMLInputElement>(null)
-  const customerPhoneRef = useRef<HTMLInputElement>(null)
 
   // 보내기 실패는 시트 안내용으로 이 상태에만 둔다. mutation은 끝나는 즉시 reset해 성명·번호(variables)를 남기지 않는다.
   const [sendError, setSendError] = useState<ApiError | null>(null)
   const send = useSendPaymentRequest({
     onSuccess: (result) => {
       setConfirmOpen(false)
+      const values = getValues()
       onSent({
         result,
-        amount: amount ?? 0,
-        productName: productName.trim(),
-        maskedPhone: maskPhone(toPhoneDigits(customerPhone)),
+        amount: values.amount ?? 0,
+        productName: values.productName.trim(),
+        maskedPhone: maskPhone(toPhoneDigits(values.customerPhone)),
       })
     },
     onError: setSendError,
   })
 
-  const validate = (field: Field, values: Values): string | undefined => {
-    switch (field) {
-      case 'amount':
-        if (values.amount === null) return t('paylink.error.amountRequired')
-        if (values.amount < PAYMENT_REQUEST_LIMITS.minAmount)
-          return t('paylink.error.amountMin', { amount: formatWon(PAYMENT_REQUEST_LIMITS.minAmount, locale) })
-        return undefined
-      case 'productName':
-        return values.productName.trim() === '' ? t('paylink.error.productRequired') : undefined
-      case 'customerName': {
-        const name = values.customerName.trim()
-        if (name === '') return t('paylink.error.customerNameRequired')
-        // 붙여넣기 등으로 maxLength를 넘는 경우를 대비해 다시 확인한다(maxLength와 같은 UTF-16 길이 기준).
-        return name.length > PAYMENT_REQUEST_LIMITS.customerNameMax
-          ? t('paylink.error.customerNameTooLong', { max: PAYMENT_REQUEST_LIMITS.customerNameMax })
-          : undefined
-      }
-      case 'customerPhone': {
-        const digits = toPhoneDigits(values.customerPhone)
-        if (digits === '') return t('paylink.error.phoneRequired')
-        return isValidMobilePhone(digits) ? undefined : t('paylink.error.phoneInvalid')
-      }
-    }
-  }
-
-  const values: Values = { amount, productName, customerName, customerPhone }
-  const setFieldError = (field: Field, message: string | undefined) =>
-    setErrors((prev) => (prev[field] === message ? prev : { ...prev, [field]: message }))
-  const onBlur = (field: Field) => () => setFieldError(field, validate(field, values))
-
-  const submit = () => {
-    const next: Errors = {}
-    for (const field of FIELD_ORDER) next[field] = validate(field, values)
-    setErrors(next)
-    const firstInvalid = FIELD_ORDER.find((field) => next[field])
-    if (firstInvalid) {
-      // 빠진 칸으로 옮겨 바로 고칠 수 있게 한다(버튼을 비활성으로 두지 않는다).
-      const refs = {
-        amount: amountRef,
-        productName: productNameRef,
-        customerName: customerNameRef,
-        customerPhone: customerPhoneRef,
-      }
-      refs[firstInvalid].current?.focus()
-      return
-    }
-    setSendError(null)
-    setConfirmOpen(true)
-  }
+  const submit = handleSubmit(
+    () => {
+      setSendError(null)
+      setConfirmOpen(true)
+    },
+    (invalid) => {
+      // 빠진 칸(입력 순서상 첫 칸)으로 옮겨 바로 고칠 수 있게 한다(버튼을 비활성으로 두지 않는다).
+      const first = FIELD_ORDER.find((field) => invalid[field])
+      if (first) setFocus(first)
+    },
+  )
 
   const confirmSend = () => {
-    if (send.isPending || amount === null) return
+    const values = getValues()
+    if (send.isPending || values.amount === null) return
     setSendError(null)
     send.mutate(
       {
         channel,
         merchantId: merchant.merchantId,
-        productName: productName.trim(),
-        amount,
-        customerName: customerName.trim(),
-        customerPhone: toPhoneDigits(customerPhone),
+        productName: values.productName.trim(),
+        amount: values.amount,
+        customerName: values.customerName.trim(),
+        customerPhone: toPhoneDigits(values.customerPhone),
       },
       // 성공·실패 모두 관찰자 상태의 variables(성명·번호 원문)를 바로 비운다(gcTime 0과 함께, 훅 주석 참고).
       { onSettled: () => send.reset() },
@@ -167,69 +183,64 @@ export function PaymentRequestForm({
         <SendingMerchantCard merchant={merchant} onChange={onChangeMerchant} />
 
         <Section>
-          <HeroAmountField
-            ref={amountRef}
-            label={t('paylink.form.amount')}
-            value={amount}
-            error={errors.amount}
-            onValueChange={(next) => {
-              setAmount(next)
-              setFieldError('amount', undefined)
-            }}
-            onBlur={onBlur('amount')}
+          <Controller
+            control={control}
+            name="amount"
+            render={({ field }) => (
+              <HeroAmountField
+                ref={field.ref}
+                label={t('paylink.form.amount')}
+                value={field.value}
+                error={errors.amount?.message}
+                onValueChange={field.onChange}
+                onBlur={field.onBlur}
+              />
+            )}
           />
         </Section>
 
         <Section title={t('paylink.form.section.payment')}>
           <TextField
-            ref={productNameRef}
+            {...register('productName')}
             label={t('paylink.form.productName')}
             placeholder={t('paylink.form.productPlaceholder')}
-            value={productName}
             maxLength={PAYMENT_REQUEST_LIMITS.productNameMax}
             autoComplete="off"
             enterKeyHint="next"
-            error={errors.productName}
-            onChange={(event) => {
-              setProductName(event.target.value)
-              setFieldError('productName', undefined)
-            }}
-            onBlur={onBlur('productName')}
+            error={errors.productName?.message}
           />
         </Section>
 
         <Section title={t('paylink.form.section.customer')}>
           <div className="flex flex-col gap-5">
             <TextField
-              ref={customerNameRef}
+              {...register('customerName')}
               label={t('paylink.form.customerName')}
-              value={customerName}
               maxLength={PAYMENT_REQUEST_LIMITS.customerNameMax}
               autoComplete="off"
               enterKeyHint="next"
-              error={errors.customerName}
-              onChange={(event) => {
-                setCustomerName(event.target.value)
-                setFieldError('customerName', undefined)
-              }}
-              onBlur={onBlur('customerName')}
+              error={errors.customerName?.message}
             />
-            <TextField
-              ref={customerPhoneRef}
-              label={t('paylink.form.customerPhone')}
-              type="tel"
-              inputMode="tel"
-              autoComplete="off"
-              enterKeyHint="done"
-              placeholder="010-0000-0000"
-              hint={t('paylink.form.phoneHint')}
-              value={customerPhone}
-              error={errors.customerPhone}
-              onChange={(event) => {
-                setCustomerPhone(formatPhoneInput(event.target.value))
-                setFieldError('customerPhone', undefined)
-              }}
-              onBlur={onBlur('customerPhone')}
+            <Controller
+              control={control}
+              name="customerPhone"
+              render={({ field }) => (
+                <TextField
+                  ref={field.ref}
+                  name={field.name}
+                  label={t('paylink.form.customerPhone')}
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="off"
+                  enterKeyHint="done"
+                  placeholder="010-0000-0000"
+                  hint={t('paylink.form.phoneHint')}
+                  value={field.value}
+                  error={errors.customerPhone?.message}
+                  onChange={(event) => field.onChange(formatPhoneInput(event.target.value))}
+                  onBlur={field.onBlur}
+                />
+              )}
             />
           </div>
         </Section>
@@ -242,7 +253,7 @@ export function PaymentRequestForm({
       </PageContent>
 
       <BottomActionBar liftAboveKeyboard>
-        <Button size="lg" className="w-full" onClick={submit}>
+        <Button size="lg" className="w-full" onClick={() => void submit()}>
           {t(config.sendKey)}
         </Button>
       </BottomActionBar>
