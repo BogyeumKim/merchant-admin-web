@@ -41,7 +41,7 @@ export type MerchantSearchProps = {
   leadingRow?: ReactNode
   /**
    * 검색칸을 붙일 위치와 바탕. 검색칸은 목록을 내려도 위에 붙어 있다(긴 목록에서 다시 찾기 쉽게).
-   * 기본 `top-0 bg-card`(시트 본문). 상세 화면 헤더 아래면 `top-14 bg-background`.
+   * 기본 `top-0 bg-card`(시트 본문). 상세 화면 헤더 아래면 `${BELOW_PAGE_HEADER_CLASS} bg-background`(`shared/ui/page`, 바 높이를 따른다).
    */
   stickyClassName?: string
   /** 시트 본문처럼 자기 스크롤 칸 안에 둘 때 그 칸(무한 스크롤 미리 불러오기 기준). 화면 스크롤이면 생략. */
@@ -60,7 +60,7 @@ export type MerchantSearchProps = {
  * - 상태: 첫 로딩 스켈레톤 → "전체/검색 결과 N곳" → 목록(50개씩) → 하단(추가 로딩·재시도·끝). 결과 없음·전체 실패도 여기서 그린다.
  * - 일치한 글자는 굵게(색이 아닌 굵기로) 보여 준다.
  *
- * 예(페이지): `<MerchantSearch feature="smsRequest" stickyClassName="top-14 bg-background" onSelect={(m) => go(m.merchantId)} />`
+ * 예(페이지): `<MerchantSearch feature="smsRequest" stickyClassName={`${BELOW_PAGE_HEADER_CLASS} bg-background`} onSelect={(m) => go(m.merchantId)} />`
  * 예(시트):  `<MerchantSearch selectedId={value} onSelect={setValue} scrollRoot={bodyRef} leadingRow={allRow} />`
  *
  * 가상 스크롤은 쓰지 않는다: 50개씩 쌓이고 보통은 검색으로 좁히므로 행 수가 수백을 넘기 어렵다. 대신 화면 밖 행은
@@ -139,7 +139,11 @@ export function MerchantResults({
   const trimmed = keyword.trim()
   const debounced = useDebouncedValue(trimmed, SEARCH_DEBOUNCE_MS)
   const query = useMerchantSearchData(merchantSearchFilters(feature, debounced))
-  const searching = debounced !== ''
+  // 지금 보이는 목록이 어느 검색어의 결과인지. 새 결과를 받는 동안(placeholder)은 이전 목록이 남으므로 "전체/검색 결과 N곳" 줄·
+  // 빈 상태 문장·글자 강조는 입력값이 아니라 보이는 목록을 따른다(검색 전 "전체 22곳"이 "검색 결과 22곳"으로 잠깐 바뀌어 읽히지 않게).
+  const [shownKeyword, setShownKeyword] = useState(debounced)
+  if (query.data && !query.isPlaceholderData && shownKeyword !== debounced) setShownKeyword(debounced)
+  const searching = shownKeyword !== ''
 
   if (query.isPending) return <ListSkeleton rows={6} />
   if (query.isError && !query.data) {
@@ -181,7 +185,9 @@ export function MerchantResults({
         <Card padding="none">
           <EmptyState
             icon={SearchX}
-            title={searching ? t('merchant.search.noMatch', { keyword: debounced }) : t('merchant.search.emptyTitle')}
+            title={
+              searching ? t('merchant.search.noMatch', { keyword: shownKeyword }) : t('merchant.search.emptyTitle')
+            }
             description={
               searching ? t(feature ? 'merchant.search.noMatchFeatureHint' : 'merchant.search.noMatchHint') : undefined
             }
@@ -200,7 +206,7 @@ export function MerchantResults({
               <li key={merchant.merchantId} className="[contain-intrinsic-size:auto_4.5rem] [content-visibility:auto]">
                 <MerchantRow
                   merchant={merchant}
-                  keyword={debounced}
+                  keyword={shownKeyword}
                   selectedId={selectedId}
                   onSelect={() => onSelect(merchant)}
                 />
