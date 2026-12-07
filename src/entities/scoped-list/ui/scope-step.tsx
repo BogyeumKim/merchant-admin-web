@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent, type RefObject } from 'react'
+import { useRef, useState, type RefObject } from 'react'
 import { Check, ChevronLeft } from 'lucide-react'
 
 import {
@@ -25,6 +25,11 @@ import { ValueUnavailable } from '@/shared/ui/value-unavailable'
 import { ListRow, RowList } from '@/shared/ui/list-row'
 import { SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/shared/ui/sheet'
 import { ListSkeleton } from '@/shared/ui/skeleton'
+import { PillTabsList, PillTabsTrigger } from '@/shared/ui/pill-tabs'
+import { Tabs, TabsContent } from '@/shared/ui/tabs'
+
+/** 목록 자리 여백. 단계 탭 패널(TabsContent)은 원본이 글자를 text-sm으로 줄이므로 시트 본문 크기로 되돌린다. */
+const LIST_AREA_CLASS = 'px-4 pt-1 pb-4 text-base'
 
 const LEVEL_LABEL = {
   l1: 'txList.level.l1',
@@ -75,19 +80,15 @@ export function ScopeStep({ levels, value, titleRef, onBack, onDone }: ScopeStep
   const parent = trail.filter((item) => levels.indexOf(item.level) < tab).at(-1)
   const searching = keyword.trim() !== ''
   const showMerchantResults = searching || (level === 'mid' && !parent)
+  const showTabs = levels.length > 1 && !searching
 
+  // 탭 클릭·방향키(Radix Tabs가 포커스를 옮기고 고른다)와 항목을 골라 다음 단계로 넘어갈 때 모두 여기로 온다.
   const moveTab = (next: number, focus = false) => {
     setTab(next)
     const el = tabRefs.current[next]
     // 탭 줄은 가로로만 넘어간다. 고른 탭이 보이도록 탭 줄 안에서만 스크롤한다.
     el?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
     if (focus) el?.focus()
-  }
-  const onTabKey = (event: KeyboardEvent) => {
-    const delta = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0
-    if (delta === 0) return
-    event.preventDefault()
-    moveTab((tab + delta + levels.length) % levels.length, true)
   }
 
   const chooseMerchant = (merchant: MerchantListItem) =>
@@ -108,6 +109,32 @@ export function ScopeStep({ levels, value, titleRef, onBack, onDone }: ScopeStep
 
   const allName = parent ? t('txList.scope.allUnder', { name: parent.name }) : t('txList.scope.all')
   const allSelected = parent ? draft?.level === parent.level && draft.id === parent.id : draft === null
+
+  const list = showMerchantResults ? (
+    <MerchantResults
+      keyword={keyword}
+      selectedId={draft?.level === 'mid' ? draft.id : null}
+      onSelect={chooseMerchant}
+      scrollRoot={bodyRef}
+      // 본문 px-4 + px-2 = 머리 글자(px-6)와 같은 24px.
+      countClassName="px-2"
+      leadingRow={
+        <li>
+          <ScopeOption name={allName} selected={allSelected} onPress={chooseAll} />
+        </li>
+      }
+    />
+  ) : (
+    <LevelList
+      level={level}
+      parent={parent}
+      draft={draft}
+      allName={allName}
+      allSelected={allSelected}
+      onChooseAll={chooseAll}
+      onChoose={choose}
+    />
+  )
 
   return (
     <>
@@ -133,76 +160,50 @@ export function ScopeStep({ levels, value, titleRef, onBack, onDone }: ScopeStep
       </SheetHeader>
 
       <div ref={bodyRef} className="@container min-h-0 flex-1 overflow-y-auto overscroll-contain">
-        {/*
-          지금 고른 범위·검색칸·단계 탭은 기본 글자 크기에서만 목록을 내려도 시트 위에 붙어 있다.
-          큰 글씨에서는 이 머리가 시트 대부분을 차지하므로 고정을 풀고 목록과 함께 스크롤한다.
-          판단은 공용 ListRow처럼 컨테이너 폭을 rem으로 잰다(글자가 커질수록 같은 화면도 rem으로는 좁아진다).
-          375px 화면에서 기본(100%)은 23.4rem, 112.5%부터 22rem 아래.
-        */}
-        <div className="top-0 z-[5] flex flex-col gap-3 bg-card px-6 pb-3 @min-[22rem]:sticky">
-          <p className="text-sm break-words text-muted-foreground" aria-live="polite">
-            {t('txList.scope.current', { name: draft?.name ?? t('txList.scope.all') })}
-          </p>
-          <MerchantSearchField value={keyword} onChange={setKeyword} />
-          {levels.length > 1 && !searching && (
-            // 탭은 줄바꿈하지 않고 탭 줄 안에서만 가로로 넘어간다(페이지 가로 스크롤 없음). 방향키로 옮긴다.
-            <div
-              role="tablist"
-              aria-label={t('txList.scope.tabs')}
-              className="flex [scrollbar-width:none] gap-1 overflow-x-auto rounded-full bg-secondary p-1"
-            >
-              {levels.map((item, index) => (
-                <button
-                  key={item}
-                  ref={(node) => {
-                    tabRefs.current[index] = node
-                  }}
-                  type="button"
-                  role="tab"
-                  aria-selected={index === tab}
-                  tabIndex={index === tab ? 0 : -1}
-                  onClick={() => moveTab(index)}
-                  onKeyDown={onTabKey}
-                  className={cn(
-                    'min-h-11 flex-1 shrink-0 rounded-full px-4 text-sm font-semibold whitespace-nowrap transition-colors outline-none',
-                    // 선택 탭은 칩과 같은 중립 강조(ink 채움): 라이트·다크 모두 바탕(secondary)과 3:1 이상.
-                    index === tab ? 'bg-ink text-card' : 'text-muted-foreground hover:text-foreground',
-                  )}
-                >
-                  {t(LEVEL_LABEL[item])}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+        {/* 단계 탭(머리)과 그 패널(목록)을 함께 감싼다. 원본 Tabs의 세로 flex·간격은 풀어 배치를 그대로 둔다. */}
+        <Tabs
+          value={level}
+          onValueChange={(next) => moveTab(levels.findIndex((item) => item === next))}
+          className="block"
+        >
+          {/*
+            지금 고른 범위·검색칸·단계 탭은 기본 글자 크기에서만 목록을 내려도 시트 위에 붙어 있다.
+            큰 글씨에서는 이 머리가 시트 대부분을 차지하므로 고정을 풀고 목록과 함께 스크롤한다.
+            판단은 공용 ListRow처럼 컨테이너 폭을 rem으로 잰다(글자가 커질수록 같은 화면도 rem으로는 좁아진다).
+            375px 화면에서 기본(100%)은 23.4rem, 112.5%부터 22rem 아래.
+          */}
+          <div className="top-0 z-[5] flex flex-col gap-3 bg-card px-6 pb-3 @min-[22rem]:sticky">
+            <p className="text-sm break-words text-muted-foreground" aria-live="polite">
+              {t('txList.scope.current', { name: draft?.name ?? t('txList.scope.all') })}
+            </p>
+            <MerchantSearchField value={keyword} onChange={setKeyword} />
+            {showTabs && (
+              // 탭은 줄바꿈하지 않고 탭 줄 안에서만 가로로 넘어간다(페이지 가로 스크롤 없음).
+              <PillTabsList aria-label={t('txList.scope.tabs')}>
+                {levels.map((item, index) => (
+                  <PillTabsTrigger
+                    key={item}
+                    value={item}
+                    ref={(node) => {
+                      tabRefs.current[index] = node
+                    }}
+                  >
+                    {t(LEVEL_LABEL[item])}
+                  </PillTabsTrigger>
+                ))}
+              </PillTabsList>
+            )}
+          </div>
 
-        <div className="px-4 pt-1 pb-4">
-          {showMerchantResults ? (
-            <MerchantResults
-              keyword={keyword}
-              selectedId={draft?.level === 'mid' ? draft.id : null}
-              onSelect={chooseMerchant}
-              scrollRoot={bodyRef}
-              // 본문 px-4 + px-2 = 머리 글자(px-6)와 같은 24px.
-              countClassName="px-2"
-              leadingRow={
-                <li>
-                  <ScopeOption name={allName} selected={allSelected} onPress={chooseAll} />
-                </li>
-              }
-            />
+          {showTabs ? (
+            // 단계 탭의 패널. 안에 고를 행이 있으므로 패널 자체는 Tab 순서에 넣지 않는다(바꾸기 전과 같은 Tab 순서).
+            <TabsContent value={level} tabIndex={-1} className={LIST_AREA_CLASS}>
+              {list}
+            </TabsContent>
           ) : (
-            <LevelList
-              level={level}
-              parent={parent}
-              draft={draft}
-              allName={allName}
-              allSelected={allSelected}
-              onChooseAll={chooseAll}
-              onChoose={choose}
-            />
+            <div className={LIST_AREA_CLASS}>{list}</div>
           )}
-        </div>
+        </Tabs>
       </div>
 
       <SheetFooter className={SHEET_FOOTER_CLASS}>

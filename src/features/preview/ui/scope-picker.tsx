@@ -1,11 +1,12 @@
-import { useRef, useState, type KeyboardEvent } from 'react'
+import { useRef, useState } from 'react'
 import { Check } from 'lucide-react'
 
-import { cn } from '@/shared/lib/utils'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { ListRow, RowList } from '@/shared/ui/list-row'
+import { PillTabsList, PillTabsTrigger } from '@/shared/ui/pill-tabs'
+import { Tabs, TabsContent } from '@/shared/ui/tabs'
 
 import { LEVEL_LABELS, type Scenario } from '../scenarios'
 import { resolveScope, stepItems, type ScopePath } from '../scope'
@@ -35,6 +36,7 @@ export function ScopePicker({ scenario, value, onDone }: ScopePickerProps) {
   const level = scenario.levels[tab] ?? 'mid'
   const isLeaf = tab === scenario.levels.length - 1
   const searching = keyword.trim() !== ''
+  const showTabs = scenario.levels.length > 1 && !searching
   // 위 단계(총판·대리점·딜러)는 몇 개뿐이라 경로 데이터로 그리고, 가맹점(맨 아래 단계·검색)은 서버 검색 + 무한 스크롤.
   const stepList = isLeaf || searching ? [] : stepItems(scenario, draft, tab)
   const nodeSelected = draft.nodes.length > tab ? draft.nodes.slice(0, tab + 1).join('-') : null
@@ -58,97 +60,90 @@ export function ScopePicker({ scenario, value, onDone }: ScopePickerProps) {
     el?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
     if (focus) el?.focus()
   }
-  const onTabKey = (event: KeyboardEvent) => {
-    const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0
-    if (step === 0) return
-    event.preventDefault()
-    moveTab((tab + step + scenario.levels.length) % scenario.levels.length, true)
-  }
+
+  const list =
+    isLeaf || searching ? (
+      <MerchantResults
+        filters={{ scenarioId: scenario.id, nodes: searching ? [] : draft.nodes }}
+        keyword={keyword}
+        action={{ kind: 'select', selectedMid: draft.mid, onSelect: (merchant) => chooseMerchant(merchant.mid) }}
+        leadingRow={
+          <li>
+            <ScopeOption name="전체 가맹점" selected={draft.mid === null} onPress={chooseAll} />
+          </li>
+        }
+      />
+    ) : (
+      <Card padding="list" role="group" aria-label={`${LEVEL_LABELS[level]} 목록`}>
+        <RowList inset="none">
+          <li>
+            <ScopeOption
+              name={`전체 ${LEVEL_LABELS[level]}`}
+              sub={`${stepList.reduce((sum, item) => sum + item.count, 0).toLocaleString('ko-KR')}곳`}
+              selected={nodeSelected === null}
+              onPress={chooseAll}
+            />
+          </li>
+          {stepList.map((item) => (
+            <li key={item.id}>
+              <ScopeOption
+                name={item.name}
+                sub={`${item.count.toLocaleString('ko-KR')}곳`}
+                selected={item.id === nodeSelected}
+                drill
+                onPress={() => chooseNode(item.id)}
+              />
+            </li>
+          ))}
+        </RowList>
+      </Card>
+    )
 
   return (
     <>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-        {/* 검색칸·단계 탭은 목록을 내려도 시트 위에 붙어 있다. */}
-        <div className="sticky top-0 z-[5] flex flex-col gap-3 bg-card px-6 pb-3">
-          <p className="text-sm text-muted-foreground tabular-nums">
-            {[...crumbs, `${scope.merchants.length.toLocaleString('ko-KR')}곳`].filter(Boolean).join(' › ')}
-          </p>
-          <MerchantSearchField value={keyword} onChange={setKeyword} />
-          {scenario.levels.length > 1 && !searching && (
-            <div className="flex flex-col gap-1.5">
-              {/* 탭은 줄바꿈하지 않고 탭 줄 안에서만 가로로 넘어간다(페이지 가로 스크롤 없음). 방향키로 옮긴다. */}
-              <div
-                role="tablist"
-                aria-label="찾는 단계"
-                className="flex [scrollbar-width:none] gap-1 overflow-x-auto rounded-full bg-secondary p-1"
-              >
-                {scenario.levels.map((item, index) => (
-                  <button
-                    key={item}
-                    ref={(node) => {
-                      tabRefs.current[index] = node
-                    }}
-                    type="button"
-                    role="tab"
-                    aria-selected={index === tab}
-                    tabIndex={index === tab ? 0 : -1}
-                    onClick={() => moveTab(index)}
-                    onKeyDown={onTabKey}
-                    className={cn(
-                      'min-h-11 flex-1 shrink-0 rounded-full px-4 text-sm font-semibold whitespace-nowrap transition-colors outline-none',
-                      // 선택 탭은 칩과 같은 중립 강조(ink 채움): 라이트·다크 모두 바탕(secondary)과 3:1 이상.
-                      index === tab ? 'bg-ink text-card' : 'text-muted-foreground hover:text-foreground',
-                    )}
-                  >
-                    {LEVEL_LABELS[item]}
-                  </button>
-                ))}
+        <Tabs
+          value={level}
+          onValueChange={(next) => moveTab(scenario.levels.findIndex((item) => item === next))}
+          className="block"
+        >
+          {/* 검색칸·단계 탭은 목록을 내려도 시트 위에 붙어 있다. */}
+          <div className="sticky top-0 z-[5] flex flex-col gap-3 bg-card px-6 pb-3">
+            <p className="text-sm text-muted-foreground tabular-nums">
+              {[...crumbs, `${scope.merchants.length.toLocaleString('ko-KR')}곳`].filter(Boolean).join(' › ')}
+            </p>
+            <MerchantSearchField value={keyword} onChange={setKeyword} />
+            {showTabs && (
+              <div className="flex flex-col gap-1.5">
+                {/* 탭은 줄바꿈하지 않고 탭 줄 안에서만 가로로 넘어간다(페이지 가로 스크롤 없음). 방향키는 Radix Tabs가 맡는다. */}
+                <PillTabsList aria-label="찾는 단계">
+                  {scenario.levels.map((item, index) => (
+                    <PillTabsTrigger
+                      key={item}
+                      value={item}
+                      ref={(node) => {
+                        tabRefs.current[index] = node
+                      }}
+                    >
+                      {LEVEL_LABELS[item]}
+                    </PillTabsTrigger>
+                  ))}
+                </PillTabsList>
+                <p className="flex flex-wrap items-center gap-1 px-1 text-xs text-muted-foreground">
+                  <Badge>참고안</Badge> 단계 이름은 기존 앱 이름표를 따랐어요
+                </p>
               </div>
-              <p className="flex flex-wrap items-center gap-1 px-1 text-xs text-muted-foreground">
-                <Badge>참고안</Badge> 단계 이름은 기존 앱 이름표를 따랐어요
-              </p>
-            </div>
-          )}
-        </div>
+            )}
+          </div>
 
-        <div className="px-4 pt-1 pb-4">
-          {isLeaf || searching ? (
-            <MerchantResults
-              filters={{ scenarioId: scenario.id, nodes: searching ? [] : draft.nodes }}
-              keyword={keyword}
-              action={{ kind: 'select', selectedMid: draft.mid, onSelect: (merchant) => chooseMerchant(merchant.mid) }}
-              leadingRow={
-                <li>
-                  <ScopeOption name="전체 가맹점" selected={draft.mid === null} onPress={chooseAll} />
-                </li>
-              }
-            />
+          {showTabs ? (
+            <TabsContent value={level} tabIndex={-1} className="px-4 pt-1 pb-4 text-base">
+              {list}
+            </TabsContent>
           ) : (
-            <Card padding="list" role="group" aria-label={`${LEVEL_LABELS[level]} 목록`}>
-              <RowList inset="none">
-                <li>
-                  <ScopeOption
-                    name={`전체 ${LEVEL_LABELS[level]}`}
-                    sub={`${stepList.reduce((sum, item) => sum + item.count, 0).toLocaleString('ko-KR')}곳`}
-                    selected={nodeSelected === null}
-                    onPress={chooseAll}
-                  />
-                </li>
-                {stepList.map((item) => (
-                  <li key={item.id}>
-                    <ScopeOption
-                      name={item.name}
-                      sub={`${item.count.toLocaleString('ko-KR')}곳`}
-                      selected={item.id === nodeSelected}
-                      drill
-                      onPress={() => chooseNode(item.id)}
-                    />
-                  </li>
-                ))}
-              </RowList>
-            </Card>
+            <div className="px-4 pt-1 pb-4">{list}</div>
           )}
-        </div>
+        </Tabs>
       </div>
 
       <SheetFooter className="border-t px-6">
