@@ -18,7 +18,7 @@ import { BottomActionBar } from '@/shared/ui/bottom-action-bar'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { Notice } from '@/shared/ui/notice'
-import { Page, PageContent, PageHeader } from '@/shared/ui/page'
+import { BELOW_PAGE_HEADER_CLASS, Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { RefreshStatus } from '@/shared/ui/refresh-status'
 import { ListSkeleton } from '@/shared/ui/skeleton'
 import { ValueUnavailable } from '@/shared/ui/value-unavailable'
@@ -189,7 +189,11 @@ function MerchantStep({
         <h2 className="text-2xl font-bold tracking-tight">{t('paylink.picker.title')}</h2>
         <p className="text-sm text-muted-foreground">{t(`paylink.picker.description.${channel}`)}</p>
       </div>
-      <MerchantSearch feature={feature} onSelect={onSelect} stickyClassName="top-14 bg-background" />
+      <MerchantSearch
+        feature={feature}
+        onSelect={onSelect}
+        stickyClassName={`${BELOW_PAGE_HEADER_CLASS} bg-background`}
+      />
     </PageContent>
   )
 }

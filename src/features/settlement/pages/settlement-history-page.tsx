@@ -30,7 +30,7 @@ import { Card } from '@/shared/ui/card'
 import { scrollToDateGroup } from '@/shared/ui/day-grouped-list'
 import { usePaneLink } from '@/shared/ui/list-detail'
 import { Notice } from '@/shared/ui/notice'
-import { Page, PageContent, PageHeader } from '@/shared/ui/page'
+import { BELOW_PAGE_HEADER_CLASS, Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { Tabs, TabsContent } from '@/shared/ui/tabs'
 
 import { SETTLEMENT_LIST_KINDS } from '../list/list-kinds'
@@ -105,9 +105,9 @@ export function SettlementHistoryPage() {
   return (
     <Page>
       <PageHeader title={t(KIND.title)} backTo="/settlement" />
-      {/* 날짜를 누르면 그 묶음으로 스크롤한다: 위에 붙은 바(56)·상태 탭·여백(12)만큼 띄워 머리가 가려지지 않게.
+      {/* 날짜를 누르면 그 묶음으로 스크롤한다: 위에 붙은 바(잰 높이 `--page-header-height`, 기본 56)·상태 탭·여백(12)만큼 띄워 머리가 가려지지 않게.
           상태 탭 높이는 글자를 따라 커진다(위아래 여백 16 + 밑줄 2 + 본문 한 줄, 최소 44): 200%면 66이라 고정 112로는 머리가 가렸다. */}
-      <PageContent className="[&_[data-date-key]]:scroll-mt-[calc(68px+max(44px,18px+var(--text-base--line-height)))]">
+      <PageContent className="[&_[data-date-key]]:scroll-mt-[calc(var(--page-header-height,56px)+12px+max(44px,18px+var(--text-base--line-height)))]">
         {!topPending && holdCount > 0 && <HoldNotice count={holdCount} />}
 
         {month !== null && (
@@ -129,8 +129,8 @@ export function SettlementHistoryPage() {
           }}
           className="gap-6"
         >
-          {/* 위 바(PageHeader, top-14) 아래에 붙인다: 거래 탭 가맹점 검색과 같은 sticky 방식(바탕을 화면 가장자리까지). */}
-          <div className="sticky top-14 z-[5] -mx-gutter bg-background px-gutter">
+          {/* 위 바(PageHeader) 아래에 붙인다(바 높이를 따른다, `BELOW_PAGE_HEADER_CLASS`): 거래 탭 가맹점 검색과 같은 sticky 방식(바탕을 화면 가장자리까지). */}
+          <div className={cn('sticky z-[5] -mx-gutter bg-background px-gutter', BELOW_PAGE_HEADER_CLASS)}>
             <LineTabsList aria-label={t('settle.cal.tabs')}>
               {tabs.map((value) => (
                 <LineTabsTrigger key={value} value={value}>
