@@ -87,7 +87,7 @@ function RecentDocuments() {
   return (
     <Section title={t('doc.recent')} padding={query.isSuccess && query.data.items.length > 0 ? 'list' : 'none'}>
       {query.isPending ? (
-        <ListSkeleton rows={3} />
+        <ListSkeleton rows={3} value={false} />
       ) : query.data.items.length === 0 ? (
         <EmptyState icon={FileText} title={t('doc.recentEmpty')} />
       ) : (

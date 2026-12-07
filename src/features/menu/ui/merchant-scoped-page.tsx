@@ -44,7 +44,7 @@ export function MerchantScopedPage({ title, basePath, Detail, DetailSkeleton }: 
         {error ? (
           <Unavailable updatedAt={updatedAt} refreshing={refreshing} onRefresh={refetch} />
         ) : !scope ? (
-          <ListSkeleton rows={3} icon={false} />
+          <ListSkeleton rows={3} icon={false} value={false} />
         ) : scope.selectable ? (
           <MerchantList basePath={basePath} />
         ) : (

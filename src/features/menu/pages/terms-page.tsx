@@ -27,7 +27,7 @@ export function TermsPage() {
           {t('terms.sample.body')}
         </Notice>
         {query.isPending ? (
-          <ListSkeleton rows={3} icon={false} />
+          <ListSkeleton rows={3} icon={false} value={false} />
         ) : query.isError ? (
           // 못 불러와도 목록 자리는 그대로: 위 상태 줄 + 줄 모양에 "-"(오류 화면으로 바꾸지 않는다).
           <>

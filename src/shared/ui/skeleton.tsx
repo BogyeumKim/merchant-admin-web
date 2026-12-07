@@ -39,10 +39,23 @@ export function SkeletonText({ size = 'base', className }: { size?: keyof typeof
 
 /**
  * 목록 첫 로딩(`isPending`): 실제 `ListRow`에 자리표시를 채워 그린다(제목 base · 보조 줄 sm · 오른쪽 값 base).
+ * 실제 행에 없는 칸(아이콘·보조 줄·오른쪽 값)은 끈다: 없는 값 막대가 보였다가 사라지면 내용과 모양이 달라 보인다.
  * 행 여백·최소 높이·큰 글씨의 좁은 행 배치(아이콘 숨김, 값이 제목 아래로)가 실제 행과 같아 데이터가 와도 자리가 흔들리지 않는다.
  * 캐시가 있으면 TanStack Query가 바로 데이터를 주므로 다시 들어올 때는 보이지 않는다.
  */
-export function ListSkeleton({ rows = 5, icon = true }: { rows?: number; icon?: boolean }) {
+export function ListSkeleton({
+  rows = 5,
+  icon = true,
+  description = true,
+  value = true,
+}: {
+  rows?: number
+  icon?: boolean
+  /** 실제 행에 보조 줄이 없으면 false(FAQ 질문 줄). */
+  description?: boolean
+  /** 실제 행에 오른쪽 값이 없으면 false(공지·약관·가맹점 목록처럼 제목 + 보조 줄 + 화살표). */
+  value?: boolean
+}) {
   const t = useT()
   return (
     <div role="status" aria-busy>
@@ -54,8 +67,8 @@ export function ListSkeleton({ rows = 5, icon = true }: { rows?: number; icon?: 
               <ListRow
                 leading={icon ? <Skeleton className="size-10" /> : undefined}
                 title={<SkeletonText className="w-36" />}
-                description={<SkeletonText size="sm" className="w-24" />}
-                value={<SkeletonText className="w-16" />}
+                description={description ? <SkeletonText size="sm" className="w-24" /> : undefined}
+                value={value ? <SkeletonText className="w-16" /> : undefined}
               />
             </li>
           ))}

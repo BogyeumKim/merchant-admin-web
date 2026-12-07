@@ -26,7 +26,7 @@ export function NoticesPage() {
       <PageHeader title={t('menu.notices')} backTo="/menu" />
       <PageContent>
         {query.isPending ? (
-          <ListSkeleton icon={false} />
+          <ListSkeleton icon={false} value={false} />
         ) : query.isError && notices.length === 0 ? (
           // 못 불러와도 목록 자리는 그대로: 위 상태 줄 + 줄 모양에 "-"(오류 화면으로 바꾸지 않는다).
           <>

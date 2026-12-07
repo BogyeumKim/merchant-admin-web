@@ -145,7 +145,7 @@ export function MerchantResults({
   if (query.data && !query.isPlaceholderData && shownKeyword !== debounced) setShownKeyword(debounced)
   const searching = shownKeyword !== ''
 
-  if (query.isPending) return <ListSkeleton rows={6} />
+  if (query.isPending) return <ListSkeleton rows={6} value={false} />
   if (query.isError && !query.data) {
     // 못 불러와도 목록 자리는 그대로: "N곳" 줄 자리에 "불러오지 못했어요 ↻" + 줄 모양에 "-".
     return (
