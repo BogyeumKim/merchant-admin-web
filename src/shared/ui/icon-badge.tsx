@@ -49,7 +49,8 @@ const KNOCKOUT_STROKE_WIDTH = 2
  * - tone: 연한 범주 면 + 진한 범주 글리프(SOL 메뉴 바로가기·토스 홈과 같은 꼴). 범주색 채움 + 흰 글리프는 한 목록에
  *   색 타일이 꽉 차 보여 주 버튼(빨강 채움)과 시선을 다툰다.
  * - muted(막힌 메뉴): tone과 상관없이 무채색 면 + 흐린 글리프(아이콘만 흐림. 범주색을 남기면 쓸 수 있어 보인다).
- * 넓은 창에서 선택한 행(`aria-current="page"`)은 바탕이 muted라 타일이 사라지므로 그 안에서는 카드 바탕으로 바꿔 타일을 남긴다.
+ * 넓은 창에서 선택한 행(`aria-current="page"`)과 고른 토글 줄(`data-state="on"`, 알림 분류 팝오버)은 바탕이 muted라 타일이 사라지므로
+ * 그 안에서는 카드 바탕으로 바꿔 타일을 남긴다.
  * 범주 면도 muted와 대비가 1.0~1.1이라 같은 규칙을 쓴다(글리프/흰 카드 대비 5.2 이상이라 범주색은 글리프로 남는다).
  */
 export function IconBadge({
@@ -68,7 +69,7 @@ export function IconBadge({
       className={cn(
         'inline-grid size-10 shrink-0 place-items-center rounded-md bg-(--badge-surface)',
         colors.surface,
-        'in-[[aria-current=page]]:[--badge-surface:var(--color-card)]',
+        'in-[[aria-current=page]]:[--badge-surface:var(--color-card)] in-[[data-state=on]]:[--badge-surface:var(--color-card)]',
       )}
       data-slot="icon-badge"
     >
