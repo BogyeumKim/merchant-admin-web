@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router'
 
 import { tryAcquireNavigation } from '@/shared/lib/navigation-lock'
 import { HeroAmountField } from '@/shared/ui/amount-field'
+import { BottomActionBar } from '@/shared/ui/bottom-action-bar'
 import { Button } from '@/shared/ui/button'
 import { Card, Section } from '@/shared/ui/card'
 import { IconBadge } from '@/shared/ui/icon-badge'
@@ -11,7 +12,6 @@ import { Notice } from '@/shared/ui/notice'
 import { PageContent, PageHeader } from '@/shared/ui/page'
 import { TextField } from '@/shared/ui/text-field'
 
-import { useKeyboardInset } from '../lib/use-keyboard-inset'
 import { previewPath, type PreviewFeature, type Scenario } from '../scenarios'
 import { allMerchants, scopedFeature, usableMerchants, type DummyMerchant, type ScopeData } from '../scope'
 import { MerchantResults, MerchantSearchField } from '../ui/merchant-search'
@@ -131,7 +131,6 @@ type RequestFormProps = {
 function RequestForm({ title, sendLabel, merchant, changeTo, backTo }: RequestFormProps) {
   const [amount, setAmount] = useState<number | null>(null)
   const [tried, setTried] = useState(false)
-  const keyboardInset = useKeyboardInset()
 
   return (
     <>
@@ -192,15 +191,11 @@ function RequestForm({ title, sendLabel, merchant, changeTo, backTo }: RequestFo
         )}
       </PageContent>
 
-      {/* 공용 BottomActionBar와 같은 모양 + 키보드 높이만큼 올리기(iOS). */}
-      <div
-        className="sticky z-10 mt-auto flex flex-col gap-2 bg-background px-gutter pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]"
-        style={{ bottom: keyboardInset }}
-      >
+      <BottomActionBar liftAboveKeyboard>
         <Button size="lg" className="w-full" onClick={() => setTried(true)}>
           {sendLabel}
         </Button>
-      </div>
+      </BottomActionBar>
     </>
   )
 }
