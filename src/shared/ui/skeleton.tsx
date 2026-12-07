@@ -2,14 +2,44 @@ import { useT } from '@/shared/i18n'
 import { cn } from '@/shared/lib/utils'
 
 import { Card } from './card'
+import { ListRow, RowList } from './list-row'
 
-/** 자리표시 막대. 크기는 rem 클래스로 준다(글자가 커지면 같이 커진다). 움직임 줄이기 설정이면 깜빡이지 않는다. */
+/**
+ * 글자가 아닌 것의 자리표시(아이콘 타일·아바타 원·구분선·차트 영역). 크기는 px 단계 클래스(`size-10`, `h-px`)로 준다:
+ * 아이콘·여백처럼 큰 글씨에서도 그대로다. 글자 줄을 대신할 때는 `SkeletonText`를 쓴다(글자와 같이 커져야 로딩 뒤 자리가 같다).
+ * 움직임 줄이기 설정이면 깜빡이지 않는다.
+ */
 export function Skeleton({ className }: { className?: string }) {
   return <div aria-hidden className={cn('rounded-md bg-muted motion-safe:animate-pulse', className)} />
 }
 
+/** 앱 글자 단계(index.css). xl은 쓰지 않는다. */
+const TEXT_SIZE = {
+  '3xl': 'text-3xl',
+  '2xl': 'text-2xl',
+  lg: 'text-lg',
+  base: 'text-base',
+  sm: 'text-sm',
+  xs: 'text-xs',
+} as const
+
 /**
- * 목록 첫 로딩(`isPending`): `ListRow`와 같은 모양의 카드라 데이터가 와도 자리가 흔들리지 않는다.
+ * 글자 한 줄 자리표시. 바깥 칸은 그 글자 크기의 줄 높이(`1lh`)와 정확히 같고, 안쪽 막대는 글자 몸통 높이(0.8em)로 세로 가운데다.
+ * 그래서 앱 글꼴 배율(루트 font-size)이 바뀌어도 대신하는 글자 한 줄과 높이가 같아 로딩 전후로 배치가 튀지 않는다.
+ * `size`는 대신하는 글자의 크기. 그 글자가 `leading-*`을 따로 쓰면(예: hero 금액 `leading-tight`) `className`에 같이 준다.
+ * 폭·여백도 `className`으로 준다. `span`(block)이라 `p`·`h2`·`ListRow` 칸 안에도 그대로 넣을 수 있다.
+ */
+export function SkeletonText({ size = 'base', className }: { size?: keyof typeof TEXT_SIZE; className?: string }) {
+  return (
+    <span aria-hidden className={cn('flex h-[1lh] items-center', TEXT_SIZE[size], className)}>
+      <span className="h-[0.8em] w-full rounded-md bg-muted motion-safe:animate-pulse" />
+    </span>
+  )
+}
+
+/**
+ * 목록 첫 로딩(`isPending`): 실제 `ListRow`에 자리표시를 채워 그린다(제목 base · 보조 줄 sm · 오른쪽 값 base).
+ * 행 여백·최소 높이·큰 글씨의 좁은 행 배치(아이콘 숨김, 값이 제목 아래로)가 실제 행과 같아 데이터가 와도 자리가 흔들리지 않는다.
  * 캐시가 있으면 TanStack Query가 바로 데이터를 주므로 다시 들어올 때는 보이지 않는다.
  */
 export function ListSkeleton({ rows = 5, icon = true }: { rows?: number; icon?: boolean }) {
@@ -17,17 +47,19 @@ export function ListSkeleton({ rows = 5, icon = true }: { rows?: number; icon?: 
   return (
     <div role="status" aria-busy>
       <span className="sr-only">{t('common.loading')}</span>
-      <Card padding="list">
-        {Array.from({ length: rows }, (_, index) => (
-          <div key={index} className="flex min-h-18 items-center gap-4 px-6 py-4">
-            {icon && <Skeleton className="size-10 rounded-md" />}
-            <div className="flex flex-1 flex-col gap-2">
-              <Skeleton className="h-4 w-3/5" />
-              <Skeleton className="h-3 w-2/5" />
-            </div>
-            <Skeleton className="h-4 w-16" />
-          </div>
-        ))}
+      <Card aria-hidden padding="list">
+        <RowList inset={icon ? 'icon' : 'none'}>
+          {Array.from({ length: rows }, (_, index) => (
+            <li key={index}>
+              <ListRow
+                leading={icon ? <Skeleton className="size-10" /> : undefined}
+                title={<SkeletonText className="w-36" />}
+                description={<SkeletonText size="sm" className="w-24" />}
+                value={<SkeletonText className="w-16" />}
+              />
+            </li>
+          ))}
+        </RowList>
       </Card>
     </div>
   )

@@ -1,5 +1,8 @@
 import type { ReactNode } from 'react'
 
+import { Card } from './card'
+import { SkeletonText } from './skeleton'
+
 export type DetailListItem = {
   label: string
   value: ReactNode
@@ -23,5 +26,25 @@ export function DetailList({ items }: { items: readonly DetailListItem[] }) {
         </div>
       ))}
     </dl>
+  )
+}
+
+/**
+ * 묶음 하나(`Section` 모양: 카드 위 작은 회색 제목 + 목록 카드)의 첫 로딩. 제목은 sm, 줄은 위 `DetailList`와 같은 여백에
+ * 이름·값 base 글자 줄이라 데이터가 와도 줄 높이가 같다(값이 길어 다음 줄로 내려가는 줄은 미리 알 수 없다).
+ */
+export function DetailSectionSkeleton({ rows }: { rows: number }) {
+  return (
+    <div aria-hidden className="flex flex-col gap-2">
+      <SkeletonText size="sm" className="mx-1 w-20" />
+      <Card padding="list">
+        {Array.from({ length: rows }, (_, index) => (
+          <div key={index} className="flex justify-between gap-4 px-6 py-3">
+            <SkeletonText className="w-20" />
+            <SkeletonText className="w-28" />
+          </div>
+        ))}
+      </Card>
+    </div>
   )
 }
