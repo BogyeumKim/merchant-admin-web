@@ -1,3 +1,8 @@
+import { differenceInCalendarDays } from 'date-fns'
+
+import { inSeoul } from '@/shared/lib/date'
+import { toDate } from '@/shared/lib/format'
+
 /**
  * 부가가치세 신고·납부 기간(국세청 일반 기준, 정적 정보). 서버 자료가 아니라 달력 규칙이라 화면에서 계산한다.
  * - 1기 예정 4/1~4/25(1~3월분), 1기 확정 7/1~7/25(1~6월분), 2기 예정 10/1~10/25(7~9월분), 2기 확정 다음 해 1/1~1/25(7~12월분).
@@ -28,14 +33,9 @@ export type VatFiling = {
 const key = (year: number, month: number, day: number) =>
   `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
 
-/** 날짜 키끼리의 날 수 차이(b - a). 키는 한국 날짜라 UTC로 계산한다. */
-export function daysBetween(a: string, b: string): number {
-  const toUtc = (value: string) => {
-    const [year = 1970, month = 1, day = 1] = value.split('-').map(Number)
-    return Date.UTC(year, month - 1, day)
-  }
-  return Math.round((toUtc(b) - toUtc(a)) / 86_400_000)
-}
+/** 날짜 키끼리의 날 수 차이(b - a). 한국 달력으로 센다. */
+export const daysBetween = (a: string, b: string): number =>
+  differenceInCalendarDays(toDate(b), toDate(a), { in: inSeoul })
 
 /** 오늘 이후(오늘 마감 포함) 다가오는 신고 `count`개, 마감 순. 첫 항목이 다음 마감이다. */
 export function upcomingVatFilings(today: string, count = VAT_FILING_KINDS.length): VatFiling[] {

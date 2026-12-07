@@ -1,12 +1,12 @@
 import { useState } from 'react'
 
 import { useT } from '@/shared/i18n'
-import { formatMonthLabel, formatMonthName } from '@/shared/lib/format'
+import { formatMonthLabel, formatMonthName, formatYearMonth } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
 import { PeriodPickerSheet, type PeriodPickerGroup } from '@/shared/ui/period-picker-sheet'
 import { PeriodStepper } from '@/shared/ui/period-stepper'
 
-import { addMonthKey, formatMonth } from '../lib/settlement-format'
+import { addMonthKey } from '../lib/settlement-format'
 
 type MonthStepperProps = {
   /** 보고 있는 달(`YYYY-MM`) */
@@ -53,7 +53,7 @@ export function MonthStepper({
         onPrev={() => onChange(addMonthKey(month, -1))}
         onNext={() => onChange(addMonthKey(month, 1))}
         onPick={() => setOpen(true)}
-        pickerLabel={t('settle.period.pickMonthLabel', { period: formatMonth(month, locale) })}
+        pickerLabel={t('settle.period.pickMonthLabel', { period: formatYearMonth(month, locale) })}
         nextBlockedNote={
           nextBlockedNote === undefined ? t('settle.period.latestMonth') : (nextBlockedNote ?? undefined)
         }

@@ -21,6 +21,7 @@ import {
 import type { CursorPageWithTotal, SortOrder } from '@/shared/api'
 import { useT } from '@/shared/i18n'
 import { todayKey } from '@/shared/lib/date'
+import { formatYearMonth } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
@@ -34,7 +35,7 @@ import { Skeleton } from '@/shared/ui/skeleton'
 import { Tabs, TabsContent } from '@/shared/ui/tabs'
 
 import { SETTLEMENT_LIST_KINDS } from '../list/list-kinds'
-import { addMonthKey, currentMonthKey, formatMonth, latestOpenMonth } from '../lib/settlement-format'
+import { addMonthKey, currentMonthKey, latestOpenMonth } from '../lib/settlement-format'
 import { LineTabsList, LineTabsTrigger } from '../ui/line-tabs'
 import { MonthCalendar } from '../ui/month-calendar'
 import { MonthStepper } from '../ui/month-stepper'
@@ -244,7 +245,7 @@ function MonthView({ month, calendar, sort, query, onMonthChange }: MonthViewPro
             onExpandedChange={setExpanded}
             onSelect={select}
             onFocusDay={(date) => setPicked({ month, date })}
-            label={t('settle.cal.gridLabel', { month: formatMonth(month, locale) })}
+            label={t('settle.cal.gridLabel', { month: formatYearMonth(month, locale) })}
           />
         )}
       </Card>

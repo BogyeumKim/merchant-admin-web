@@ -1,44 +1,27 @@
+import { tz } from '@date-fns/tz'
+import { addDays as addDaysTo, addMonths as addMonthsTo, format, lastDayOfMonth, parseISO } from 'date-fns'
+
 import { BUSINESS_TIME_ZONE, toDate } from './format'
 
 /**
  * 날짜 키(`YYYY-MM-DD`, 한국 날짜)로 다루는 계산. 기간 필터 값과 API 파라미터, 날짜별 묶음에 같은 키를 쓴다.
- * 키끼리의 계산은 UTC로 해서 기기 시간대·서머타임의 영향을 받지 않는다.
+ * 계산은 date-fns로 하되 `{ in: inSeoul }`로 한국 달력에서 한다(기기 시간대·서머타임의 영향을 받지 않는다).
+ * 키는 `toDate`(shared/lib/format, 키 → 한국 자정) 한 곳으로 읽고 `toDateKey`로 돌린다.
  */
-const keyFormat = new Intl.DateTimeFormat('en-CA', {
-  timeZone: BUSINESS_TIME_ZONE,
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-})
+export const inSeoul = tz(BUSINESS_TIME_ZONE)
 
-/** 서버 시각(ISO·epoch ms) → 한국 날짜 키. en-CA 형식이 곧 YYYY-MM-DD다. */
-export const toDateKey = (input: string | number | Date) => keyFormat.format(toDate(input))
+const KEY_FORMAT = 'yyyy-MM-dd'
+
+/** 서버 시각(ISO·epoch ms)·Date → 한국 날짜 키. */
+export const toDateKey = (input: string | number | Date) => format(toDate(input), KEY_FORMAT, { in: inSeoul })
 
 export const todayKey = (now: Date = new Date()) => toDateKey(now)
 
-function keyToUtc(key: string): Date {
-  const [year, month, day] = key.split('-').map(Number)
-  return new Date(Date.UTC(year ?? 1970, (month ?? 1) - 1, day ?? 1))
-}
+export const addDays = (key: string, days: number): string => toDateKey(addDaysTo(toDate(key), days, { in: inSeoul }))
 
-const utcToKey = (date: Date) => date.toISOString().slice(0, 10)
-
-export function addDays(key: string, days: number): string {
-  const date = keyToUtc(key)
-  date.setUTCDate(date.getUTCDate() + days)
-  return utcToKey(date)
-}
-
-/** 달을 더한다. 말일 보정: 3월 31일 - 1개월 = 2월 28(29)일. */
-export function addMonths(key: string, months: number): string {
-  const date = keyToUtc(key)
-  const day = date.getUTCDate()
-  date.setUTCDate(1)
-  date.setUTCMonth(date.getUTCMonth() + months)
-  const lastDay = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).getUTCDate()
-  date.setUTCDate(Math.min(day, lastDay))
-  return utcToKey(date)
-}
+/** 달을 더한다. 말일 보정: 3월 31일 - 1개월 = 2월 28(29)일(date-fns `addMonths`와 같은 규칙). */
+export const addMonths = (key: string, months: number): string =>
+  toDateKey(addMonthsTo(toDate(key), months, { in: inSeoul }))
 
 /** 기간 필터 프리셋. "직접 선택"은 화면이 `{ from, to }`를 따로 받는다. */
 export const PERIOD_PRESETS = ['today', 'week', 'month', 'threeMonths'] as const
@@ -74,15 +57,12 @@ export function groupByDay<T>(items: readonly T[], getTime: (item: T) => string)
 
 /**
  * 날짜 키 ↔ 달력(react-day-picker)용 Date. 달력은 기기 시간대의 자정 Date로 칸을 그리므로 키의 연·월·일을 그대로 옮긴다
- * (시간대 변환 없이: 한국 날짜 키 "2026-11-29"는 어느 기기에서든 29일 칸).
+ * (시간대 변환 없이: 한국 날짜 키 "2026-11-29"는 어느 기기에서든 29일 칸). date-fns `parseISO`·`format`은 `in` 없이
+ * 기기 시간대로 읽고 쓰므로 여기서는 `inSeoul`을 붙이지 않는다.
  */
-export function dateKeyToCalendarDate(key: string): Date {
-  const [year, month, day] = key.split('-').map(Number)
-  return new Date(year ?? 1970, (month ?? 1) - 1, day ?? 1)
-}
+export const dateKeyToCalendarDate = (key: string): Date => parseISO(key)
 
-export const calendarDateToKey = (date: Date): string =>
-  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+export const calendarDateToKey = (date: Date): string => format(date, KEY_FORMAT)
 
 /** 날짜 키의 달 키(`YYYY-MM`). */
 export const monthKeyOf = (dateKey: string) => dateKey.slice(0, 7)
@@ -96,6 +76,6 @@ export function recentMonthKeys(count: number, today: string = todayKey()): stri
 /** 한 달의 날짜 범위(양 끝 포함). 진행 중인 달은 오늘까지(앞으로의 날짜를 조회·발급하지 않게). */
 export function monthRange(monthKey: string, today: string = todayKey()): DateRange {
   const from = `${monthKey}-01`
-  const last = addDays(addMonths(from, 1), -1)
+  const last = toDateKey(lastDayOfMonth(toDate(from), { in: inSeoul }))
   return { from, to: last < today ? last : today }
 }

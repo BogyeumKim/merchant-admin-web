@@ -40,15 +40,16 @@ const clock = perLocale(
       hourCycle: 'h23',
     }),
 )
-// 날짜 키(YYYY-MM-DD)는 이미 한국 날짜이므로 UTC 자정으로 만들어 UTC로 읽는다(시간대 이중 변환 방지).
+// 날짜 키(YYYY-MM-DD)는 `toDate`가 한국 자정으로 읽으므로 한국 시간대로 다시 읽으면 같은 날이다(키 표기는 모두 이 방식).
 const dayHeading = perLocale((tag) =>
   tag === 'ko-KR'
-    ? new Intl.DateTimeFormat(tag, { timeZone: 'UTC', month: 'long', day: 'numeric', weekday: 'short' })
-    : new Intl.DateTimeFormat(tag, { timeZone: 'UTC', month: 'short', day: 'numeric', weekday: 'short' }),
+    ? new Intl.DateTimeFormat(tag, { timeZone: BUSINESS_TIME_ZONE, month: 'long', day: 'numeric', weekday: 'short' })
+    : new Intl.DateTimeFormat(tag, { timeZone: BUSINESS_TIME_ZONE, month: 'short', day: 'numeric', weekday: 'short' }),
 )
 // 목록 날짜 머리는 요일을 다 쓴다(토스와 같은 "12월 1일 화요일" 꼴). 상세 값·달력 칸은 짧은 요일(dayHeading).
 const dateGroupHeading = perLocale(
-  (tag) => new Intl.DateTimeFormat(tag, { timeZone: 'UTC', month: 'long', day: 'numeric', weekday: 'long' }),
+  (tag) =>
+    new Intl.DateTimeFormat(tag, { timeZone: BUSINESS_TIME_ZONE, month: 'long', day: 'numeric', weekday: 'long' }),
 )
 
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/
@@ -96,11 +97,11 @@ export const formatDateTime = (input: string | number | Date, locale: Locale) =>
   `${formatDate(input, locale)} ${formatTime(input, locale)}`
 
 /** 날짜 + 짧은 요일(상세 값·달력 칸). 날짜 키(YYYY-MM-DD)를 받는다. ko "11월 29일 (일)", en "Sun, Nov 29" */
-export const formatDayHeading = (dateKey: string, locale: Locale) => dayHeading(locale).format(keyToUtcDate(dateKey))
+export const formatDayHeading = (dateKey: string, locale: Locale) => dayHeading(locale).format(toDate(dateKey))
 
 /** 목록 날짜 머리(`DateGroupHeader`). 날짜 키를 받는다. ko "11월 29일 일요일", en "Sunday, November 29" */
 export const formatDateGroupHeading = (dateKey: string, locale: Locale) =>
-  dateGroupHeading(locale).format(keyToUtcDate(dateKey))
+  dateGroupHeading(locale).format(toDate(dateKey))
 
 // ---- 화면 날짜 표기 한 곳(목록 머리·상세 값·요약 줄) ----
 
@@ -221,24 +222,21 @@ const compactApprox = perLocale((tag) => new Intl.NumberFormat(tag, { notation: 
 const percentFormat = perLocale((tag) => new Intl.NumberFormat(tag, { style: 'percent', maximumFractionDigits: 1 }))
 const keyMonthDay = perLocale((tag) =>
   tag === 'ko-KR'
-    ? new Intl.DateTimeFormat(tag, { timeZone: 'UTC', month: 'long', day: 'numeric' })
-    : new Intl.DateTimeFormat(tag, { timeZone: 'UTC', month: 'short', day: 'numeric' }),
+    ? new Intl.DateTimeFormat(tag, { timeZone: BUSINESS_TIME_ZONE, month: 'long', day: 'numeric' })
+    : new Intl.DateTimeFormat(tag, { timeZone: BUSINESS_TIME_ZONE, month: 'short', day: 'numeric' }),
 )
 const keyYearMonth = perLocale(
-  (tag) => new Intl.DateTimeFormat(tag, { timeZone: 'UTC', year: 'numeric', month: 'long' }),
+  (tag) => new Intl.DateTimeFormat(tag, { timeZone: BUSINESS_TIME_ZONE, year: 'numeric', month: 'long' }),
 )
 type WeekdayWidth = 'narrow' | 'short' | 'long'
 const weekdayFormat: Record<WeekdayWidth, ReturnType<typeof perLocale<Intl.DateTimeFormat>>> = {
-  narrow: perLocale((tag) => new Intl.DateTimeFormat(tag, { timeZone: 'UTC', weekday: 'narrow' })),
-  short: perLocale((tag) => new Intl.DateTimeFormat(tag, { timeZone: 'UTC', weekday: 'short' })),
-  long: perLocale((tag) => new Intl.DateTimeFormat(tag, { timeZone: 'UTC', weekday: 'long' })),
+  narrow: perLocale((tag) => new Intl.DateTimeFormat(tag, { timeZone: BUSINESS_TIME_ZONE, weekday: 'narrow' })),
+  short: perLocale((tag) => new Intl.DateTimeFormat(tag, { timeZone: BUSINESS_TIME_ZONE, weekday: 'short' })),
+  long: perLocale((tag) => new Intl.DateTimeFormat(tag, { timeZone: BUSINESS_TIME_ZONE, weekday: 'long' })),
 }
 
-/** 날짜 키(YYYY-MM-DD) → UTC 자정. 키는 이미 한국 날짜이므로 UTC로 만들어 UTC로 읽는다(시간대 이중 변환 방지). */
-function keyToUtcDate(dateKey: string): Date {
-  const [year, month, day] = dateKey.split('-').map(Number)
-  return new Date(Date.UTC(year ?? 1970, (month ?? 1) - 1, day ?? 1))
-}
+/** 날짜 키 또는 달 키(`YYYY-MM`) → 그 달 1일 한국 자정(달 이름 표기용). */
+const monthStart = (key: string) => toDate(`${key.slice(0, 7)}-01`)
 
 /** 축 눈금처럼 좁은 칸의 숫자. ko "120만", en "1.2M" (금액 단위 글자는 붙이지 않는다) */
 export const formatCompactNumber = (value: number, locale: Locale) => compactNumber(locale).format(value)
@@ -254,20 +252,20 @@ export const formatCompactApprox = (value: number, locale: Locale) => compactApp
 export const formatPercent = (ratio: number, locale: Locale) => percentFormat(locale).format(ratio)
 
 /** 날짜 키 → ko "12월 3일", en "Dec 3" (요일 없이 짧게: 기간·축 표기용) */
-export const formatMonthDay = (dateKey: string, locale: Locale) => keyMonthDay(locale).format(keyToUtcDate(dateKey))
+export const formatMonthDay = (dateKey: string, locale: Locale) => keyMonthDay(locale).format(toDate(dateKey))
 
 /** 날짜 키(그 달 아무 날) 또는 달 키(`YYYY-MM`) → ko "2026년 12월", en "December 2026" */
-export const formatYearMonth = (dateKey: string, locale: Locale) => keyYearMonth(locale).format(keyToUtcDate(dateKey))
+export const formatYearMonth = (dateKey: string, locale: Locale) => keyYearMonth(locale).format(monthStart(dateKey))
 
-const keyMonthLong = perLocale((tag) => new Intl.DateTimeFormat(tag, { timeZone: 'UTC', month: 'long' }))
+const keyMonthLong = perLocale((tag) => new Intl.DateTimeFormat(tag, { timeZone: BUSINESS_TIME_ZONE, month: 'long' }))
 // 한국어는 "12월"이 이미 짧아 long 그대로 쓴다.
 const keyMonthShort = perLocale(
-  (tag) => new Intl.DateTimeFormat(tag, { timeZone: 'UTC', month: tag === 'ko-KR' ? 'long' : 'short' }),
+  (tag) => new Intl.DateTimeFormat(tag, { timeZone: BUSINESS_TIME_ZONE, month: tag === 'ko-KR' ? 'long' : 'short' }),
 )
 
 /** 달 이름만. ko "12월", en "December"(`short`면 "Dec": 월 선택 시트 칸처럼 연도 제목 아래 좁은 칸). */
 export const formatMonthName = (monthKey: string, locale: Locale, width: 'long' | 'short' = 'long') =>
-  (width === 'long' ? keyMonthLong : keyMonthShort)(locale).format(keyToUtcDate(monthKey))
+  (width === 'long' ? keyMonthLong : keyMonthShort)(locale).format(monthStart(monthKey))
 
 /**
  * 기간 이동 줄·요약 줄·빈 상태의 달 이름: 올해면 달만(ko "12월", en "December", 토스 "◀ 12월 ▶"),
@@ -283,7 +281,7 @@ export const formatMonthLabel = (monthKey: string, locale: Locale, currentMonth:
  * `narrow`는 차트 눈금처럼 칸이 좁을 때(영어 "Mon"은 큰 글씨 7칸에서 서로 겹친다).
  */
 export const formatWeekday = (dateKey: string, locale: Locale, width: WeekdayWidth = 'short') =>
-  weekdayFormat[width](locale).format(keyToUtcDate(dateKey))
+  weekdayFormat[width](locale).format(toDate(dateKey))
 
 /**
  * 일요일부터 7개 요일 이름(달력 머리). `narrow`는 칸에 보이는 글자(ko "일", en "S"), `long`은 스크린리더용.
@@ -291,7 +289,7 @@ export const formatWeekday = (dateKey: string, locale: Locale, width: WeekdayWid
  */
 export function weekdayNames(locale: Locale): { narrow: string; long: string }[] {
   return Array.from({ length: 7 }, (_, index) => {
-    const date = new Date(Date.UTC(2023, 0, 1 + index))
+    const date = toDate(`2023-01-0${index + 1}`)
     return { narrow: weekdayFormat.narrow(locale).format(date), long: weekdayFormat.long(locale).format(date) }
   })
 }

@@ -6,7 +6,7 @@ import { enUS, ko } from 'react-day-picker/locale'
 import type { SettlementCalendar } from '@/entities/settlement'
 import { useT, type MessageKey } from '@/shared/i18n'
 import { calendarDateToKey, dateKeyToCalendarDate } from '@/shared/lib/date'
-import { formatCompactApprox, formatDayHeading } from '@/shared/lib/format'
+import { formatCompactApprox, formatDayHeading, formatMonthDay } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
 import { useHideAmounts, useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
@@ -14,8 +14,6 @@ import { Button } from '@/shared/ui/button'
 import { Calendar } from '@/shared/ui/calendar'
 import { MetaLine } from '@/shared/ui/meta-line'
 import { ValueUnavailable } from '@/shared/ui/value-unavailable'
-
-import { formatMonthDay } from '../lib/settlement-format'
 
 type CalendarDay = SettlementCalendar['days'][number]
 

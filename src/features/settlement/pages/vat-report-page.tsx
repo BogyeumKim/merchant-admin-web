@@ -7,6 +7,7 @@ import { ScopePicker } from '@/entities/scoped-list'
 import { useVatReportData, VAT_METHODS, type VatAmount, type VatReport } from '@/entities/settlement'
 import { Message, useT } from '@/shared/i18n'
 import { todayKey } from '@/shared/lib/date'
+import { formatYearMonth } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
@@ -22,7 +23,6 @@ import { RefreshStatus } from '@/shared/ui/refresh-status'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { ValueUnavailable } from '@/shared/ui/value-unavailable'
 
-import { formatMonth } from '../lib/settlement-format'
 import { useRememberedPeriod } from '../model/period-store'
 import { DetailRow, DetailRows } from '../ui/detail-rows'
 import { VatFilingSchedule } from '../ui/vat-filing-schedule'
@@ -253,7 +253,7 @@ function ReportBody({ report, locale, refresh }: ReportBodyProps) {
           {report.months.map((row) => (
             <li key={row.month}>
               <ListRow
-                title={formatMonth(row.month, locale)}
+                title={formatYearMonth(row.month, locale)}
                 // 토큰("공급가액 X", "부가세 Y") 단위로만 줄바꿈한다(문장 하나로 이으면 토큰 가운데서 꺾였다).
                 // 토큰은 span 하나로 감싼다: MetaLine 토큰은 flex라 글자와 금액 사이 공백이 사라진다.
                 description={

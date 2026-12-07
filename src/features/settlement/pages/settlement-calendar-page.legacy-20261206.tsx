@@ -12,7 +12,7 @@ import {
 } from '@/entities/settlement'
 import { useT } from '@/shared/i18n'
 import { todayKey } from '@/shared/lib/date'
-import { formatDayHeading } from '@/shared/lib/format'
+import { formatDayHeading, formatYearMonth } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
@@ -26,7 +26,7 @@ import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { ListSkeleton, Skeleton } from '@/shared/ui/skeleton'
 
-import { addMonthKey, currentMonthKey, formatDateRange, formatMonth } from '../lib/settlement-format'
+import { addMonthKey, currentMonthKey, formatDateRange } from '../lib/settlement-format'
 import { DepositMarkLabel, MonthCalendar, type DepositMarkKind } from '../ui/month-calendar.legacy-20261206'
 import { PeriodStepper } from '@/shared/ui/period-stepper'
 import { DetailRow, DetailRows } from '../ui/detail-rows'
@@ -97,7 +97,7 @@ export function SettlementCalendarPage() {
         </div>
 
         <PeriodStepper
-          label={formatMonth(month, locale)}
+          label={formatYearMonth(month, locale)}
           prevLabel={t('settle.report.prevMonth')}
           nextLabel={t('settle.report.nextMonth')}
           canPrev={month > minMonth}
@@ -120,7 +120,10 @@ export function SettlementCalendarPage() {
             aria-busy={isPlaceholderData}
             className={cn('flex flex-col gap-6 transition-opacity', isPlaceholderData && 'opacity-60')}
           >
-            <SummaryCard title={t('settle.cal.total', { month: formatMonth(month, locale) })} totals={data.totals} />
+            <SummaryCard
+              title={t('settle.cal.total', { month: formatYearMonth(month, locale) })}
+              totals={data.totals}
+            />
 
             <Card padding="none" className="px-1 pt-3 pb-2">
               <MonthCalendar
@@ -128,7 +131,7 @@ export function SettlementCalendarPage() {
                 today={today}
                 selected={day}
                 days={data.days}
-                label={t('settle.cal.gridLabel', { month: formatMonth(month, locale) })}
+                label={t('settle.cal.gridLabel', { month: formatYearMonth(month, locale) })}
                 onSelect={(date) => setParams({ month, day: date })}
               />
             </Card>

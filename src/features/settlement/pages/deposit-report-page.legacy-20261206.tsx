@@ -4,7 +4,7 @@ import { useSearchParams } from 'react-router'
 
 import { DEPOSIT_REPORT_KINDS, useDepositReportData, type DepositReportKind } from '@/entities/settlement'
 import { useT } from '@/shared/i18n'
-import { formatDayHeading } from '@/shared/lib/format'
+import { formatDayHeading, formatYearMonth } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
@@ -18,7 +18,7 @@ import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { ListSkeleton } from '@/shared/ui/skeleton'
 
-import { addMonthKey, currentMonthKey, formatMonth } from '../lib/settlement-format'
+import { addMonthKey, currentMonthKey } from '../lib/settlement-format'
 import { PeriodStepper } from '@/shared/ui/period-stepper'
 
 /** 지난 12개월까지 거슬러 볼 수 있고, 앞으로는 다음 달까지만(입금 예정은 며칠 앞까지만 정해진다). */
@@ -57,7 +57,7 @@ export function DepositReportPage() {
       <PageContent>
         <div className="flex flex-col gap-3">
           <PeriodStepper
-            label={formatMonth(month, locale)}
+            label={formatYearMonth(month, locale)}
             prevLabel={t('settle.report.prevMonth')}
             nextLabel={t('settle.report.nextMonth')}
             canPrev={month > minMonth}

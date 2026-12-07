@@ -1,4 +1,7 @@
-import { addDays, addMonths, todayKey } from '@/shared/lib/date'
+import { getISODay, startOfISOWeek } from 'date-fns'
+
+import { addDays, addMonths, inSeoul, toDateKey, todayKey } from '@/shared/lib/date'
+import { toDate } from '@/shared/lib/format'
 
 /**
  * 리포트 기간: 주간(월~일) 또는 월간(1일~말일). 오늘이 든 기간이 0, 지난 기간이 -1, -2 …(앞으로는 갈 수 없다).
@@ -15,14 +18,11 @@ export const REPORT_MAX_BACK = 12
 export type ReportPeriod = { unit: ReportUnit; from: string; to: string }
 
 /** 날짜 키의 요일 번호. 월요일 0 ~ 일요일 6. */
-export function mondayIndex(dateKey: string): number {
-  const sunday0 = new Date(`${dateKey}T00:00:00Z`).getUTCDay()
-  return (sunday0 + 6) % 7
-}
+export const mondayIndex = (dateKey: string): number => getISODay(toDate(dateKey), { in: inSeoul }) - 1
 
 export function reportPeriod(unit: ReportUnit, offset: number, today: string = todayKey()): ReportPeriod {
   if (unit === 'week') {
-    const from = addDays(addDays(today, -mondayIndex(today)), offset * 7)
+    const from = addDays(toDateKey(startOfISOWeek(toDate(today), { in: inSeoul })), offset * 7)
     return { unit, from, to: addDays(from, 6) }
   }
   const from = addMonths(`${today.slice(0, 7)}-01`, offset)

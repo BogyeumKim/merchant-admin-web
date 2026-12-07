@@ -3,7 +3,7 @@ import { Landmark } from 'lucide-react'
 
 import { usePrepaymentDetailData, type PrepaymentDetail } from '@/entities/settlement'
 import { useT } from '@/shared/i18n'
-import { formatDayHeading } from '@/shared/lib/format'
+import { formatDayHeading, formatMonthDay } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
 import { Badge } from '@/shared/ui/badge'
@@ -15,7 +15,7 @@ import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { ListSkeleton } from '@/shared/ui/skeleton'
 
-import { accountText, formatMonthDay } from '../lib/settlement-format'
+import { accountText } from '../lib/settlement-format'
 import { DetailDivider, DetailRow, DetailRows } from '../ui/detail-rows'
 import { PrepaymentStatusBadge } from '../ui/status-badges'
 

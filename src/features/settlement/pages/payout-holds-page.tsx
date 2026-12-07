@@ -10,6 +10,7 @@ import {
 } from '@/entities/settlement'
 import { env } from '@/shared/config/env'
 import { useT, type Translate } from '@/shared/i18n'
+import { formatMonthDay } from '@/shared/lib/format'
 import { tryAcquireNavigation } from '@/shared/lib/navigation-lock'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
@@ -22,7 +23,6 @@ import { Sheet, SheetDescription } from '@/shared/ui/sheet'
 
 import type { Locale } from '@/shared/bridge'
 
-import { formatMonthDay } from '../lib/settlement-format'
 import { SETTLEMENT_LIST_KINDS } from '../list/list-kinds'
 import { PayoutHoldStatusBadge } from '../ui/status-badges'
 

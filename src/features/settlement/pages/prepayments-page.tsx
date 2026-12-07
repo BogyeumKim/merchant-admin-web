@@ -8,13 +8,13 @@ import {
   type PrepaymentItem,
 } from '@/entities/settlement'
 import { Message, useT } from '@/shared/i18n'
+import { formatMonthDay } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
 import { ListRow } from '@/shared/ui/list-row'
 import { MetaLine } from '@/shared/ui/meta-line'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 
-import { formatMonthDay } from '../lib/settlement-format'
 import { SETTLEMENT_LIST_KINDS } from '../list/list-kinds'
 import { PrepaymentStatusBadge } from '../ui/status-badges'
 

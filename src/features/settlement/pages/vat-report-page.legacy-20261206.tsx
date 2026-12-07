@@ -5,6 +5,7 @@ import { useSearchParams } from 'react-router'
 import { useVatReportData, type VatAmount, type VatReport } from '@/entities/settlement'
 import { Message, useT } from '@/shared/i18n'
 import { todayKey } from '@/shared/lib/date'
+import { formatYearMonth } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
@@ -17,7 +18,6 @@ import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { ListSkeleton } from '@/shared/ui/skeleton'
 
-import { formatMonth } from '../lib/settlement-format'
 import { DetailRow, DetailRows } from '../ui/detail-rows'
 import { PeriodStepper } from '@/shared/ui/period-stepper'
 import { VatFilingSchedule } from '../ui/vat-filing-schedule'
@@ -136,7 +136,7 @@ function ReportBody({ report, locale }: { report: VatReport; locale: ReturnType<
           {report.months.map((row) => (
             <li key={row.month}>
               <ListRow
-                title={formatMonth(row.month, locale)}
+                title={formatYearMonth(row.month, locale)}
                 description={
                   <Message
                     k="settle.vat.breakdown"
