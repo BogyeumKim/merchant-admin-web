@@ -17,6 +17,7 @@ import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
 import { Section } from '@/shared/ui/card'
 import { ListRow, RowList } from '@/shared/ui/list-row'
+import { MetaLine } from '@/shared/ui/meta-line'
 import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { StatusMark } from '@/shared/ui/status-mark'
@@ -42,8 +43,14 @@ export function CancelRequestPage({ id }: { id: string }) {
     return (
       <>
         <DetailHero caption={item.merchantName} amount={item.cancelAmount} query={query}>
-          <StatusMark label={t(badge.label)} tone={badge.tone} />
-          <span className="text-sm text-muted-foreground">{t(partial ? 'tx.cancel.partial' : 'tx.cancel.full')}</span>
+          {/* 상태와 취소 방식은 서로 다른 값이라 가운뎃점으로 나눈다(회색 글자 둘이 붙으면 "처리 중 부분 취소" 한 말로 읽힌다). */}
+          <MetaLine
+            className="text-sm text-muted-foreground"
+            items={[
+              <StatusMark key="status" label={t(badge.label)} tone={badge.tone} />,
+              t(partial ? 'tx.cancel.partial' : 'tx.cancel.full'),
+            ]}
+          />
         </DetailHero>
 
         {item.status === 'rejected' && (
