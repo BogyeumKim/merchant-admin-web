@@ -105,9 +105,9 @@ export function SettlementHistoryPage() {
   return (
     <Page>
       <PageHeader title={t(KIND.title)} backTo="/settlement" />
-      {/* 날짜를 누르면 그 묶음으로 스크롤한다: 위에 붙은 바(잰 높이 `--page-header-height`, 기본 56)·상태 탭·여백(12)만큼 띄워 머리가 가려지지 않게.
-          상태 탭 높이는 글자를 따라 커진다(위아래 여백 16 + 밑줄 2 + 본문 한 줄, 최소 44): 200%면 66이라 고정 112로는 머리가 가렸다. */}
-      <PageContent className="[&_[data-date-key]]:scroll-mt-[calc(var(--page-header-height,56px)+12px+max(44px,18px+var(--text-base--line-height)))]">
+      {/* 날짜를 누르면 그 묶음으로 스크롤한다: 위에 붙은 바(잰 높이 `--page-header-height`, 기본 56)·상태 탭 줄(탭 + 아래 여백 12)·여백(12)만큼 띄워
+          머리가 가려지지 않게. 상태 탭 높이는 글자를 따라 커진다(위아래 여백 16 + 밑줄 2 + 본문 한 줄, 최소 44): 200%면 66이라 고정값으로는 머리가 가렸다. */}
+      <PageContent className="[&_[data-date-key]]:scroll-mt-[calc(var(--page-header-height,56px)+24px+max(44px,18px+var(--text-base--line-height)))]">
         {!topPending && holdCount > 0 && <HoldNotice count={holdCount} />}
 
         {month !== null && (
@@ -127,10 +127,11 @@ export function SettlementHistoryPage() {
             if (next === ALL) apply({ status: undefined })
             else if (SETTLEMENT_STATUSES.some((value) => value === next)) apply({ status: next })
           }}
-          className="gap-6"
+          className="gap-3"
         >
-          {/* 위 바(PageHeader) 아래에 붙인다(바 높이를 따른다, `BELOW_PAGE_HEADER_CLASS`): 거래 탭 가맹점 검색과 같은 sticky 방식(바탕을 화면 가장자리까지). */}
-          <div className={cn('sticky z-[5] -mx-gutter bg-background px-gutter', BELOW_PAGE_HEADER_CLASS)}>
+          {/* 위 바(PageHeader) 아래에 붙인다(바 높이를 따른다, `BELOW_PAGE_HEADER_CLASS`): 거래 탭 가맹점 검색과 같은 sticky 방식(바탕을 화면 가장자리까지).
+              밑줄 아래 여백 12를 붙는 줄 안(바탕 칠함)에 둔다: 붙은 채로 스크롤하면 날짜 머리가 밑줄에 바로 닿지 않고 섹션 간격(탭 아래 12 + 묶음 사이 12 = 24)이 남는다. */}
+          <div className={cn('sticky z-[5] -mx-gutter bg-background px-gutter pb-3', BELOW_PAGE_HEADER_CLASS)}>
             <LineTabsList aria-label={t('settle.cal.tabs')}>
               {tabs.map((value) => (
                 <LineTabsTrigger key={value} value={value}>
