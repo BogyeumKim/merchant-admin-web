@@ -268,18 +268,26 @@ function ListSearchBar({
   useEffect(() => {
     ref.current?.querySelector('input')?.focus()
   }, [])
+  // 찾을 수 있는 값("가맹점명, 승인번호, 카드 끝 4자리")은 칸 아래 글자로 둔다: 칸 안 자리 글자는 줄바꿈할 수 없어
+  // 360px 폰에서도 "카드 끝 4지"처럼 잘렸다(큰 글씨·영어는 더). 칸 안에는 짧은 "검색"만 둔다.
+  // 스크린리더는 칸 이름(label)으로 같은 안내를 읽으므로 아래 글자는 숨긴다.
   return (
-    <div ref={ref} className="flex items-center gap-2">
-      <SearchField
-        value={search.text}
-        onValueChange={search.setText}
-        label={placeholder}
-        placeholder={placeholder}
-        clearLabel={t('txList.search.clear')}
-      />
-      <Button variant="ghost" className="shrink-0 px-3" onClick={onClose}>
-        {t('common.close')}
-      </Button>
+    <div ref={ref} className="flex flex-col gap-1.5">
+      <div className="flex items-center gap-2">
+        <SearchField
+          value={search.text}
+          onValueChange={search.setText}
+          label={placeholder}
+          placeholder={t('txList.search.open')}
+          clearLabel={t('txList.search.clear')}
+        />
+        <Button variant="ghost" className="shrink-0 px-3" onClick={onClose}>
+          {t('common.close')}
+        </Button>
+      </div>
+      <p aria-hidden className="px-4 text-sm text-muted-foreground">
+        {placeholder}
+      </p>
     </div>
   )
 }
