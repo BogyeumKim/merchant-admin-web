@@ -57,9 +57,7 @@ type PageHeaderProps = {
  * 탭 루트: 왼쪽 정렬 큰 제목(28, 스크롤과 함께 올라간다).
  * 상세: 위에 붙는 헤더. [뒤로] 가운데 제목(17) [trailing]. 네이티브 내비게이션 바처럼 바탕은 canvas와 같고
  * 제목은 양쪽 칸 너비를 같게 잡아 정확히 가운데 둔다. 바가 좁으면(큰 글씨) 제목을 왼쪽 정렬해 한 줄 폭을 넓힌다.
- * 긴 제목은 두 줄까지 줄바꿈하고 넘치면 말줄임한다(`line-clamp-2`, 스크린리더는 전체를 읽는다): 큰 글씨에서 세 줄 이상이면
- * 붙는 바가 화면 위를 크게 차지한다. 글씨 크기와 상관없는 한 규칙이다(여백은 px라 글자만 커진다).
- * [뒤로]는 44px 고정이라 그대로다.
+ * 긴 제목은 기본 글자 흐름대로 줄바꿈한다(줄 수 제한·말줄임 없음).
  * 뒤로 몇 칸 가는지는 칸이 정한다(`usePaneBackSteps`): 보통 1, 넓은 창 목록 칸은 상세를 연 만큼 더, 상세 칸은 항목 첫 화면이면 버튼 없음(칸 안에서 더 들어간 화면은 1).
  */
 export function PageHeader({ title, backTo, trailing }: PageHeaderProps) {
@@ -107,7 +105,7 @@ export function PageHeader({ title, backTo, trailing }: PageHeaderProps) {
     <header ref={shareHeight} className="@container sticky top-0 z-10 bg-background">
       <div className="grid min-h-14 grid-cols-[minmax(44px,1fr)_minmax(0,auto)_minmax(44px,1fr)] items-center gap-2 px-2 py-1 @max-[calc(12rem+120px)]:grid-cols-[auto_minmax(0,1fr)_auto]">
         {backButton}
-        <h1 className="line-clamp-2 text-center text-lg font-semibold @max-[calc(12rem+120px)]:px-1 @max-[calc(12rem+120px)]:text-left">
+        <h1 className="text-center text-lg font-semibold @max-[calc(12rem+120px)]:px-1 @max-[calc(12rem+120px)]:text-left">
           {title}
         </h1>
         <div className="flex justify-self-end">{trailing}</div>
