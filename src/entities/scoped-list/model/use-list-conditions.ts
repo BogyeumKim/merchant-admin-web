@@ -159,6 +159,8 @@ export type ListConditionsState = {
   scopeFilter: ScopeFilter | undefined
   /** 범위 데이터. 아직 받지 못했으면 `undefined`. */
   merchantScope: MerchantScope | undefined
+  /** 범위 응답을 기다리는 중(받지도 실패하지도 않음). 요약 줄 토큰 수가 응답에 달려 있어 그동안은 목록 틀 전체를 자리표시로 둔다. */
+  scopePending: boolean
   apply: (next: ListConditions) => void
   /** 검색(`searchPlaceholder`가 있는 종류만). 조건과 달리 주소에 넣지 않고 화면 메모리에만 둔다. */
   search: ListSearch
@@ -183,7 +185,7 @@ export type ListSearch = {
 export function useListConditions(kind: ListKind): ListConditionsState {
   const [params] = useSearchParams()
   const replaceSearch = useReplaceListSearch()
-  const { scope: merchantScope } = useMerchantScope()
+  const { scope: merchantScope, error: scopeError } = useMerchantScope()
   const selectScope = useSelectScope()
   const selected = merchantScope?.selected ?? null
   const [month, setMonth] = useRememberedMonth(kind.title)
@@ -240,6 +242,7 @@ export function useListConditions(kind: ListKind): ListConditionsState {
     range,
     scopeFilter: toScopeFilter(selected),
     merchantScope,
+    scopePending: merchantScope === undefined && !scopeError,
     apply,
     search: { text: searchText, setText: setSearchText, query: debouncedQuery === '' ? undefined : debouncedQuery },
   }

@@ -81,6 +81,10 @@ export function ListBody<T>({
   const [searchOpen, setSearchOpen] = useState(false)
   const searching = search.query !== undefined
 
+  // 범위 응답 전에는 요약 줄에 가맹점 토큰이 들어갈지 몰라 줄 수(높이)를 맞출 수 없다.
+  // 그동안은 조건 줄·합계·목록을 통째로 자리표시로 두고 응답과 함께 바꾼다(늦게 붙은 토큰이 아래를 밀지 않게).
+  if (state.scopePending) return <ListBodySkeleton kind={kind} />
+
   const context: RowContext = { showMerchant: selectable && conditions.scope?.level !== 'mid' }
   const firstPage = query.data?.pages[0]
   const items = query.data?.pages.flatMap((page) => page.items) ?? []
@@ -169,11 +173,7 @@ export function ListBody<T>({
             </p>
           </Card>
         ) : (
-          // 실제 목록처럼 날짜 머리 한 줄 + 행 카드(데이터가 와도 자리가 흔들리지 않게).
-          <div className="flex flex-col gap-2 pt-2">
-            <SkeletonText size="sm" className="mx-1 w-32" />
-            <ListSkeleton rows={6} icon={kind.inset === 'icon'} />
-          </div>
+          <RowsSkeleton icon={kind.inset === 'icon'} />
         )
       ) : items.length === 0 ? (
         <Card padding="none" aria-busy={busy} className={cn(busy && 'opacity-60')}>
@@ -349,6 +349,31 @@ function TotalCard({ kind, total, busy, refresh }: TotalCardProps) {
  * 합계 첫 로딩: `TotalCard`의 글자 줄(이름 sm → hero 금액 → 건수 base, 큰 글씨면 sm → "HH:mm 기준 ↻")을 같은 크기의
  * `SkeletonText`로 둔다(데이터가 와도 자리가 흔들리지 않게). 맨 아래 줄은 ↻ 버튼(44, 위아래 -10)이 줄을 24로 받친다.
  */
+/** 범위 응답 전 목록 틀 전체: 조건 줄(48px 버튼 자리) + 합계 + 목록. 실제 배치와 같은 여백을 쓴다. */
+function ListBodySkeleton({ kind }: { kind: ListKind }) {
+  const t = useT()
+  return (
+    <>
+      <div aria-hidden className="-mt-1 flex min-h-12 items-start py-3">
+        <SkeletonText className="w-48 font-semibold" />
+      </div>
+      <TotalSkeleton amount={kind.total.type === 'amount'} />
+      {kind.notice && <Notice>{t(kind.notice)}</Notice>}
+      <RowsSkeleton icon={kind.inset === 'icon'} />
+    </>
+  )
+}
+
+/** 실제 목록처럼 날짜 머리 한 줄 + 행 카드(데이터가 와도 자리가 흔들리지 않게). */
+function RowsSkeleton({ icon }: { icon: boolean }) {
+  return (
+    <div className="flex flex-col gap-2 pt-2">
+      <SkeletonText size="sm" className="mx-1 w-32" />
+      <ListSkeleton rows={6} icon={icon} />
+    </div>
+  )
+}
+
 function TotalSkeleton({ amount }: { amount: boolean }) {
   return (
     <Card aria-hidden className="-mt-2 gap-1">
