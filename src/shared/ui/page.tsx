@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useCallback, type ReactNode } from 'react'
 import { ChevronLeft } from 'lucide-react'
 import { useNavigate } from 'react-router'
 
@@ -73,6 +73,7 @@ export function PageHeader({ title, backTo, largeTitle = false, trailing }: Page
   const t = useT()
   const navigate = useNavigate()
   const backSteps = usePaneBackSteps()
+  const shareHeight = useShareHeaderHeight()
 
   const goBack = () => {
     if (backSteps === null || backTo === undefined) return
@@ -96,7 +97,13 @@ export function PageHeader({ title, backTo, largeTitle = false, trailing }: Page
         {hasBar && <div className="flex min-h-14 items-center px-2 py-1">{backButton}</div>}
         <div className={cn('flex flex-wrap items-center gap-x-4 gap-y-1 px-gutter pb-4', hasBar ? 'pt-2' : 'pt-6')}>
           {/* 최소 높이 44: 오른쪽 버튼(44)이 나타나거나 사라져도 제목 줄 높이가 같다(아래 내용이 들썩이지 않게). */}
-          <h1 className="flex min-h-11 min-w-0 flex-1 items-center px-1 text-3xl font-bold tracking-tight">{title}</h1>
+          {/*
+           * 제목은 가장 긴 낱말 폭(min-content)보다 줄지 않는다: 더 줄면 "Notifications" 같은 한 낱말 제목이 오른쪽 버튼 위로 넘쳐 겹친다.
+           * 자리가 모자라면 오른쪽 버튼이 다음 줄로 내려간다(flex-wrap).
+           */}
+          <h1 className="flex min-h-11 min-w-min flex-1 items-center px-1 text-3xl font-bold tracking-tight">
+            {title}
+          </h1>
           {trailing}
         </div>
       </header>
@@ -106,7 +113,7 @@ export function PageHeader({ title, backTo, largeTitle = false, trailing }: Page
   return (
     // 좁은 바(양옆 버튼 칸·여백 120px을 빼고 제목 칸이 12rem 미만: 360px에서 글자 약 125% 이상)는 iOS 큰 글씨 내비게이션 바처럼 오른쪽 빈 칸을 없애고 제목을 왼쪽에 붙인다.
     // 가운데 정렬은 양쪽 칸 폭을 같게 잡아야 해서 [뒤로] 폭만큼 오른쪽이 비고, 큰 글씨에서 "자주 / 묻는 / 질문"처럼 꺾였다.
-    <header className="@container sticky top-0 z-10 bg-background">
+    <header ref={shareHeight} className="@container sticky top-0 z-10 bg-background">
       <div className="grid min-h-14 grid-cols-[minmax(44px,1fr)_minmax(0,auto)_minmax(44px,1fr)] items-center gap-2 px-2 py-1 @max-[calc(12rem+120px)]:grid-cols-[auto_minmax(0,1fr)_auto]">
         {backButton}
         <h1 className="text-center text-lg font-semibold @max-[calc(12rem+120px)]:px-1 @max-[calc(12rem+120px)]:text-left">
@@ -116,4 +123,30 @@ export function PageHeader({ title, backTo, largeTitle = false, trailing }: Page
       </div>
     </header>
   )
+}
+
+/**
+ * 위에 붙는 바(상세 `PageHeader`) 바로 아래에 붙는 sticky 요소(목록 위 검색칸 등)의 `top`.
+ * 바 높이는 큰 글씨·두 줄 제목(영어 "Settlement account and fees")이면 56보다 커지므로 고정값(`top-14`)을 쓰면 검색칸이 바 뒤로 들어간다.
+ * 바가 잰 높이(`--page-header-height`, 화면 틀에 둔다)를 따르고, 재기 전에는 바 최소 높이 56.
+ */
+export const BELOW_PAGE_HEADER_CLASS = 'top-[var(--page-header-height,56px)]'
+
+/**
+ * 붙는 바의 높이를 화면 틀(`Page`, 바의 부모)에 CSS 변수로 둔다. 넓은 창 두 칸이면 칸마다 화면 틀이 따로라 칸끼리 섞이지 않는다.
+ * 높이는 글씨 크기·창 폭·제목 길이로 바뀌므로 잰다(하단 버튼 바의 가린 높이와 같은 방식). 바가 사라지면 지운다.
+ */
+function useShareHeaderHeight() {
+  return useCallback((header: HTMLElement | null) => {
+    const page = header?.parentElement
+    if (!header || !page) return
+    const observer = new ResizeObserver(() => {
+      page.style.setProperty('--page-header-height', `${Math.ceil(header.offsetHeight)}px`)
+    })
+    observer.observe(header)
+    return () => {
+      observer.disconnect()
+      page.style.removeProperty('--page-header-height')
+    }
+  }, [])
 }

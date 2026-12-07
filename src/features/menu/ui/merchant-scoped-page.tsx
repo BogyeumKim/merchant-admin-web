@@ -13,7 +13,7 @@ import { useT } from '@/shared/i18n'
 import { tryAcquireNavigation } from '@/shared/lib/navigation-lock'
 import { Card } from '@/shared/ui/card'
 import { EmptyState } from '@/shared/ui/empty-state'
-import { Page, PageContent, PageHeader } from '@/shared/ui/page'
+import { BELOW_PAGE_HEADER_CLASS, Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { usePaneNavigate } from '@/shared/ui/list-detail'
 import { RefreshStatus } from '@/shared/ui/refresh-status'
 import { ListSkeleton } from '@/shared/ui/skeleton'
@@ -105,7 +105,7 @@ function MerchantList({ basePath }: { basePath: string }) {
       keyword={keyword}
       onKeywordChange={changeKeyword}
       onSelect={open}
-      stickyClassName="top-14 bg-background"
+      stickyClassName={`${BELOW_PAGE_HEADER_CLASS} bg-background`}
     />
   )
 }
