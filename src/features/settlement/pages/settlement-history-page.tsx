@@ -93,6 +93,9 @@ export function SettlementHistoryPage() {
       : undefined
   const holds = useSettlementHoldsData(state.scopeFilter)
   const holdCount = holds.data?.holds.length ?? 0
+  // 첫 로딩: 보류 안내와 달력을 한 번에 드러낸다. 안내가 달력보다 늦게 나타나 이미 보이는 달력·탭을 밀어 내리지 않게,
+  // 둘 다 올 때까지 달력 자리는 스켈레톤으로 두고 안내도 그때 함께 그린다(실패하면 안내 없이 드러낸다).
+  const topPending = holds.isPending || (month !== null && calendar.isPending)
 
   const apply = (next: Partial<ListConditions>) => state.apply({ ...conditions, ...next })
   const tab = conditions.status ?? ALL
@@ -104,12 +107,13 @@ export function SettlementHistoryPage() {
       <PageHeader title={t(KIND.title)} backTo="/settlement" />
       {/* 날짜를 누르면 그 묶음으로 스크롤한다: 위에 붙은 바(56)와 상태 탭(44 + 여백)만큼 띄워 머리가 가려지지 않게. */}
       <PageContent className="[&_[data-date-key]]:scroll-mt-28">
-        {holdCount > 0 && <HoldNotice count={holdCount} />}
+        {!topPending && holdCount > 0 && <HoldNotice count={holdCount} />}
 
         {month !== null && (
           <MonthView
             month={month}
             calendar={calendar}
+            pending={topPending}
             sort={conditions.sort}
             query={query}
             onMonthChange={(month) => apply({ period: { type: 'month', month } })}
@@ -176,6 +180,8 @@ type MonthViewProps = {
   month: string
   /** 그 달 달력(사용처가 불러 날짜 머리 합계와 같이 쓴다). */
   calendar: UseQueryResult<SettlementCalendar>
+  /** 첫 로딩 중(달력이나 보류 안내를 아직 못 받음): 달력 자리를 스켈레톤으로 둔다. */
+  pending: boolean
   sort: SortOrder
   /** 아래 목록(날짜를 누르면 그 묶음으로 스크롤하고, 아직 안 불러온 날이면 다음 쪽을 먼저 부른다). */
   query: ListQuery
@@ -189,7 +195,7 @@ type MonthViewProps = {
  *   달력을 아직 못 불러왔으면 이번 달까지만 열고 막힌 이유 글자는 숨긴다(값을 모르는 채로 이유를 단정하지 않게).
  * - 불러오기 실패: 빈 달력(날짜만)을 그대로 두고, 실패 알림·다시 부르기는 합계 카드의 "HH:mm 기준 ↻" 줄이 맡는다.
  */
-function MonthView({ month, calendar, sort, query, onMonthChange }: MonthViewProps) {
+function MonthView({ month, calendar, pending, sort, query, onMonthChange }: MonthViewProps) {
   const t = useT()
   const locale = useLocale()
   const today = todayKey()
@@ -228,10 +234,10 @@ function MonthView({ month, calendar, sort, query, onMonthChange }: MonthViewPro
       />
       <Card
         padding="none"
-        aria-busy={calendar.isPending || calendar.isPlaceholderData}
+        aria-busy={pending || calendar.isPlaceholderData}
         className={cn('px-1 pt-3 pb-1 transition-opacity', calendar.isPlaceholderData && 'opacity-60')}
       >
-        {calendar.isPending ? (
+        {pending ? (
           <MonthCalendarSkeleton />
         ) : (
           <MonthCalendar

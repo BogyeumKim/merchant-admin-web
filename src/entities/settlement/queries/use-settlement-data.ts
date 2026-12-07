@@ -23,11 +23,15 @@ const STALE_TIME_MS = 60_000
 /** 지난 신고 기간 자료는 거의 바뀌지 않는다. */
 const VAT_STALE_TIME_MS = 10 * 60_000
 
-/** 보류 배너. 범위는 목록과 같이 쿼리 키 객체에 둔다(범위가 바뀌면 다시 받는다). */
+/**
+ * 보류 배너. 범위는 목록과 같이 쿼리 키 객체에 둔다(범위가 바뀌면 다시 받는다).
+ * 범위를 바꾸는 동안 이전 값을 두어(달력과 같음) 배너가 사라졌다 다시 나타나며 아래 배치를 흔들지 않게 한다.
+ */
 export function useSettlementHoldsData(scope: ScopeFilter | undefined) {
   return useQuery({
     queryKey: [...SETTLEMENT_QUERY_KEYS.holds, { scope }],
     queryFn: ({ signal }) => fetchSettlementHolds(scope, signal),
+    placeholderData: keepPreviousData,
     staleTime: STALE_TIME_MS,
   })
 }
