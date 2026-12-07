@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Landmark } from 'lucide-react'
+import { University } from 'lucide-react'
 
 import { usePrepaymentDetailData, type PrepaymentDetail } from '@/entities/settlement'
 import { useT } from '@/shared/i18n'
@@ -126,7 +126,7 @@ function DetailBody({ detail, retry }: { detail: PrepaymentDetail; retry: ReactN
       {detail.paidDate && (
         <Section title={t('settle.pre.detail.account')} padding="list">
           <ListRow
-            icon={Landmark}
+            icon={University}
             iconTone="indigo"
             title={
               <>

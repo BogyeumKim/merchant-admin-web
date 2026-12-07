@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Landmark } from 'lucide-react'
+import { University } from 'lucide-react'
 import { useParams } from 'react-router'
 
 import { useSettlementDetailData, type SettlementDetail } from '@/entities/settlement'
@@ -149,7 +149,7 @@ function DetailBody({ detail, retry }: { detail: SettlementDetail; retry: ReactN
 
       <Section title={t('settle.detail.account')} padding="list">
         <ListRow
-          icon={Landmark}
+          icon={University}
           iconTone="indigo"
           title={
             <>
