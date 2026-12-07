@@ -153,7 +153,7 @@ export const en = {
   'tx.period.week': '1 week',
   'tx.period.month': '1 month',
   'tx.period.threeMonths': '3 months',
-  'tx.filter.statusCanceled': 'Canceled (incl. partial)',
+  'tx.filter.statusCanceled': 'Canceled, partial',
   'tx.list.end': 'That’s everything for this period.',
   'tx.history.empty': 'No transactions in this period',
   'tx.detail.title': 'Transaction details',

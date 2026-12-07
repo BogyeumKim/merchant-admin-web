@@ -151,7 +151,7 @@ export const ko: Messages = {
   'tx.period.week': '1주일',
   'tx.period.month': '1개월',
   'tx.period.threeMonths': '3개월',
-  'tx.filter.statusCanceled': '취소(부분 취소 포함)',
+  'tx.filter.statusCanceled': '취소·부분 취소',
   'tx.list.end': '이 기간의 내역을 모두 불러왔어요.',
   'tx.history.empty': '선택한 기간에 거래가 없어요',
   'tx.detail.title': '거래 상세',

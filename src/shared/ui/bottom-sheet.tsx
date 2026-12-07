@@ -68,7 +68,7 @@ export const SHEET_FOOTER_CLASS = 'border-t px-6 py-4 [&>button]:min-h-14 [&>but
  * 회색 바탕과 구분되지 않아 사용처에서 ink를 준다. 빨강(action)은 주 버튼 전용이라 쓰지 않는다.
  * 높이는 고정하지 않고 최소 44(큰 글씨에서 늘어난다).
  * 넘치면 묶음(`flex-wrap`)이 먼저 다음 줄로 내리고, 한 줄을 혼자 차지해도 넘치는 긴 이름(큰 글씨의 영어
- * "Canceled (incl. partial)", 320px·175%에서 55px 넘침 실측)만 알약 안에서 줄바꿈한다(`max-w-full whitespace-normal`).
+ * "Manual entry")만 알약 안에서 줄바꿈한다(`max-w-full whitespace-normal`).
  */
 export const SHEET_TOGGLE_ITEM_CLASS =
   'h-auto min-h-11 max-w-full rounded-full whitespace-normal border-0 bg-secondary px-4 py-2 text-base font-medium text-foreground shadow-none hover:bg-muted hover:text-foreground data-[state=on]:bg-ink data-[state=on]:font-semibold data-[state=on]:text-card data-[state=on]:hover:bg-ink data-[state=on]:hover:text-card'
