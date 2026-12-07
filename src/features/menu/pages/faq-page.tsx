@@ -1,10 +1,11 @@
-import { useId, useMemo, useState } from 'react'
-import { ChevronDown, SearchX } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { SearchX } from 'lucide-react'
 import { useSearchParams } from 'react-router'
 
 import { FAQ_CATEGORIES, useFaqsData, type FaqCategory, type FaqItem } from '@/entities/support'
 import { useT, type MessageKey } from '@/shared/i18n'
 import { cn } from '@/shared/lib/utils'
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/shared/ui/accordion'
 import { Card } from '@/shared/ui/card'
 import { ChipGroup } from '@/shared/ui/chip-group'
 import { EmptyState } from '@/shared/ui/empty-state'
@@ -12,7 +13,6 @@ import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { RefreshStatus } from '@/shared/ui/refresh-status'
 import { ListSkeleton } from '@/shared/ui/skeleton'
 import { SearchField } from '@/shared/ui/search-field'
-import { ToolIcon } from '@/shared/ui/tool-icon'
 import { ValueUnavailableRows } from '@/shared/ui/value-unavailable'
 
 import { CustomerCenterSection } from '../ui/customer-center'
@@ -69,6 +69,11 @@ export function FaqPage() {
     )
   }, [items, category, keyword])
 
+  // 펼친 질문. 검색·분류로 목록에서 빠진 질문은 닫는다(다시 보여도 닫힌 채로: 질문마다 상태를 들던 때와 같다).
+  const [openIds, setOpenIds] = useState<string[]>([])
+  const visibleOpenIds = openIds.filter((id) => filtered.some((item) => item.id === id))
+  if (visibleOpenIds.length !== openIds.length) setOpenIds(visibleOpenIds)
+
   return (
     <Page>
       <PageHeader title={t('menu.faq')} backTo="/menu" />
@@ -115,13 +120,14 @@ export function FaqPage() {
           </Card>
         ) : (
           <Card padding="list">
-            <ul className="[&>li+li]:border-t [&>li+li]:border-separator">
-              {filtered.map((item) => (
-                <li key={item.id}>
-                  <FaqAccordionItem item={item} />
-                </li>
-              ))}
-            </ul>
+            {/* 여러 개를 함께 펼칠 수 있다(비교하며 읽기 쉽게). */}
+            <Accordion type="multiple" value={openIds} onValueChange={setOpenIds} asChild>
+              <ul>
+                {filtered.map((item) => (
+                  <FaqAccordionItem key={item.id} item={item} />
+                ))}
+              </ul>
+            </Accordion>
           </Card>
         )}
 
@@ -132,56 +138,37 @@ export function FaqPage() {
 }
 
 /**
- * 질문 → 답변 아코디언(WAI-ARIA Accordion 패턴): 제목(h3) 안의 버튼이 `aria-expanded`·`aria-controls`를 갖고,
- * 답변은 `role="region"`으로 질문에 이름을 붙인다. 닫힌 답변은 `hidden`이라 스크린리더·Tab 순서에서 빠진다.
- * 여러 개를 함께 펼칠 수 있다(비교하며 읽기 쉽게).
+ * 질문 한 줄(shadcn Accordion, Radix: 제목 h3 안 버튼의 `aria-expanded`·`aria-controls`, 답변 `role="region"`, 위아래 화살표·Home·End로
+ * 질문 사이 이동). 닫힌 답변은 그리지 않아 스크린리더·Tab 순서에서 빠진다. 받은 원본(accordion.tsx)은 고치지 않고 여기 className으로 덮는다.
  * 배치는 [Q] 질문 [∨] 한 줄이다. 줄이 좁아지면(큰 글씨: 줄 폭에서 여백·간격·∨ 자리 96px을 빼고 Q와 질문 칸이 10rem 미만, `row-narrow`와 같은 셈) Q와 ∨를 위 줄 양 끝으로 올리고 질문은 아래 줄
  * 전체 폭을 쓴다(그대로 두면 질문이 한 글자씩 꺾이고 "?"만 혼자 남는다). Q는 무채색 굵은 글자(빨강은 주 버튼·링크 전용).
+ * ∨는 원본 아이콘을 도구 아이콘 규격(24, 무채색)으로 키운다. 답변 높이는 원본이 연 순간 잰 값으로 고정하므로 `h-auto`로 풀어
+ * 연 채로 글씨·창 폭이 바뀌어도 잘리지 않게 한다. 움직임 줄이기에서는 여닫힘 애니메이션을 끈다(`index.css`).
  */
-function FaqAccordionItem({ item }: { item: FaqItem }) {
-  const [open, setOpen] = useState(false)
-  const id = useId()
-  const buttonId = `${id}-question`
-  const panelId = `${id}-answer`
+const TRIGGER_CLASS = cn(
+  'grid min-h-14 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-none border-0 px-6 py-4 text-base font-medium transition-colors hover:bg-muted/60 hover:no-underline focus-visible:bg-muted active:bg-muted',
+  '**:data-[slot=accordion-trigger-icon]:col-start-3 **:data-[slot=accordion-trigger-icon]:row-start-1 **:data-[slot=accordion-trigger-icon]:size-6 **:data-[slot=accordion-trigger-icon]:justify-self-end',
+)
 
+function FaqAccordionItem({ item }: { item: FaqItem }) {
   return (
-    <>
-      <h3 className="@container">
-        <button
-          type="button"
-          id={buttonId}
-          aria-expanded={open}
-          aria-controls={panelId}
-          onClick={() => setOpen((value) => !value)}
-          className="grid min-h-14 w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-6 py-4 text-left text-base font-medium transition-colors outline-none hover:bg-muted/60 focus-visible:bg-muted active:bg-muted"
-        >
+    <AccordionItem value={item.id} asChild className="@container border-separator">
+      <li>
+        <AccordionTrigger className={TRIGGER_CLASS}>
           <span aria-hidden className="font-bold text-foreground">
             Q
           </span>
           <span className="break-keep @max-[calc(10rem+96px)]:col-span-full @max-[calc(10rem+96px)]:row-start-2">
             {item.question}
           </span>
-          <ToolIcon
-            icon={ChevronDown}
-            className={cn(
-              'col-start-3 row-start-1 justify-self-end text-muted-foreground transition-transform motion-reduce:transition-none',
-              open && 'rotate-180',
-            )}
-          />
-        </button>
-      </h3>
-      <div
-        id={panelId}
-        role="region"
-        aria-labelledby={buttonId}
-        hidden={!open}
-        className="flex flex-col gap-2 px-6 pb-5 text-sm leading-relaxed break-words whitespace-pre-line text-muted-foreground"
-      >
-        {item.answer.map((paragraph, index) => (
-          // 문단은 순서만 있고 id가 없다. 목록이 바뀌지 않으므로 인덱스 키로 충분하다.
-          <p key={index}>{paragraph}</p>
-        ))}
-      </div>
-    </>
+        </AccordionTrigger>
+        <AccordionContent className="flex h-auto flex-col gap-2 px-6 pt-0 pb-5 text-sm leading-relaxed break-words whitespace-pre-line text-muted-foreground [&_p:not(:last-child)]:mb-0">
+          {item.answer.map((paragraph, index) => (
+            // 문단은 순서만 있고 id가 없다. 목록이 바뀌지 않으므로 인덱스 키로 충분하다.
+            <p key={index}>{paragraph}</p>
+          ))}
+        </AccordionContent>
+      </li>
+    </AccordionItem>
   )
 }

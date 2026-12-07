@@ -443,4 +443,8 @@ textarea:focus-visible {
     --motion-page: 0ms;
     --motion-pane: 0ms;
   }
+  /* shadcn Accordion 답변의 높이 애니메이션(원본 파일은 고치지 않는다): 움직임 줄이기에서는 바로 열고 닫는다. */
+  [data-slot='accordion-content'] {
+    animation: none;
+  }
 }
