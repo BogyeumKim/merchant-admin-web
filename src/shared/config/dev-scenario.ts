@@ -5,7 +5,9 @@ import type { UserType } from '@/shared/auth'
  * 메뉴 상태(사용/미사용/이용 정지/이용 불가)를 브라우저에서 바로 확인한다(README "개발" 절).
  * 시나리오 내용 표는 `entities/merchant/api/merchant-dummy.ts`에 있다. 화면은 계정 종류를 보지 않고 범위 데이터만 본다.
  * - 개발 서버에서만 `?devScenario=terminal`처럼 고른다. 시작할 때 한 번 읽고 주소에서 지운다(`initial-prefs.ts`와 같은 방식).
- * - 저장소에 남기지 않는다(새로고침하면 기본값 group으로 돌아간다. 다시 보려면 쿼리를 다시 붙인다).
+ * - 저장소에 남기지 않는다. 대신 개발 서버에서만 지금 기록 항목의 history.state(`STATE_KEY`)에 시나리오를 덧붙여 둔다:
+ *   history.state는 같은 탭 새로고침에 남으므로 vite 새로고침 뒤에도 같은 시나리오로 열린다(`keepDevScenarioAcrossReload`).
+ *   탭을 새로 열거나 쿼리 없이 주소를 다시 입력하면 기본값 group이다. 시나리오 이름만 담는다(개인정보·토큰 없음).
  * - 운영 빌드에서는 `adoptDevScenarioFromUrl`의 본문이 통째로 빠지고 쿼리를 무시한다. 더미 API는 늘 기본값을 쓴다.
  */
 export const DEV_SCENARIOS = [
@@ -44,6 +46,8 @@ export const DEV_SCENARIO_USER_TYPE: Record<DevScenario, UserType> = {
 }
 
 const PARAM = 'devScenario'
+/** history.state에 덧붙이는 키. React Router가 쓰는 키(`usr`·`key`·`idx`)와 겹치지 않게 한다. */
+const STATE_KEY = '__devScenario'
 
 let current: DevScenario = DEFAULT_DEV_SCENARIO
 
@@ -72,11 +76,41 @@ export function adoptDevScenarioFromUrl(): void {
     const value = eq === -1 ? '' : part.slice(eq + 1)
     if (isScenario(value)) current = value
   }
-  if (!found) return
+  if (!found) {
+    // 새로고침: 주소에서는 이미 지웠으므로 기록 항목에 덧붙여 둔 값을 읽는다.
+    const saved = savedScenario()
+    if (saved) current = saved
+    return
+  }
   console.debug('[dev] 계정 시나리오', current)
   window.history.replaceState(
     window.history.state,
     '',
     `${pathname}${kept.length > 0 ? `?${kept.join('&')}` : ''}${hash}`,
   )
+}
+
+function savedScenario(): DevScenario | null {
+  const state: unknown = window.history.state
+  if (typeof state !== 'object' || state === null || !(STATE_KEY in state)) return null
+  const value: unknown = (state as Record<string, unknown>)[STATE_KEY]
+  return typeof value === 'string' && isScenario(value) ? value : null
+}
+
+/**
+ * 개발 서버에서만: 지금 시나리오를 지금 기록 항목의 history.state에 덧붙인다. 라우터는 이동할 때마다 새 state(`{ usr, key, idx }`)를
+ * 쓰고 첫 경로 처리(`adoptInitialPathFromUrl`)도 state를 새로 쓰므로, 라우터를 만든 뒤 한 번 + 라우터가 바뀔 때마다 다시 덧붙인다.
+ * 기존 state의 키는 그대로 두고 URL도 바꾸지 않는다(replaceState는 라우터에 이벤트를 보내지 않는다). 기본값이면 덧붙이지 않는다.
+ * 운영 빌드에서는 본문이 통째로 빠진다.
+ */
+export function keepDevScenarioAcrossReload(router: { subscribe: (listener: () => void) => unknown }): void {
+  if (!import.meta.env.DEV) return
+  const stamp = () => {
+    if (current === DEFAULT_DEV_SCENARIO || savedScenario() === current) return
+    const state: unknown = window.history.state
+    const base = typeof state === 'object' && state !== null ? state : {}
+    window.history.replaceState({ ...base, [STATE_KEY]: current }, '')
+  }
+  stamp()
+  router.subscribe(stamp)
 }

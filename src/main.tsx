@@ -5,7 +5,7 @@ import { App } from '@/app/app'
 import { bootstrap } from '@/app/bootstrap'
 import { adoptInitialPathFromUrl } from '@/app/nav-open'
 import { getRouter } from '@/app/router'
-import { adoptDevScenarioFromUrl } from '@/shared/config/dev-scenario'
+import { adoptDevScenarioFromUrl, keepDevScenarioAcrossReload } from '@/shared/config/dev-scenario'
 import { adoptInitialPrefsFromUrl } from '@/shared/model/initial-prefs'
 
 import './index.css'
@@ -19,7 +19,8 @@ adoptDevScenarioFromUrl()
 //    통과하면 히스토리 맨 아래에 탭 루트를 넣는다(뒤로가기 → 탭 루트). 라우터보다 먼저.
 adoptInitialPathFromUrl()
 // 2) 라우터를 만들어 현재 탭 chunk를 토큰 대기와 병렬로 받기 시작한다.
-getRouter()
+//    개발 서버에서만: 고른 계정 시나리오를 기록 항목(history.state)에 덧붙여 vite 새로고침 뒤에도 유지한다.
+keepDevScenarioAcrossReload(getRouter())
 
 const container = document.getElementById('root')
 if (!container) throw new Error('#root not found')

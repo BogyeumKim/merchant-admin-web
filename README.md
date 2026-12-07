@@ -58,7 +58,7 @@ WebView에서 여는 주소(개발): iOS 시뮬레이터 `http://localhost:5173`
 | `agency`       | l1 › l2 › l3 › gid › mid · 1,284곳 | 총판 계정, `group`과 같은 섞임        | 모두 사용                                           |
 
 - 여러 곳 시나리오의 단계는 계정 자기 단계부터 아래만이고 gid가 늘 들어 있다(모든 가맹점은 그룹에 속함). 더미 계층은 단계마다 2갈래라 mid → gid → l3 → l2 → l1이 늘 이어진다.
-- 시작할 때 한 번 읽고 주소에서 지운다(`shared/config/dev-scenario.ts`, `initial-prefs.ts`와 같은 방식). 저장소에 남기지 않으므로 새로고침하면 기본값(`group`)으로 돌아간다. 다시 보려면 쿼리를 다시 붙인다.
+- 시작할 때 한 번 읽고 주소에서 지운다(`shared/config/dev-scenario.ts`, `initial-prefs.ts`와 같은 방식). 저장소에 남기지 않는다. 대신 지금 기록 항목의 `history.state`(`__devScenario`, 라우터 키와 겹치지 않음)에 덧붙여 두어 vite 새로고침 뒤에도 같은 시나리오로 열린다(라우터가 이동할 때마다 다시 덧붙인다). 새 탭이나 쿼리 없이 새로 연 주소는 기본값(`group`)이다.
 - 시나리오 표와 더미 범위 계산은 `entities/merchant/api/merchant-dummy.ts`(서버 기능 규칙 재현)에 있다. 거래·정산·선지급 더미의 가맹점 구성(앞 30곳)과 mock 브리지 가짜 토큰의 `userType` 클레임도 함께 바뀐다(화면은 userType을 보지 않는다).
 - **개발 서버에서만** 동작한다. 운영 빌드에서는 이 코드가 빠지고 쿼리를 무시한다(더미는 늘 `group`).
 - 범위·기능 상태는 서버 계약이 바뀔 예정이라 **앱 안에서도 지금은 더미**(`fetchAccountScope`)를 쓴다. 이전 계약(userType별 API) 호출 코드는 TODO와 함께 남아 있다(`merchant-features-api.ts`).
