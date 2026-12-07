@@ -89,7 +89,8 @@ export type SentSummary = { result: SentPaymentRequest; amount: number; productN
  * 버튼은 하단에 고정하지 않고 내용 끝(흐름)에 둔다: 아래로 긴 입력 폼이라 고정 바가 칸(고객 이름 등)을 가렸다
  * (토스·당근 송금/요청 폼과 같음, 2026-12-07 기기 점검). 키보드 대응은 `KeyboardScrollSpace`.
  * 진짜 `<form>`이라 키보드 Enter: 앞 칸은 다음 칸으로(`focusNextOnEnter`), 마지막 칸(휴대폰 번호)은 제출(= 버튼).
- * 폼은 react-hook-form + zod(`paymentRequestSchema`). 처음 칸을 떠날 때 검사하고 그 뒤로는 입력마다 다시 검사한다(onTouched).
+ * 폼은 react-hook-form + zod(`paymentRequestSchema`). 오류는 [보내기]를 누른 뒤에만 보이고 그 뒤로는 입력마다 다시 검사한다
+ * (onSubmit + reValidateMode onChange).
  * 고객 성명·번호는 개인정보라 폼 메모리와 요청 본문에만 둔다(로그·브리지·URL·쿼리 키·저장소 금지).
  */
 export function PaymentRequestForm({
@@ -112,10 +113,12 @@ export function PaymentRequestForm({
   const config = CHANNEL_CONFIG[channel]
 
   const schema = useMemo(() => paymentRequestSchema(t, locale), [t, locale])
-  // onTouched: 칸을 처음 떠날 때 검사하고, 그 뒤로는 입력할 때마다 다시 검사한다(고치면 바로 지워짐).
+  // onSubmit: 칸을 거쳐 가기만 해도(금액 → 상품명) 오류가 뜨지 않게 [보내기] 전에는 검사하지 않는다(2026-12-07 기기 점검).
+  // 제출을 한 번 시도한 뒤에는 입력할 때마다 다시 검사한다(reValidateMode onChange, 고치면 바로 지워짐).
   // 값은 RHF 메모리(control)에만 있다. 개인정보라 저장소·URL·로그·브리지에 싣지 않는다.
   const { control, register, handleSubmit, getValues, setFocus, formState } = useForm<FormValues>({
-    mode: 'onTouched',
+    mode: 'onSubmit',
+    reValidateMode: 'onChange',
     resolver: zodResolver(schema),
     defaultValues: {
       amount: prefill?.amount ?? null,
