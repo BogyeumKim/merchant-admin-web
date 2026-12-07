@@ -134,7 +134,7 @@ export const ko: Messages = {
   'error.MERCHANT_NOT_FOUND': '가맹점 정보를 찾지 못했어요. 고객센터에 문의해 주세요.',
   'error.MERCHANT_FEATURE_UNAVAILABLE': '지금은 이 기능을 쓸 수 없어요. 영업담당자에게 문의해 주세요.',
   'error.UNKNOWN': '문제가 생겼어요. 잠시 후 다시 시도해 주세요.',
-  'error.notFound': '찾을 수 없는 화면이에요.',
+  'error.notFound': '찾을 수 없는 화면이에요',
 
   'tx.count': { other: '{count}건' },
   'tx.selected': '선택됨',
@@ -356,7 +356,7 @@ export const ko: Messages = {
   'menu.webVersion': '웹 버전',
 
   'merchantInfo.empty': '보여 드릴 가맹점이 없어요',
-  'merchantInfo.notFound': '가맹점을 찾을 수 없어요.',
+  'merchantInfo.notFound': '가맹점을 찾을 수 없어요',
   'merchantInfo.status': '상태',
   'merchantInfo.status.active': '정상',
   'merchantInfo.status.suspended': '이용 정지',
@@ -404,7 +404,7 @@ export const ko: Messages = {
   'doc.recentEmpty': '아직 발급한 서류가 없어요',
   'doc.number': '번호 {number}',
   'doc.allMerchants': '전체 가맹점',
-  'doc.notFound': '없는 서류 종류예요.',
+  'doc.notFound': '없는 서류 종류예요',
   'doc.form.type': '서류 종류',
   'doc.form.month': '기간',
   'doc.form.merchant': '가맹점',
@@ -435,7 +435,7 @@ export const ko: Messages = {
 
   'notice.category.installment': '무이자 할부',
   'notice.empty': '아직 등록된 공지가 없어요',
-  'notice.notFound': '없거나 삭제된 공지예요.',
+  'notice.notFound': '없거나 삭제된 공지예요',
 
   'notification.filterLabel': '알림 분류',
   'notification.category.all': '전체',
@@ -480,7 +480,7 @@ export const ko: Messages = {
   'terms.sample.title': '실제 약관이 아니에요',
   'terms.sample.body': '아래 내용은 화면 확인용 예시 문구이고 법적 효력이 없어요.',
   'terms.empty': '보여줄 약관이 없어요',
-  'terms.notFound': '없는 약관이에요.',
+  'terms.notFound': '없는 약관이에요',
 
   'cashReceipt.purpose.incomeDeduction': '소득공제',
   'cashReceipt.purpose.expenseProof': '지출증빙',

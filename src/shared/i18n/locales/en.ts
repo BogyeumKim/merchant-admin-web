@@ -136,7 +136,7 @@ export const en = {
   'error.MERCHANT_FEATURE_UNAVAILABLE':
     'This feature isn’t available for your store right now. Please contact your sales representative.',
   'error.UNKNOWN': 'Something went wrong. Try again in a moment.',
-  'error.notFound': 'This screen doesn’t exist.',
+  'error.notFound': 'This screen doesn’t exist',
 
   'tx.count': { one: '{count} txn', other: '{count} txns' },
   'tx.selected': 'Selected',
@@ -359,7 +359,7 @@ export const en = {
   'menu.webVersion': 'Web version',
 
   'merchantInfo.empty': 'No stores to show',
-  'merchantInfo.notFound': 'We couldn’t find this store.',
+  'merchantInfo.notFound': 'We couldn’t find this store',
   'merchantInfo.status': 'Status',
   'merchantInfo.status.active': 'Active',
   'merchantInfo.status.suspended': 'Suspended',
@@ -411,7 +411,7 @@ export const en = {
   'doc.recentEmpty': 'No documents issued yet',
   'doc.number': 'No. {number}',
   'doc.allMerchants': 'All stores',
-  'doc.notFound': 'This document type doesn’t exist.',
+  'doc.notFound': 'This document type doesn’t exist',
   'doc.form.type': 'Document',
   'doc.form.month': 'Month',
   'doc.form.merchant': 'Store',
@@ -442,7 +442,7 @@ export const en = {
 
   'notice.category.installment': 'Card installments',
   'notice.empty': 'No notices yet',
-  'notice.notFound': 'This notice doesn’t exist or was removed.',
+  'notice.notFound': 'This notice doesn’t exist or was removed',
 
   'notification.filterLabel': 'Notification type',
   'notification.category.all': 'All',
@@ -490,7 +490,7 @@ export const en = {
   'terms.sample.title': 'These aren’t the real terms',
   'terms.sample.body': 'The text below is sample copy for screen preview and has no legal effect.',
   'terms.empty': 'No terms to show',
-  'terms.notFound': 'These terms don’t exist.',
+  'terms.notFound': 'These terms don’t exist',
 
   'cashReceipt.purpose.incomeDeduction': 'Income deduction',
   'cashReceipt.purpose.expenseProof': 'Expense proof',
