@@ -188,7 +188,7 @@ function VatSkeleton() {
     <div aria-hidden className="flex flex-col gap-2">
       <SkeletonText size="sm" className="mx-1 w-24" />
       <Card padding="none">
-        <ul className="[&>li+li]:border-t [&>li+li]:border-separator">
+        <RowList inset="none">
           {VAT_METHODS.map((method) => (
             <li key={method} className="flex flex-col gap-3 p-6">
               <SkeletonText className="w-24" />
@@ -202,7 +202,7 @@ function VatSkeleton() {
               </DetailRows>
             </li>
           ))}
-        </ul>
+        </RowList>
       </Card>
     </div>
   )
@@ -212,7 +212,7 @@ function VatUnavailable({ refresh }: { refresh: ReactNode }) {
   const t = useT()
   return (
     <Section title={t('settle.vat.byMethod')} padding="none">
-      <ul className="[&>li+li]:border-t [&>li+li]:border-separator">
+      <RowList inset="none">
         {VAT_METHODS.map((method) => (
           <li key={method} className="flex flex-col gap-3 p-6">
             <h3 className="text-base font-semibold">{t(`settle.vat.method.${method}`)}</h3>
@@ -223,7 +223,7 @@ function VatUnavailable({ refresh }: { refresh: ReactNode }) {
             </DetailRows>
           </li>
         ))}
-      </ul>
+      </RowList>
       <div className="px-6 pb-4">{refresh}</div>
     </Section>
   )
@@ -245,7 +245,7 @@ function ReportBody({ report, locale, refresh }: ReportBodyProps) {
         수단마다 묶음을 두고 그 안에 이름–값 줄로 쌓는다(가로 스크롤 없음).
       */}
       <Section title={t('settle.vat.byMethod')} padding="none">
-        <ul className="[&>li+li]:border-t [&>li+li]:border-separator">
+        <RowList inset="none">
           {report.byMethod.map((row) => (
             <li key={row.method} className="p-6">
               <VatBlock
@@ -258,7 +258,7 @@ function ReportBody({ report, locale, refresh }: ReportBodyProps) {
           <li className="bg-muted/50 p-6">
             <VatBlock title={t('settle.vat.grandTotal')} amount={report.total} strong />
           </li>
-        </ul>
+        </RowList>
         <div className="px-6 py-3">{refresh}</div>
       </Section>
 

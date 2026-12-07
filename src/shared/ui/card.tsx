@@ -12,6 +12,13 @@ const PADDING: Record<CardPadding, string> = {
   none: '',
 }
 
+/**
+ * 카드 안 덩어리 사이 구분선(덩어리 위쪽에 붙인다). 행 사이 선(`RowList`)과 같이 카드 좌우 여백 24 안쪽에서 그리고
+ * 카드 끝까지 닿게 그리지 않는다(카드 안 구분선은 모두 안쪽, 2026-12-07 기기 점검). 덩어리에 `border-t`를 쓰면 카드 끝까지 닿는다.
+ */
+export const CARD_DIVIDER_CLASS =
+  'relative before:absolute before:inset-x-6 before:top-0 before:h-px before:bg-separator'
+
 /** canvas 위의 흰 카드(반경 24). 그림자 없이 바탕색 차이로만 나눈다(앱 홈과 같음). */
 export function Card({ className, padding = 'default', ...props }: ComponentProps<'div'> & { padding?: CardPadding }) {
   return (

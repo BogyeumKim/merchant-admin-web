@@ -4,8 +4,9 @@ import { useParams } from 'react-router'
 import { useNoticeDetailData } from '@/entities/support'
 import { useT } from '@/shared/i18n'
 import { formatDateLabel } from '@/shared/lib/format'
+import { cn } from '@/shared/lib/utils'
 import { useLocale } from '@/shared/model/prefs-store'
-import { Card } from '@/shared/ui/card'
+import { CARD_DIVIDER_CLASS, Card } from '@/shared/ui/card'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { LoadFailedRetry } from '@/shared/ui/load-failed-retry'
@@ -35,11 +36,11 @@ export function NoticeDetailPage() {
           <Card padding="none">
             <div role="status">
               <span className="sr-only">{t('common.loading')}</span>
-              <div className="flex flex-col gap-2 border-b border-separator p-6">
+              <div className="flex flex-col gap-2 p-6">
                 <SkeletonText size="2xl" className="w-4/5 leading-snug" />
                 <SkeletonText size="sm" className="w-1/3" />
               </div>
-              <div className="p-6">
+              <div className={cn(CARD_DIVIDER_CLASS, 'p-6')}>
                 <SkeletonText className="w-full leading-relaxed" />
                 <SkeletonText className="w-11/12 leading-relaxed" />
                 <SkeletonText className="w-2/3 leading-relaxed" />
@@ -66,11 +67,16 @@ export function NoticeDetailPage() {
         ) : (
           <Card padding="none">
             <article className="flex flex-col">
-              <header className="flex flex-col gap-2 border-b border-separator p-6">
+              <header className="flex flex-col gap-2 p-6">
                 <h2 className="text-2xl leading-snug font-bold wrap-anywhere break-keep">{query.data.title}</h2>
                 <p className="text-sm text-muted-foreground tabular-nums">{formatDateLabel(query.data.date, locale)}</p>
               </header>
-              <div className="flex flex-col gap-4 p-6 text-base leading-relaxed wrap-anywhere break-keep whitespace-pre-line">
+              <div
+                className={cn(
+                  CARD_DIVIDER_CLASS,
+                  'flex flex-col gap-4 p-6 text-base leading-relaxed wrap-anywhere break-keep whitespace-pre-line',
+                )}
+              >
                 {query.data.body.split(/\n{2,}/).map((paragraph, index) => (
                   // 문단은 순서만 있고 id가 없다. 목록이 바뀌지 않으므로 인덱스 키로 충분하다.
                   <p key={index}>

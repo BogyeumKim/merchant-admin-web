@@ -15,7 +15,7 @@ import { useT } from '@/shared/i18n'
 import { formatDateTime } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
-import { Section } from '@/shared/ui/card'
+import { CARD_DIVIDER_CLASS, Section } from '@/shared/ui/card'
 import { ListRow, RowList } from '@/shared/ui/list-row'
 import { MetaLine } from '@/shared/ui/meta-line'
 import { Notice } from '@/shared/ui/notice'
@@ -86,7 +86,7 @@ export function CancelRequestPage({ id }: { id: string }) {
               item.issuer !== null && { label: t(issuerLabelKey(item.method)), value: item.issuer },
             ]}
           />
-          <RowList inset="none" className="border-t border-separator">
+          <RowList inset="none" className={CARD_DIVIDER_CLASS}>
             <li>
               <ListRow
                 to={`/transactions/history/${encodeURIComponent(item.transactionId)}`}

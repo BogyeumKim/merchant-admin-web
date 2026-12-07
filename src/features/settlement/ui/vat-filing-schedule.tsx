@@ -1,9 +1,10 @@
 import { useT, type MessageKey } from '@/shared/i18n'
 import { todayKey } from '@/shared/lib/date'
 import { formatDate, formatNumber } from '@/shared/lib/format'
+import { cn } from '@/shared/lib/utils'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Badge } from '@/shared/ui/badge'
-import { Section } from '@/shared/ui/card'
+import { CARD_DIVIDER_CLASS, Section } from '@/shared/ui/card'
 import { ListRow, RowList } from '@/shared/ui/list-row'
 
 import { daysBetween, upcomingVatFilings, type VatFiling, type VatFilingKind } from '../lib/vat-schedule'
@@ -48,7 +49,12 @@ export function VatFilingSchedule() {
           </li>
         ))}
       </RowList>
-      <ul className="flex list-disc flex-col gap-1 border-t border-separator py-4 pr-6 pl-10 text-sm text-muted-foreground">
+      <ul
+        className={cn(
+          CARD_DIVIDER_CLASS,
+          'flex list-disc flex-col gap-1 py-4 pr-6 pl-10 text-sm text-muted-foreground',
+        )}
+      >
         {NOTES.map((note) => (
           <li key={note}>{t(note)}</li>
         ))}
