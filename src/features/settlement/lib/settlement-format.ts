@@ -7,10 +7,17 @@ import { formatMonthDay } from '@/shared/lib/format'
 
 /** 정산 화면 전용 날짜·계좌 도우미. 날짜 표기는 `shared/lib/format`, 문구 보간은 `shared/i18n`의 `t(key, vars)`를 쓴다. */
 
-/** 기간: 하루면 날짜 하나, 아니면 "11월 26일 ~ 11월 27일" */
+/**
+ * 날짜 하나("12월 7일", "Dec 7")를 줄바꿈 없는 빈칸으로 잇는다. 좁은 줄 보조 글자에서 "Expected release Jan / 4"처럼
+ * 날짜 가운데에서 꺾이지 않고 날짜째 다음 줄로 넘어가게 한다(문장의 다른 빈칸에서는 그대로 꺾인다).
+ */
+export const formatMonthDayUnbroken = (dateKey: string, locale: Locale) =>
+  formatMonthDay(dateKey, locale).replaceAll(' ', '\u00a0')
+
+/** 기간: 하루면 날짜 하나, 아니면 "11월 26일 ~ 11월 27일"(날짜 안에서는 꺾이지 않고 "~" 앞뒤에서 꺾인다). */
 export function formatDateRange(from: string, to: string, locale: Locale): string {
-  if (from === to) return formatMonthDay(from, locale)
-  return `${formatMonthDay(from, locale)} ~ ${formatMonthDay(to, locale)}`
+  if (from === to) return formatMonthDayUnbroken(from, locale)
+  return `${formatMonthDayUnbroken(from, locale)} ~ ${formatMonthDayUnbroken(to, locale)}`
 }
 
 export const currentMonthKey = () => todayKey().slice(0, 7)

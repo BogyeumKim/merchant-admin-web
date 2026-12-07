@@ -8,7 +8,6 @@ import {
   type PrepaymentItem,
 } from '@/entities/settlement'
 import { Message, useT } from '@/shared/i18n'
-import { formatMonthDay } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
 import { ListRow } from '@/shared/ui/list-row'
@@ -16,6 +15,7 @@ import { MetaLine } from '@/shared/ui/meta-line'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 
 import { SETTLEMENT_LIST_KINDS } from '../list/list-kinds'
+import { formatMonthDayUnbroken } from '../lib/settlement-format'
 import { PrepaymentStatusBadge } from '../ui/status-badges'
 
 const KIND = SETTLEMENT_LIST_KINDS.prepayments
@@ -66,7 +66,7 @@ export function PrepaymentsPage() {
 function PrepaymentRow({ item, showMerchant }: { item: PrepaymentItem; showMerchant: boolean }) {
   const t = useT()
   const locale = useLocale()
-  const day = (key: string) => formatMonthDay(key, locale)
+  const day = (key: string) => formatMonthDayUnbroken(key, locale)
 
   let progress: ReactNode = t(`settle.pre.status.${item.status}`)
   if (item.status === 'requested') progress = t('settle.pre.waiting')

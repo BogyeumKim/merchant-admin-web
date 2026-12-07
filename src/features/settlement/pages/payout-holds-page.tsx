@@ -10,7 +10,6 @@ import {
 } from '@/entities/settlement'
 import { env } from '@/shared/config/env'
 import { useT, type Translate } from '@/shared/i18n'
-import { formatMonthDay } from '@/shared/lib/format'
 import { tryAcquireNavigation } from '@/shared/lib/navigation-lock'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
@@ -24,6 +23,7 @@ import { Sheet, SheetDescription } from '@/shared/ui/sheet'
 import type { Locale } from '@/shared/bridge'
 
 import { SETTLEMENT_LIST_KINDS } from '../list/list-kinds'
+import { formatMonthDayUnbroken } from '../lib/settlement-format'
 import { PayoutHoldStatusBadge } from '../ui/status-badges'
 
 const KIND = SETTLEMENT_LIST_KINDS.payoutHolds
@@ -73,7 +73,7 @@ export function PayoutHoldsPage() {
 /** 해제일 줄: 해제됨이면 실제 입금일, 아니면 예정일(없으면 미정). */
 function releaseText(item: PayoutHoldItem, t: Translate, locale: Locale): string {
   if (item.releaseDate === null) return t('settle.payoutHold.releaseUnknown')
-  const date = formatMonthDay(item.releaseDate, locale)
+  const date = formatMonthDayUnbroken(item.releaseDate, locale)
   return t(item.status === 'released' ? 'settle.payoutHold.releasedOn' : 'settle.payoutHold.releaseOn', { date })
 }
 

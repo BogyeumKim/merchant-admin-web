@@ -3,7 +3,7 @@ import { University } from 'lucide-react'
 
 import { usePrepaymentDetailData, type PrepaymentDetail } from '@/entities/settlement'
 import { useT } from '@/shared/i18n'
-import { formatDayHeading, formatMonthDay } from '@/shared/lib/format'
+import { formatDayHeading } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
 import { Section } from '@/shared/ui/card'
@@ -12,7 +12,7 @@ import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { LoadFailedRetry } from '@/shared/ui/load-failed-retry'
 
-import { accountText } from '../lib/settlement-format'
+import { accountText, formatMonthDayUnbroken } from '../lib/settlement-format'
 import {
   DetailDivider,
   DetailHero,
@@ -134,7 +134,7 @@ function DetailBody({ detail, retry }: { detail: PrepaymentDetail; retry: ReactN
                 <span className="sr-only">{account.label}</span>
               </>
             }
-            description={t('settle.pre.paidOn', { date: formatMonthDay(detail.paidDate, locale) })}
+            description={t('settle.pre.paidOn', { date: formatMonthDayUnbroken(detail.paidDate, locale) })}
           />
         </Section>
       )}
