@@ -33,7 +33,7 @@ import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { PeriodPickerSheet, type PeriodPickerGroup } from '@/shared/ui/period-picker-sheet'
 import { PeriodStepper } from '@/shared/ui/period-stepper'
 import { RefreshStatus } from '@/shared/ui/refresh-status'
-import { ListSkeleton } from '@/shared/ui/skeleton'
+import { SkeletonText } from '@/shared/ui/skeleton'
 
 /** 요일 눈금을 만들 기준 월요일(어느 월요일이든 같다). */
 const REFERENCE_MONDAY = '2024-01-01'
@@ -201,9 +201,19 @@ export function SalesReportPage() {
                 {refresh}
               </Card>
             ) : (
-              <div className="col-span-full">
-                <ListSkeleton rows={4} icon={false} />
-              </div>
+              // 합계 카드와 같은 글자 줄(이름 sm → hero 금액 → 건수 base → 증감 sm → 오늘 기준 sm → "HH:mm 기준 ↻").
+              // 맨 아래 줄은 ↻ 버튼(44, 위아래 -10)이 줄을 24로 받친다.
+              <Card role="status" className="col-span-full gap-1">
+                <span className="sr-only">{t('common.loading')}</span>
+                <SkeletonText size="sm" className="w-24" />
+                <SkeletonText size="3xl" className="w-1/2 leading-tight" />
+                <SkeletonText className="w-16" />
+                <SkeletonText size="sm" className="w-3/5" />
+                <SkeletonText size="sm" className="w-1/3" />
+                <div className="flex min-h-6 items-center">
+                  <SkeletonText size="sm" className="w-28" />
+                </div>
+              </Card>
             )}
           </CardGrid>
         )}
