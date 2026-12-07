@@ -42,7 +42,7 @@ export function Notice({ tone = 'info', title, children, role, className }: Noti
   const { box, Icon } = TONE[tone]
   return (
     <Alert role={role} className={cn('gap-y-0 p-4 has-[>svg]:gap-x-3 *:[svg]:translate-y-0', box, className)}>
-      <Icon className="mt-0.5 size-5 supports-[height:1lh]:mt-[max(2px,calc((1lh-20px)/2))]" aria-hidden />
+      <Icon className="mt-0.5 size-5 h-text-line" aria-hidden />
       {title && <AlertTitle className="font-semibold text-foreground">{title}</AlertTitle>}
       {children && (
         <AlertDescription className="text-wrap text-foreground md:text-wrap [&_[data-slot=button]]:justify-start [&_[data-slot=button]]:text-left [&_a]:no-underline [&_a]:hover:text-action-text [&_p:not(:last-child)]:mb-0 [[data-slot=alert-title]+&]:mt-1">

@@ -373,7 +373,7 @@ function AmountRange({ min, max, invalid, onMin, onMax }: AmountRangeProps) {
       <div id={messageId} aria-live="polite">
         {invalid ? (
           <p className="flex items-start gap-1.5 text-sm text-destructive">
-            <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+            <CircleAlert className="size-4 h-text-line shrink-0" aria-hidden />
             {t('txList.amount.error')}
           </p>
         ) : (
