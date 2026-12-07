@@ -29,6 +29,7 @@ npm install
 npm run dev         # http://localhost:5173, /api → http://localhost:8080 프록시
 npm run typecheck
 npm run lint
+npm run test        # vitest run (날짜 계산 경계 테스트)
 npm run build       # dist/
 npm run preview     # http://localhost:4173 (운영 빌드 확인, 같은 /api 프록시)
 npm run format

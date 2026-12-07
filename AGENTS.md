@@ -10,11 +10,12 @@
 npm run dev        # http://localhost:5173 (host 열림: 에뮬레이터 10.0.2.2, 실기기 <Mac IP>)
 npm run typecheck  # tsc -b
 npm run lint       # eslint (type-aware)
+npm run test       # vitest run (src/**/*.test.ts, 시간대 America/New_York 고정)
 npm run build      # tsc -b && vite build
 npm run format     # prettier
 ```
 
-작업 완료 전에 **typecheck + lint + build**를 실행한다.
+작업 완료 전에 **typecheck + lint + test + build**를 실행한다.
 
 ## 구조 (app → features → entities → shared, 아래로만 import)
 
