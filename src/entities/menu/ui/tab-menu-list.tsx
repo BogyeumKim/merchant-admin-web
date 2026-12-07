@@ -5,11 +5,19 @@ import { useAccountScopeData } from '@/entities/merchant'
 import { useT } from '@/shared/i18n'
 import { Card, CardGrid, Section, SectionColumn } from '@/shared/ui/card'
 import { EmptyState } from '@/shared/ui/empty-state'
-import { RowList } from '@/shared/ui/list-row'
+import { ListRow, RowList } from '@/shared/ui/list-row'
 import { RefreshStatus } from '@/shared/ui/refresh-status'
+import { Skeleton, SkeletonText } from '@/shared/ui/skeleton'
 
 import { blockedReason, resolveSections, type ResolvedMenuItem } from '../model/availability'
-import { MENU_CATALOG, menuItemPath, type ActionMenuItem, type TabId, type TabMenuLayout } from '../model/catalog'
+import {
+  MENU_CATALOG,
+  menuItemPath,
+  type ActionMenuItem,
+  type MenuSection,
+  type TabId,
+  type TabMenuLayout,
+} from '../model/catalog'
 import { menuItemMatches, normalizeMenuQuery } from '../model/menu-search'
 import { useOpenUnavailableSheet } from '../model/unavailable-sheet-store'
 
@@ -36,14 +44,17 @@ const LAYOUT_CONTAINER: Record<TabMenuLayout, ComponentType<ComponentProps<'div'
  */
 export function TabMenuList({ tab, query = '', onAction }: TabMenuListProps) {
   const t = useT()
-  const { data: scope, error, dataUpdatedAt, isFetching, refetch } = useAccountScopeData()
+  const { data: scope, error, isPending, dataUpdatedAt, isFetching, refetch } = useAccountScopeData()
   const Container = LAYOUT_CONTAINER[MENU_CATALOG[tab].layout]
   const needle = normalizeMenuQuery(query)
 
-  // 기능 상태를 기다리지 않는다(모든 탭 같은 규칙): 응답 전에도 카탈로그 그대로 바로 그리고, 막힘 배지가 붙을 자리(제목 아래
-  // 보조 줄)는 응답 전에는 쓸 수 있을 때와 같은 키워드 줄로 채워 둔다. 그래서 쓸 수 있는 행은 응답 전후로 높이가 같고(배치가
-  // 튀지 않음) 막힌 행만 응답이 오면 그 줄이 배지 + 이유로 바뀐다. 응답 전에 눌러 들어간 화면은 `FeatureGate`가 다시 판단한다.
-  // 기능 상태를 못 받았어도 메뉴는 카탈로그 그대로(배지 없이) 그리고 위에 "불러오지 못했어요 ↻" 한 줄만 둔다.
+  // 기능 상태가 오기 전에는 같은 배치의 스켈레톤을 둔다(모든 탭 같은 규칙). 행 보조 줄은 기능 상태로 정해진다(없음 · 키워드 ·
+  // 막힘 배지 · 배지 + 이유 문장)라 응답 전에 실제 행을 그리면 막힌 행이 응답과 함께 자라며 아래 행·묶음을 밀어 냈다
+  // (Android 실기기 0.7초에 6px, 이유 문장이 붙는 행은 더). 응답 전 높이를 미리 맞출 방법이 없으므로 스켈레톤을 통째로 바꾼다.
+  // 기능 상태를 못 받았으면(오류) 기다리지 않고 카탈로그 그대로(배지 없이) 그리고 위에 "불러오지 못했어요 ↻" 한 줄만 둔다.
+  // 응답 전에 직접 연 화면은 `FeatureGate`가 다시 판단한다.
+  if (isPending) return <MenuListSkeleton layout={MENU_CATALOG[tab].layout} sections={MENU_CATALOG[tab].sections} />
+
   const sections = resolveSections(MENU_CATALOG[tab].sections, scope?.features)
   const matches =
     needle === '' ? [] : sections.flatMap(({ items }) => items).filter(({ item }) => menuItemMatches(item, needle, t))
@@ -118,5 +129,38 @@ function MenuRows({
         )
       })}
     </RowList>
+  )
+}
+
+/**
+ * 메뉴 목록 첫 로딩: 실제 목록과 같은 컨테이너·묶음 제목·묶음별 행 수(카탈로그)에 자리표시 행을 채운다.
+ * 키워드가 있는 항목만 보조 줄 자리를 둔다(실제 행과 같은 모양). 실제 목록과 다른 컴포넌트라 응답이 오면 통째로 바뀐다.
+ */
+function MenuListSkeleton({ layout, sections }: { layout: TabMenuLayout; sections: readonly MenuSection[] }) {
+  const t = useT()
+  const Container = LAYOUT_CONTAINER[layout]
+  return (
+    <Container aria-busy>
+      <p role="status" className="sr-only">
+        {t('common.loading')}
+      </p>
+      {sections.map((section) => (
+        <div key={section.id} aria-hidden className="contents">
+          <Section title={section.titleKey && t(section.titleKey)} padding="list">
+            <RowList>
+              {section.items.map((item) => (
+                <li key={item.id}>
+                  <ListRow
+                    leading={<Skeleton className="size-10" />}
+                    title={<SkeletonText className="w-32" />}
+                    description={item.keywords && <SkeletonText size="sm" className="w-24" />}
+                  />
+                </li>
+              ))}
+            </RowList>
+          </Section>
+        </div>
+      ))}
+    </Container>
   )
 }
