@@ -19,12 +19,15 @@ const PADDING: Record<CardPadding, string> = {
 export const CARD_DIVIDER_CLASS =
   'relative before:absolute before:inset-x-6 before:top-0 before:h-px before:bg-separator'
 
-/** canvas 위의 흰 카드(반경 24). 그림자 없이 바탕색 차이로만 나눈다(앱 홈과 같음). */
+/**
+ * canvas 위의 흰 카드(반경 16 `rounded-lg`: 앱 네이티브 설정 카드 16dp와 같다). 그림자 없이 바탕색 차이로만 나눈다(앱 홈과 같음).
+ * 카드 안 행의 누름·선택 면은 카드가 넘침을 잘라(`overflow-hidden`) 첫·끝 행 모서리도 카드 반경을 따른다.
+ */
 export function Card({ className, padding = 'default', ...props }: ComponentProps<'div'> & { padding?: CardPadding }) {
   return (
     <div
       data-slot="card"
-      className={cn('overflow-hidden rounded-2xl bg-card text-card-foreground', PADDING[padding], className)}
+      className={cn('overflow-hidden rounded-lg bg-card text-card-foreground', PADDING[padding], className)}
       {...props}
     />
   )

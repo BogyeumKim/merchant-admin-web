@@ -104,8 +104,8 @@
   --color-category-green-surface: var(--category-green-surface);
 
   /*
-   * 반경(앱 `radius.ts`와 같은 값, px: 큰 글씨에서도 그대로): md 12 = 작은 버튼·칩·입력, lg 16 = 작은 카드·오류 박스,
-   * 2xl 24 = 카드, 3xl 28 = 바텀시트 윗모서리, full = 큰 버튼(필)·배지.
+   * 반경(앱 `radius.ts`와 같은 값, px: 큰 글씨에서도 그대로): md 12 = 작은 버튼·칩·입력, lg 16 = 카드(`Card`, 앱 설정 카드 16dp와 같음)·오류 박스,
+   * 2xl 24 = 입력칸·큰 선택 칸, 3xl 28 = 바텀시트 윗모서리, full = 큰 버튼(필)·배지.
    * 의미 이름(rounded-card 등)을 따로 만들지 않는다: `cn`이 모르는 이름은 충돌 정리를 못 한다.
    */
   --radius-sm: 8px;
@@ -403,10 +403,10 @@
   outline-offset: 2px;
   --tw-ring-shadow: 0 0 #0000;
 }
-/* 목록 행은 카드(모서리 24, 넘침 잘림) 안에 있어 바깥 링이 잘린다: 안쪽으로 그리고 카드 모서리에 맞춰 둥글게. */
+/* 목록 행은 카드(모서리 16, 넘침 잘림) 안에 있어 바깥 링이 잘린다: 안쪽으로 그리고 카드 모서리에 맞춰 둥글게. */
 [data-slot='list-row']:focus-visible {
   outline-offset: -2px;
-  border-radius: var(--radius-2xl);
+  border-radius: var(--radius-lg);
 }
 input:focus-visible,
 textarea:focus-visible {
