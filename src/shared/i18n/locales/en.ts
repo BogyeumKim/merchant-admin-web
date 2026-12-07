@@ -437,6 +437,7 @@ export const en = {
   'appInfo.platform.IOS': 'iOS',
   'appInfo.platform.ANDROID': 'Android',
   'appInfo.openSource': 'Open-source licenses',
+  'appInfo.openSourceEmpty': 'No open-source list in this build',
   'appInfo.openSourceIntro': 'Open-source software used in these screens and their licenses.',
 
   'notice.category.installment': 'Card installments',

@@ -5,4 +5,5 @@ export const SUPPORT_QUERY_KEYS = {
   faqList: ['support', 'faqs'] as const,
   termsList: ['support', 'terms', 'list'] as const,
   termsDetail: (id: string) => ['support', 'terms', 'detail', id] as const,
+  openSourceLicenses: ['support', 'open-source-licenses'] as const,
 }

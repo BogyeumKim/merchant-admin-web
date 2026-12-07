@@ -430,6 +430,7 @@ export const ko: Messages = {
   'appInfo.platform.IOS': 'iOS',
   'appInfo.platform.ANDROID': 'Android',
   'appInfo.openSource': '오픈소스 라이선스',
+  'appInfo.openSourceEmpty': '이 빌드에는 오픈소스 목록이 없어요',
   'appInfo.openSourceIntro': '이 화면에 쓰인 오픈소스 소프트웨어와 라이선스예요.',
 
   'notice.category.installment': '무이자 할부',

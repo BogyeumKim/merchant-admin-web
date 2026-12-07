@@ -5,6 +5,8 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 
+import { openSourceLicensesPlugin } from './vite-plugins/open-source-licenses.ts'
+
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }
 
 /**
@@ -47,7 +49,12 @@ export default defineConfig(({ mode }) => {
     // worktree들이 node_modules를 심링크로 공유하면 의존성 캐시(.vite)도 공유돼 서로 덮어쓴다(React 두 벌 → Invalid hook call).
     // 보조 개발 서버는 VITE_CACHE_DIR로 캐시를 따로 쓴다. 지정이 없으면 Vite 기본값.
     cacheDir: process.env.VITE_CACHE_DIR ?? undefined,
-    plugins: [react(), tailwindcss(), cspPlugin(env.VITE_API_BASE_URL || '')],
+    plugins: [
+      react(),
+      tailwindcss(),
+      cspPlugin(env.VITE_API_BASE_URL || ''),
+      openSourceLicensesPlugin(import.meta.dirname),
+    ],
     define: {
       __WEB_VERSION__: JSON.stringify(pkg.version),
     },

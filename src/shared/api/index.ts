@@ -1,6 +1,7 @@
 export { cancelSessionActivity } from './activity'
 export { apiJson } from './client'
 export { createSeededRandom, dummyNowMs, dummyResponse, dummySeed, DUMMY_DELAY_MS, type SeededRandom } from './dummy'
+export { staticJson } from './static-json'
 export { ApiError, asApiError, isApiError, isClientError, type ErrorCode } from './errors'
 export {
   cursorPageSchema,

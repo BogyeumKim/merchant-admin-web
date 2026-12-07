@@ -27,7 +27,7 @@ npm run format     # prettier
 ## 규칙
 
 - **토큰은 `shared/auth/session.ts` 클로저 변수에만** 둔다. localStorage/sessionStorage/IndexedDB/쿠키/window/URL/zustand/로그 금지(ESLint로 저장소 접근 차단). 개인정보·토큰을 `postToApp`·`console`에 싣지 않는다.
-- 네트워크는 `shared/api/client.ts`의 `apiJson(path, schema)`만 쓴다. 성공 본문은 zod로 검증한다. 401은 재시도 없이 앱에 알리고, 403 `FORBIDDEN`은 화면 오류, 503 `MAINTENANCE`·403 `UPDATE_REQUIRED`는 앱으로 넘긴다(`api.blocking`).
+- 네트워크는 `shared/api/client.ts`의 `apiJson(path, schema)`만 쓴다(웹과 함께 배포된 같은 출처 정적 JSON(오픈소스 목록)만 토큰 없는 `staticJson`). 성공 본문은 zod로 검증한다. 401은 재시도 없이 앱에 알리고, 403 `FORBIDDEN`은 화면 오류, 503 `MAINTENANCE`·403 `UPDATE_REQUIRED`는 앱으로 넘긴다(`api.blocking`).
 - 앱 → 웹 메시지는 `shared/bridge/messages.ts` 스키마로 검증된 것만 처리한다. 메시지를 추가·변경하면 앱의 `shared/ui/web-screen`과 README의 계약 표를 같이 고친다.
 - 앱이 여는 경로(`nav.open`·첫 주소)는 `resolveNavPath`(`entities/menu`, 카탈로그에서 만든 허용 목록) 하나로만 검증하고, 경로·범위 값은 console·`error.report`·쿼리 키·URL에 싣지 않는다(범위는 `scope`/`scope.select` 메시지로만).
 - 첫 화면 테마·언어는 URL 쿼리(`?theme=&lang=`, 메시지 아님)로 온다. `main.tsx`가 `adoptInitialPrefsFromUrl()`로 반영·제거한 **뒤에** `getRouter()`로 라우터를 만든다(모듈 최상위에서 라우터를 만들지 않는다).

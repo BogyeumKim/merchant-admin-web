@@ -134,7 +134,7 @@ WebView에서 여는 주소(개발): iOS 시뮬레이터 `http://localhost:5173`
   - 알림(`/menu/notifications`): 앱 홈 종 아이콘이 `nav.open`(또는 전체메뉴 탭 첫 주소)으로 연다. 토스 알림 패턴: 큰 제목 "알림 ∨"을 누르면 팝오버로 분류(전체·결제·정산·공지·보안)를 고르고(화면 상태, URL에 두지 않음) 최신순 평평한 목록에 "결제 · 51분 전"(하루 지나면 "12월 4일", 한국 시간) + 제목 + 본문. 안 읽은 줄은 연빨강 면 + 점 + 스크린리더 "읽지 않음", 누르면 읽음 처리. 공지 알림은 이 탭의 공지 상세로, 결제 알림은 `/transactions/history/<id>`, 정산 알림은 `/settlement/history/<id>`로 `nav.openTab`(`entities/menu`의 `openInTab`)을 보내 앱이 그 탭에서 연다. 제목 줄 오른쪽 "모두 읽음"(고른 분류만, 안 읽은 게 없으면 숨김). "알림 설정"은 앱 네이티브 설정에 있어 두지 않는다. 서버 계약(`GET /api/notifications?category=&cursor=&size=` → `{ items, nextCursor?, hasNext }`, `GET /api/notifications/unread-count`, `POST /api/notifications/{id}/read`, `POST /api/notifications/read-all { category?, upToId }`, 보관 90일, 400 `NOTIFICATION_NOT_FOUND`)에 맞춘 더미(`entities/notification`)를 쓴다. `createdAt`은 오프셋 없는 한국 시각이라 `shared/lib/format`의 `toDate`가 +09:00으로 읽는다.
   - 정산 계좌·수수료(`/menu/settlement-account`)는 보기 전용이고 변경은 고객센터 안내만 둔다. 가맹점마다 달라 가맹점 정보와 같은 틀(`features/menu/ui/merchant-scoped-page.tsx`: 1곳이면 바로, 여러 곳이면 목록 → `/:mid`)을 쓴다. 계좌번호는 서버가 가린 값(`***-****-1234`)만 받고 원문 모양이 오면 `INVALID_RESPONSE`로 거른다.
   - 서류 발급(`/menu/documents`, `/menu/documents/<sales-slip|settlement-statement|transaction-confirmation>`): 종류·달·가맹점을 고르면 "발급 완료" 미리보기와 최근 발급 목록에 남는다(더미, 파일 없음). WebView는 내려받을 수 없어 저장·공유 버튼은 두지 않는다(엑셀 내보내기와 같은 결정).
-  - 앱 정보(`/menu/app-info`): 웹 버전과 오픈소스 라이선스(`/menu/app-info/licenses`). 앱 버전·알림 설정은 앱 네이티브 설정에 있다.
+  - 앱 정보(`/menu/app-info`): 웹 버전과 오픈소스 라이선스(`/menu/app-info/licenses`: 빌드 때 `rollup-plugin-license`가 번들에 실제로 들어간 패키지(+ `index.css`가 `@import`한 CSS 패키지)만 모아 `dist/open-source-licenses.json`으로 쓰고(이메일·주소는 지움, `vite-plugins/open-source-licenses.ts`) 화면이 같은 출처에서 받는다. 개발 서버는 마지막 `npm run build` 결과를, 없으면 빈 목록을 준다). 앱 버전·알림 설정은 앱 네이티브 설정에 있다.
 
 ## 바텀시트
 
@@ -175,6 +175,7 @@ WebView에서 여는 주소(개발): iOS 시뮬레이터 `http://localhost:5173`
 - **운영 서빙 방식은 미정**이다(서버가 `dist/`를 직접 서빙하거나 별도 주소). 어느 쪽이든 **서빙하는 쪽**이 다음 헤더를 붙인다:
   - CSP 응답 헤더(meta와 같은 값(`frame-src 'none'` 포함) + meta로는 안 되는 `frame-ancestors 'none'`). **배포 TODO**: 서빙 방식이 정해지면 반드시 넣는다(다른 사이트가 이 웹을 iframe으로 싸서 브리지를 흉내 내지 못하게)
   - `index.html`: `Cache-Control: no-cache` (매번 재검증해 새 배포를 바로 받는다)
+  - `/open-source-licenses.json`(해시 없음, 배포마다 바뀜): `Cache-Control: no-cache`
   - `/assets/*`(파일명에 해시): `Cache-Control: public, max-age=31536000, immutable`
   - SPA fallback: 모르는 경로는 `index.html`을 돌려준다(`/transactions/history` 같은 딥링크)
   - 권장: `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`

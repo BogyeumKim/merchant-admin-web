@@ -2,5 +2,3 @@ dist
 node_modules
 package-lock.json
 .claude
-# 생성 파일(scripts/generate-licenses.mjs)
-src/features/menu/generated
