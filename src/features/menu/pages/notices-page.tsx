@@ -74,7 +74,8 @@ function NoticeRow({ notice }: { notice: NoticeSummary }) {
   return (
     <ListRow
       to={`/menu/notices/${encodeURIComponent(notice.id)}`}
-      title={<span className="line-clamp-2">{notice.title}</span>}
+      // 제목은 자르지 않는다: 제목 끝("…변경 안내 (2차)")이 공지를 가르는 경우가 많고, 큰 글씨에서 두 줄 자르기는 뜻을 가린다.
+      title={notice.title}
       description={
         // 분류는 일반이 아닐 때만 날짜 앞 회색 글자로(토스 공지처럼 필터 없이). 범주색·배지는 쓰지 않는다.
         <MetaLine

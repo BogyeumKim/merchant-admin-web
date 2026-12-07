@@ -121,7 +121,14 @@ export function FaqPage() {
         ) : (
           <Card padding="list">
             {/* 여러 개를 함께 펼칠 수 있다(비교하며 읽기 쉽게). */}
-            <Accordion type="multiple" value={openIds} onValueChange={setOpenIds} asChild>
+            {/* 질문 사이 선은 다른 카드 목록(`RowList inset="none"`)과 같이 좌우 24 안쪽에서 그린다(카드 끝까지 닿지 않게). */}
+            <Accordion
+              type="multiple"
+              value={openIds}
+              onValueChange={setOpenIds}
+              asChild
+              className="[&>li]:relative [&>li+li]:before:absolute [&>li+li]:before:inset-x-6 [&>li+li]:before:top-0 [&>li+li]:before:h-px [&>li+li]:before:bg-separator"
+            >
               <ul>
                 {filtered.map((item) => (
                   <FaqAccordionItem key={item.id} item={item} />
@@ -152,10 +159,11 @@ const TRIGGER_CLASS = cn(
 
 function FaqAccordionItem({ item }: { item: FaqItem }) {
   return (
-    <AccordionItem value={item.id} asChild className="@container border-separator">
+    <AccordionItem value={item.id} asChild className="@container not-last:border-b-0">
       <li>
         <AccordionTrigger className={TRIGGER_CLASS}>
-          <span aria-hidden className="font-bold text-foreground">
+          {/* 질문이 두 줄이면 Q는 첫 줄에 맞춘다(가운데 두면 두 줄 사이에 떠 질문 머리와 어긋난다). ∨는 줄 가운데 그대로. */}
+          <span aria-hidden className="self-start font-bold text-foreground">
             Q
           </span>
           <span className="break-keep @max-[calc(10rem+96px)]:col-span-full @max-[calc(10rem+96px)]:row-start-2">

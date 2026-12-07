@@ -176,10 +176,13 @@ function NotificationRow({
       icon={look.icon}
       iconTone={look.tone}
       overline={
-        <span className="flex items-center gap-1.5">
+        // 큰 글씨·영어에서 분류·시각이 두 줄이 되면 점은 첫 줄 가운데에 둔다(두 줄 사이에 뜨지 않게): 점 칸 높이 = 글자 한 줄.
+        <span className="flex items-start gap-1.5">
           {unread && (
             <>
-              <span aria-hidden className="size-2 shrink-0 rounded-full bg-primary" />
+              <span aria-hidden className="flex h-text-line shrink-0 items-center">
+                <span className="size-2 rounded-full bg-primary" />
+              </span>
               <span className="sr-only">{t('notification.unread')}, </span>
             </>
           )}
@@ -247,7 +250,8 @@ function UnavailableRows() {
       <RowList>
         {PLACEHOLDER_ROWS.slice(0, 3).map((row) => (
           <li key={row} className="flex min-h-18 items-center gap-4 px-6 py-4">
-            <span aria-hidden className="size-10 shrink-0 rounded-full bg-muted" />
+            {/* 알림 아이콘 타일(`IconBadge`, 둥근 사각 반경 12)과 같은 꼴. */}
+            <span aria-hidden className="size-10 shrink-0 rounded-md bg-muted" />
             <ValueUnavailable className="text-base font-semibold text-muted-foreground" />
           </li>
         ))}
