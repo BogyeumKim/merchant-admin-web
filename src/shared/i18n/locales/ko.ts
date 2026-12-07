@@ -114,7 +114,7 @@ export const ko: Messages = {
   'paymentType.easyPay': '간편결제',
   'paymentType.separator': '·',
   'merchant.search.label': '가맹점 검색',
-  'merchant.search.placeholder': '상호 일부 또는 MID 앞자리',
+  'merchant.search.placeholder': '상호 또는 MID',
   'merchant.search.totalCount': '전체 {count}곳',
   'merchant.search.resultCount': '검색 결과 {count}곳',
   'merchant.search.noMatch': '‘{keyword}’에 맞는 가맹점이 없어요',

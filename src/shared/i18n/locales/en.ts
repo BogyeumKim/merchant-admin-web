@@ -115,7 +115,7 @@ export const en = {
   'paymentType.easyPay': 'easy pay',
   'paymentType.separator': ', ',
   'merchant.search.label': 'Search merchants',
-  'merchant.search.placeholder': 'Part of the name or start of the MID',
+  'merchant.search.placeholder': 'Name or MID',
   'merchant.search.totalCount': '{count} merchants',
   'merchant.search.resultCount': '{count} results',
   'merchant.search.noMatch': 'No merchants match “{keyword}”',
