@@ -612,7 +612,8 @@ export const en = {
   'settle.pre.detail.done': 'Deducted',
   'settle.pre.detail.upcoming': 'Scheduled',
   'settle.pre.detail.account': 'Paid to',
-  'settle.pre.detail.notice': 'The advance payout and its fee are deducted from your upcoming settlements in installments.',
+  'settle.pre.detail.notice':
+    'The advance payout and its fee are deducted from your upcoming settlements in installments.',
   'settle.pre.detail.noSchedule': 'The schedule appears once the advance payout is paid out.',
 
   'settle.report.prevMonth': 'Previous month',

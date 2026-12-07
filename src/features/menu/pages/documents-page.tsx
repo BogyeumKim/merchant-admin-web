@@ -102,9 +102,7 @@ function RecentDocuments() {
                 // 서류 번호는 문의할 때 불러 줘야 하는 값이라 말줄임하는 캡션 줄이 아니라 줄바꿈되는 보조 줄 안에 둔다.
                 description={
                   <>
-                    <MetaLine
-                      items={[formatYearMonth(monthKeyOf(doc.from), locale), scopeLabel(doc.scopeName)]}
-                    />
+                    <MetaLine items={[formatYearMonth(monthKeyOf(doc.from), locale), scopeLabel(doc.scopeName)]} />
                     <MetaLine
                       className="text-xs break-all tabular-nums"
                       items={[t('doc.number', { number: doc.documentNumber }), formatDate(doc.issuedAt, locale)]}
