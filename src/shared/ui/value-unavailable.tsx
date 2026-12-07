@@ -22,6 +22,7 @@ export function ValueUnavailable({ className }: { className?: string }) {
 /**
  * 목록을 못 불러왔을 때 목록 자리: 줄 모양 그대로 양쪽 값만 "-"로 채운 카드(줄 수는 스켈레톤과 같게).
  * 화면 배치를 오류 화면으로 바꾸지 않는다. 스크린리더는 카드 하나를 "불러오지 못함"으로 읽는다.
+ * 줄 사이 선은 실제 목록(`RowList inset="none"`)과 같이 좌우 24 안쪽에서 그린다(카드 끝까지 닿으면 다른 모양으로 보인다).
  */
 export function ValueUnavailableRows({ rows = 3 }: { rows?: number }) {
   const t = useT()
@@ -31,7 +32,7 @@ export function ValueUnavailableRows({ rows = 3 }: { rows?: number }) {
         <div
           key={index}
           aria-hidden
-          className="flex min-h-18 items-center justify-between gap-4 px-6 py-4 text-muted-foreground [&+&]:border-t [&+&]:border-separator"
+          className="relative flex min-h-18 items-center justify-between gap-4 px-6 py-4 text-muted-foreground [&+&]:before:absolute [&+&]:before:inset-x-6 [&+&]:before:top-0 [&+&]:before:h-px [&+&]:before:bg-separator"
         >
           <span className="text-base font-semibold">-</span>
           <span className="text-base font-semibold">-</span>
