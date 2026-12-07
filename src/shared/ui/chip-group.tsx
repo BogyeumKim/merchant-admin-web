@@ -62,7 +62,7 @@ export function ChipGroup<T extends string>({
         if (option) onValueChange(option.value)
       }}
       className={cn(
-        '-m-1 w-auto max-w-[calc(100%+0.5rem)] min-w-0 [scrollbar-width:none] flex-nowrap overflow-x-auto overscroll-x-contain p-1',
+        '-m-1 w-auto max-w-[calc(100%+8px)] min-w-0 [scrollbar-width:none] flex-nowrap overflow-x-auto overscroll-x-contain p-1',
         SCROLL_EDGE_FADE_CLASS,
         className,
       )}

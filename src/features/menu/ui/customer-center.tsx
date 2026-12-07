@@ -30,9 +30,9 @@ export function CustomerCenterSection() {
   const t = useT()
   return (
     <Section title={t('support.center.question')}>
-      {/* 좁으면(큰 글씨) 아이콘을 숨겨 글자가 줄 전체 폭을 쓴다(`ListRow`와 같은 15rem 기준). */}
+      {/* 좁으면(큰 글씨) 아이콘을 숨겨 글자가 줄 전체 폭을 쓴다(`ListRow`와 같은 `row-narrow` 기준). */}
       <div className="@container flex items-center gap-4">
-        <span className="shrink-0 @max-[15rem]:hidden">
+        <span className="shrink-0 row-narrow:hidden">
           <IconBadge icon={Phone} />
         </span>
         <div className="flex min-w-0 flex-col gap-0.5 break-keep">

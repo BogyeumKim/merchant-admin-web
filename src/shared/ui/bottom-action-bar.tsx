@@ -5,7 +5,7 @@ import { useKeyboardInset } from '@/shared/lib/use-keyboard-inset'
 
 const BAR_BASE_CLASS = 'sticky bottom-0 z-10 mt-auto flex flex-col gap-2 bg-background px-gutter pt-3'
 /** 평소: 홈 인디케이터만큼 아래 여백을 더한다. */
-const BAR_CLASS = `${BAR_BASE_CLASS} pb-[max(1rem,env(safe-area-inset-bottom))]`
+const BAR_CLASS = `${BAR_BASE_CLASS} pb-[max(16px,env(safe-area-inset-bottom))]`
 /**
  * 키보드가 떠 있을 때: 홈 인디케이터는 키보드 뒤에 있으므로 safe-area를 더하지 않고 위 여백(pt-3)과 맞춘다.
  * 더하면 버튼과 키보드 사이가 safe-area만큼 벌어진다(iOS 실기기에서 확인).

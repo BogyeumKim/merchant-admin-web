@@ -20,7 +20,7 @@ function applyToDocument(prefs: Prefs) {
   root.lang = prefs.locale
   if (prefs.colorScheme) root.dataset.theme = prefs.colorScheme
   else delete root.dataset.theme
-  // rem 기준이라 루트 크기만 바꾸면 전체가 커진다. 1이면 브라우저 기본(사용자 설정)을 그대로 둔다.
+  // 글자 크기만 rem이라 루트 크기를 바꾸면 글자가 커진다(여백·아이콘은 px, index.css `--spacing`). 1이면 브라우저 기본을 그대로 둔다.
   root.style.fontSize = prefs.fontScale === 1 ? '' : `${prefs.fontScale * 100}%`
   // 큰 글씨 상태 하나(`large-text:` variant). 폭과 무관하게 글자 크기로만 정해야 하는 배치가 이 값 하나를 본다.
   if (prefs.fontScale >= LARGE_TEXT_SCALE) root.dataset.textSize = 'large'

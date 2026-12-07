@@ -49,11 +49,11 @@ export function PeriodStepper({
   const showNote = !canNext && nextBlockedNote !== undefined
 
   return (
-    // 칸 폭(rem)으로 배치를 고른다(`@container`): 넓으면 [<] 기간 [>] 한 줄, 좁으면(큰 글씨 폰 = 18rem 미만) 화살표 줄 아래에
+    // 칸 폭으로 배치를 고른다(`@container`): 넓으면 [<] 기간 [>] 한 줄, 좁으면(큰 글씨 폰) 화살표 줄 아래에
     // 기간 글자를 전체 폭으로 내린다. "11월 30일 ~ 12월 6일"이 화살표 사이 좁은 칸에서 한 낱말씩 다섯 줄로 꺾이지 않게.
-    // 기준 18rem: 360px 100%(20.5rem)는 한 줄, 글자 130% 이상(15.8rem 이하)은 두 줄.
+    // 기준: 화살표 두 개와 간격(px 104)을 빼고 기간 글자 칸이 11rem 미만이면. 328px 칸이면 100%는 한 줄, 글자 130% 이상은 두 줄.
     <div className="@container">
-      <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 [grid-template-areas:'prev_label_next'] @max-[18rem]:[grid-template-areas:'prev_._next'_'label_label_label']">
+      <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 [grid-template-areas:'prev_label_next'] @max-[calc(11rem+104px)]:[grid-template-areas:'prev_._next'_'label_label_label']">
         <StepButton label={prevLabel} enabled={canPrev} onClick={onPrev} className="[grid-area:prev]">
           <ToolIcon icon={ChevronLeft} />
         </StepButton>

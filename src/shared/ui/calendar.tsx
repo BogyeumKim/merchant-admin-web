@@ -64,7 +64,7 @@ function Calendar({
           'font-medium select-none',
           captionLayout === 'label'
             ? 'text-sm'
-            : 'flex items-center gap-1 rounded-(--cell-radius) text-sm [&>svg]:size-[14px] [&>svg]:text-muted-foreground',
+            : 'flex items-center gap-1 rounded-(--cell-radius) text-sm [&>svg]:size-3.5 [&>svg]:text-muted-foreground',
           defaultClassNames.caption_label,
         ),
         month_grid: cn('w-full border-collapse', defaultClassNames.month_grid),
@@ -108,14 +108,14 @@ function Calendar({
         // 달 이동 화살표는 도구 아이콘 규격(24px, `tool-icon.tsx`)을 따른다. 원본은 16px.
         Chevron: ({ className, orientation, ...props }) => {
           if (orientation === 'left') {
-            return <ChevronLeftIcon className={cn('size-[24px]', className)} {...props} />
+            return <ChevronLeftIcon className={cn('size-6', className)} {...props} />
           }
 
           if (orientation === 'right') {
-            return <ChevronRightIcon className={cn('size-[24px]', className)} {...props} />
+            return <ChevronRightIcon className={cn('size-6', className)} {...props} />
           }
 
-          return <ChevronDownIcon className={cn('size-[24px]', className)} {...props} />
+          return <ChevronDownIcon className={cn('size-6', className)} {...props} />
         },
         DayButton: ({ ...props }) => <CalendarDayButton locale={locale} {...props} />,
         WeekNumber: ({ children, ...props }) => {

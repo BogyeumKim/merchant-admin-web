@@ -38,7 +38,7 @@ const MUTED = { surface: '[--badge-surface:var(--color-secondary)]', glyph: 'tex
  * 대신 선으로만 된 부분(닫히지 않은 화살표·막대·기둥)은 사라지므로 메뉴 아이콘은 닫힌 모양 위에 뜻이 파이는 것을 고른다
  * (예: Undo2 → CircleArrowLeft, Landmark → University, HandCoins → Banknote). 새 아이콘을 넣으면 화면에서 꼭 확인한다.
  */
-const GLYPH_CLASS = 'col-start-1 row-start-1 size-[20px]'
+const GLYPH_CLASS = 'col-start-1 row-start-1 size-5'
 const KNOCKOUT_LINE_CLASS = 'fill-none stroke-(--badge-surface)'
 const KNOCKOUT_STROKE_WIDTH = 2
 
@@ -66,7 +66,7 @@ export function IconBadge({
     <span
       aria-hidden
       className={cn(
-        'inline-grid size-[40px] shrink-0 place-items-center rounded-[12px] bg-(--badge-surface)',
+        'inline-grid size-10 shrink-0 place-items-center rounded-md bg-(--badge-surface)',
         colors.surface,
         'in-[[aria-current=page]]:[--badge-surface:var(--color-card)]',
       )}

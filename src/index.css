@@ -23,6 +23,17 @@
  */
 @custom-variant large-text (&:where([data-text-size='large'], [data-text-size='large'] *));
 
+/*
+ * 좁은 목록 행(`ListRow`·같은 꼴의 행): 가장 가까운 `@container`(행 안쪽 폭)에서 아이콘(40)·간격(16)·화살표(24)·간격(16)
+ * = 96px을 빼고 글자 칸이 9rem(본문 글자 약 9자)보다 좁으면. 아이콘·여백은 px, 글자는 rem이라 두 단위를 더해 잰다:
+ * 360px 폰이면 글자 약 125%, 375px 폰이면 약 140% 이상에서 좁은 행이 된다. 좁은 행은 왼쪽 아이콘을 숨기고 오른쪽 값을 제목 아래로 내린다.
+ */
+@custom-variant row-narrow {
+  @container (width < calc(9rem + 96px)) {
+    @slot;
+  }
+}
+
 @theme inline {
   /* 시스템 글꼴: 외부 폰트를 받지 않는다(CSP font-src 'self', 첫 화면 속도). */
   --font-sans:
@@ -80,18 +91,18 @@
   --color-category-green-surface: var(--category-green-surface);
 
   /*
-   * 반경(앱 `radius.ts`와 같은 값, rem): md 12 = 작은 버튼·칩·입력, lg 16 = 작은 카드·오류 박스,
+   * 반경(앱 `radius.ts`와 같은 값, px: 큰 글씨에서도 그대로): md 12 = 작은 버튼·칩·입력, lg 16 = 작은 카드·오류 박스,
    * 2xl 24 = 카드, 3xl 28 = 바텀시트 윗모서리, full = 큰 버튼(필)·배지.
    * 의미 이름(rounded-card 등)을 따로 만들지 않는다: `cn`이 모르는 이름은 충돌 정리를 못 한다.
    */
-  --radius-sm: 0.5rem;
-  --radius-md: 0.75rem;
-  --radius-lg: 1rem;
-  --radius-xl: 1.25rem;
-  --radius-2xl: 1.5rem;
-  --radius-3xl: 1.75rem;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-2xl: 24px;
+  --radius-3xl: 28px;
 
-  /* 레이아웃 간격 토큰(rem: 큰 글씨에서 같이 커진다) */
+  /* 페이지 좌우 여백(px: 큰 글씨에서도 16, 아래 `--spacing`과 같은 규칙) */
   --spacing-gutter: var(--gutter);
 
   /* 화면 전환 */
@@ -111,6 +122,15 @@
  * xl(20)은 쓰지 않는다.
  */
 @theme {
+  /*
+   * 간격 단위(px). Tailwind의 p·m·gap·inset·size·h·w·min-h 숫자 단계(`p-4` = 16px)가 모두 이 값 하나에서 나온다.
+   * 큰 글씨(루트 font-size 배율)에서는 글자만 커지고 여백·간격·아이콘·반경은 그대로다(iOS Dynamic Type·Android sp/dp와 같다).
+   * rem이면 200%에서 여백까지 두 배가 돼 360px 화면의 글자 칸이 절반 가까이 줄고 상호가 1~2음절마다 꺾였다(2026-12-07 기기 점검).
+   * 글자를 담는 컨트롤(버튼·칩·입력칸·목록 행)은 높이를 고정하지 않고 `min-h-*`(터치 최소 높이) + 위아래 여백으로 두므로
+   * 높이는 글자 줄만큼 자연히 늘어난다. 글자 칸의 폭(읽기 폭·격자 칸 최소 폭·컨테이너 쿼리 기준)은 rem 그대로다(글자 수로 정하는 값).
+   */
+  --spacing: 4px;
+
   --text-xs: 0.75rem;
   --text-xs--line-height: 1rem;
   --text-sm: 0.875rem;
@@ -144,8 +164,8 @@
 :root {
   color-scheme: light dark;
 
-  --radius: 0.75rem;
-  --gutter: 1rem;
+  --radius: 12px;
+  --gutter: 16px;
   --motion-page: 220ms;
   --motion-pane: 150ms;
   --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
@@ -338,7 +358,7 @@
 
   html {
     @apply font-sans;
-    /* 앱 글꼴 배율(prefs.fontScale)은 루트 font-size로만 적용한다. 크기는 모두 rem 기준. */
+    /* 앱 글꼴 배율(prefs.fontScale)은 루트 font-size로만 적용한다. 글자 크기는 rem, 여백·아이콘은 px(`--spacing`). */
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
@@ -401,14 +421,14 @@ textarea:focus-visible {
 @keyframes page-push {
   from {
     opacity: 0;
-    transform: translateX(1.5rem);
+    transform: translateX(24px);
   }
 }
 
 @keyframes page-pop {
   from {
     opacity: 0;
-    transform: translateX(-1.5rem);
+    transform: translateX(-24px);
   }
 }
 

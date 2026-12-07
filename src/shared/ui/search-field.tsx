@@ -32,7 +32,7 @@ export function SearchField({ value, onValueChange, label, placeholder, clearLab
       )}
     >
       <InputGroupAddon className="pl-2 text-muted-foreground">
-        <Search className="size-[20px]" aria-hidden />
+        <Search className="size-5" aria-hidden />
       </InputGroupAddon>
       <InputGroupInput
         ref={inputRef}
@@ -61,9 +61,9 @@ export function SearchField({ value, onValueChange, label, placeholder, clearLab
               // 버튼이 사라지므로 포커스를 입력칸으로 돌려 이어서 칠 수 있게 한다.
               inputRef.current?.focus()
             }}
-            className="size-[44px] rounded-full text-muted-foreground"
+            className="size-11 rounded-full text-muted-foreground"
           >
-            <X className="size-[20px]" aria-hidden />
+            <X className="size-5" aria-hidden />
           </InputGroupButton>
         </InputGroupAddon>
       )}

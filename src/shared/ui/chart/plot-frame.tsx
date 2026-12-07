@@ -106,10 +106,10 @@ export function PlotFrame({
 
       {/* 2×2 격자: [값 축 | 그림] / [빈칸 | 가로 눈금]. 값 축 높이가 그림 높이와 같아야 눈금선에 글자가 맞는다. */}
       <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 gap-y-2">
-        {/* 값 축: 글자 가운데를 눈금선에 맞추려고 위아래로 줄 높이 절반(0.5rem)씩 넘친다. */}
+        {/* 값 축: 글자 가운데를 눈금선에 맞추려고 위아래로 줄 높이 절반(0.5rem, 글자 따라 커지므로 rem)씩 넘친다. */}
         <div
           aria-hidden
-          className="-my-2 flex flex-col-reverse justify-between text-right text-xs text-muted-foreground tabular-nums"
+          className="-my-[0.5rem] flex flex-col-reverse justify-between text-right text-xs text-muted-foreground tabular-nums"
         >
           {valueTicks(top).map((value) => (
             <span key={value}>{format.axis(value)}</span>
@@ -130,7 +130,8 @@ export function PlotFrame({
           }}
           onKeyDown={onKeyDown}
           // 세로 스크롤은 그대로 두고 가로 움직임만 차트가 받는다.
-          className="relative h-40 touch-pan-y rounded-sm"
+          // 높이는 rem(10rem): 옆 값 축 글자가 이 높이 안에 늘어서므로 글자와 같이 커져야 큰 글씨에서 눈금 글자가 겹치지 않는다.
+          className="relative h-[10rem] touch-pan-y rounded-sm"
         >
           {valueTicks(top).map((value) => (
             <div

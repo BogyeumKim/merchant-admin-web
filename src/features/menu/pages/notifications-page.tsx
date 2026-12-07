@@ -147,7 +147,7 @@ export function NotificationsPage() {
  * 한 줄(토스 알림): [범주 아이콘] "결제 · 51분 전" / 굵은 제목 / 본문. 안 읽은 줄은 아주 옅은 면(`UNREAD_ROW_CLASS`) + 보조 줄 앞 빨간 점
  * (상태 표시라 브랜드 빨강. 색만으로 알리지 않게 점 모양도 함께), 스크린리더는 "읽지 않음". 점을 오른쪽 끝에 두지 않는 까닭: 큰 글씨에서 글자 칸을 빼앗는다.
  * 시각은 목록을 받아 온 때(`now`) 기준이라 렌더마다 바뀌지 않는다. 갈 곳이 있는 줄만 화살표를 단다.
- * 큰 글씨: 보조 줄 토큰("15시간 전")은 꺾지 않고 토큰 단위로만 내린다. 좁은 행(`ListRow`의 15rem 기준, 아이콘이 숨는 지점)에서는
+ * 큰 글씨: 보조 줄 토큰("15시간 전")은 꺾지 않고 토큰 단위로만 내린다. 좁은 행(`ListRow`의 `row-narrow` 기준, 아이콘이 숨는 지점)에서는
  * 오른쪽 화살표도 숨겨 본문이 그 폭을 쓴다(알림 줄은 본문이 길어 화살표 칸만큼 낱말마다 꺾였다). 줄 전체가 누르는 영역이라 동작은 같다.
  */
 /**
@@ -200,7 +200,7 @@ function NotificationRow({
       description={<span className="text-base text-foreground">{notification.body}</span>}
       chevron={targetOf(notification.target) !== null}
       onClick={onSelect}
-      className={cn('@max-[15rem]:[&>[data-slot=tool-icon]]:hidden', unread && UNREAD_ROW_CLASS)}
+      className={cn('row-narrow:[&>[data-slot=tool-icon]]:hidden', unread && UNREAD_ROW_CLASS)}
     />
   )
 }

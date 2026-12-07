@@ -14,8 +14,8 @@ import { cn } from '@/shared/lib/utils'
 const TOOL_ICON_STROKE_WIDTH = 2
 
 const SIZE_CLASS = {
-  default: 'size-[24px]',
-  sm: 'size-[18px]',
+  default: 'size-6',
+  sm: 'size-4.5',
 } as const
 
 type ToolIconProps = Omit<LucideProps, 'ref' | 'size' | 'strokeWidth'> & {

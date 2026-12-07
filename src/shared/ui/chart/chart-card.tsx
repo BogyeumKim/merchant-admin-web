@@ -138,7 +138,7 @@ export function ChartLegend({ items }: { items: readonly LegendItem[] }) {
               />
             </svg>
           ) : (
-            <span className={cn('size-2.5 shrink-0 rounded-[0.125rem]', TONE_FILL[item.tone])} aria-hidden />
+            <span className={cn('size-2.5 shrink-0 rounded-[2px]', TONE_FILL[item.tone])} aria-hidden />
           )}
           {item.label}
         </li>

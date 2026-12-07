@@ -58,8 +58,9 @@ type ListRowProps = {
 }
 
 /**
- * 행은 컨테이너 쿼리 기준(`@container`)이다. 폭을 rem으로 재므로 글자가 커질수록 같은 화면에서도 "좁은 행"이 된다.
- * 기준은 행 안쪽 폭 15rem(좌우 여백 3rem을 뺀 값, `RowList`의 18rem과 같은 지점): 375px 화면이면 글자 약 120% 이상. 좁은 행에서는
+ * 행은 컨테이너 쿼리 기준(`@container`)이다. 글자 칸 폭을 rem으로 재므로 글자가 커질수록 같은 화면에서도 "좁은 행"이 된다.
+ * 기준은 `row-narrow` variant 하나(index.css): 행 안쪽 폭에서 아이콘·화살표 자리(px)를 빼고 글자 칸이 9rem보다 좁으면.
+ * 아이콘·여백은 px라 큰 글씨에서도 그대로이고, 글자 칸만 rem으로 잰다. 좁은 행에서는
  * - 왼쪽 아이콘 배지를 숨긴다(아이콘 40 + 간격이 글자 칸을 반 가까이 먹어 제목이 한 단어씩 꺾인다).
  * - 오른쪽 값(금액·배지)을 제목 아래 왼쪽 정렬로 내린다.
  * 화살표는 늘 행 오른쪽 끝 세로 가운데에 있다(글자 흐름 밖의 형제 요소).
@@ -124,8 +125,8 @@ export function ListRow({
 
   const content = (
     <>
-      {lead && <ItemMedia className="@max-[15rem]:hidden">{lead}</ItemMedia>}
-      <div className="flex min-w-0 flex-1 items-center gap-4 @max-[15rem]:flex-col @max-[15rem]:items-start @max-[15rem]:gap-1">
+      {lead && <ItemMedia className="row-narrow:hidden">{lead}</ItemMedia>}
+      <div className="flex min-w-0 flex-1 items-center gap-4 row-narrow:flex-col row-narrow:items-start row-narrow:gap-1">
         <ItemContent className="w-full min-w-0 gap-0.5">
           {overline && <span className="text-sm text-muted-foreground">{overline}</span>}
           <ItemTitle className="line-clamp-none flex w-auto flex-wrap gap-x-2 gap-y-1 text-base leading-normal font-semibold">
@@ -141,7 +142,7 @@ export function ListRow({
           )}
         </ItemContent>
         {hasValue && (
-          <span className="flex shrink-0 flex-col items-end gap-0.5 text-right @max-[15rem]:flex-row @max-[15rem]:flex-wrap @max-[15rem]:items-center @max-[15rem]:gap-x-2 @max-[15rem]:text-left">
+          <span className="flex shrink-0 flex-col items-end gap-0.5 text-right row-narrow:flex-row row-narrow:flex-wrap row-narrow:items-center row-narrow:gap-x-2 row-narrow:text-left">
             {value !== undefined && <span className="text-base font-semibold tabular-nums">{value}</span>}
             {valueDescription !== undefined && (
               <span className="text-sm text-muted-foreground">{valueDescription}</span>
@@ -214,10 +215,11 @@ export function RowList({
     <ul
       className={cn(
         '@container [&>li]:relative [&>li+li]:before:absolute [&>li+li]:before:top-0 [&>li+li]:before:right-6 [&>li+li]:before:h-px [&>li+li]:before:bg-separator',
-        // 행 좌우 여백(1.5rem) + 배지(40px, 글자 크기를 따르지 않음) + 간격(1rem). 100% 글자에서 80.
-        // 좁은 행(큰 글씨)에서는 ListRow가 아이콘을 숨기므로 선을 제목 시작(24)에 맞춘다.
+        // 행 좌우 여백(24) + 배지(40) + 간격(16) = 80(모두 px라 큰 글씨에서도 같다).
+        // 좁은 행(큰 글씨)에서는 ListRow가 아이콘을 숨기므로 선을 제목 시작(24)에 맞춘다. 이 목록의 폭은 행 좌우 여백(48)을
+        // 더한 값이라 `row-narrow`(index.css)의 기준에 48px을 더해 같은 지점에서 바꾼다.
         inset === 'icon'
-          ? '[&>li+li]:before:left-[calc(2.5rem+40px)] @max-[18rem]:[&>li+li]:before:left-6'
+          ? '[&>li+li]:before:left-20 @max-[calc(9rem+144px)]:[&>li+li]:before:left-6'
           : '[&>li+li]:before:left-6',
         className,
       )}

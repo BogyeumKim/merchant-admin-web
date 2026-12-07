@@ -26,7 +26,7 @@ function FieldMessage({ id, hint, error }: { id: string; hint?: string; error?: 
   if (error) {
     return (
       <FieldError id={`${id}-error`} className="flex items-start gap-1.5">
-        <CircleAlert className="mt-0.5 size-[16px] shrink-0" aria-hidden />
+        <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
         {error}
       </FieldError>
     )
@@ -54,7 +54,7 @@ export function TextField({ label, hint, error, suffix, className, ...inputProps
 
   return (
     <Field data-invalid={error ? true : undefined} className={cn(FIELD_CLASS, className)}>
-      <FieldLabel htmlFor={id} className="text-sm leading-5 font-semibold">
+      <FieldLabel htmlFor={id} className="text-sm font-semibold">
         {label}
       </FieldLabel>
       <InputGroup className="h-auto min-h-12 gap-2 rounded-md bg-field px-4 has-[[data-slot][aria-invalid=true]]:ring-0 dark:bg-field has-[>[data-align=inline-end]]:[&>input]:pr-0">

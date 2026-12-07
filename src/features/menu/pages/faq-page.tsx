@@ -135,7 +135,7 @@ export function FaqPage() {
  * 질문 → 답변 아코디언(WAI-ARIA Accordion 패턴): 제목(h3) 안의 버튼이 `aria-expanded`·`aria-controls`를 갖고,
  * 답변은 `role="region"`으로 질문에 이름을 붙인다. 닫힌 답변은 `hidden`이라 스크린리더·Tab 순서에서 빠진다.
  * 여러 개를 함께 펼칠 수 있다(비교하며 읽기 쉽게).
- * 배치는 [Q] 질문 [∨] 한 줄이다. 줄이 좁아지면(큰 글씨, 줄 폭 18rem 미만: `RowList`와 같은 기준) Q와 ∨를 위 줄 양 끝으로 올리고 질문은 아래 줄
+ * 배치는 [Q] 질문 [∨] 한 줄이다. 줄이 좁아지면(큰 글씨: 줄 폭에서 여백·간격·∨ 자리 96px을 빼고 Q와 질문 칸이 10rem 미만, `row-narrow`와 같은 셈) Q와 ∨를 위 줄 양 끝으로 올리고 질문은 아래 줄
  * 전체 폭을 쓴다(그대로 두면 질문이 한 글자씩 꺾이고 "?"만 혼자 남는다). Q는 무채색 굵은 글자(빨강은 주 버튼·링크 전용).
  */
 function FaqAccordionItem({ item }: { item: FaqItem }) {
@@ -158,7 +158,9 @@ function FaqAccordionItem({ item }: { item: FaqItem }) {
           <span aria-hidden className="font-bold text-foreground">
             Q
           </span>
-          <span className="break-keep @max-[18rem]:col-span-full @max-[18rem]:row-start-2">{item.question}</span>
+          <span className="break-keep @max-[calc(10rem+96px)]:col-span-full @max-[calc(10rem+96px)]:row-start-2">
+            {item.question}
+          </span>
           <ToolIcon
             icon={ChevronDown}
             className={cn(

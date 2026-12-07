@@ -24,7 +24,7 @@ type BarChartProps = {
 }
 
 /**
- * 세로 막대(한 계열). 막대는 칸 폭을 다 채우지 않고 최대 1.5rem, 칸 사이 2px 틈, 위 끝만 둥글게(4px), 기준선에서 자란다.
+ * 세로 막대(한 계열). 막대는 칸 폭을 다 채우지 않고 최대 24px, 칸 사이 2px 틈, 위 끝만 둥글게(4px), 기준선에서 자란다.
  * 숫자는 막대마다 쓰지 않는다: 요약 문장 + 읽기 줄 + 표 보기가 값을 맡는다.
  */
 export function BarChart({ data, highlightIndex, format, tickStep = { every: 1 } }: BarChartProps) {
@@ -55,7 +55,7 @@ export function BarChart({ data, highlightIndex, format, tickStep = { every: 1 }
               {datum.value !== null && datum.value > 0 && (
                 <div
                   className={cn(
-                    'w-full max-w-6 rounded-t-[0.25rem]',
+                    'w-full max-w-6 rounded-t-[4px]',
                     TONE_FILL[index === highlightIndex ? 'primary' : 'primaryMuted'],
                   )}
                   style={{ height: `${toPercent(datum.value, top)}%` }}

@@ -104,12 +104,14 @@ export function PageHeader({ title, backTo, largeTitle = false, trailing }: Page
   }
 
   return (
-    // 좁은 바(20rem 미만: 360px에서 글자 115% 이상)는 iOS 큰 글씨 내비게이션 바처럼 오른쪽 빈 칸을 없애고 제목을 왼쪽에 붙인다.
+    // 좁은 바(양옆 버튼 칸·여백 120px을 빼고 제목 칸이 12rem 미만: 360px에서 글자 약 125% 이상)는 iOS 큰 글씨 내비게이션 바처럼 오른쪽 빈 칸을 없애고 제목을 왼쪽에 붙인다.
     // 가운데 정렬은 양쪽 칸 폭을 같게 잡아야 해서 [뒤로] 폭만큼 오른쪽이 비고, 큰 글씨에서 "자주 / 묻는 / 질문"처럼 꺾였다.
     <header className="@container sticky top-0 z-10 bg-background">
-      <div className="grid min-h-14 grid-cols-[minmax(2.75rem,1fr)_minmax(0,auto)_minmax(2.75rem,1fr)] items-center gap-2 px-2 py-1 @max-[20rem]:grid-cols-[auto_minmax(0,1fr)_auto]">
+      <div className="grid min-h-14 grid-cols-[minmax(44px,1fr)_minmax(0,auto)_minmax(44px,1fr)] items-center gap-2 px-2 py-1 @max-[calc(12rem+120px)]:grid-cols-[auto_minmax(0,1fr)_auto]">
         {backButton}
-        <h1 className="text-center text-lg font-semibold @max-[20rem]:px-1 @max-[20rem]:text-left">{title}</h1>
+        <h1 className="text-center text-lg font-semibold @max-[calc(12rem+120px)]:px-1 @max-[calc(12rem+120px)]:text-left">
+          {title}
+        </h1>
         <div className="flex justify-self-end">{trailing}</div>
       </div>
     </header>

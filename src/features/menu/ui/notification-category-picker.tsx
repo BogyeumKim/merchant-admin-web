@@ -40,7 +40,7 @@ export function NotificationCategoryPicker({
       </PopoverTrigger>
       <PopoverContent
         align="start"
-        className="w-64 max-w-[calc(100vw-2rem)] p-2"
+        className="w-[16rem] max-w-[calc(100vw-32px)] p-2"
         aria-label={t('notification.filterLabel')}
       >
         <ToggleGroup

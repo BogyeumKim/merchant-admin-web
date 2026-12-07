@@ -109,7 +109,7 @@ function FocusWeek({ week, ...props }: WeekProps) {
  * - 어림 금액은 칸 자기 폭(컨테이너 쿼리, rem)이 가장 긴 표기("9999만" 약 2.45rem)에 양옆 틈을 더한 2.75rem 이상일 때만 보인다.
  *   모자라면(좁은 폰·큰 글씨) 표시만 남긴다: 금액이 칸 밖으로 넘쳐 옆 칸 금액과 붙어 읽히는 일("1900.5만3628.2만")이 없게.
  *   그때도 금액은 달력 아래 고른 날 줄(`FocusDayLine`)이 늘 보여 준다.
- * - 칸 폭은 7칸이라 넓힐 수 없다(360px 큰 글씨에서 약 40px). 대신 높이를 최소 3.5rem(56px 이상)으로 둬 누르는 영역을 채운다.
+ * - 칸 폭은 7칸이라 넓힐 수 없다(360px 큰 글씨에서 약 40px). 대신 높이를 최소 56px로 둬(글자가 커지면 같이 늘어난다) 누르는 영역을 채운다.
  *   화면 폭이 아니라 칸 폭으로 재므로 넓은 창·큰 글씨(rem이 커짐)에도 같은 규칙이 맞는다.
  * - 금액 숨기기(prefs)면 표시만 남긴다.
  * - 스크린리더는 "12월 3일 (목), 입금 예정"처럼 읽고 금액은 읽지 않는다(숨기기 설정을 지키고, 정확한 금액은 아래 목록이 읽는다).
@@ -154,7 +154,7 @@ function DepositDayButton({ day, modifiers, className, ...props }: DayButtonProp
       <span
         className={cn(
           // 원 지름은 28px이되 칸보다 넓어지지 않는다(큰 글씨 360px에서 칸이 원보다 좁아 옆 칸을 덮었다).
-          'inline-flex size-[min(--spacing(7),100cqw)] items-center justify-center rounded-full text-sm tabular-nums',
+          'inline-flex size-[min(1.75rem,100cqw)] items-center justify-center rounded-full text-sm tabular-nums',
           isToday && 'bg-ink font-bold text-card',
           isFocus && !isToday && 'font-bold',
         )}

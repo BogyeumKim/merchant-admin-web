@@ -20,7 +20,7 @@ export function ListSkeleton({ rows = 5, icon = true }: { rows?: number; icon?: 
       <Card padding="list">
         {Array.from({ length: rows }, (_, index) => (
           <div key={index} className="flex min-h-18 items-center gap-4 px-6 py-4">
-            {icon && <Skeleton className="size-[40px] rounded-[12px]" />}
+            {icon && <Skeleton className="size-10 rounded-md" />}
             <div className="flex flex-1 flex-col gap-2">
               <Skeleton className="h-4 w-3/5" />
               <Skeleton className="h-3 w-2/5" />

@@ -101,7 +101,7 @@ export function CardGrid({ className, ...props }: ComponentProps<'div'>) {
     <div
       data-slot="card-grid"
       className={cn(
-        'grid grid-cols-[repeat(auto-fill,minmax(min(100%,max(20rem,calc((100%-1.5rem)/2))),1fr))] items-start gap-x-6 gap-y-8',
+        'grid grid-cols-[repeat(auto-fill,minmax(min(100%,max(20rem,calc((100%-24px)/2))),1fr))] items-start gap-x-6 gap-y-8',
         className,
       )}
       {...props}
