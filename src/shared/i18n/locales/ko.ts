@@ -721,6 +721,7 @@ export const ko: Messages = {
   'paylink.form.section.payment': '결제 정보',
   'paylink.form.section.customer': '고객 정보',
   'paylink.form.productPlaceholder': '예: 샘플 상품 A',
+  'paylink.form.customerNamePlaceholder': '예: 테스트 고객',
   'paylink.form.phoneHint': '숫자만 입력해요. 이 번호로 결제 링크를 보내요.',
   'paylink.picker.title': '어느 가맹점에서 보낼까요?',
   'paylink.picker.description.sms': '문자 결제 요청을 쓸 수 있는 가맹점만 보여요',

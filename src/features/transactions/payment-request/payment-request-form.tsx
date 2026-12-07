@@ -240,6 +240,7 @@ export function PaymentRequestForm({
               <TextField
                 {...register('customerName')}
                 label={t('paylink.form.customerName')}
+                placeholder={t('paylink.form.customerNamePlaceholder')}
                 maxLength={PAYMENT_REQUEST_LIMITS.customerNameMax}
                 autoComplete="off"
                 enterKeyHint="next"

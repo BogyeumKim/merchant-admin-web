@@ -738,6 +738,7 @@ export const en = {
   'paylink.form.section.payment': 'Payment details',
   'paylink.form.section.customer': 'Customer details',
   'paylink.form.productPlaceholder': 'e.g. Sample product A',
+  'paylink.form.customerNamePlaceholder': 'e.g. Test customer',
   'paylink.form.phoneHint': 'Digits only. The payment link goes to this number.',
   'paylink.picker.title': 'Which merchant is sending?',
   'paylink.picker.description.sms': 'Only merchants that can send text payment requests are shown.',
