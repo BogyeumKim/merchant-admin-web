@@ -19,11 +19,8 @@ import { ToolIcon } from './tool-icon'
  * 가운데로 모으면 넓은 창에서 거래(격자) 탭과 제목·카드 왼쪽 끝이 달라진다(2026-12-07 기기 점검).
  * 이것도 화면이 prop으로 고르지 않고 `:has()`로 본다: 목록·상세·입력 화면은 묶음이 없으니 그대로 가운데 한 컬럼이다.
  * 구성: `<Page><PageHeader /><PageContent>…</PageContent><BottomActionBar>…</BottomActionBar></Page>`
- *
- * 아래 safe-area(홈 인디케이터) 여백은 화면 맨 아래 요소 한 곳만 더한다(body는 더하지 않는다, index.css).
- * 하단 버튼 바가 있으면 바가 더하므로(키보드가 열리면 바가 뺀다) 여기서는 0, 없으면 여기서 더해 마지막 내용이
- * 홈 인디케이터에 가리지 않게 한다. 바 유무를 prop으로 받지 않고 CSS `:has()`로 본다: 화면마다 맞춰 줄 값이 없고
- * Tailwind v4가 이미 요구하는 브라우저 범위(iOS 16.4+)에서 지원된다.
+ * safe area 여백은 두지 않는다: 앱이 WebView 바깥에서 맡는다(index.html viewport 주석). 그래서 내용이 짧은 화면은
+ * 높이가 꼭 화면만큼이라 스크롤되지 않는다.
  *
  * 넓은 창 목록·상세(`ListDetailLayout`)의 칸 안이면 `<main>` 대신 `div`다: 랜드마크 `main`은 두 칸 전체 하나.
  * 폭 상한·가운데 정렬은 칸 안에서도 같다(칸이 상한보다 좁으면 칸을 채운다).
@@ -33,7 +30,7 @@ export function Page({ children, className }: { children: ReactNode; className?:
   return (
     <Root
       className={cn(
-        'mx-auto flex min-h-dvh w-full max-w-2xl flex-col pb-[env(safe-area-inset-bottom)] has-[[data-slot=card-grid]]:max-w-5xl has-[[data-slot=section-column]]:max-w-5xl has-[[data-slot=section-column]]:*:max-w-2xl has-[>[data-slot=bottom-action-bar]]:pb-0',
+        'mx-auto flex min-h-dvh w-full max-w-2xl flex-col has-[[data-slot=card-grid]]:max-w-5xl has-[[data-slot=section-column]]:max-w-5xl has-[[data-slot=section-column]]:*:max-w-2xl',
         className,
       )}
     >

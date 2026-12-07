@@ -139,7 +139,7 @@ WebView에서 여는 주소(개발): iOS 시뮬레이터 `http://localhost:5173`
 
 ## 바텀시트
 
-- `shared/ui/sheet.tsx`는 shadcn new-york-v4 원본 그대로다(고치지 않는다). 모양은 사용처 헬퍼 `shared/ui/bottom-sheet.tsx` 한 곳에서 맞춘다: `BottomSheetContent`(side="bottom", 흰 바탕, 위 모서리 28, 최대 폭 640, 높이 88%, 아래 safe-area), `BottomSheetHeader`(제목 + X 44px "닫기"), `SHEET_BODY_CLASS`(본문만 스크롤), `SHEET_FOOTER_CLASS`, `SHEET_TOGGLE_ITEM_CLASS`(ToggleGroup 알약, 선택 ink 채움).
+- `shared/ui/sheet.tsx`는 shadcn new-york-v4 원본 그대로다(고치지 않는다). 모양은 사용처 헬퍼 `shared/ui/bottom-sheet.tsx` 한 곳에서 맞춘다: `BottomSheetContent`(side="bottom", 흰 바탕, 위 모서리 28, 최대 폭 640, 높이 88%), `BottomSheetHeader`(제목 + X 44px "닫기"), `SHEET_BODY_CLASS`(본문만 스크롤), `SHEET_FOOTER_CLASS`, `SHEET_TOGGLE_ITEM_CLASS`(ToggleGroup 알약, 선택 ink 채움).
 - 그래버는 두지 않는다(웹은 드래그로 닫지 않음). 닫기는 X·바깥 탭·Esc·앱 뒤로가기. 주 동작이 없는 안내 시트에는 하단 버튼을 두지 않는다. 시트를 겹쳐 열지 않는다.
 - 포커스 링은 중립 ink 2px + 오프셋 2px(`--ring`, `index.css`의 `:focus-visible` 규칙). 브랜드 빨강(action)은 주 버튼·링크에만 쓴다.
 - 클라이언트 판단은 표시용이다. 실제 허용은 서버가 토큰으로 판단한다.
@@ -149,7 +149,7 @@ WebView에서 여는 주소(개발): iOS 시뮬레이터 `http://localhost:5173`
 참고로 받은 글(https://techblog.woowahan.com/27864/)은 실제로는 **WebView 탭 내비게이션이 아니라 로딩 성능** 글이다("critical-script": HTML 인라인 스크립트로 번들 실행 전에 API를 먼저 요청해 LCP를 약 30% 줄임, 8KB 상한 Vite 플러그인, 앱 브리지로 인셋·배경색을 일찍 설정). 탭 매핑·뒤로가기·재선택 내용은 없다. 여기서 가져온 것:
 
 - **워터폴을 병렬로**: 브리지 구독과 `bridge.ready`/`auth.request`를 React 렌더 전에 보낸다. 라우터는 토큰을 기다리는 동안 해당 탭 chunk를 미리 받는다. 탭(feature)별 lazy 분할로 거래 탭 WebView는 정산 코드를 받지 않는다. 라이브러리는 `react`/`vendor` chunk로 나눠 웹만 재배포해도 캐시를 재사용한다.
-- **번들 전에 보이는 것**: 배경색·다크 모드는 JS 없이 CSS(`prefers-color-scheme`, `<meta name="color-scheme">`)로 맞추고, 인셋은 `env(safe-area-inset-*)`로 처리해 흰 화면 깜빡임을 없앤다.
+- **번들 전에 보이는 것**: 배경색·다크 모드는 JS 없이 CSS(`prefers-color-scheme`, `<meta name="color-scheme">`)로 맞춰 흰 화면 깜빡임을 없앤다. safe area(상태 표시줄·탭 바·홈 인디케이터)는 앱이 WebView 바깥에서 맡으므로 웹은 `viewport-fit=cover`·`env(safe-area-inset-*)`를 쓰지 않는다(쓰면 앱이 비운 자리를 한 번 더 비워 짧은 화면이 스크롤되고 iOS 하단 버튼이 뜬다).
 - **적용하지 않은 것**: 인라인 critical-script. 토큰이 브리지로 늦게 오고(헤더 인증이라 먼저 요청할 수 없음) CSP가 인라인 스크립트를 막는다. 나중에 인증 없는 API가 생기면 해시 기반 CSP와 함께 검토한다.
 
 화면 전환은 **Stackflow(@stackflow/react)를 쓰지 않고** React Router + CSS로 만들었다. Stackflow는 하이브리드 앱용 스택(스크롤 유지, 스와이프 뒤로가기, history-sync 플러그인)을 잘 지원하지만 URL 라우팅과 별개의 activity 모델을 들여와 두 개의 이동 모델을 맞춰야 한다. 이 앱은 탭마다 WebView가 따로 있고 깊이가 1~2단계이며, 스와이프·하드웨어 뒤로가기는 앱이 받아 `nav.back`으로 넘긴다. 그래서:

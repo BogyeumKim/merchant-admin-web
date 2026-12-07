@@ -387,13 +387,7 @@
     /* 한글은 어절 단위로 줄바꿈한다("요청하기"가 "요/청하기"로 끊기지 않게). 아주 긴 단어만 강제로 끊는다. */
     word-break: keep-all;
     overflow-wrap: break-word;
-    /*
-     * 위·좌우 인셋만 여기서 둔다. 아래(홈 인디케이터)는 앱 WebView에서도 0이 아니다(iOS 실기기 34px 측정).
-     * body에 두면 문서 끝에 붙어 끝까지 스크롤했을 때 아래 고정 버튼이 그만큼 뜨고, 키보드 위에도 틈이 남는다.
-     * 그래서 아래 여백은 화면 맨 아래 요소 한 곳만 더한다: 하단 버튼 바(`BottomActionBar`), 바텀시트,
-     * 바가 없는 화면은 `Page`.
-     */
-    padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+    /* safe area 여백은 두지 않는다: 앱이 WebView 바깥에서 맡는다(index.html viewport 주석). */
     overscroll-behavior-y: none;
   }
 }

@@ -15,7 +15,7 @@ const isEditing = () => {
 }
 
 export type KeyboardInset = {
-  /** 화면 키보드가 떠 있다: 홈 인디케이터는 키보드 뒤에 있으므로 아래 safe-area 여백을 빼야 한다. */
+  /** 화면 키보드가 떠 있다(입력칸에 포커스가 있고 보이는 영역이 키보드에 줄었다). */
   keyboardOpen: boolean
   /**
    * `sticky bottom-0` 요소를 보이는 영역 아래 끝(키보드와 iOS 입력 액세서리 바 위)으로 올릴 px.

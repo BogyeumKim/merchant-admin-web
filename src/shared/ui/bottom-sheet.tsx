@@ -34,10 +34,10 @@ import { ToolIcon } from './tool-icon'
 
 /**
  * 흰 바탕(card), 위 모서리 28(`rounded-t-3xl`, 앱 시트와 같음), 위 테두리 대신 부드러운 그림자,
- * 펼친 폭(폴더블·태블릿)에서 최대 640 가운데, 높이는 화면의 88%까지, 아래 safe-area 여백.
+ * 펼친 폭(폴더블·태블릿)에서 최대 640 가운데, 높이는 화면의 88%까지. safe area 여백은 앱이 맡는다(index.html).
  */
 export const BOTTOM_SHEET_CLASS =
-  'inset-x-0 mx-auto w-full max-w-[640px] max-h-[88dvh] gap-0 rounded-t-3xl border-t-0 bg-card pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_32px_rgb(25_30_40/0.12)]'
+  'inset-x-0 mx-auto w-full max-w-[640px] max-h-[88dvh] gap-0 rounded-t-3xl border-t-0 bg-card shadow-[0_-8px_32px_rgb(25_30_40/0.12)]'
 
 /**
  * 시트의 여백(머리 위아래·본문 아래·하단 줄 위아래)은 다른 간격과 같이 px(`--spacing`)다: 큰 글씨(200% 이상)에서
@@ -107,8 +107,8 @@ function BackCloseRegistration() {
   return <SheetClose ref={ref} hidden tabIndex={-1} />
 }
 
-/** 올린 시트 위 끝과 화면 위 사이에 남길 여백(위 safe-area, 없으면 12px). */
-const SAFE_TOP = 'max(env(safe-area-inset-top), 0.75rem)'
+/** 올린 시트 위 끝과 화면 위 사이에 남길 여백 12px(위 safe area는 앱이 맡는다). */
+const SHEET_TOP_GAP = '0.75rem'
 
 const isTextInput = (el: EventTarget | null) => el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement
 
@@ -128,7 +128,6 @@ const isTextInput = (el: EventTarget | null) => el instanceof HTMLInputElement |
  *      기준 상자(레이아웃 뷰포트, 시트 조상에 transform 없음) 높이라 레이아웃과 같은 프레임에 다시 계산되고, 옛 `lift`가
  *      크면 높이만 작아질 뿐이라 위 끝 = 100% − lift − 높이 ≥ 위 여백. dvh는 실기기에서 한 프레임 늦어 쓰지 않는다.
  *      평소에는 100% − lift = 보이는 높이 + offsetTop ≥ 2)라 2)가 이긴다.
- * - 홈 인디케이터는 키보드 뒤에 있으므로 아래 safe-area 여백은 뺀다.
  * 시트 밖 입력칸(화면의 폼)에 포커스가 있을 때는 올리지 않는다(그쪽은 `BottomActionBar`가 맡는다).
  */
 export function BottomSheetContent({
@@ -175,8 +174,7 @@ export function BottomSheetContent({
           ? {
               ...style,
               bottom: lift,
-              paddingBottom: 0,
-              maxHeight: `min(88%, calc(${visibleHeight}px - ${SAFE_TOP}), calc(100% - ${lift}px - ${SAFE_TOP}))`,
+              maxHeight: `min(88%, calc(${visibleHeight}px - ${SHEET_TOP_GAP}), calc(100% - ${lift}px - ${SHEET_TOP_GAP}))`,
             }
           : style
       }
