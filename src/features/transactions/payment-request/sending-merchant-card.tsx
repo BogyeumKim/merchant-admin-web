@@ -32,6 +32,8 @@ export function SendingMerchantCard({
       </div>
       {onChange && (
         <Button
+          // 폼(`<form>`) 안이라 type을 정한다: 기본(submit)이면 칸에서 Enter를 누를 때 이 버튼이 눌린다.
+          type="button"
           variant="secondary"
           size="sm"
           className="min-h-11 rounded-full px-4"

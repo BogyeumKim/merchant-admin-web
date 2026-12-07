@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type KeyboardEvent } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { z } from 'zod'
@@ -20,10 +20,10 @@ import { useT, type Translate } from '@/shared/i18n'
 import { formatWon } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
 import { HeroAmountField } from '@/shared/ui/amount-field'
-import { BottomActionBar } from '@/shared/ui/bottom-action-bar'
 import { Button } from '@/shared/ui/button'
 import { Section } from '@/shared/ui/card'
 import { PageContent } from '@/shared/ui/page'
+import { KeyboardScrollSpace } from '@/shared/ui/keyboard-scroll-space'
 import { TextField } from '@/shared/ui/text-field'
 
 import { CHANNEL_CONFIG } from './channel'
@@ -85,7 +85,10 @@ export type SentSummary = { result: SentPaymentRequest; amount: number; productN
 
 /**
  * 문자·카카오톡 결제 요청 폼. 보내는 가맹점(맨 위, 바꾸기) → 큰 금액 → 결제 정보(상품명) → 고객 정보(이름·휴대폰 번호)
- * → 하단 고정 주 버튼(iOS 키보드 위로 올라감). 입력은 네 칸뿐이다.
+ * → 주 버튼. 입력은 네 칸뿐이다.
+ * 버튼은 하단에 고정하지 않고 내용 끝(흐름)에 둔다: 아래로 긴 입력 폼이라 고정 바가 칸(고객 이름 등)을 가렸다
+ * (토스·당근 송금/요청 폼과 같음, 2026-12-07 기기 점검). 키보드 대응은 `KeyboardScrollSpace`.
+ * 진짜 `<form>`이라 키보드 Enter: 앞 칸은 다음 칸으로(`focusNextOnEnter`), 마지막 칸(휴대폰 번호)은 제출(= 버튼).
  * 폼은 react-hook-form + zod(`paymentRequestSchema`). 처음 칸을 떠날 때 검사하고 그 뒤로는 입력마다 다시 검사한다(onTouched).
  * 고객 성명·번호는 개인정보라 폼 메모리와 요청 본문에만 둔다(로그·브리지·URL·쿼리 키·저장소 금지).
  */
@@ -158,6 +161,17 @@ export function PaymentRequestForm({
     },
   )
 
+  // Enter(iOS "다음"): 폼 안 다음 입력칸으로 옮긴다. 마지막 칸이면 막지 않아 폼 제출(= [보내기])이 된다.
+  // 한글 조합 중 Enter는 글자 확정이므로 옮기지 않는다.
+  const focusNextOnEnter = (event: KeyboardEvent<HTMLFormElement>) => {
+    if (event.key !== 'Enter' || event.nativeEvent.isComposing || !(event.target instanceof HTMLInputElement)) return
+    const inputs = [...event.currentTarget.querySelectorAll('input')]
+    const next = inputs[inputs.indexOf(event.target) + 1]
+    if (!next) return
+    event.preventDefault()
+    next.focus()
+  }
+
   const confirmSend = () => {
     const values = getValues()
     if (send.isPending || values.amount === null) return
@@ -178,85 +192,92 @@ export function PaymentRequestForm({
 
   return (
     <>
-      {/* 포커스된 칸이 위에 붙는 헤더에 가리지 않게 한다(하단 버튼 몫은 `BottomActionBar`가 문서 스크롤 여백으로 둔다). */}
-      <PageContent className="[&_input]:scroll-mt-20">
-        <SendingMerchantCard merchant={merchant} onChange={onChangeMerchant} />
+      {/* noValidate: 검사는 zod가 하고 문구도 화면이 그린다(브라우저 기본 말풍선을 띄우지 않는다). */}
+      <form
+        noValidate
+        onKeyDown={focusNextOnEnter}
+        onSubmit={(event) => void submit(event)}
+        className="flex flex-1 flex-col"
+      >
+        {/* 포커스된 칸이 위에 붙는 헤더에 가리지 않게 한다. */}
+        <PageContent className="[&_input]:scroll-mt-20">
+          <SendingMerchantCard merchant={merchant} onChange={onChangeMerchant} />
 
-        <Section>
-          <Controller
-            control={control}
-            name="amount"
-            render={({ field }) => (
-              <HeroAmountField
-                ref={field.ref}
-                label={t('paylink.form.amount')}
-                value={field.value}
-                error={errors.amount?.message}
-                onValueChange={field.onChange}
-                onBlur={field.onBlur}
-              />
-            )}
-          />
-        </Section>
-
-        <Section title={t('paylink.form.section.payment')}>
-          <TextField
-            {...register('productName')}
-            label={t('paylink.form.productName')}
-            placeholder={t('paylink.form.productPlaceholder')}
-            maxLength={PAYMENT_REQUEST_LIMITS.productNameMax}
-            autoComplete="off"
-            enterKeyHint="next"
-            error={errors.productName?.message}
-          />
-        </Section>
-
-        <Section title={t('paylink.form.section.customer')}>
-          <div className="flex flex-col gap-5">
-            <TextField
-              {...register('customerName')}
-              label={t('paylink.form.customerName')}
-              maxLength={PAYMENT_REQUEST_LIMITS.customerNameMax}
-              autoComplete="off"
-              enterKeyHint="next"
-              error={errors.customerName?.message}
-            />
+          <Section>
             <Controller
               control={control}
-              name="customerPhone"
+              name="amount"
               render={({ field }) => (
-                <TextField
+                <HeroAmountField
                   ref={field.ref}
-                  name={field.name}
-                  label={t('paylink.form.customerPhone')}
-                  type="tel"
-                  inputMode="tel"
-                  autoComplete="off"
-                  enterKeyHint="done"
-                  placeholder="010-0000-0000"
-                  hint={t('paylink.form.phoneHint')}
+                  label={t('paylink.form.amount')}
                   value={field.value}
-                  error={errors.customerPhone?.message}
-                  onChange={(event) => field.onChange(formatPhoneInput(event.target.value))}
+                  error={errors.amount?.message}
+                  onValueChange={field.onChange}
                   onBlur={field.onBlur}
                 />
               )}
             />
-          </div>
-        </Section>
-
-        {channel === 'kakao' && (
-          <Section title={t('paylink.preview.title')}>
-            <KakaoPreviewCard productName={productName.trim()} amount={amount} customerName={customerName.trim()} />
           </Section>
-        )}
-      </PageContent>
 
-      <BottomActionBar liftAboveKeyboard>
-        <Button size="lg" className="w-full" onClick={() => void submit()}>
-          {t(config.sendKey)}
-        </Button>
-      </BottomActionBar>
+          <Section title={t('paylink.form.section.payment')}>
+            <TextField
+              {...register('productName')}
+              label={t('paylink.form.productName')}
+              placeholder={t('paylink.form.productPlaceholder')}
+              maxLength={PAYMENT_REQUEST_LIMITS.productNameMax}
+              autoComplete="off"
+              enterKeyHint="next"
+              error={errors.productName?.message}
+            />
+          </Section>
+
+          <Section title={t('paylink.form.section.customer')}>
+            <div className="flex flex-col gap-5">
+              <TextField
+                {...register('customerName')}
+                label={t('paylink.form.customerName')}
+                maxLength={PAYMENT_REQUEST_LIMITS.customerNameMax}
+                autoComplete="off"
+                enterKeyHint="next"
+                error={errors.customerName?.message}
+              />
+              <Controller
+                control={control}
+                name="customerPhone"
+                render={({ field }) => (
+                  <TextField
+                    ref={field.ref}
+                    name={field.name}
+                    label={t('paylink.form.customerPhone')}
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="off"
+                    enterKeyHint="done"
+                    placeholder="010-0000-0000"
+                    hint={t('paylink.form.phoneHint')}
+                    value={field.value}
+                    error={errors.customerPhone?.message}
+                    onChange={(event) => field.onChange(formatPhoneInput(event.target.value))}
+                    onBlur={field.onBlur}
+                  />
+                )}
+              />
+            </div>
+          </Section>
+
+          {channel === 'kakao' && (
+            <Section title={t('paylink.preview.title')}>
+              <KakaoPreviewCard productName={productName.trim()} amount={amount} customerName={customerName.trim()} />
+            </Section>
+          )}
+
+          <Button type="submit" size="lg" className="w-full">
+            {t(config.sendKey)}
+          </Button>
+        </PageContent>
+        <KeyboardScrollSpace />
+      </form>
 
       <ConfirmSendSheet
         open={confirmOpen}
