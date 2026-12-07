@@ -28,6 +28,19 @@
  * = 96px을 빼고 글자 칸이 9rem(본문 글자 약 9자)보다 좁으면. 아이콘·여백은 px, 글자는 rem이라 두 단위를 더해 잰다:
  * 360px 폰이면 글자 약 125%, 375px 폰이면 약 140% 이상에서 좁은 행이 된다. 좁은 행은 왼쪽 아이콘을 숨기고 오른쪽 값을 제목 아래로 내린다.
  */
+/*
+ * 글자 한 줄 높이(`1lh`, 스켈레톤 줄 자리). `lh` 단위는 Chrome 109·Safari 16.4부터라, 갱신 안 된 안드로이드 시스템 WebView(109 미만)는
+ * `@supports`로 1.5em(본문 줄 간격과 같은 비율)을 쓴다. 같은 규칙에 두 선언을 겹치면 빌드(Lightning CSS)가 옛 값을 지워서 `@supports`로 나눈다.
+ */
+@utility h-text-line {
+  height: 1lh;
+}
+@supports not (height: 1lh) {
+  .h-text-line {
+    height: 1.5em;
+  }
+}
+
 @custom-variant row-narrow {
   @container (width < calc(9rem + 96px)) {
     @slot;

@@ -165,7 +165,7 @@ export function MerchantDetailSkeleton() {
         />
       </Card>
       <div aria-hidden>
-        <ServiceRows value={() => <Skeleton className="h-[calc(1lh+4px)] w-14 rounded-full text-xs" />} />
+        <ServiceRows value={() => <Skeleton className="box-content h-text-line w-14 rounded-full py-0.5 text-xs" />} />
       </div>
     </div>
   )

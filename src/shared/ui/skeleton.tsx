@@ -24,14 +24,14 @@ const TEXT_SIZE = {
 } as const
 
 /**
- * 글자 한 줄 자리표시. 바깥 칸은 그 글자 크기의 줄 높이(`1lh`)와 정확히 같고, 안쪽 막대는 글자 몸통 높이(0.8em)로 세로 가운데다.
+ * 글자 한 줄 자리표시. 바깥 칸은 그 글자 크기의 줄 높이(`h-text-line` = `1lh`, 옛 WebView는 1.5em)와 같고, 안쪽 막대는 글자 몸통 높이(0.8em)로 세로 가운데다.
  * 그래서 앱 글꼴 배율(루트 font-size)이 바뀌어도 대신하는 글자 한 줄과 높이가 같아 로딩 전후로 배치가 튀지 않는다.
  * `size`는 대신하는 글자의 크기. 그 글자가 `leading-*`을 따로 쓰면(예: hero 금액 `leading-tight`) `className`에 같이 준다.
  * 폭·여백도 `className`으로 준다. `span`(block)이라 `p`·`h2`·`ListRow` 칸 안에도 그대로 넣을 수 있다.
  */
 export function SkeletonText({ size = 'base', className }: { size?: keyof typeof TEXT_SIZE; className?: string }) {
   return (
-    <span aria-hidden className={cn('flex h-[1lh] items-center', TEXT_SIZE[size], className)}>
+    <span aria-hidden className={cn('flex h-text-line items-center', TEXT_SIZE[size], className)}>
       <span className="h-[0.8em] w-full rounded-md bg-muted motion-safe:animate-pulse" />
     </span>
   )
