@@ -784,6 +784,14 @@ export const OPEN_SOURCE_LICENSES: readonly OpenSourceLicense[] = [
     ]
   },
   {
+    "name": "react-intersection-observer",
+    "version": "11.0.1",
+    "license": "MIT",
+    "copyright": [
+      "Copyright (c) 2025 React Intersection Observer authors"
+    ]
+  },
+  {
     "name": "react-remove-scroll",
     "version": "2.7.2",
     "license": "MIT",

@@ -1,4 +1,5 @@
-import { useEffect, useRef, type RefObject } from 'react'
+import { useEffect, useEffectEvent, type RefObject } from 'react'
+import { useInView } from 'react-intersection-observer'
 
 import { useT } from '@/shared/i18n'
 import { Button } from '@/shared/ui/button'
@@ -32,7 +33,7 @@ type LoadMoreFooterProps = {
 
 /**
  * 무한 스크롤 목록의 맨 아래. 목록과 같은 세로 흐름(`flex flex-col gap-*`) 안, 마지막 카드 다음에 둔다.
- * - 미리 불러오기: 보이기 600px 전부터 다음 페이지를 부른다(IntersectionObserver).
+ * - 미리 불러오기: 보이기 600px 전부터 다음 페이지를 부른다(`react-intersection-observer`의 `useInView`, TanStack Query 무한 스크롤 예제와 같은 방식).
  * - 추가 로딩: 행 모양 스켈레톤 2줄.
  * - 실패: 받은 목록은 그대로 두고 문구 + [다시 시도]. 자동 재시도 없음.
  * - 끝까지 불러옴: 작은 회색 문구. 페이지가 하나뿐이면(`pageCount` 1) 두지 않는다.
@@ -53,28 +54,20 @@ export function LoadMoreFooter({
   scrollRoot,
 }: LoadMoreFooterProps) {
   const t = useT()
-  const sentinelRef = useRef<HTMLDivElement>(null)
-  // 관찰자를 다시 만들지 않도록 최신 콜백만 바꿔 끼운다(호출부가 매 렌더 새 화살표 함수를 넘겨도 된다).
-  const loadMoreRef = useRef(onLoadMore)
-  useEffect(() => {
-    loadMoreRef.current = onLoadMore
+  const { ref: sentinelRef, inView } = useInView({
+    root: scrollRoot?.current ?? null,
+    rootMargin: PREFETCH_ROOT_MARGIN,
   })
+  // 호출부가 매 렌더 새 화살표 함수를 넘겨도 효과가 다시 돌며 두 번 부르지 않게, 최신 콜백만 효과 밖에서 읽는다.
+  const loadMore = useEffectEvent(onLoadMore)
 
   const canAutoLoad = hasNextPage && !isFetchingNextPage && !isFetchNextPageError
 
-  // 한 페이지를 받은 뒤에도 감시점이 여전히 보이는 범위면, canAutoLoad가 다시 true가 되며 새 관찰자가 곧바로 한 번 더 부른다.
+  // 감시점은 추가 로딩 중엔 스켈레톤으로 바뀌었다가 다시 붙는다. 한 페이지를 받은 뒤에도 감시점이 여전히 보이는 범위면
+  // 새로 붙은 감시점이 곧바로 inView가 되어 한 번 더 부른다(화면을 채울 때까지 이어서 불러온다).
   useEffect(() => {
-    const node = sentinelRef.current
-    if (!node || !canAutoLoad) return
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) loadMoreRef.current()
-      },
-      { root: scrollRoot?.current ?? null, rootMargin: PREFETCH_ROOT_MARGIN },
-    )
-    observer.observe(node)
-    return () => observer.disconnect()
-  }, [canAutoLoad, scrollRoot])
+    if (inView && canAutoLoad) loadMore()
+  }, [inView, canAutoLoad])
 
   if (isFetchNextPageError) {
     return (
