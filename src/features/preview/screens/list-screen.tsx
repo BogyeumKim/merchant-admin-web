@@ -14,16 +14,16 @@ import { DayGroupedList } from '@/shared/ui/day-grouped-list'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { ListRow } from '@/shared/ui/list-row'
 import { PageContent, PageHeader } from '@/shared/ui/page'
+import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/shared/ui/sheet'
 import { TextField } from '@/shared/ui/text-field'
+import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group'
 
 import { usePreviewActions, useScopePath } from '../model/preview-store'
 import { previewPath, type Scenario } from '../scenarios'
 import { EMPTY_PATH, resolveScope, type ScopeData, type ScopePath } from '../scope'
 import { ScopePicker } from '../ui/scope-picker'
-import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '../ui/sheet'
 import { SheetCloseButton } from '../ui/sheet-close-button'
 import { BOTTOM_SHEET_CLASS, SHEET_HEADER_CLASS, SHEET_TITLE_CLASS, SHEET_TOGGLE_ITEM_CLASS } from '../ui/sheet-style'
-import { ToggleGroup, ToggleGroupItem } from '../ui/toggle-group'
 
 type ScreenProps = { scenario: Scenario; scope: ScopeData }
 

@@ -6,13 +6,13 @@ import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { ListRow, RowList } from '@/shared/ui/list-row'
 import { PillTabsList, PillTabsTrigger } from '@/shared/ui/pill-tabs'
+import { SheetFooter } from '@/shared/ui/sheet'
 import { Tabs, TabsContent } from '@/shared/ui/tabs'
 
 import { LEVEL_LABELS, type Scenario } from '../scenarios'
 import { resolveScope, stepItems, type ScopePath } from '../scope'
 
 import { MerchantResults, MerchantSearchField } from './merchant-search'
-import { SheetFooter } from './sheet'
 
 type ScopePickerProps = {
   scenario: Scenario

@@ -1,8 +1,7 @@
 import { X } from 'lucide-react'
 
 import { Button } from '@/shared/ui/button'
-
-import { SheetClose } from './sheet'
+import { SheetClose } from '@/shared/ui/sheet'
 
 /**
  * 시트 헤더 오른쪽 [닫기]. 원본 SheetContent의 기본 X(16px, 이름 "Close")는 `showCloseButton={false}`로 끄고

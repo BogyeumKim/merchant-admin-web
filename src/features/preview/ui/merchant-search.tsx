@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Check, SearchX, Store } from 'lucide-react'
 
+import { useDebouncedValue } from '@/shared/lib/use-debounced-value'
 import { cn } from '@/shared/lib/utils'
 import { Card } from '@/shared/ui/card'
 import { EmptyState } from '@/shared/ui/empty-state'
@@ -12,7 +13,6 @@ import { TextField } from '@/shared/ui/text-field'
 import { ValueUnavailableRows } from '@/shared/ui/value-unavailable'
 
 import type { PreviewMerchant, PreviewMerchantFilters } from '../api/preview-merchant-api'
-import { useDebouncedValue } from '../lib/use-debounced-value'
 import { usePreviewMerchantsData } from '../queries/use-preview-merchants-data'
 
 /** 입력이 멈추고 이만큼 뒤에 검색한다. */

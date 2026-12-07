@@ -19,11 +19,11 @@ import { Section } from '@/shared/ui/card'
 import { IconBadge } from '@/shared/ui/icon-badge'
 import { ListRow, RowList } from '@/shared/ui/list-row'
 import { PageContent, PageHeader } from '@/shared/ui/page'
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/shared/ui/sheet'
 
 import { useBlockedHint } from '../model/preview-store'
 import { previewPath, type BlockedStatus, type PreviewFeature, type Scenario } from '../scenarios'
 import { EMPTY_PATH, resolveScope, scopedFeature, type ScopeData, type ScopedFeature } from '../scope'
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '../ui/sheet'
 import { SheetCloseButton } from '../ui/sheet-close-button'
 import { BOTTOM_SHEET_CLASS, SHEET_HEADER_CLASS, SHEET_TITLE_CLASS } from '../ui/sheet-style'
 
