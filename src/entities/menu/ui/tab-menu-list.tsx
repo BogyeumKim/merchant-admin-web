@@ -42,7 +42,15 @@ export function TabMenuList({ tab, query = '', onAction }: TabMenuListProps) {
 
   // 기능 상태 없이 그리면 배지가 늦게 붙어 보인다. 더미는 즉시 응답이라 로딩 표시를 두지 않는다.
   // 로딩 때도 같은 컨테이너를 둔다: 격자가 빠지면 `Page` 폭 상한이 좁아져 응답 전후로 큰 제목이 옆으로 움직인다.
-  if (isPending) return <Container />
+  // 기능 상태를 따르는 항목이 하나도 없는 탭(전체메뉴)은 붙을 배지가 없으므로 기다리지 않고 바로 그린다(응답이 늦어도 목록이 비지 않게).
+  if (
+    isPending &&
+    MENU_CATALOG[tab].sections.some(({ items }) =>
+      items.some((item) => item.kind === 'page' && item.requires !== undefined),
+    )
+  ) {
+    return <Container />
+  }
 
   // 기능 상태를 못 받았어도 메뉴는 카탈로그 그대로(배지 없이) 그리고 위에 "불러오지 못했어요 ↻" 한 줄만 둔다.
   // 막힌 메뉴인지는 화면에 들어간 뒤 `FeatureGate`가 판단한다.
