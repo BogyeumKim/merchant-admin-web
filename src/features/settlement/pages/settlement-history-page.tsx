@@ -31,6 +31,7 @@ import { scrollToDateGroup } from '@/shared/ui/day-grouped-list'
 import { usePaneLink } from '@/shared/ui/list-detail'
 import { Notice } from '@/shared/ui/notice'
 import { BELOW_PAGE_HEADER_CLASS, Page, PageContent, PageHeader } from '@/shared/ui/page'
+import { ListSkeleton } from '@/shared/ui/skeleton'
 import { Tabs, TabsContent } from '@/shared/ui/tabs'
 
 import { SETTLEMENT_LIST_KINDS } from '../list/list-kinds'
@@ -93,9 +94,6 @@ export function SettlementHistoryPage() {
       : undefined
   const holds = useSettlementHoldsData(state.scopeFilter)
   const holdCount = holds.data?.holds.length ?? 0
-  // 첫 로딩: 보류 안내와 달력을 한 번에 드러낸다. 안내가 달력보다 늦게 나타나 이미 보이는 달력·탭을 밀어 내리지 않게,
-  // 둘 다 올 때까지 달력 자리는 스켈레톤으로 두고 안내도 그때 함께 그린다(실패하면 안내 없이 드러낸다).
-  const topPending = holds.isPending || (month !== null && calendar.isPending)
 
   const apply = (next: Partial<ListConditions>) => state.apply({ ...conditions, ...next })
   const tab = conditions.status ?? ALL
@@ -108,57 +106,81 @@ export function SettlementHistoryPage() {
       {/* 날짜를 누르면 그 묶음으로 스크롤한다: 위에 붙은 바(잰 높이 `--page-header-height`, 기본 56)·상태 탭 줄(탭 + 아래 여백 12)·여백(12)만큼 띄워
           머리가 가려지지 않게. 상태 탭 높이는 글자를 따라 커진다(위아래 여백 16 + 밑줄 2 + 본문 한 줄, 최소 44): 200%면 66이라 고정값으로는 머리가 가렸다. */}
       <PageContent className="[&_[data-date-key]]:scroll-mt-[calc(var(--page-header-height,56px)+24px+max(44px,18px+var(--text-base--line-height)))]">
-        {!topPending && holdCount > 0 && <HoldNotice count={holdCount} />}
+        {/* 첫 로딩: 보류 안내는 맨 위라 늦게 오면 이미 보이는 달·달력·탭·목록을 통째로 밀어 냈다(Android 실기기 1.1초에 117px).
+            안내가 올지 모르는 동안(보류 응답 전)은 화면 전체를 자리표시로 두고, 응답이 오면 안내와 함께 바꾼다(실패하면 안내 없이).
+            목록·달력 요청은 위에서 이미 시작했으므로 기다리는 동안 같이 받아 온다. 보류는 이전 값을 유지하는 쿼리라 범위를 바꿔도 다시 가리지 않는다. */}
+        {holds.isPending ? (
+          <HistorySkeleton calendar={month !== null} />
+        ) : (
+          <>
+            {holdCount > 0 && <HoldNotice count={holdCount} />}
 
-        {month !== null && (
-          <MonthView
-            month={month}
-            calendar={calendar}
-            pending={topPending}
-            sort={conditions.sort}
-            query={query}
-            onMonthChange={(month) => apply({ period: { type: 'month', month } })}
-          />
-        )}
+            {month !== null && (
+              <MonthView
+                month={month}
+                calendar={calendar}
+                sort={conditions.sort}
+                query={query}
+                onMonthChange={(month) => apply({ period: { type: 'month', month } })}
+              />
+            )}
 
-        <Tabs
-          value={tab}
-          onValueChange={(next) => {
-            if (next === ALL) apply({ status: undefined })
-            else if (SETTLEMENT_STATUSES.some((value) => value === next)) apply({ status: next })
-          }}
-          className="gap-3"
-        >
-          {/* 위 바(PageHeader) 아래에 붙인다(바 높이를 따른다, `BELOW_PAGE_HEADER_CLASS`): 거래 탭 가맹점 검색과 같은 sticky 방식(바탕을 화면 가장자리까지).
-              밑줄 아래 여백 12를 붙는 줄 안(바탕 칠함)에 둔다: 붙은 채로 스크롤하면 날짜 머리가 밑줄에 바로 닿지 않고 섹션 간격(탭 아래 12 + 묶음 사이 12 = 24)이 남는다. */}
-          <div className={cn('sticky z-[5] -mx-gutter bg-background px-gutter pb-3', BELOW_PAGE_HEADER_CLASS)}>
-            <LineTabsList aria-label={t('settle.cal.tabs')}>
-              {tabs.map((value) => (
-                <LineTabsTrigger key={value} value={value}>
-                  {t(value === ALL ? 'settle.cal.all' : `settle.cal.${value}`)}
-                </LineTabsTrigger>
-              ))}
-            </LineTabsList>
-          </div>
-          <TabsContent value={tab} className="flex flex-col gap-6 text-base">
-            <ListBody
-              kind={KIND}
-              state={state}
-              query={query}
-              getTime={getTime}
-              getKey={getKey}
-              renderRow={(item, context) => <SettlementRow item={item} showMerchant={context.showMerchant} />}
-              daySummary={daySummary}
-              // "HH:mm 기준 ↻" 하나로 위 달력·보류 안내도 같이 새로 부른다.
-              onRefresh={() => {
-                void queryClient.invalidateQueries({ queryKey: SETTLEMENT_QUERY_KEYS.calendar })
-                void queryClient.invalidateQueries({ queryKey: SETTLEMENT_QUERY_KEYS.holds })
+            <Tabs
+              value={tab}
+              onValueChange={(next) => {
+                if (next === ALL) apply({ status: undefined })
+                else if (SETTLEMENT_STATUSES.some((value) => value === next)) apply({ status: next })
               }}
-            />
-          </TabsContent>
-        </Tabs>
+              className="gap-3"
+            >
+              {/* 위 바(PageHeader) 아래에 붙인다(바 높이를 따른다, `BELOW_PAGE_HEADER_CLASS`): 거래 탭 가맹점 검색과 같은 sticky 방식(바탕을 화면 가장자리까지).
+                밑줄 아래 여백 12를 붙는 줄 안(바탕 칠함)에 둔다: 붙은 채로 스크롤하면 날짜 머리가 밑줄에 바로 닿지 않고 섹션 간격(탭 아래 12 + 묶음 사이 12 = 24)이 남는다. */}
+              <div className={cn('sticky z-[5] -mx-gutter bg-background px-gutter pb-3', BELOW_PAGE_HEADER_CLASS)}>
+                <LineTabsList aria-label={t('settle.cal.tabs')}>
+                  {tabs.map((value) => (
+                    <LineTabsTrigger key={value} value={value}>
+                      {t(value === ALL ? 'settle.cal.all' : `settle.cal.${value}`)}
+                    </LineTabsTrigger>
+                  ))}
+                </LineTabsList>
+              </div>
+              <TabsContent value={tab} className="flex flex-col gap-6 text-base">
+                <ListBody
+                  kind={KIND}
+                  state={state}
+                  query={query}
+                  getTime={getTime}
+                  getKey={getKey}
+                  renderRow={(item, context) => <SettlementRow item={item} showMerchant={context.showMerchant} />}
+                  daySummary={daySummary}
+                  // "HH:mm 기준 ↻" 하나로 위 달력·보류 안내도 같이 새로 부른다.
+                  onRefresh={() => {
+                    void queryClient.invalidateQueries({ queryKey: SETTLEMENT_QUERY_KEYS.calendar })
+                    void queryClient.invalidateQueries({ queryKey: SETTLEMENT_QUERY_KEYS.holds })
+                  }}
+                />
+              </TabsContent>
+            </Tabs>
+          </>
+        )}
       </PageContent>
     </Page>
+  )
+}
+
+/**
+ * 첫 로딩(보류 응답 전) 자리표시: 실제 화면의 달력 카드(월별 보기일 때)와 목록 자리. 실제 화면과 다른 컴포넌트라 응답이 오면 통째로 바뀐다.
+ */
+function HistorySkeleton({ calendar }: { calendar: boolean }) {
+  return (
+    <>
+      {calendar && (
+        <Card padding="none" className="px-1 pt-3 pb-1">
+          <MonthCalendarSkeleton />
+        </Card>
+      )}
+      <ListSkeleton rows={6} icon={false} />
+    </>
   )
 }
 
@@ -182,8 +204,6 @@ type MonthViewProps = {
   month: string
   /** 그 달 달력(사용처가 불러 날짜 머리 합계와 같이 쓴다). */
   calendar: UseQueryResult<SettlementCalendar>
-  /** 첫 로딩 중(달력이나 보류 안내를 아직 못 받음): 달력 자리를 스켈레톤으로 둔다. */
-  pending: boolean
   sort: SortOrder
   /** 아래 목록(날짜를 누르면 그 묶음으로 스크롤하고, 아직 안 불러온 날이면 다음 쪽을 먼저 부른다). */
   query: ListQuery
@@ -197,7 +217,7 @@ type MonthViewProps = {
  *   달력을 아직 못 불러왔으면 이번 달까지만 열고 막힌 이유 글자는 숨긴다(값을 모르는 채로 이유를 단정하지 않게).
  * - 불러오기 실패: 빈 달력(날짜만)을 그대로 두고, 실패 알림·다시 부르기는 합계 카드의 "HH:mm 기준 ↻" 줄이 맡는다.
  */
-function MonthView({ month, calendar, pending, sort, query, onMonthChange }: MonthViewProps) {
+function MonthView({ month, calendar, sort, query, onMonthChange }: MonthViewProps) {
   const t = useT()
   const locale = useLocale()
   const today = todayKey()
@@ -208,6 +228,8 @@ function MonthView({ month, calendar, pending, sort, query, onMonthChange }: Mon
   const [jump, setJump] = useState<{ date: string; seq: number } | null>(null)
 
   const calendarData = calendar.data?.month === month ? calendar.data : undefined
+  // 달력 첫 응답 전(직접 설정 기간에서 월별로 돌아온 직후 등)은 달력 자리만 스켈레톤으로 둔다(높이가 같다).
+  const pending = calendar.isPending
   useJumpToDay(jump, query, sort)
 
   // 고른 날이 없으면: 이번 달은 오늘, 다른 달은 그 달 마지막 입금일(최신순 목록 맨 위와 같은 날), 그것도 없으면 1일.
