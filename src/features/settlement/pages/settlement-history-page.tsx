@@ -31,7 +31,6 @@ import { scrollToDateGroup } from '@/shared/ui/day-grouped-list'
 import { usePaneLink } from '@/shared/ui/list-detail'
 import { Notice } from '@/shared/ui/notice'
 import { BELOW_PAGE_HEADER_CLASS, Page, PageContent, PageHeader } from '@/shared/ui/page'
-import { SkeletonInline, SkeletonText } from '@/shared/ui/skeleton'
 import { Tabs, TabsContent } from '@/shared/ui/tabs'
 
 import { SETTLEMENT_LIST_KINDS } from '../list/list-kinds'
@@ -108,15 +107,12 @@ export function SettlementHistoryPage() {
       {/* 날짜를 누르면 그 묶음으로 스크롤한다: 위에 붙은 바(잰 높이 `--page-header-height`, 기본 56)·상태 탭 줄(탭 + 아래 여백 12)·여백(12)만큼 띄워
           머리가 가려지지 않게. 상태 탭 높이는 글자를 따라 커진다(위아래 여백 16 + 밑줄 2 + 본문 한 줄, 최소 44): 200%면 66이라 고정값으로는 머리가 가렸다. */}
       <PageContent className="[&_[data-date-key]]:scroll-mt-[calc(var(--page-header-height,56px)+24px+max(44px,18px+var(--text-base--line-height)))]">
-        {/* 첫 로딩: 달·달력·탭·목록은 처음부터 실제 틀로 그리고(값 자리만 자리표시), 보류 안내만 응답을 기다린다.
-            안내는 맨 위라 응답 전에 자리를 비워 두면 늦게 온 안내가 아래를 통째로 밀어 냈다(Android 실기기 1.1초에 117px).
-            그래서 응답 전에는 같은 상자의 자리표시를 두고, 보류가 있으면 그 자리에 안내가 들어간다(보류가 없거나 못 받았으면 자리를 거둔다).
-            보류는 이전 값을 유지하는 쿼리라 범위를 바꿔도 다시 가리지 않는다. */}
-        {holds.isPending ? (
-          <HoldNoticeSkeleton />
-        ) : (
-          holdCount !== undefined && holdCount > 0 && <HoldNotice count={holdCount} />
-        )}
+        {/* 첫 로딩: 달·달력·탭·목록은 처음부터 실제 틀로 그리고(값 자리만 자리표시) 보류 안내 자리는 비워 둔다.
+            보류는 드문 일이라 흔한 경우(보류 없음·못 받음)가 움직이지 않게 한다: 응답 전에 안내 크기 자리를 잡아 두면 보류가 없을 때
+            그 자리가 거둬지며 아래가 통째로 올라갔다(Android 실기기 1.0배 117px, 2.0배 151px). 보류가 있을 때만 안내가 들어오며 아래를 민다.
+            안내는 맨 위에 둔다: 입금이 멈췄다는 경고라 화면 맨 앞에서 먼저 읽혀야 한다.
+            보류는 이전 값을 유지하는 쿼리라 범위를 바꿔도 안내가 빠졌다 들어오지 않는다. */}
+        {holdCount !== undefined && holdCount > 0 && <HoldNotice count={holdCount} />}
 
         {month !== null && (
           <MonthView
@@ -181,22 +177,6 @@ function HoldNotice({ count }: { count: number }) {
       <Button asChild variant="link" size="sm" className="-my-1 w-fit px-0">
         <Link {...link}>{t('settle.hold.viewHolds', { count })}</Link>
       </Button>
-    </Notice>
-  )
-}
-
-/**
- * 보류 응답 전 안내 자리: 같은 `Notice` 상자에 제목·링크 줄(링크 버튼과 같은 inline-flex·최소 44·투명 테두리 1·위아래 -4)을 자리표시로 채운다.
- * 보류 여부를 모르는 동안 경고색을 먼저 보이지 않게 무채색(info) 상자로 둔다(크기는 tone과 무관).
- */
-function HoldNoticeSkeleton() {
-  const t = useT()
-  return (
-    // 제목은 정해진 글이라 그 글자 그대로 자리표시로 칠한다(큰 글씨에서 두 줄이 되는 것까지 같게). 링크 글자는 건수를 몰라 막대 한 줄.
-    <Notice title={<SkeletonInline>{t('settle.hold.bannerTitle')}</SkeletonInline>}>
-      <span aria-hidden className="-my-1 inline-flex min-h-11 items-center border border-transparent py-2">
-        <SkeletonText size="sm" className="w-32" />
-      </span>
     </Notice>
   )
 }
