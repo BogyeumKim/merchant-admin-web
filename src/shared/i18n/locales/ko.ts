@@ -68,7 +68,7 @@ export const ko: Messages = {
   'menuTab.customerCenter': '고객센터',
   'menuTab.links': '고객센터와 설정',
   'menuSearch.label': '메뉴 검색',
-  'menuSearch.placeholder': '메뉴 이름이나 기능으로 찾기',
+  'menuSearch.placeholder': '메뉴 찾기',
   'menuSearch.clear': '검색어 지우기',
   'menuSearch.empty': '‘{query}’에 맞는 메뉴가 없어요',
   'menuSearch.emptyHint': '더 짧은 낱말로 찾아보세요.',

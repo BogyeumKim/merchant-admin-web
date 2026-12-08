@@ -67,7 +67,7 @@ export const en = {
   'menuTab.customerCenter': 'Help center',
   'menuTab.links': 'Help center and settings',
   'menuSearch.label': 'Search menus',
-  'menuSearch.placeholder': 'Find by menu name or feature',
+  'menuSearch.placeholder': 'Search menus',
   'menuSearch.clear': 'Clear search',
   'menuSearch.empty': 'No menus match “{query}”',
   'menuSearch.emptyHint': 'Try a shorter word.',
