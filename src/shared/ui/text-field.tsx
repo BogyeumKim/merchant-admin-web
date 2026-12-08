@@ -62,7 +62,7 @@ export function TextField({ label, hint, error, suffix, className, ...inputProps
           id={id}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedByOf(id, hint, error)}
-          className="h-auto px-0 py-3 text-base"
+          className="h-auto px-0 py-3 text-base md:text-base"
           {...inputProps}
         />
         {suffix && (

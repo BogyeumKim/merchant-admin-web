@@ -18,7 +18,7 @@ type SearchFieldProps = {
 
 /**
  * 토스 전체 탭식 검색칸: canvas 위 흰 알약 칸 + 돋보기 + 입력 + (입력이 있으면) 지우기. shadcn `InputGroup` 조립이다.
- * - 글자 16px(iOS 확대 방지: 16px보다 작은 입력칸은 포커스 때 화면을 확대한다. 창 폭으로 글자를 줄이는 원본 `md:text-sm`은 지웠다), 최소 높이 48, 지우기 버튼 44.
+ * - 글자 16px(iOS 확대 방지: shadcn Input의 `md:text-sm`을 되돌린다), 최소 높이 48, 지우기 버튼 44.
  * - 브라우저 기본 지우기(×)는 숨긴다(우리 버튼과 두 개가 겹친다). Esc로도 지운다.
  * - 안내 글자는 짧게 쓴다(칸 폭에 맞춰 자르는 처리를 두지 않는다: 넘치면 문구를 줄인다).
  * - 포커스 링은 index.css의 입력칸 규칙(입력을 감싼 칸 둘레에 ink 2px)을 따른다.
@@ -50,7 +50,7 @@ export function SearchField({ value, onValueChange, label, placeholder, clearLab
             onValueChange('')
           }
         }}
-        className="h-auto py-3 text-base [&::-webkit-search-cancel-button]:appearance-none"
+        className="h-auto py-3 text-base md:text-base [&::-webkit-search-cancel-button]:appearance-none"
       />
       {value !== '' && (
         <InputGroupAddon align="inline-end">

@@ -91,7 +91,7 @@ function MemoForm({ transactionId, initial, onDone }: { transactionId: string; i
               setDraft(event.target.value)
               setFailed(false)
             }}
-            className="min-h-28 rounded-2xl bg-secondary px-4 py-3 text-base"
+            className="min-h-28 rounded-2xl bg-secondary px-4 py-3 text-base md:text-base"
           />
           <FieldDescription id={`${id}-count`} className="text-right tabular-nums">
             {t('tx.memo.count', { length: draft.length, max: TRANSACTION_MEMO_MAX_LENGTH })}
