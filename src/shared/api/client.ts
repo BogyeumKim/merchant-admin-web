@@ -19,12 +19,14 @@ type RequestOptions = {
 }
 
 /**
- * 실패(4xx/5xx)만 `{ code, message, data? }` envelope이다. 성공(200)은 envelope 없이 DTO가 곧 본문이다.
- * `message`는 로그용이며 화면에 쓰지 않는다(문구는 `code`로 번역).
+ * 실패(4xx/5xx)만 RFC 9457 ProblemDetail(`application/problem+json`) 본문이다:
+ * `{ type, title, status, detail, code, data? }`. 성공(200)은 envelope 없이 DTO가 곧 본문이다.
+ * 웹이 읽는 것은 `code`(문구는 이 값으로 번역)·`data`·`detail`(로그용, 화면에 쓰지 않음)뿐이다. `type`·`title`·`status`는
+ * HTTP 상태와 같은 정보라 읽지 않는다(상태는 `response.status`).
  */
 const errorEnvelopeSchema = z.looseObject({
   code: z.string().optional(),
-  message: z.string().optional(),
+  detail: z.string().optional(),
   data: z.record(z.string(), z.unknown()).nullish(),
 })
 
@@ -34,8 +36,8 @@ function toApiError(response: Response, json: unknown): ApiError {
   if (!parsed.success) {
     return new ApiError({ status: response.status, code: response.status === 503 ? 'MAINTENANCE' : 'UNKNOWN' })
   }
-  const { code, message, data } = parsed.data
-  return new ApiError({ status: response.status, code: toErrorCode(code), message, extras: data ?? {} })
+  const { code, detail, data } = parsed.data
+  return new ApiError({ status: response.status, code: toErrorCode(code), message: detail, extras: data ?? {} })
 }
 
 async function readJson(response: Response, timeout: AbortSignal): Promise<unknown> {
