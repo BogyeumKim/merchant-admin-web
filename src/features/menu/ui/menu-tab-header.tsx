@@ -4,6 +4,7 @@ import { useMerchantScope } from '@/entities/merchant'
 import { useT } from '@/shared/i18n'
 import { usePaneLink } from '@/shared/ui/list-detail'
 import { SkeletonText } from '@/shared/ui/skeleton'
+import { ValueUnavailable } from '@/shared/ui/value-unavailable'
 
 /** 고객센터 안내(전화·운영 시간)가 있는 화면. 카탈로그 고객지원 묶음의 "자주 묻는 질문" 맨 아래에 있다. */
 const CUSTOMER_CENTER_PATH = '/menu/faq'
@@ -28,6 +29,9 @@ const SEPARATED_CLASS =
  * 전체메뉴 탭 머리(토스 전체 탭): 왼쪽 계정 표시 이름(굵게) ……… 오른쪽 회색 글자 링크 "고객센터 | 설정".
  * 이름은 범위 데이터의 `displayName`(대표 상호나 사업자명, 1곳이면 그 상호) 하나다. 고른 범위와 상관없이 "누구의 계정인지"를 보인다.
  * 가맹점 수·건수는 쓰지 않는다(메뉴 화면 규칙).
+ * 머리는 범위 응답 전에도 실제 그대로 그리고 이름 자리만 바꾼다(응답 전 글자 줄 자리표시, 실패 "-"). 링크는 응답과 상관없다.
+ * 이름 줄 수는 응답이 와야 알 수 있어 이름이 자리표시보다 길면 머리만 그만큼 자란다: 이름을 줄이거나 자르지 않는 한
+ * 피할 수 없는 변화라 받아들이고, 나머지(링크·검색·목록 틀)는 처음부터 제자리에 둔다.
  *
  * 배치는 기본 흐름 하나다(폰·넓은 창 왼쪽 칸·큰 글씨·영어 모두 같고 폭·배율 문턱이 없다):
  * 1. 이름은 자기 글자 폭을 다 쓰고 줄이지 않는다(말줄임 없음). 줄보다 길면 보통 글처럼 다음 줄로 꺾는다.
@@ -37,12 +41,13 @@ const SEPARATED_CLASS =
  */
 export function MenuTabHeader({ onOpenSettings }: { onOpenSettings: () => void }) {
   const t = useT()
-  const name = useAccountName()
   const customerCenter = usePaneLink(CUSTOMER_CENTER_PATH)
 
   return (
     <header className="flex flex-wrap items-center gap-x-4 gap-y-1 px-gutter pt-6 pb-4">
-      <h1 className="min-w-0 flex-auto px-1 text-2xl font-bold tracking-tight">{name}</h1>
+      <h1 className="min-w-0 flex-auto px-1 text-2xl font-bold tracking-tight">
+        <AccountName />
+      </h1>
       <nav aria-label={t('menuTab.links')} className="-m-1 ml-auto max-w-[calc(100%+4px)] overflow-hidden p-1">
         <div className="-ml-[13px] flex flex-wrap">
           <span className={SEPARATED_CLASS}>
@@ -62,23 +67,12 @@ export function MenuTabHeader({ onOpenSettings }: { onOpenSettings: () => void }
 }
 
 /**
- * 머리 첫 로딩(범위 응답 전). 이름 길이를 모르므로 머리 높이(이름이 몇 줄인지, 링크가 다음 줄로 내려가는지)를 미리 맞출 수 없다.
- * 그래서 탭 화면(`MenuPage`)은 응답 전에 머리·검색·목록을 통째로 이 자리표시 + 목록 스켈레톤으로 두고, 응답이 오면 함께 바꾼다.
- * 높이는 이름 한 줄과 링크 줄(최소 44)이 한 줄에 있을 때와 같다.
+ * 머리 이름 자리: 계정 표시 이름. 응답 전은 이름 한 줄 자리표시(머리 높이 = 이름 한 줄일 때), 못 받았으면 "-"(값 자리 규칙).
+ * 실패 알림·다시 불러오기는 메뉴 목록 위 "불러오지 못했어요 ↻" 줄이 맡는다(다른 탭 루트와 같은 자리).
  */
-export function MenuTabHeaderSkeleton() {
-  return (
-    <div aria-hidden className="px-gutter pt-6 pb-4">
-      <div className="flex min-h-11 items-center px-1">
-        <SkeletonText size="2xl" className="w-40 max-w-full" />
-      </div>
-    </div>
-  )
-}
-
-/** 머리에 쓸 계정 이름. 범위를 못 받았으면 이름 대신 탭 이름을 둔다(머리가 비지 않게. 실패 줄은 메뉴 목록 위에 있다). */
-function useAccountName(): string {
-  const t = useT()
-  const { scope } = useMerchantScope()
-  return scope?.displayName ?? t('tab.menu')
+function AccountName() {
+  const { scope, error } = useMerchantScope()
+  if (scope) return scope.displayName
+  if (error) return <ValueUnavailable />
+  return <SkeletonText size="2xl" className="w-40 max-w-full" />
 }

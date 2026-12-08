@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+
 import { useT } from '@/shared/i18n'
 import { cn } from '@/shared/lib/utils'
 
@@ -33,6 +35,22 @@ export function SkeletonText({ size = 'base', className }: { size?: keyof typeof
   return (
     <span aria-hidden className={cn('flex h-text-line items-center', TEXT_SIZE[size], className)}>
       <span className="h-[0.8em] w-full rounded-md bg-muted motion-safe:animate-pulse" />
+    </span>
+  )
+}
+
+/**
+ * 글자를 이미 아는 자리의 자리표시(정적 카탈로그의 메뉴 제목·키워드처럼 글자는 정해져 있고 그 행의 상태만 기다릴 때).
+ * 실제 글자를 투명하게 두고 줄마다 회색 막대를 칠한다(`box-decoration-break`): 줄바꿈·줄 수가 실제 글자와 같아
+ * 응답 뒤 자리가 바뀌지 않는다. 길이를 모르는 글자(서버 값)는 `SkeletonText`.
+ */
+export function SkeletonInline({ children }: { children: ReactNode }) {
+  return (
+    <span
+      aria-hidden
+      className="rounded-md bg-muted [box-decoration-break:clone] text-transparent motion-safe:animate-pulse"
+    >
+      {children}
     </span>
   )
 }

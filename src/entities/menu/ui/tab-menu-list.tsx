@@ -5,9 +5,8 @@ import { useAccountScopeData } from '@/entities/merchant'
 import { useT } from '@/shared/i18n'
 import { Card, CardGrid, Section, SectionColumn } from '@/shared/ui/card'
 import { EmptyState } from '@/shared/ui/empty-state'
-import { ListRow, RowList } from '@/shared/ui/list-row'
+import { RowList } from '@/shared/ui/list-row'
 import { RefreshStatus } from '@/shared/ui/refresh-status'
-import { Skeleton, SkeletonText } from '@/shared/ui/skeleton'
 
 import { blockedReason, resolveSections, type ResolvedMenuItem } from '../model/availability'
 import {
@@ -21,7 +20,7 @@ import {
 import { menuItemMatches, normalizeMenuQuery } from '../model/menu-search'
 import { useOpenUnavailableSheet } from '../model/unavailable-sheet-store'
 
-import { MenuRow } from './menu-row'
+import { MenuRow, MenuRowPlaceholder } from './menu-row'
 
 type TabMenuListProps = {
   tab: TabId
@@ -53,7 +52,8 @@ export function TabMenuList({ tab, query = '', onAction }: TabMenuListProps) {
   // (Android 실기기 0.7초에 6px, 이유 문장이 붙는 행은 더). 응답 전 높이를 미리 맞출 방법이 없으므로 스켈레톤을 통째로 바꾼다.
   // 기능 상태를 못 받았으면(오류) 기다리지 않고 카탈로그 그대로(배지 없이) 그리고 위에 "불러오지 못했어요 ↻" 한 줄만 둔다.
   // 응답 전에 직접 연 화면은 `FeatureGate`가 다시 판단한다.
-  if (isPending) return <MenuListSkeleton layout={MENU_CATALOG[tab].layout} sections={MENU_CATALOG[tab].sections} />
+  if (isPending)
+    return <MenuListSkeleton tab={tab} layout={MENU_CATALOG[tab].layout} sections={MENU_CATALOG[tab].sections} />
 
   const sections = resolveSections(MENU_CATALOG[tab].sections, scope?.features)
   const matches =
@@ -133,10 +133,17 @@ function MenuRows({
 }
 
 /**
- * 메뉴 목록 첫 로딩: 실제 목록과 같은 컨테이너·묶음 제목·묶음별 행 수(카탈로그)에 자리표시 행을 채운다.
- * 키워드가 있는 항목만 보조 줄 자리를 둔다(실제 행과 같은 모양). 실제 목록과 다른 컴포넌트라 응답이 오면 통째로 바뀐다.
+ * 메뉴 목록 첫 로딩: 실제 목록과 같은 컨테이너·묶음 제목·행(카탈로그)에 글자만 자리표시로 칠한 행(`MenuRowPlaceholder`)을 둔다.
  */
-function MenuListSkeleton({ layout, sections }: { layout: TabMenuLayout; sections: readonly MenuSection[] }) {
+function MenuListSkeleton({
+  tab,
+  layout,
+  sections,
+}: {
+  tab: TabId
+  layout: TabMenuLayout
+  sections: readonly MenuSection[]
+}) {
   const t = useT()
   const Container = LAYOUT_CONTAINER[layout]
   return (
@@ -150,11 +157,7 @@ function MenuListSkeleton({ layout, sections }: { layout: TabMenuLayout; section
             <RowList>
               {section.items.map((item) => (
                 <li key={item.id}>
-                  <ListRow
-                    leading={<Skeleton className="size-10" />}
-                    title={<SkeletonText className="w-32" />}
-                    description={item.keywords && <SkeletonText size="sm" className="w-24" />}
-                  />
+                  <MenuRowPlaceholder item={item} to={item.kind === 'page' ? menuItemPath(tab, item) : undefined} />
                 </li>
               ))}
             </RowList>

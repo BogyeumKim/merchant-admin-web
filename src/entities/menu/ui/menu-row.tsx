@@ -3,8 +3,10 @@ import { ExternalLink } from 'lucide-react'
 import type { FeatureStatus } from '@/entities/merchant'
 import { useT } from '@/shared/i18n'
 import { IconBadge } from '@/shared/ui/icon-badge'
+import { useOpensInDetailPane } from '@/shared/ui/list-detail'
 import { ListRow } from '@/shared/ui/list-row'
 import { MetaLine } from '@/shared/ui/meta-line'
+import { Skeleton, SkeletonInline } from '@/shared/ui/skeleton'
 import { ToolIcon } from '@/shared/ui/tool-icon'
 
 import { blockedReason } from '../model/availability'
@@ -86,6 +88,38 @@ export function MenuRow({ item, status, to, onPress }: MenuRowProps) {
       aria-haspopup="dialog"
       // 스크린리더가 상태와 이유를 제목과 함께 읽는다.
       aria-label={[title, badge, reasonText].filter(Boolean).join(', ')}
+    />
+  )
+}
+
+/**
+ * 기능 상태 응답 전의 행: 실제 행과 같은 `ListRow`·제목·키워드·화살표 자리에 글자만 자리표시로 칠한다(`SkeletonInline`).
+ * 제목·키워드는 정적 카탈로그라 줄 수가 실제 행과 같다(예전 막대 한 줄 자리표시는 두 줄 키워드·큰 글씨 제목보다 낮아 응답 때 아래 묶음이 밀렸다).
+ * 응답 뒤 달라질 수 있는 것은 막힌 행의 보조 줄(배지 + 이유)뿐이다. 외부 항목은 기능 상태와 상관없어 실제 행 그대로 그린다.
+ * 응답 전에는 누를 수 없다: 막힌 항목이면 이동 대신 이유 시트여야 해서 상태를 모르는 채로 동작을 두지 않는다.
+ */
+export function MenuRowPlaceholder({ item, to }: { item: MenuItem; to?: string }) {
+  const t = useT()
+  // 실제 행과 화살표 유무가 같아야 제목 칸 폭이 같다(넓은 창 두 칸에서 옆 칸을 여는 화면 행은 화살표가 없다).
+  const opensInDetailPane = useOpensInDetailPane(to)
+  if (item.kind === 'external') return <MenuRow item={item} status="available" />
+  const chevron = item.kind === 'page' ? !opensInDetailPane : MENU_ACTIONS[item.action].opensScreen
+  return (
+    <ListRow
+      leading={<Skeleton className="size-10" />}
+      title={<SkeletonInline>{t(item.titleKey)}</SkeletonInline>}
+      description={
+        item.keywords && (
+          // 키워드 사이 가운뎃점도 감춘다(글자색 투명): 막대만 보이게.
+          <MetaLine
+            className="text-transparent"
+            items={item.keywords.map((key) => (
+              <SkeletonInline key={key}>{t(key)}</SkeletonInline>
+            ))}
+          />
+        )
+      }
+      chevron={chevron}
     />
   )
 }
