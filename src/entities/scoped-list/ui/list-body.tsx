@@ -82,11 +82,19 @@ export function ListBody<T>({
   const searching = search.query !== undefined
 
   const context: RowContext = { showMerchant: selectable && conditions.scope?.level !== 'mid' }
-  const firstPage = query.data?.pages[0]
   const items = query.data?.pages.flatMap((page) => page.items) ?? []
   const busy = query.isPlaceholderData
   // 다음 페이지 실패·추가 로딩은 목록 끝(`LoadMoreFooter`)이 따로 알린다: 맨 위 줄은 첫 조회·새로고침만 본다.
   const failed = query.isError && !query.isFetchNextPageError
+  // 범위 응답 전(`scopePending`): 목록 틀(조건 줄·합계 카드·안내)은 실제 그대로 두고 값 자리만 자리표시다.
+  // 조건 줄은 아는 조건 글자를 자리표시로 칠하고(줄 수가 실제와 같다), 합계·목록은 응답 전 모양이다. 범위에 따라
+  // 조건 줄에 가맹점 토큰이 붙을 수 있어 응답 뒤 그 줄만 길어질 수 있다(여러 곳 계정). 따로 만든 자리표시 틀은 두지 않는다.
+  const scopePending = state.scopePending
+  // 합계 카드와 목록이 같은 상태 하나를 본다(두 곳이 조건을 따로 조합하면 어긋난다).
+  const load = firstLoadOf(scopePending, query.data !== undefined, failed)
+  // 합계: 응답 전 `undefined`(자리표시), 못 받음 `null`("-"). 새로고침이 실패해도 받은 값은 그대로 둔다.
+  const firstPage = load === 'ready' ? query.data?.pages[0] : undefined
+  const total = load === 'failed' ? null : firstPage?.total
   const refresh = (
     <RefreshStatus
       updatedAt={query.dataUpdatedAt}
@@ -98,11 +106,6 @@ export function ListBody<T>({
       }}
     />
   )
-
-  // 범위 응답 전(`scopePending`): 목록 틀(조건 줄·합계 카드·안내)은 실제 그대로 두고 값 자리만 자리표시다.
-  // 조건 줄은 아는 조건 글자를 자리표시로 칠하고(줄 수가 실제와 같다), 합계·목록은 응답 전 모양이다. 범위에 따라
-  // 조건 줄에 가맹점 토큰이 붙을 수 있어 응답 뒤 그 줄만 길어질 수 있다(여러 곳 계정). 따로 만든 자리표시 틀은 두지 않는다.
-  const scopePending = state.scopePending
 
   const reset = () => state.apply(resetConditions(kind, conditions))
   const expand = () => state.apply({ ...conditions, period: { type: 'preset', preset: 'threeMonths' } })
@@ -168,27 +171,22 @@ export function ListBody<T>({
         실패해도 배치를 바꾸지 않는다(배너·[다시 시도] 버튼 없음): 합계 카드 값만 "-", 맨 아래 "HH:mm 기준 ↻" 줄이
         "불러오지 못했어요 ↻"가 되고 같은 ↻로 다시 불러온다. 추가 페이지 실패는 목록 끝(`LoadMoreFooter`)이 맡는다.
       */}
-      <TotalCard
-        kind={kind}
-        total={scopePending ? undefined : firstPage ? firstPage.total : failed ? null : undefined}
-        busy={busy}
-        refresh={refresh}
-      />
+      <TotalCard kind={kind} total={total} busy={busy} refresh={refresh} />
 
       {kind.notice && <Notice>{t(kind.notice)}</Notice>}
 
-      {scopePending || !query.data ? (
-        failed && !scopePending ? (
-          // 목록 틀은 그대로 두고 값 자리만 "-".
-          <Card>
-            <p className="text-base text-muted-foreground">
-              <ValueUnavailable />
-            </p>
-          </Card>
-        ) : (
-          <RowsSkeleton icon={kind.inset === 'icon'} />
-        )
-      ) : items.length === 0 ? (
+      {load === 'pending' && <RowsSkeleton icon={kind.inset === 'icon'} />}
+
+      {load === 'failed' && (
+        // 목록 틀은 그대로 두고 값 자리만 "-".
+        <Card>
+          <p className="text-base text-muted-foreground">
+            <ValueUnavailable />
+          </p>
+        </Card>
+      )}
+
+      {load === 'ready' && items.length === 0 && (
         <Card padding="none" aria-busy={busy} className={cn(busy && 'opacity-60')}>
           {searching ? (
             <EmptyState
@@ -223,7 +221,9 @@ export function ListBody<T>({
             />
           )}
         </Card>
-      ) : (
+      )}
+
+      {load === 'ready' && items.length > 0 && (
         <DayGroupedList
           items={items}
           getTime={getTime}
@@ -240,7 +240,7 @@ export function ListBody<T>({
               onLoadMore={() => void query.fetchNextPage()}
               endLabel={kind.endLabel && t(kind.endLabel)}
               skeletonIcon={kind.inset === 'icon'}
-              pageCount={query.data.pages.length}
+              pageCount={query.data?.pages.length ?? 0}
             />
           }
         />
@@ -373,6 +373,18 @@ function TotalCard({ kind, total, busy, refresh }: TotalCardProps) {
       {refresh}
     </Card>
   )
+}
+
+/**
+ * 첫 조회 상태 하나(합계 카드·목록 공용). 범위·첫 응답을 기다리면 `pending`, 받은 목록이 있으면 `ready`
+ * (새로고침이 실패해도 받은 목록을 그대로 보인다), 받은 것 없이 실패하면 `failed`.
+ */
+type FirstLoad = 'pending' | 'failed' | 'ready'
+
+function firstLoadOf(scopePending: boolean, hasData: boolean, failed: boolean): FirstLoad {
+  if (scopePending) return 'pending'
+  if (hasData) return 'ready'
+  return failed ? 'failed' : 'pending'
 }
 
 /** 실제 목록처럼 날짜 머리 한 줄 + 행 카드(데이터가 와도 자리가 흔들리지 않게). */
