@@ -20,6 +20,12 @@ export function PreviewIndexPage() {
         >
           통합 구조 설명 보기
         </Link>
+        <Link
+          to="/preview/menu-header"
+          className="inline-flex min-h-11 items-center px-1 text-base font-semibold text-action-text underline-offset-4 hover:underline"
+        >
+          전체메뉴 머리 배치 비교(A 현재 / B 제안)
+        </Link>
         <ul className="flex flex-col gap-3">
           {SCENARIOS.map((scenario) => (
             <li key={scenario.id}>
