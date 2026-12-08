@@ -20,7 +20,8 @@ const TONE: Record<NoticeTone, { box: string; Icon: LucideIcon }> = {
 
 type NoticeProps = {
   tone?: NoticeTone
-  title?: string
+  /** 보통 글자. 응답을 기다리는 안내는 같은 상자에 `SkeletonText`를 넣는다(자리가 그대로이게). */
+  title?: ReactNode
   children?: ReactNode
   /** 제출 실패처럼 바로 알려야 하면 "alert". 늘 떠 있는 안내는 생략. */
   role?: 'alert' | 'status'

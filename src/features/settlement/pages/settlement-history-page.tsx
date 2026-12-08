@@ -31,7 +31,7 @@ import { scrollToDateGroup } from '@/shared/ui/day-grouped-list'
 import { usePaneLink } from '@/shared/ui/list-detail'
 import { Notice } from '@/shared/ui/notice'
 import { BELOW_PAGE_HEADER_CLASS, Page, PageContent, PageHeader } from '@/shared/ui/page'
-import { ListSkeleton } from '@/shared/ui/skeleton'
+import { SkeletonInline, SkeletonText } from '@/shared/ui/skeleton'
 import { Tabs, TabsContent } from '@/shared/ui/tabs'
 
 import { SETTLEMENT_LIST_KINDS } from '../list/list-kinds'
@@ -46,7 +46,11 @@ const KIND = SETTLEMENT_LIST_KINDS.history
 /** 입금 리포트와 같은 이전 범위: 지난 12개월부터. 앞쪽 끝은 입금 예정이 있는 달(`latestOpenMonth`). */
 const MONTHS_BACK = 12
 
-/** 상태 탭: 전체 + 정산 상태. 고른 탭은 목록 조건의 상태 값 그대로다(시트의 상태와 같은 값, 주소 `status`). */
+/**
+ * 상태 탭: 전체 + 정산 상태. 고른 탭은 목록 조건의 상태 값 그대로다(시트의 상태와 같은 값, 주소 `status`).
+ * 보류 탭도 늘 둔다: 보류 응답(늦게 오거나 실패할 수 있음)에 따라 탭 수가 바뀌면 탭 줄이 다시 나뉘어 튀고, 실패하면 탭이 사라졌다.
+ * 보류가 없으면 그 탭은 다른 탭처럼 빈 목록 안내를 보인다.
+ */
 const ALL = 'all'
 const TABS = [ALL, ...SETTLEMENT_STATUSES] as const
 
@@ -93,12 +97,10 @@ export function SettlementHistoryPage() {
       ? dayTotalOf(calendarData, filters.status)
       : undefined
   const holds = useSettlementHoldsData(state.scopeFilter)
-  const holdCount = holds.data?.holds.length ?? 0
+  const holdCount = holds.data?.holds.length
 
   const apply = (next: Partial<ListConditions>) => state.apply({ ...conditions, ...next })
   const tab = conditions.status ?? ALL
-  // 보류 탭은 풀리지 않은 보류가 있을 때만 보인다(없는 상태를 고를 칸을 두지 않음). 이미 고른 탭은 남긴다.
-  const tabs = TABS.filter((value) => value !== 'held' || tab === 'held' || holdCount > 0)
 
   return (
     <Page>
@@ -106,81 +108,64 @@ export function SettlementHistoryPage() {
       {/* 날짜를 누르면 그 묶음으로 스크롤한다: 위에 붙은 바(잰 높이 `--page-header-height`, 기본 56)·상태 탭 줄(탭 + 아래 여백 12)·여백(12)만큼 띄워
           머리가 가려지지 않게. 상태 탭 높이는 글자를 따라 커진다(위아래 여백 16 + 밑줄 2 + 본문 한 줄, 최소 44): 200%면 66이라 고정값으로는 머리가 가렸다. */}
       <PageContent className="[&_[data-date-key]]:scroll-mt-[calc(var(--page-header-height,56px)+24px+max(44px,18px+var(--text-base--line-height)))]">
-        {/* 첫 로딩: 보류 안내는 맨 위라 늦게 오면 이미 보이는 달·달력·탭·목록을 통째로 밀어 냈다(Android 실기기 1.1초에 117px).
-            안내가 올지 모르는 동안(보류 응답 전)은 화면 전체를 자리표시로 두고, 응답이 오면 안내와 함께 바꾼다(실패하면 안내 없이).
-            목록·달력 요청은 위에서 이미 시작했으므로 기다리는 동안 같이 받아 온다. 보류는 이전 값을 유지하는 쿼리라 범위를 바꿔도 다시 가리지 않는다. */}
+        {/* 첫 로딩: 달·달력·탭·목록은 처음부터 실제 틀로 그리고(값 자리만 자리표시), 보류 안내만 응답을 기다린다.
+            안내는 맨 위라 응답 전에 자리를 비워 두면 늦게 온 안내가 아래를 통째로 밀어 냈다(Android 실기기 1.1초에 117px).
+            그래서 응답 전에는 같은 상자의 자리표시를 두고, 보류가 있으면 그 자리에 안내가 들어간다(보류가 없거나 못 받았으면 자리를 거둔다).
+            보류는 이전 값을 유지하는 쿼리라 범위를 바꿔도 다시 가리지 않는다. */}
         {holds.isPending ? (
-          <HistorySkeleton calendar={month !== null} />
+          <HoldNoticeSkeleton />
         ) : (
-          <>
-            {holdCount > 0 && <HoldNotice count={holdCount} />}
-
-            {month !== null && (
-              <MonthView
-                month={month}
-                calendar={calendar}
-                sort={conditions.sort}
-                query={query}
-                onMonthChange={(month) => apply({ period: { type: 'month', month } })}
-              />
-            )}
-
-            <Tabs
-              value={tab}
-              onValueChange={(next) => {
-                if (next === ALL) apply({ status: undefined })
-                else if (SETTLEMENT_STATUSES.some((value) => value === next)) apply({ status: next })
-              }}
-              className="gap-3"
-            >
-              {/* 위 바(PageHeader) 아래에 붙인다(바 높이를 따른다, `BELOW_PAGE_HEADER_CLASS`): 거래 탭 가맹점 검색과 같은 sticky 방식(바탕을 화면 가장자리까지).
-                밑줄 아래 여백 12를 붙는 줄 안(바탕 칠함)에 둔다: 붙은 채로 스크롤하면 날짜 머리가 밑줄에 바로 닿지 않고 섹션 간격(탭 아래 12 + 묶음 사이 12 = 24)이 남는다. */}
-              <div className={cn('sticky z-[5] -mx-gutter bg-background px-gutter pb-3', BELOW_PAGE_HEADER_CLASS)}>
-                <LineTabsList aria-label={t('settle.cal.tabs')}>
-                  {tabs.map((value) => (
-                    <LineTabsTrigger key={value} value={value}>
-                      {t(value === ALL ? 'settle.cal.all' : `settle.cal.${value}`)}
-                    </LineTabsTrigger>
-                  ))}
-                </LineTabsList>
-              </div>
-              <TabsContent value={tab} className="flex flex-col gap-6 text-base">
-                <ListBody
-                  kind={KIND}
-                  state={state}
-                  query={query}
-                  getTime={getTime}
-                  getKey={getKey}
-                  renderRow={(item, context) => <SettlementRow item={item} showMerchant={context.showMerchant} />}
-                  daySummary={daySummary}
-                  // "HH:mm 기준 ↻" 하나로 위 달력·보류 안내도 같이 새로 부른다.
-                  onRefresh={() => {
-                    void queryClient.invalidateQueries({ queryKey: SETTLEMENT_QUERY_KEYS.calendar })
-                    void queryClient.invalidateQueries({ queryKey: SETTLEMENT_QUERY_KEYS.holds })
-                  }}
-                />
-              </TabsContent>
-            </Tabs>
-          </>
+          holdCount !== undefined && holdCount > 0 && <HoldNotice count={holdCount} />
         )}
+
+        {month !== null && (
+          <MonthView
+            month={month}
+            calendar={calendar}
+            sort={conditions.sort}
+            query={query}
+            onMonthChange={(month) => apply({ period: { type: 'month', month } })}
+          />
+        )}
+
+        <Tabs
+          value={tab}
+          onValueChange={(next) => {
+            if (next === ALL) apply({ status: undefined })
+            else if (SETTLEMENT_STATUSES.some((value) => value === next)) apply({ status: next })
+          }}
+          className="gap-3"
+        >
+          {/* 위 바(PageHeader) 아래에 붙인다(바 높이를 따른다, `BELOW_PAGE_HEADER_CLASS`): 거래 탭 가맹점 검색과 같은 sticky 방식(바탕을 화면 가장자리까지).
+                밑줄 아래 여백 12를 붙는 줄 안(바탕 칠함)에 둔다: 붙은 채로 스크롤하면 날짜 머리가 밑줄에 바로 닿지 않고 섹션 간격(탭 아래 12 + 묶음 사이 12 = 24)이 남는다. */}
+          <div className={cn('sticky z-[5] -mx-gutter bg-background px-gutter pb-3', BELOW_PAGE_HEADER_CLASS)}>
+            <LineTabsList aria-label={t('settle.cal.tabs')}>
+              {TABS.map((value) => (
+                <LineTabsTrigger key={value} value={value}>
+                  {t(value === ALL ? 'settle.cal.all' : `settle.cal.${value}`)}
+                </LineTabsTrigger>
+              ))}
+            </LineTabsList>
+          </div>
+          <TabsContent value={tab} className="flex flex-col gap-6 text-base">
+            <ListBody
+              kind={KIND}
+              state={state}
+              query={query}
+              getTime={getTime}
+              getKey={getKey}
+              renderRow={(item, context) => <SettlementRow item={item} showMerchant={context.showMerchant} />}
+              daySummary={daySummary}
+              // "HH:mm 기준 ↻" 하나로 위 달력·보류 안내도 같이 새로 부른다.
+              onRefresh={() => {
+                void queryClient.invalidateQueries({ queryKey: SETTLEMENT_QUERY_KEYS.calendar })
+                void queryClient.invalidateQueries({ queryKey: SETTLEMENT_QUERY_KEYS.holds })
+              }}
+            />
+          </TabsContent>
+        </Tabs>
       </PageContent>
     </Page>
-  )
-}
-
-/**
- * 첫 로딩(보류 응답 전) 자리표시: 실제 화면의 달력 카드(월별 보기일 때)와 목록 자리. 실제 화면과 다른 컴포넌트라 응답이 오면 통째로 바뀐다.
- */
-function HistorySkeleton({ calendar }: { calendar: boolean }) {
-  return (
-    <>
-      {calendar && (
-        <Card padding="none" className="px-1 pt-3 pb-1">
-          <MonthCalendarSkeleton />
-        </Card>
-      )}
-      <ListSkeleton rows={6} icon={false} />
-    </>
   )
 }
 
@@ -196,6 +181,22 @@ function HoldNotice({ count }: { count: number }) {
       <Button asChild variant="link" size="sm" className="-my-1 w-fit px-0">
         <Link {...link}>{t('settle.hold.viewHolds', { count })}</Link>
       </Button>
+    </Notice>
+  )
+}
+
+/**
+ * 보류 응답 전 안내 자리: 같은 `Notice` 상자에 제목·링크 줄(링크 버튼과 같은 inline-flex·최소 44·투명 테두리 1·위아래 -4)을 자리표시로 채운다.
+ * 보류 여부를 모르는 동안 경고색을 먼저 보이지 않게 무채색(info) 상자로 둔다(크기는 tone과 무관).
+ */
+function HoldNoticeSkeleton() {
+  const t = useT()
+  return (
+    // 제목은 정해진 글이라 그 글자 그대로 자리표시로 칠한다(큰 글씨에서 두 줄이 되는 것까지 같게). 링크 글자는 건수를 몰라 막대 한 줄.
+    <Notice title={<SkeletonInline>{t('settle.hold.bannerTitle')}</SkeletonInline>}>
+      <span aria-hidden className="-my-1 inline-flex min-h-11 items-center border border-transparent py-2">
+        <SkeletonText size="sm" className="w-32" />
+      </span>
     </Notice>
   )
 }
