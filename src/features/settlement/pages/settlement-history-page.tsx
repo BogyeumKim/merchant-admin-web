@@ -36,7 +36,7 @@ import { Tabs, TabsContent } from '@/shared/ui/tabs'
 import { SETTLEMENT_LIST_KINDS } from '../list/list-kinds'
 import { addMonthKey, currentMonthKey, latestOpenMonth } from '../lib/settlement-format'
 import { LineTabsList, LineTabsTrigger } from '../ui/line-tabs'
-import { MonthCalendar, MonthCalendarSkeleton } from '../ui/month-calendar'
+import { MonthCalendar } from '../ui/month-calendar'
 import { MonthStepper } from '../ui/month-stepper'
 import { SettlementRow } from '../ui/settlement-row'
 
@@ -209,7 +209,7 @@ function MonthView({ month, calendar, sort, query, onMonthChange }: MonthViewPro
   const [jump, setJump] = useState<{ date: string; seq: number } | null>(null)
 
   const calendarData = calendar.data?.month === month ? calendar.data : undefined
-  // 달력 첫 응답 전(직접 설정 기간에서 월별로 돌아온 직후 등)은 달력 자리만 스켈레톤으로 둔다(높이가 같다).
+  // 달력 첫 응답 전(직접 설정 기간에서 월별로 돌아온 직후 등)은 같은 달력에 값 자리만 자리표시로 둔다(높이가 같다).
   const pending = calendar.isPending
   useJumpToDay(jump, query, sort)
 
@@ -242,22 +242,18 @@ function MonthView({ month, calendar, sort, query, onMonthChange }: MonthViewPro
         aria-busy={pending || calendar.isPlaceholderData}
         className={cn('px-1 pt-3 pb-1 transition-opacity', calendar.isPlaceholderData && 'opacity-60')}
       >
-        {pending ? (
-          <MonthCalendarSkeleton focus={focus} today={today} />
-        ) : (
-          <MonthCalendar
-            month={month}
-            today={today}
-            focus={focus}
-            // 실패하면 빈 달력(날짜만)을 그대로 둔다: 칸 자리가 흔들리지 않게(고른 날 줄은 값 자리만 "-").
-            days={calendarData?.days}
-            expanded={expanded}
-            onExpandedChange={setExpanded}
-            onSelect={select}
-            onFocusDay={(date) => setPicked({ month, date })}
-            label={t('settle.cal.gridLabel', { month: formatYearMonth(month, locale) })}
-          />
-        )}
+        <MonthCalendar
+          month={month}
+          today={today}
+          focus={focus}
+          // 실패하면 빈 달력(날짜만 보이고 칸의 표시·금액 자리는 비워 둔 채)을 그대로 둔다: 칸 높이가 흔들리지 않게(고른 날 줄은 값 자리만 "-").
+          days={pending ? 'pending' : calendarData?.days}
+          expanded={expanded}
+          onExpandedChange={setExpanded}
+          onSelect={select}
+          onFocusDay={(date) => setPicked({ month, date })}
+          label={t('settle.cal.gridLabel', { month: formatYearMonth(month, locale) })}
+        />
       </Card>
     </>
   )
