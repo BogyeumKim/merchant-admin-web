@@ -55,7 +55,7 @@ export const LIST_KINDS = {
     ],
     plainStatuses: ['approved'],
     methods: methodOptions,
-    total: { type: 'amount', label: 'txList.total.amount' },
+    total: { type: 'amount', label: 'txList.total.amount', note: 'txList.total.canceledNote' },
     empty: 'tx.history.empty',
     emptySubject: 'tx.history.emptySubject',
     emptyIcon: ReceiptText,
@@ -118,7 +118,7 @@ export const LIST_KINDS = {
     plainStatuses: ['issued'],
     // 현금영수증에는 카드 결제수단이 없다.
     methods: [],
-    total: { type: 'amount', label: 'txList.total.issued' },
+    total: { type: 'amount', label: 'txList.total.issued', note: 'txList.total.canceledNote' },
     empty: 'cashReceipt.empty',
     emptySubject: 'cashReceipt.emptySubject',
     emptyIcon: FileText,

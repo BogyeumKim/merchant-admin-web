@@ -19,7 +19,7 @@ import { RefreshStatus } from '@/shared/ui/refresh-status'
 import { SearchField } from '@/shared/ui/search-field'
 import { ToolIcon } from '@/shared/ui/tool-icon'
 import { ValueUnavailable } from '@/shared/ui/value-unavailable'
-import { ListSkeleton, SkeletonText } from '@/shared/ui/skeleton'
+import { ListSkeleton, SkeletonInline, SkeletonText } from '@/shared/ui/skeleton'
 
 import { emptyTitle, summaryParts } from '../model/condition-text'
 import { FilterSheet } from './filter-sheet'
@@ -81,10 +81,6 @@ export function ListBody<T>({
   const [searchOpen, setSearchOpen] = useState(false)
   const searching = search.query !== undefined
 
-  // 범위 응답 전에는 요약 줄에 가맹점 토큰이 들어갈지 몰라 줄 수(높이)를 맞출 수 없다.
-  // 그동안은 조건 줄·합계·목록을 통째로 자리표시로 두고 응답과 함께 바꾼다(늦게 붙은 토큰이 아래를 밀지 않게).
-  if (state.scopePending) return <ListBodySkeleton kind={kind} />
-
   const context: RowContext = { showMerchant: selectable && conditions.scope?.level !== 'mid' }
   const firstPage = query.data?.pages[0]
   const items = query.data?.pages.flatMap((page) => page.items) ?? []
@@ -103,6 +99,11 @@ export function ListBody<T>({
     />
   )
 
+  // 범위 응답 전(`scopePending`): 목록 틀(조건 줄·합계 카드·안내)은 실제 그대로 두고 값 자리만 자리표시다.
+  // 조건 줄은 아는 조건 글자를 자리표시로 칠하고(줄 수가 실제와 같다), 합계·목록은 응답 전 모양이다. 범위에 따라
+  // 조건 줄에 가맹점 토큰이 붙을 수 있어 응답 뒤 그 줄만 길어질 수 있다(여러 곳 계정). 따로 만든 자리표시 틀은 두지 않는다.
+  const scopePending = state.scopePending
+
   const reset = () => state.apply(resetConditions(kind, conditions))
   const expand = () => state.apply({ ...conditions, period: { type: 'preset', preset: 'threeMonths' } })
   // 월별 목록은 달을 넘겨 보므로 [3개월로 보기]를 두지 않는다(그 달이 빈 것은 기간을 늘릴 일이 아니다).
@@ -120,12 +121,23 @@ export function ListBody<T>({
       <div className="-mt-1 flex items-start gap-1">
         <button
           type="button"
-          onClick={() => setOpen(true)}
+          // 범위를 모르면 시트의 가맹점 단계를 그릴 수 없어 응답 전에는 열지 않는다.
+          onClick={() => {
+            if (!scopePending) setOpen(true)
+          }}
           aria-haspopup="dialog"
           aria-label={t('txList.filter.summaryLabel', { summary: parts.join(', ') })}
           className="-ml-2 flex min-h-12 min-w-0 flex-1 items-start gap-1 rounded-2xl px-2 py-3 text-left transition-colors outline-none hover:bg-card/60 active:bg-card"
         >
-          <MetaLine className="min-w-0 text-base font-semibold break-words tabular-nums" items={parts} />
+          <MetaLine
+            className={cn(
+              'min-w-0 text-base font-semibold break-words tabular-nums',
+              scopePending && 'text-transparent',
+            )}
+            items={
+              scopePending ? parts.map((part, index) => <SkeletonInline key={index}>{part}</SkeletonInline>) : parts
+            }
+          />
           <ToolIcon icon={ChevronDown} className="text-muted-foreground" />
         </button>
         {kind.searchPlaceholder && !searchOpen && (
@@ -156,16 +168,17 @@ export function ListBody<T>({
         실패해도 배치를 바꾸지 않는다(배너·[다시 시도] 버튼 없음): 합계 카드 값만 "-", 맨 아래 "HH:mm 기준 ↻" 줄이
         "불러오지 못했어요 ↻"가 되고 같은 ↻로 다시 불러온다. 추가 페이지 실패는 목록 끝(`LoadMoreFooter`)이 맡는다.
       */}
-      {firstPage || failed ? (
-        <TotalCard kind={kind} total={firstPage?.total ?? null} busy={busy} refresh={refresh} />
-      ) : (
-        <TotalSkeleton amount={kind.total.type === 'amount'} />
-      )}
+      <TotalCard
+        kind={kind}
+        total={scopePending ? undefined : firstPage ? firstPage.total : failed ? null : undefined}
+        busy={busy}
+        refresh={refresh}
+      />
 
       {kind.notice && <Notice>{t(kind.notice)}</Notice>}
 
-      {!query.data ? (
-        failed ? (
+      {scopePending || !query.data ? (
+        failed && !scopePending ? (
           // 목록 틀은 그대로 두고 값 자리만 "-".
           <Card>
             <p className="text-base text-muted-foreground">
@@ -295,10 +308,15 @@ function ListSearchBar({
 /**
  * 합계 카드(시안 polish): 금액이 주인공(28 굵게), 건수는 그 아래 보통 크기, 계산 기준은 가장 작게.
  * 건수만 두는 목록(`total.type === 'count'`)은 건수를 주인공으로 둔다. 목록 응답 `total`(조건 전체 기준)이다.
+ * 첫 로딩·실패도 이 카드 하나다: 글자 줄(라벨·금액·건수·계산 기준·"HH:mm 기준 ↻")은 늘 같고 값 자리만
+ * 응답 전 `SkeletonText`(같은 글자 크기·줄 높이), 실패 "-"로 바뀐다. 따로 만든 자리표시 카드는 줄이 빠져 응답 때 목록을 밀었다.
+ * 계산 기준(`kind.total.note`, "취소 금액은 빼고 더했어요")은 종류에 따라 늘 둔다(취소 건수로 가리지 않는다): 합계의 계산 방식이라
+ * 0건이어도 맞는 말이고, 응답·조건에 따라 줄이 생겼다 사라지면 아래 목록이 밀렸다(거래내역 응답 때 28px, 큰 글씨 48px).
  */
 type TotalCardProps = {
   kind: ListKind
-  total: ListTotal | null
+  /** 응답 전 `undefined`, 불러오지 못함 `null`. */
+  total: ListTotal | null | undefined
   busy: boolean
   /** 맨 아래 "HH:mm 기준 ↻" 줄(늘 보인다) */
   refresh: ReactNode
@@ -307,20 +325,32 @@ type TotalCardProps = {
 function TotalCard({ kind, total, busy, refresh }: TotalCardProps) {
   const t = useT()
   const locale = useLocale()
-  // 불러오지 못했으면(null) 같은 카드 모양에 값 자리만 "-"로 둔다.
-  const count = total ? t('tx.count', { count: total.count }) : <ValueUnavailable />
+  const count =
+    total === undefined ? (
+      <SkeletonText className="w-24" />
+    ) : total === null ? (
+      <ValueUnavailable />
+    ) : (
+      t('tx.count', { count: total.count })
+    )
 
   return (
     <Card
       aria-live="polite"
       aria-atomic
-      aria-busy={busy}
+      aria-busy={busy || total === undefined}
       className={cn('-mt-2 gap-1 transition-opacity motion-reduce:transition-none', busy && 'opacity-60')}
     >
       {kind.total.type === 'amount' ? (
         <>
           <p className="text-sm font-medium text-muted-foreground">{t(kind.total.label)}</p>
-          {total ? <Amount value={total.amount} size="hero" /> : <Amount unavailable size="hero" />}
+          {total === undefined ? (
+            <SkeletonText size="3xl" className="w-1/2 leading-tight" />
+          ) : total ? (
+            <Amount value={total.amount} size="hero" />
+          ) : (
+            <Amount unavailable size="hero" />
+          )}
           <p className="text-base font-semibold tabular-nums">
             {count}
             {total && total.canceledCount > 0 && (
@@ -330,37 +360,18 @@ function TotalCard({ kind, total, busy, refresh }: TotalCardProps) {
               </span>
             )}
           </p>
-          {total && total.canceledCount > 0 && (
-            <p className="pt-2 text-xs text-muted-foreground">{t('txList.total.canceledNote')}</p>
-          )}
+          {kind.total.note && <p className="pt-2 text-xs text-muted-foreground">{t(kind.total.note)}</p>}
         </>
       ) : (
         <>
           <p className="text-sm font-medium text-muted-foreground">{t('txList.total.count')}</p>
-          <p className="text-3xl font-bold tracking-tight tabular-nums">{count}</p>
+          <p className="text-3xl font-bold tracking-tight tabular-nums">
+            {total === undefined ? <SkeletonText size="3xl" className="w-24" /> : count}
+          </p>
         </>
       )}
       {refresh}
     </Card>
-  )
-}
-
-/**
- * 합계 첫 로딩: `TotalCard`의 글자 줄(이름 sm → hero 금액 → 건수 base, 큰 글씨면 sm → "HH:mm 기준 ↻")을 같은 크기의
- * `SkeletonText`로 둔다(데이터가 와도 자리가 흔들리지 않게). 맨 아래 줄은 ↻ 버튼(44, 위아래 -10)이 줄을 24로 받친다.
- */
-/** 범위 응답 전 목록 틀 전체: 조건 줄(48px 버튼 자리) + 합계 + 목록. 실제 배치와 같은 여백을 쓴다. */
-function ListBodySkeleton({ kind }: { kind: ListKind }) {
-  const t = useT()
-  return (
-    <>
-      <div aria-hidden className="-mt-1 flex min-h-12 items-start py-3">
-        <SkeletonText className="w-48 font-semibold" />
-      </div>
-      <TotalSkeleton amount={kind.total.type === 'amount'} />
-      {kind.notice && <Notice>{t(kind.notice)}</Notice>}
-      <RowsSkeleton icon={kind.inset === 'icon'} />
-    </>
   )
 }
 
@@ -371,24 +382,5 @@ function RowsSkeleton({ icon }: { icon: boolean }) {
       <SkeletonText size="sm" className="mx-1 w-32" />
       <ListSkeleton rows={6} icon={icon} />
     </div>
-  )
-}
-
-function TotalSkeleton({ amount }: { amount: boolean }) {
-  return (
-    <Card aria-hidden className="-mt-2 gap-1">
-      <SkeletonText size="sm" className="w-16" />
-      {amount ? (
-        <>
-          <SkeletonText size="3xl" className="w-1/2 leading-tight" />
-          <SkeletonText className="w-24" />
-        </>
-      ) : (
-        <SkeletonText size="3xl" className="w-24" />
-      )}
-      <div className="flex min-h-6 items-center">
-        <SkeletonText size="sm" className="w-28" />
-      </div>
-    </Card>
   )
 }

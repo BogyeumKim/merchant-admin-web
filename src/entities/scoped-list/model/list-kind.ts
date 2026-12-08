@@ -16,7 +16,8 @@ export type ListOption = {
  * - statuses·methods: 필터 시트의 상태·결제수단 선택지("전체"는 틀이 앞에 붙인다). 비어 있으면 그 묶음을 그리지 않는다.
  * - plainStatuses: 배지를 붙이지 않는 평상 상태("상태 배지는 예외에만"). 거래내역의 승인, 현금영수증의 발행.
  *   실패·취소 요청·발송 내역은 상태 자체가 정보라 비워 두어 모든 행에 배지를 둔다.
- * - total: 합계 카드. `amount`면 큰 합계 금액 + 건수 + 취소 안내, `count`면 건수만(합계가 뜻이 없는 목록).
+ * - total: 합계 카드. `amount`면 큰 합계 금액 + 건수, `count`면 건수만(합계가 뜻이 없는 목록).
+ *   `note`는 합계의 계산 기준 한 줄(취소를 빼고 더하는 목록만). 종류마다 정해진 글이라 응답과 상관없이 늘 같은 자리에 있다.
  */
 export type ListKind = {
   title: MessageKey
@@ -25,7 +26,7 @@ export type ListKind = {
   statuses: readonly ListOption[]
   plainStatuses: readonly string[]
   methods: readonly ListOption[]
-  total: { type: 'amount'; label: MessageKey } | { type: 'count' }
+  total: { type: 'amount'; label: MessageKey; note?: MessageKey } | { type: 'count' }
   empty: MessageKey
   emptyIcon: LucideIcon
   /** 합계 카드 아래 안내(있을 때만). */
