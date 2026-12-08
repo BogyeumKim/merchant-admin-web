@@ -6,7 +6,6 @@ import { useT } from '@/shared/i18n'
 import { Card, CardGrid, Section, SectionColumn } from '@/shared/ui/card'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { RowList } from '@/shared/ui/list-row'
-import { RefreshStatus } from '@/shared/ui/refresh-status'
 
 import { blockedReason, resolveSections, type ResolvedMenuItem } from '../model/availability'
 import {
@@ -43,15 +42,16 @@ const LAYOUT_CONTAINER: Record<TabMenuLayout, ComponentType<ComponentProps<'div'
  */
 export function TabMenuList({ tab, query = '', onAction }: TabMenuListProps) {
   const t = useT()
-  const { data: scope, error, isPending, dataUpdatedAt, isFetching, refetch } = useAccountScopeData()
+  const { data: scope, isPending } = useAccountScopeData()
   const Container = LAYOUT_CONTAINER[MENU_CATALOG[tab].layout]
   const needle = normalizeMenuQuery(query)
 
   // 기능 상태가 오기 전에는 같은 배치의 스켈레톤을 둔다(모든 탭 같은 규칙). 행 보조 줄은 기능 상태로 정해진다(없음 · 키워드 ·
   // 막힘 배지 · 배지 + 이유 문장)라 응답 전에 실제 행을 그리면 막힌 행이 응답과 함께 자라며 아래 행·묶음을 밀어 냈다
   // (Android 실기기 0.7초에 6px, 이유 문장이 붙는 행은 더). 응답 전 높이를 미리 맞출 방법이 없으므로 스켈레톤을 통째로 바꾼다.
-  // 기능 상태를 못 받았으면(오류) 기다리지 않고 카탈로그 그대로(배지 없이) 그리고 위에 "불러오지 못했어요 ↻" 한 줄만 둔다.
-  // 응답 전에 직접 연 화면은 `FeatureGate`가 다시 판단한다.
+  // 기능 상태를 못 받았으면(오류) 기다리지 않고 카탈로그 그대로(배지 없이) 그린다. 실패 줄("불러오지 못했어요 ↻")도 두지 않는다:
+  // 메뉴 목록은 정적 카탈로그라 보여 줄 값 자리가 없고, 줄을 끼우면 목록이 통째로 아래로 밀렸다(1.0배 40px).
+  // 막혔는지 모른 채 연 화면은 `MenuItemGate`/`FeatureGate`가 다시 판단하고 거기서 실패 알림·다시 불러오기(↻)를 한다.
   if (isPending)
     return <MenuListSkeleton tab={tab} layout={MENU_CATALOG[tab].layout} sections={MENU_CATALOG[tab].sections} />
 
@@ -64,15 +64,6 @@ export function TabMenuList({ tab, query = '', onAction }: TabMenuListProps) {
     // 두 배치 모두 `Page` 폭 상한·왼쪽 끝이 같다(탭을 옮겨도 제목·카드 왼쪽 끝이 그 자리).
     // 위아래 묶음 사이 32: 묶음 제목과 카드 사이(8)·행 사이(구분선)보다 확실히 넓게 둬 묶음이 갈라져 보이게 한다.
     <Container>
-      {error && (
-        <RefreshStatus
-          className="col-span-full -mb-4 px-1"
-          updatedAt={dataUpdatedAt}
-          refreshing={isFetching}
-          failed
-          onRefresh={() => void refetch()}
-        />
-      )}
       {/* 결과 수를 스크린리더에 알린다. 늘 붙여 둬야 글자가 바뀔 때 읽힌다. */}
       <p role="status" className="sr-only">
         {needle === '' ? '' : t('menuSearch.resultCount', { count: matches.length })}

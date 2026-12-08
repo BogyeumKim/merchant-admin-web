@@ -68,7 +68,8 @@ export function MenuTabHeader({ onOpenSettings }: { onOpenSettings: () => void }
 
 /**
  * 머리 이름 자리: 계정 표시 이름. 응답 전은 이름 한 줄 자리표시(머리 높이 = 이름 한 줄일 때), 못 받았으면 "-"(값 자리 규칙).
- * 실패 알림·다시 불러오기는 메뉴 목록 위 "불러오지 못했어요 ↻" 줄이 맡는다(다른 탭 루트와 같은 자리).
+ * 탭 루트에는 실패 줄을 두지 않는다(메뉴 목록은 카탈로그 그대로, `TabMenuList`). 다시 불러오기는 메뉴에서 연 화면
+ * (`FeatureGate`·가맹점 범위 화면)의 "불러오지 못했어요 ↻"가 맡고, 같은 쿼리라 거기서 받으면 이 이름도 채워진다.
  */
 function AccountName() {
   const { scope, error } = useMerchantScope()
