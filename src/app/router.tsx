@@ -112,15 +112,6 @@ const routes: RouteObject[] = [
                   lazy: async () => ({ Component: (await import('@/features/preview')).PreviewStructurePage }),
                 },
                 {
-                  path: 'menu-header',
-                  lazy: async () => ({ Component: (await import('@/features/preview')).PreviewMenuHeaderPage }),
-                },
-                {
-                  // 비교 화면이 iframe으로 여는 머리 한 벌(틀마다 글자 배율을 따로 입힌다).
-                  path: 'menu-header/frame',
-                  lazy: async () => ({ Component: (await import('@/features/preview')).PreviewMenuHeaderFramePage }),
-                },
-                {
                   path: ':screen',
                   lazy: async () => ({ Component: (await import('@/features/preview')).PreviewScreenPage }),
                 },

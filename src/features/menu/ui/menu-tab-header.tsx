@@ -26,28 +26,27 @@ const SEPARATED_CLASS =
   "flex min-w-0 max-w-full before:mx-1.5 before:my-auto before:h-4 before:w-px before:shrink-0 before:bg-border before:content-['']"
 
 /**
- * 전체메뉴 탭 머리(토스 전체 탭): 왼쪽 계정 표시 이름(굵게) ……… 오른쪽 회색 글자 링크 "고객센터 | 설정".
+ * 전체메뉴 탭 머리(토스 전체 탭): 맨 위 자기 줄 오른쪽에 회색 글자 링크 "고객센터 | 설정", 그 아래 계정 표시 이름(굵게).
  * 이름은 범위 데이터의 `displayName`(대표 상호나 사업자명, 1곳이면 그 상호) 하나다. 고른 범위와 상관없이 "누구의 계정인지"를 보인다.
  * 가맹점 수·건수는 쓰지 않는다(메뉴 화면 규칙).
  * 머리는 범위 응답 전에도 실제 그대로 그리고 이름 자리만 바꾼다(응답 전 글자 줄 자리표시, 실패 "-"). 링크는 응답과 상관없다.
- * 이름 줄 수는 응답이 와야 알 수 있어 이름이 자리표시보다 길면 머리만 그만큼 자란다: 이름을 줄이거나 자르지 않는 한
- * 피할 수 없는 변화라 받아들이고, 나머지(링크·검색·목록 틀)는 처음부터 제자리에 둔다.
  *
- * 배치는 기본 흐름 하나다(폰·넓은 창 왼쪽 칸·큰 글씨·영어 모두 같고 폭·배율 문턱이 없다):
- * 1. 이름은 자기 글자 폭을 다 쓰고 줄이지 않는다(말줄임 없음). 줄보다 길면 보통 글처럼 다음 줄로 꺾는다.
- * 2. 이름과 링크가 한 줄에 다 들어가지 않으면 링크 묶음이 `flex-wrap`으로 다음 줄 오른쪽(`ml-auto`)으로 내려간다.
- * 3. 링크 묶음이 칸보다 넓으면(넓은 창 왼쪽 칸·큰 글씨·영어) 링크끼리도 줄을 바꾸고, 그래도 넓은 링크는 글자를 꺾는다.
+ * 배치(폰·넓은 창 왼쪽 칸·큰 글씨·영어 모두 같고 폭·배율 문턱이 없다):
+ * 1. 링크 줄을 이름 위 자기 줄에 둔다. 링크 자리가 이름 길이와 상관없어 응답·실패 뒤 바뀌는 것은 이름 자기 줄 수뿐이다
+ *    (이름 줄 오른쪽에 두면 이름 길이에 따라 링크가 같은 줄에 남거나 다음 줄로 내려가 아래 내용이 한 줄 넘게 움직였다).
+ * 2. 이름은 그 아래 전체 폭을 쓰고 줄이지 않는다(말줄임 없음). 줄보다 길면 보통 글처럼 다음 줄로 꺾는다.
+ * 3. 링크 묶음이 칸보다 넓으면(넓은 창 왼쪽 칸·큰 글씨·영어) 링크끼리 줄을 바꾸고, 그래도 넓은 링크는 글자를 꺾는다.
  *    링크와 누르는 영역은 늘 자기 칸 안에 있다(`max-w-full`, 칸 밖으로 넘치지 않음).
+ * 위 여백: 링크는 누르는 높이 44 안에 글자가 가운데라 글자 위아래가 이미 10px 안팎 비어 있어 바깥 위 여백은 8로 두고
+ * 링크 줄과 이름 사이에 따로 간격을 두지 않는다(눈에 보이는 간격: 위 18, 링크 글자와 이름 글자 사이 16 안팎).
+ * DOM 순서도 보이는 순서와 같게 링크 → 이름이다(포커스·읽기 순서가 화면과 어긋나지 않게 `order`로 바꾸지 않는다).
  */
 export function MenuTabHeader({ onOpenSettings }: { onOpenSettings: () => void }) {
   const t = useT()
   const customerCenter = usePaneLink(CUSTOMER_CENTER_PATH)
 
   return (
-    <header className="flex flex-wrap items-center gap-x-4 gap-y-1 px-gutter pt-6 pb-4">
-      <h1 className="min-w-0 flex-auto px-1 text-2xl font-bold tracking-tight">
-        <AccountName />
-      </h1>
+    <header className="flex flex-col px-gutter pt-2 pb-4">
       <nav aria-label={t('menuTab.links')} className="-m-1 ml-auto max-w-[calc(100%+4px)] overflow-hidden p-1">
         <div className="-ml-[13px] flex flex-wrap">
           <span className={SEPARATED_CLASS}>
@@ -62,6 +61,9 @@ export function MenuTabHeader({ onOpenSettings }: { onOpenSettings: () => void }
           </span>
         </div>
       </nav>
+      <h1 className="min-w-0 px-1 text-2xl font-bold tracking-tight">
+        <AccountName />
+      </h1>
     </header>
   )
 }

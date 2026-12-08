@@ -10,7 +10,7 @@ import { SearchField } from '@/shared/ui/search-field'
 import { MenuTabHeader } from '../ui/menu-tab-header'
 
 /**
- * 전체메뉴 탭 루트(토스 전체 탭 구성): 머리(범위 이름 + "고객센터 | 설정") → 메뉴 검색 → 묶음 카드.
+ * 전체메뉴 탭 루트(토스 전체 탭 구성): 머리("고객센터 | 설정" 줄 + 계정 이름) → 메뉴 검색 → 묶음 카드.
  * 액션 메뉴는 앱에 요청만 한다.
  * - 설정: 비밀번호 변경·알림 설정은 앱 네이티브 화면이라 `nav.openNative`로 열어 달라고 한다(머리 링크와 계정 묶음 행이 같은 동작).
  * - 로그아웃: 앱이 확인 대화상자 → 서버 로그아웃 → `auth.cleared`.
