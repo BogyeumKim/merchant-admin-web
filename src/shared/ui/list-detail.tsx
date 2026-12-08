@@ -202,11 +202,13 @@ type DefaultDetail = {
  *   고른 항목이 없으면 `defaultDetail`(설정형 목록: Android 12L 설정처럼 첫 항목), 없으면 안내.
  *   상세를 바꿔도 목록은 그대로 있다(스크롤·필터·무한 목록 유지). 상세 칸만 짧게 나타난다.
  * 폭 상한은 64rem(`CardGrid`가 있는 탭 루트와 같은 틀): 탭 루트 큰 제목과 목록 칸 왼쪽 끝이 같다.
- * 칸 폭은 Material 3 목록·상세 기준: 목록 칸은 고정 폭(360~412dp 사이 24rem = 384px), 상세 칸이 나머지를 갖는다.
+ * 칸 폭은 Material 3 목록·상세 기준: 목록 칸은 고정 폭(360~412dp 사이), 상세 칸이 나머지를 갖는다.
+ * 목록 칸 = 글자 폭 22rem(352px) + 좌우 여백(`--gutter` 둘, 넓은 창은 24씩 = 400px): 글자 칸은 rem, 여백은 px라 둘을 더한다.
+ * 여백이 16 → 24로 넓어져도 행 글자 칸(352px)은 그대로라 "08:30 · 샘플카드 B · *7298 · 6개월" 같은 보조 줄이 새로 꺾이지 않는다.
  * 비율로 나누면 창이 좁을수록 목록이 줄어 가맹점명·금액이 잘린다. 넓은 창 기준(840px)에서도 상세 칸이
- * 456px 남아 폰 한 화면보다 넓다. 큰 글씨에서도 두 칸은 그대로이고, 칸 안에서 줄바꿈·카드 내려가기로 대응한다.
- * 목록 칸은 창의 절반을 넘지 않는다(`min(24rem, 50%)`): 큰 글씨(200%)에서 24rem = 768px이 되면 900px 창의 상세 칸이
- * 100px 안팎으로 줄어 글자가 넘쳤다. 절반으로 묶으면 두 칸이 같은 폭을 나눠 갖는다(100% 글씨에서는 늘 24rem).
+ * 440px 남아 폰 한 화면보다 넓다. 큰 글씨에서도 두 칸은 그대로이고, 칸 안에서 줄바꿈·카드 내려가기로 대응한다.
+ * 목록 칸은 창의 절반을 넘지 않는다(`min(…, 50%)`): 큰 글씨(200%)에서 22rem = 704px이 되면 900px 창의 상세 칸이
+ * 100px 안팎으로 줄어 글자가 넘쳤다. 절반으로 묶으면 두 칸이 같은 폭을 나눠 갖는다(100% 글씨에서는 늘 400px).
  */
 export function ListDetailLayout({ children, defaultDetail }: { children: ReactNode; defaultDetail?: DefaultDetail }) {
   const t = useT()
@@ -240,7 +242,7 @@ export function ListDetailLayout({ children, defaultDetail }: { children: ReactN
   if (!expanded) return detail ? <PaneContext value={detailPane}>{detail}</PaneContext> : list
 
   return (
-    <main className="mx-auto grid w-full max-w-5xl grid-cols-[min(24rem,50%)_minmax(0,1fr)] items-start">
+    <main className="mx-auto grid w-full max-w-5xl grid-cols-[min(calc(22rem+2*var(--gutter)),50%)_minmax(0,1fr)] items-start">
       <div className="min-w-0">{list}</div>
       {/* 주소마다 칸을 새로 그려 상세 스크롤을 맨 위에서 시작한다. */}
       <section

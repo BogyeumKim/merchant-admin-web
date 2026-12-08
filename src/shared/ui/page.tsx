@@ -40,7 +40,7 @@ export function Page({ children, className }: { children: ReactNode; className?:
   )
 }
 
-/** 본문: 좌우 여백(gutter 16), 묶음 사이 24. 남는 높이를 채워 하단 버튼을 아래로 민다. */
+/** 본문: 좌우 여백(gutter: 창 폭 600 미만 16·이상 24), 묶음 사이 24. 남는 높이를 채워 하단 버튼을 아래로 민다. */
 export function PageContent({ children, className }: { children: ReactNode; className?: string }) {
   return <div className={cn('flex flex-1 flex-col gap-6 px-gutter pt-2 pb-8', className)}>{children}</div>
 }

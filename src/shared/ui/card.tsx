@@ -123,7 +123,7 @@ export function CardGrid({ className, ...props }: ComponentProps<'div'>) {
  * 메뉴·설정형 탭 루트의 카드 묶음: 늘 한 열(묶음 크기가 고르지 않아(1·4·2줄) 2칸이면 묶음 사이에 빈칸이 생긴다).
  * 폰에서는 `CardGrid` 1칸과 똑같이 보인다(묶음 사이 32). 폭은 따로 묶지 않고 `Page` 폭을 채운다: 탭 루트끼리 틀이 같아야
  * 탭을 옮길 때 제목·카드 끝이 튀지 않으므로 `Page`는 이 묶음이 있어도 `CardGrid`처럼 폭 상한을 넓힌다(`data-slot` 하나로 판단).
- * 한 칸 창은 다른 탭처럼 화면 폭을 채우고, 넓은 창(840px 이상)은 목록·상세 두 칸이라 목록 칸 폭(24rem)이 읽기 폭이 된다.
+ * 한 칸 창은 다른 탭처럼 화면 폭을 채우고, 넓은 창(840px 이상)은 목록·상세 두 칸이라 목록 칸 폭(22rem + 좌우 gutter)이 읽기 폭이 된다.
  */
 export function SectionColumn({ className, ...props }: ComponentProps<'div'>) {
   return <div data-slot="section-column" className={cn('flex flex-col gap-8', className)} {...props} />
