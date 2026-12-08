@@ -13,7 +13,7 @@ import { Amount } from '@/shared/ui/amount'
 import { Button } from '@/shared/ui/button'
 import { Calendar } from '@/shared/ui/calendar'
 import { MetaLine } from '@/shared/ui/meta-line'
-import { Skeleton, SkeletonText } from '@/shared/ui/skeleton'
+import { Skeleton, SkeletonInline, SkeletonText } from '@/shared/ui/skeleton'
 import { ValueUnavailable } from '@/shared/ui/value-unavailable'
 
 type CalendarDay = SettlementCalendar['days'][number]
@@ -184,12 +184,21 @@ const DAY_LINE_KINDS: readonly DepositMarkKind[] = ['held', 'scheduled', 'paid']
 /**
  * 고른 날 한 줄: "12월 7일 · 입금 예정 2,940,000원"(그날 있는 종류마다, 손이 가야 하는 보류부터). 칸 안 어림 금액은 좁은 칸·큰 글씨에서
  * 숨으므로 고른 날의 정확한 금액은 늘 여기서 읽는다. 금액 숨김은 `Amount`가 따른다.
- * `day`: 입금 없는 날은 `null`("이날은 입금이 없어요"), 달력을 못 불러왔으면 `undefined`(값 자리 "-").
+ * `day`: 입금 없는 날은 `null`("이날은 입금이 없어요"), 달력을 못 불러왔으면 `undefined`(값 자리 "-"),
+ * 응답 전이면 `'pending'`(같은 줄에 값 자리만 자리표시, `PendingDayToken`).
  */
-function FocusDayLine({ date, isToday, day }: { date: string; isToday: boolean; day: CalendarDay | null | undefined }) {
+function FocusDayLine({
+  date,
+  isToday,
+  day,
+}: {
+  date: string
+  isToday: boolean
+  day: CalendarDay | null | undefined | 'pending'
+}) {
   const t = useT()
   const locale = useLocale()
-  const kinds = day ? DAY_LINE_KINDS.filter((kind) => day[kind] > 0) : []
+  const kinds = day && day !== 'pending' ? DAY_LINE_KINDS.filter((kind) => day[kind] > 0) : []
   // 여백은 바깥 칸에 둔다: MetaLine은 자기 상자 밖으로 첫 점을 밀어 잘라내므로 자기에게 여백이 있으면 첫 점이 보인다.
   return (
     <div className="px-3 pt-3">
@@ -199,24 +208,44 @@ function FocusDayLine({ date, isToday, day }: { date: string; isToday: boolean; 
           <span key="date" className="font-semibold">
             {formatMonthDay(date, locale)}
           </span>,
-          ...(day === undefined
-            ? [<ValueUnavailable key="unavailable" />]
-            : day === null || kinds.length === 0
-              ? [
-                  <span key="empty" className="text-muted-foreground">
-                    {t('settle.cal.dayEmpty')}
-                  </span>,
-                ]
-              : kinds.map((kind) => (
-                  <span key={kind} className="inline-flex flex-wrap items-center gap-x-1.5">
-                    <DepositMark kind={kind} />
-                    <span className="text-muted-foreground">{t(markLabelOf(kind, isToday))}</span>
-                    <Amount value={day[kind]} className="font-semibold" />
-                  </span>
-                ))),
+          ...(day === 'pending'
+            ? [<PendingDayToken key="pending" isToday={isToday} />]
+            : day === undefined
+              ? [<ValueUnavailable key="unavailable" />]
+              : day === null || kinds.length === 0
+                ? [
+                    <span key="empty" className="text-muted-foreground">
+                      {t('settle.cal.dayEmpty')}
+                    </span>,
+                  ]
+                : kinds.map((kind) => (
+                    <span key={kind} className="inline-flex flex-wrap items-center gap-x-1.5">
+                      <DepositMark kind={kind} />
+                      <span className="text-muted-foreground">{t(markLabelOf(kind, isToday))}</span>
+                      <Amount value={day[kind]} className="font-semibold" />
+                    </span>
+                  ))),
         ]}
       />
     </div>
+  )
+}
+
+/**
+ * 달력 응답 전 고른 날 줄의 값 자리: 실제 종류 토큰과 같은 모양(표시 · 이름 · 금액)에 글자만 자리표시로 칠한다.
+ * 이름은 정해진 글이라 그 글자 그대로(`SkeletonInline`), 금액은 글자 크기를 따르는 폭(em)이라 큰 글씨에서도
+ * 실제 줄처럼 다음 줄로 넘어가 응답 뒤 줄 수가 같다(막대 한 줄이면 2.0배에서 실제 줄만 두 줄이 되어 아래가 40px 밀렸다).
+ * 종류는 가장 흔한 것으로 둔다: 오늘이면 입금 예정, 지난날이면 입금 완료(그날 입금이 없거나 여러 종류면 응답 뒤 줄 길이가 달라질 수 있다).
+ */
+function PendingDayToken({ isToday }: { isToday: boolean }) {
+  const t = useT()
+  return (
+    <span aria-hidden className="inline-flex flex-wrap items-center gap-x-1.5">
+      <span className="inline-block size-1.5 shrink-0 rounded-full bg-muted" />
+      <SkeletonInline>{t(markLabelOf(isToday ? 'scheduled' : 'paid', isToday))}</SkeletonInline>
+      {/* "2,940,000원" 정도의 폭 */}
+      <SkeletonText size="sm" className="w-[6em]" />
+    </span>
   )
 }
 
@@ -342,9 +371,10 @@ const WEEK_DAYS = [0, 1, 2, 3, 4, 5, 6]
  * 첫 로딩: 접힌 달력과 같은 틀(요일 xs 줄 → 주간 한 줄 → 고른 날 sm 줄 → 범례·펼치기 44 줄).
  * 날짜 칸은 실제 칸과 같은 크기(최소 56, 원 지름 min(1.75rem, 칸 폭))이고 평일 칸에는 입금 표시(6)·어림 금액 xs 줄을 둔다
  * (입금은 평일에 있고, 어림 금액은 실제 칸처럼 칸이 2.75rem보다 좁으면 숨는다). 범례는 정해진 글이라 실제 범례를 그대로 둔다
- * (큰 글씨에서 두 줄로 꺾이는 것까지 같게). 글자 줄은 `SkeletonText`라 큰 글씨에서도 데이터가 오기 전후 자리가 같다.
+ * (큰 글씨에서 두 줄로 꺾이는 것까지 같게). 고른 날 줄도 실제 줄(`FocusDayLine`)에 값 자리만 자리표시라 큰 글씨에서 줄 수가 같다.
+ * 글자 줄은 `SkeletonText`라 큰 글씨에서도 데이터가 오기 전후 자리가 같다.
  */
-export function MonthCalendarSkeleton() {
+export function MonthCalendarSkeleton({ focus, today }: { focus: string; today: string }) {
   return (
     <div aria-hidden>
       <div className="flex">
@@ -367,9 +397,7 @@ export function MonthCalendarSkeleton() {
           </div>
         ))}
       </div>
-      <div className="px-3 pt-3">
-        <SkeletonText size="sm" className="w-48 max-w-full" />
-      </div>
+      <FocusDayLine date={focus} isToday={focus === today} day="pending" />
       {/* 펼치기 버튼(44) 자리는 비워 두어 범례가 같은 폭에서 꺾이게 한다. */}
       <div className="mt-1 flex items-center justify-between gap-2 pl-3">
         <CalendarLegend />

@@ -263,7 +263,7 @@ function MonthView({ month, calendar, sort, query, onMonthChange }: MonthViewPro
         className={cn('px-1 pt-3 pb-1 transition-opacity', calendar.isPlaceholderData && 'opacity-60')}
       >
         {pending ? (
-          <MonthCalendarSkeleton />
+          <MonthCalendarSkeleton focus={focus} today={today} />
         ) : (
           <MonthCalendar
             month={month}
