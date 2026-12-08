@@ -46,7 +46,7 @@ export function Notice({ tone = 'info', title, children, role, className }: Noti
       <Icon className="mt-0.5 size-5 h-text-line" aria-hidden />
       {title && <AlertTitle className="font-semibold text-foreground">{title}</AlertTitle>}
       {children && (
-        <AlertDescription className="text-wrap text-foreground md:text-wrap [&_[data-slot=button]]:justify-start [&_[data-slot=button]]:text-left [&_a]:no-underline [&_a]:hover:text-action-text [&_p:not(:last-child)]:mb-0 [[data-slot=alert-title]+&]:mt-1">
+        <AlertDescription className="text-foreground [&_[data-slot=button]]:justify-start [&_[data-slot=button]]:text-left [&_a]:no-underline [&_a]:hover:text-action-text [&_p:not(:last-child)]:mb-0 [[data-slot=alert-title]+&]:mt-1">
           {children}
         </AlertDescription>
       )}

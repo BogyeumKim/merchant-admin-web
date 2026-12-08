@@ -131,18 +131,21 @@ export function PeriodStep({ initial, titleRef, onBack, onDone }: PeriodStepProp
           </div>
         </div>
 
-        <Calendar
-          mode="range"
-          locale={locale === 'ko' ? ko : enUS}
-          selected={{ from: dateKeyToCalendarDate(from), to: to === null ? undefined : dateKeyToCalendarDate(to) }}
-          onSelect={(_, day) => pick(calendarDateToKey(day))}
-          defaultMonth={dateKeyToCalendarDate(to ?? from)}
-          endMonth={todayDate}
-          disabled={disabled}
-          showOutsideDays={false}
-          components={{ DayButton: InkDayButton }}
-          className="mx-auto bg-transparent p-0 [--cell-size:min(--spacing(11),calc((100vw_-_32px)/7))]"
-        />
+        {/* 날짜 칸 = 칸 폭의 1/7(최대 44): 창 폭(100vw)에서 시트 여백을 빼는 셈은 시트 폭·여백이 바뀌면 어긋나 칸 자기 폭(`cqi`)으로 잰다. */}
+        <div className="@container">
+          <Calendar
+            mode="range"
+            locale={locale === 'ko' ? ko : enUS}
+            selected={{ from: dateKeyToCalendarDate(from), to: to === null ? undefined : dateKeyToCalendarDate(to) }}
+            onSelect={(_, day) => pick(calendarDateToKey(day))}
+            defaultMonth={dateKeyToCalendarDate(to ?? from)}
+            endMonth={todayDate}
+            disabled={disabled}
+            showOutsideDays={false}
+            components={{ DayButton: InkDayButton }}
+            className="mx-auto bg-transparent p-0 [--cell-size:min(--spacing(11),calc(100cqi/7))]"
+          />
+        </div>
       </div>
 
       <SheetFooter className={SHEET_FOOTER_CLASS}>

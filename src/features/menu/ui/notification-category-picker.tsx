@@ -42,9 +42,10 @@ export function NotificationCategoryPicker({
           className="text-muted-foreground transition-transform duration-200 ease-out group-data-[state=open]:rotate-180 motion-reduce:transition-none"
         />
       </PopoverTrigger>
+      {/* 폭 상한 = 창 폭 - 좌우 페이지 여백(gutter 둘): 큰 글씨에서 16rem이 창보다 넓어도 화면 여백 안에 머문다. 고정 32px이면 여백이 24인 창에서 어긋난다. */}
       <PopoverContent
         align="start"
-        className="w-[16rem] max-w-[calc(100vw-32px)] p-2"
+        className="w-[16rem] max-w-[calc(100vw-2*var(--gutter))] p-2"
         aria-label={t('notification.filterLabel')}
       >
         <ToggleGroup
