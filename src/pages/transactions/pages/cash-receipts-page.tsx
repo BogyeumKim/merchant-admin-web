@@ -1,5 +1,5 @@
 import { CASH_RECEIPT_STATUSES, useCashReceiptsData, type CashReceiptSummary } from '@/entities/cash-receipt'
-import { exceptionBadge, ListBody, useListConditions } from '@/entities/scoped-list'
+import { exceptionBadge, ListBody, useListConditions } from '@/widgets/scoped-list'
 import { useT } from '@/shared/i18n'
 import { formatTime } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'

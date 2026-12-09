@@ -1,7 +1,7 @@
 import { useState, type MouseEvent } from 'react'
 import { ExternalLink } from 'lucide-react'
 
-import { ListBody, useListConditions } from '@/entities/scoped-list'
+import { ListBody, useListConditions } from '@/widgets/scoped-list'
 import {
   PAYOUT_HOLD_STATUSES,
   usePayoutHoldsData,

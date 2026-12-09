@@ -12,7 +12,7 @@ export type ListOption = {
 
 /**
  * 목록 종류 하나의 차이. 목록 틀(`ListBody`)과 필터 시트는 종류 이름을 보지 않고 이 값만 쓴다.
- * 종류 설정 값(거래 탭 `LIST_KINDS`, 정산 탭 `SETTLEMENT_LIST_KINDS`)은 각 feature가 갖는다.
+ * 종류 설정 값(거래 탭 `LIST_KINDS`, 정산 탭 `SETTLEMENT_LIST_KINDS`)은 각 page가 갖는다.
  * - statuses·methods: 필터 시트의 상태·결제수단 선택지("전체"는 틀이 앞에 붙인다). 비어 있으면 그 묶음을 그리지 않는다.
  * - plainStatuses: 배지를 붙이지 않는 평상 상태("상태 배지는 예외에만"). 거래내역의 승인, 현금영수증의 발행.
  *   실패·취소 요청·발송 내역은 상태 자체가 정보라 비워 두어 모든 행에 배지를 둔다.

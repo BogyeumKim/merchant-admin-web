@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { ChartColumn, Equal, TrendingDown, TrendingUp, type LucideIcon } from 'lucide-react'
 
 import { toScopeFilter, useMerchantScope } from '@/entities/merchant'
-import { ScopePicker } from '@/entities/scoped-list'
+import { ScopePicker } from '@/widgets/scoped-list'
 import {
   DEPOSIT_TREND_MONTHS,
   useDepositTrendData,

@@ -2,7 +2,7 @@ import { CircleX, FileText, ReceiptText, Send, Undo2 } from 'lucide-react'
 
 import { CASH_RECEIPT_STATUSES } from '@/entities/cash-receipt'
 import { LINK_STATUSES } from '@/entities/payment-request'
-import type { ListKind, ListOption } from '@/entities/scoped-list'
+import type { ListKind, ListOption } from '@/widgets/scoped-list'
 import {
   CANCEL_REQUEST_STATUS_BADGE,
   CANCEL_REQUEST_STATUSES,
@@ -14,7 +14,7 @@ import {
 import type { MessageKey } from '@/shared/i18n'
 
 /**
- * 거래 탭 목록 종류 설정(틀은 `entities/scoped-list`). 모든 목록이 검색(🔍)·정렬(최신순·오래된순)을 쓰고(더미 API가 받음),
+ * 거래 탭 목록 종류 설정(틀은 `widgets/scoped-list`). 모든 목록이 검색(🔍)·정렬(최신순·오래된순)을 쓰고(더미 API가 받음),
  * 빈 상태 문장은 기간 + 고른 상태(`emptyLabel`) 또는 목록 이름(`emptySubject`)으로 만든다("최근 7일 취소 내역이 없어요").
  * 행은 아이콘 없이 텍스트 2줄 × 2열(SOL)이라 구분선은 왼쪽 끝부터(`inset: 'none'`).
  */

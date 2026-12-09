@@ -5,19 +5,27 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import globals from 'globals'
 import tseslint from 'typescript-eslint'
 
-/** 레이어 의존 방향: app → features → entities → shared (아래로만). */
+/** 레이어 의존 방향: app → pages → widgets → entities → shared (아래로만). */
 const layerRule = (patterns) => ['error', { patterns }]
 
 const FROM_APP = { group: ['@/app', '@/app/*'], message: '아래 레이어는 app을 import하지 않는다.' }
-const FROM_FEATURES = { group: ['@/features', '@/features/*'], message: 'features는 app(라우터)에서만 조립한다.' }
+const FROM_PAGES = { group: ['@/pages', '@/pages/*'], message: 'pages는 app(라우터)에서만 조립한다.' }
+const FROM_WIDGETS = {
+  group: ['@/widgets', '@/widgets/*'],
+  message: 'widgets는 pages·app에서만 쓴다(entities·shared는 widgets를 모른다).',
+}
 const FROM_ENTITIES = { group: ['@/entities', '@/entities/*'], message: 'shared는 도메인(entities)을 모른다.' }
 const DEEP_ENTITY = {
   group: ['@/entities/*/*'],
   message: '다른 entity는 그 entity의 index.ts(공개 API)로만 import한다.',
 }
-const DEEP_FEATURE = {
-  group: ['@/features/*/*'],
-  message: 'feature는 index.ts(공개 API)로만 import한다.',
+const DEEP_WIDGET = {
+  group: ['@/widgets/*/*'],
+  message: 'widget은 index.ts(공개 API)로만 import한다.',
+}
+const DEEP_PAGE = {
+  group: ['@/pages/*/*'],
+  message: 'page는 index.ts(공개 API)로만 import한다.',
 }
 
 export default defineConfig([
@@ -67,19 +75,23 @@ export default defineConfig([
   // ---- 레이어 경계 ----
   {
     files: ['src/shared/**/*.{ts,tsx}'],
-    rules: { 'no-restricted-imports': layerRule([FROM_APP, FROM_FEATURES, FROM_ENTITIES]) },
+    rules: { 'no-restricted-imports': layerRule([FROM_APP, FROM_PAGES, FROM_WIDGETS, FROM_ENTITIES]) },
   },
   {
     files: ['src/entities/**/*.{ts,tsx}'],
-    rules: { 'no-restricted-imports': layerRule([FROM_APP, FROM_FEATURES, DEEP_ENTITY]) },
+    rules: { 'no-restricted-imports': layerRule([FROM_APP, FROM_PAGES, FROM_WIDGETS, DEEP_ENTITY]) },
   },
   {
-    files: ['src/features/**/*.{ts,tsx}'],
-    rules: { 'no-restricted-imports': layerRule([FROM_APP, FROM_FEATURES, DEEP_ENTITY]) },
+    files: ['src/widgets/**/*.{ts,tsx}'],
+    rules: { 'no-restricted-imports': layerRule([FROM_APP, FROM_PAGES, DEEP_WIDGET, DEEP_ENTITY]) },
+  },
+  {
+    files: ['src/pages/**/*.{ts,tsx}'],
+    rules: { 'no-restricted-imports': layerRule([FROM_APP, FROM_PAGES, DEEP_WIDGET, DEEP_ENTITY]) },
   },
   {
     files: ['src/app/**/*.{ts,tsx}', 'src/main.tsx'],
-    rules: { 'no-restricted-imports': layerRule([DEEP_FEATURE, DEEP_ENTITY]) },
+    rules: { 'no-restricted-imports': layerRule([DEEP_PAGE, DEEP_WIDGET, DEEP_ENTITY]) },
   },
   // shadcn이 생성한 컴포넌트는 variants를 함께 export한다.
   {

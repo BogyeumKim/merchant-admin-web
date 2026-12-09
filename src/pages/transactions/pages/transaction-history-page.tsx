@@ -1,4 +1,4 @@
-import { ListBody, useListConditions } from '@/entities/scoped-list'
+import { ListBody, useListConditions } from '@/widgets/scoped-list'
 import {
   PAYMENT_METHODS,
   TRANSACTION_STATUS_FILTERS,

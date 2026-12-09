@@ -16,7 +16,7 @@ import {
   type SalesChange,
   type SalesReport,
 } from '@/entities/sales-report'
-import { ScopePicker } from '@/entities/scoped-list'
+import { ScopePicker } from '@/widgets/scoped-list'
 import { Message, useT, type Translate } from '@/shared/i18n'
 import type { Locale } from '@/shared/bridge'
 import { addDays, todayKey } from '@/shared/lib/date'

@@ -1,10 +1,10 @@
 import { CirclePause, HandCoins, Wallet } from 'lucide-react'
 
-import type { ListKind } from '@/entities/scoped-list'
+import type { ListKind } from '@/widgets/scoped-list'
 import { PAYOUT_HOLD_STATUSES, PREPAYMENT_STATUSES, SETTLEMENT_STATUSES } from '@/entities/settlement'
 
 /**
- * 정산 탭 목록 종류 설정(틀은 `entities/scoped-list`, 거래 탭 목록과 같은 필터 시트·합계 카드).
+ * 정산 탭 목록 종류 설정(틀은 `widgets/scoped-list`, 거래 탭 목록과 같은 필터 시트·합계 카드).
  * - 결제수단 묶음은 없다: 입금·선지급은 결제수단별로 나뉘지 않는다(수단별 내역은 정산 상세에 따로 있다).
  * - 상태는 entity의 상태 값 그대로. 줄 오른쪽 아래에 늘 상태 글자를 둔다(평상 상태는 회색 글자, 보류·미입금만 배지:
  *   `ui/status-badges`). 그래서 `plainStatuses`(틀의 배지 빼기)는 비워 둔다.

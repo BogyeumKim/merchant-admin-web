@@ -7,7 +7,7 @@ import {
 } from '@tanstack/react-query'
 import { Link } from 'react-router'
 
-import { ListBody, useListConditions, type ListConditions } from '@/entities/scoped-list'
+import { ListBody, useListConditions, type ListConditions } from '@/widgets/scoped-list'
 import {
   SETTLEMENT_QUERY_KEYS,
   SETTLEMENT_STATUSES,

@@ -1,4 +1,4 @@
-import { exceptionBadge, ListBody, useListConditions } from '@/entities/scoped-list'
+import { exceptionBadge, ListBody, useListConditions } from '@/widgets/scoped-list'
 import {
   CANCEL_REQUEST_STATUS_BADGE,
   CANCEL_REQUEST_STATUSES,

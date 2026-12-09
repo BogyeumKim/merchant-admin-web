@@ -1,4 +1,4 @@
-import { ListBody, useListConditions } from '@/entities/scoped-list'
+import { ListBody, useListConditions } from '@/widgets/scoped-list'
 import {
   FAILURE_REASON_TEXT,
   FAILURE_REASONS,

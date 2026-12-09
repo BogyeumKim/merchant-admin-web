@@ -1,4 +1,4 @@
-import { exceptionBadge } from '@/entities/scoped-list'
+import { exceptionBadge } from '@/widgets/scoped-list'
 import {
   PAYMENT_METHOD_LABEL,
   paymentSummaryItems,

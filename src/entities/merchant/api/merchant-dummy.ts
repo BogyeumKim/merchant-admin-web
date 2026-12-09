@@ -36,7 +36,7 @@ const MID: readonly ['mid'] = ['mid']
 const MIXED: readonly [PaymentTypeCode, ...PaymentTypeCode[]] = [1, 2, 3, 4, 6]
 const ALL_ON = { sms: 0, keyin: 0 }
 
-/** 시안(`src/features/preview/scenarios.ts`)과 같은 표. 계정 종류 이름은 없다: 다른 것은 단계·가맹점 수·유형·플래그뿐. */
+/** 시안(`src/pages/preview/scenarios.ts`)과 같은 표. 계정 종류 이름은 없다: 다른 것은 단계·가맹점 수·유형·플래그뿐. */
 const SCENARIOS: Record<DevScenario, DummyScenario> = {
   terminal: { levels: MID, merchantCount: 1, paymentTypes: [1], suspended: false, flagsOff: ALL_ON },
   kiosk: { levels: MID, merchantCount: 1, paymentTypes: [2], suspended: false, flagsOff: ALL_ON },

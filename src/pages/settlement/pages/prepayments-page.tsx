@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-import { ListBody, useListConditions } from '@/entities/scoped-list'
+import { ListBody, useListConditions } from '@/widgets/scoped-list'
 import {
   PREPAYMENT_STATUSES,
   usePrepaymentsData,

@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { BadgePercent, Store } from 'lucide-react'
 
 import { toScopeFilter, useMerchantScope, type ScopeFilter } from '@/entities/merchant'
-import { ScopePicker } from '@/entities/scoped-list'
+import { ScopePicker } from '@/widgets/scoped-list'
 import { useVatReportData, VAT_METHODS, type VatAmount, type VatReport } from '@/entities/settlement'
 import { Message, useT } from '@/shared/i18n'
 import { todayKey } from '@/shared/lib/date'

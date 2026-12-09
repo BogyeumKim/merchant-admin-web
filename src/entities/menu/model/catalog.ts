@@ -134,7 +134,7 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
   transactions: {
     titleKey: 'tab.transactions',
     layout: 'grid',
-    // 시안(`src/features/preview/screens/transactions-screen.tsx`)의 세 묶음 + 리포트. 넓은 화면 2칸에서 2×2로 맞는다.
+    // 시안(`src/pages/preview/screens/transactions-screen.tsx`)의 세 묶음 + 리포트. 넓은 화면 2칸에서 2×2로 맞는다.
     // 묶음은 비지 않는다(막힌 행도 그린다).
     sections: [
       {
@@ -279,7 +279,7 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
   menu: {
     titleKey: 'tab.menu',
     layout: 'list',
-    // 시안(`src/features/preview/screens/menu-screen.tsx`): 가맹점 → 고객지원 → 계정.
+    // 시안(`src/pages/preview/screens/menu-screen.tsx`): 가맹점 → 고객지원 → 계정.
     sections: [
       {
         id: 'merchant',

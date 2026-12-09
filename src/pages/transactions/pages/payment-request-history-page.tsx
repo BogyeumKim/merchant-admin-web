@@ -9,7 +9,7 @@ import {
   type PaymentRequestChannel,
   type PaymentRequestSummary,
 } from '@/entities/payment-request'
-import { exceptionBadge, ListBody, useListConditions } from '@/entities/scoped-list'
+import { exceptionBadge, ListBody, useListConditions } from '@/widgets/scoped-list'
 import { useT } from '@/shared/i18n'
 import { formatTime } from '@/shared/lib/format'
 import { tryAcquireNavigation } from '@/shared/lib/navigation-lock'

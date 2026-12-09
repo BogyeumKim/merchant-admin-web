@@ -767,11 +767,11 @@ grep 기준: `kind === 'group' | 'single'`, `userType`, 기능 상태 문자열 
 | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------- |
 | 계정 유형(토큰 `userType`)    | `entities/merchant/api/merchant-features-api.ts` `fetchAccountFeatureSource`                                                                                                                                | 1           | API 선택 한 곳. 좋음                                                         |
 | 계정 종류(`kind`) 판단        | `entities/merchant/model/feature-status.ts` `resolveAccountFeature`·`resolveAccountFeatures`                                                                                                                | 2(한 파일)  | 계산 한 곳. 좋음                                                             |
-| 계정 종류(`kind`)로 화면 분기 | `features/transactions/pages/transactions-page.tsx` `isGroup`(범위 표시줄, 최근 거래 가맹점 이름)                                                                                                           | 1(2번 사용) | 화면에서 직접 분기하는 유일한 곳                                             |
+| 계정 종류(`kind`)로 화면 분기 | `pages/transactions/pages/transactions-page.tsx` `isGroup`(범위 표시줄, 최근 거래 가맹점 이름)                                                                                                              | 1(2번 사용) | 화면에서 직접 분기하는 유일한 곳                                             |
 | 가맹점 수로 그룹 판단         | `transaction-history-page.tsx`, `failed-transactions-page.tsx`, `cancel-requests-page.tsx`의 `multiMerchant = merchants.length > 1`, `entities/transaction/ui/merchant-picker.tsx`의 `merchants.length < 2` | 4           | **기준이 다른 두 번째 신호.** 첫 화면은 `kind`, 목록은 가맹점 옵션 수로 판단 |
 | 기능 상태 비교                | `entities/merchant/model/use-feature-gate.ts`(1), `entities/menu/model/availability.ts`(2), `entities/menu/ui/menu-row.tsx`(2, + `availableCount !== null`), `entities/menu/ui/tab-menu-list.tsx`(1)        | 6~7(4파일)  | 모두 entities 안. feature 화면은 `FeatureGate`/`MenuItemGate`만 씀. 좋음     |
 | 정산 탭                       | `entities/settlement/api/settlement-api.ts`의 `SettlementFilters`에 가맹점 범위 없음                                                                                                                        | 0           | 그룹 계정 정산 범위가 아직 정해지지 않음                                     |
-| 요청 폼                       | `features/transactions/payment-request/*`에 가맹점 선택 없음                                                                                                                                                | 0           | 16절의 "보낼 때 MID 선택"이 아직 없음                                        |
+| 요청 폼                       | `pages/transactions/payment-request/*`에 가맹점 선택 없음                                                                                                                                                   | 0           | 16절의 "보낼 때 MID 선택"이 아직 없음                                        |
 
 관찰
 
@@ -826,7 +826,7 @@ src/
         account-shape.ts          # toAccountShape(userType | accountType) 순수 함수, 유일한 매핑
         use-account-context.ts    # useAccountContext(): shape, merchantCount, multiMerchant, features
       ...
-  features/
+  pages/
     transactions/
       pages/
         transactions-home.tsx     # AccountLayoutSwitch: shape로 홈 선택(분기 한 곳)
@@ -837,7 +837,7 @@ src/
 ```
 
 ```tsx
-// features/transactions/pages/transactions-home.tsx (설계 예, 아직 만들지 않음)
+// pages/transactions/pages/transactions-home.tsx (설계 예, 아직 만들지 않음)
 const AgencyHome = lazy(() => import('../home/agency-home'))
 
 export function TransactionsHome() {
@@ -859,7 +859,7 @@ export function TransactionsHome() {
 
 - `switch`는 `shape`가 판별 가능한 유니온이라 새 유형이 생기면 컴파일 오류로 빠진 곳을 알 수 있습니다(TypeScript 망라 검사).
 - 계정 문맥이 준비되기 전에 홈을 그리지 않습니다. 단일 홈을 먼저 그렸다가 그룹 홈으로 바뀌는 깜빡임을 막습니다(Kent C. Dodds 글의 "사용자 상태가 정해질 때까지 앱을 그리지 않는다"와 같은 취지).
-- 라우터는 지금처럼 탭(feature) 단위 lazy이고, 그 안에서 `AgencyHome`만 한 번 더 나눕니다. 단일 가맹점은 대리점 코드를 받지 않습니다.
+- 라우터는 지금처럼 탭(page) 단위 lazy이고, 그 안에서 `AgencyHome`만 한 번 더 나눕니다. 단일 가맹점은 대리점 코드를 받지 않습니다.
 
 #### 테스트 방법
 
