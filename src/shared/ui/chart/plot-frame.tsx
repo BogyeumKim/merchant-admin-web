@@ -14,7 +14,7 @@ import { cn } from '@/shared/lib/utils'
 import { useChartCardIds } from './chart-card'
 import { tickPriority, valueTicks, type TickPriority, type TickStep } from './chart-scale'
 import { ChartContainer } from './chart'
-import { TONE_CHART_CONFIG } from './chart-tone'
+import { NO_STYLE_CHART_CONFIG } from './chart-tone'
 
 /**
  * 막대·선 차트가 같이 쓰는 틀: [읽기 줄] → [값 축 | 그림 영역] → [가로 눈금].
@@ -183,6 +183,7 @@ export function ReadoutValue({ marker, value, label }: { marker?: ReactNode; val
 
 /**
  * recharts 그림 그릇(shadcn `ChartContainer`). `PlotFrame`의 그림 영역을 가득 채운다.
+ * - `config`는 비워 둔다: 색 항목이 있으면 `ChartStyle`이 `<style>`을 넣어 CSP `style-src 'self'`에 막힌다(`chart-tone.ts`).
  * - `overflow-visible`: 맨 위 눈금선·위 끝 점이 SVG 가장자리에서 반쯤 잘리지 않게.
  * - 키보드·포커스는 `PlotFrame`의 그룹이 맡으므로 각 차트는 recharts 접근성 층(`accessibilityLayer`)을 끈다(포커스가 두 번 서지 않게).
  */
@@ -190,7 +191,7 @@ export function PlotSurface({ children }: { children: ComponentProps<typeof Char
   return (
     <ChartContainer
       aria-hidden
-      config={TONE_CHART_CONFIG}
+      config={NO_STYLE_CHART_CONFIG}
       className="absolute inset-0 aspect-auto [&_.recharts-surface]:overflow-visible"
     >
       {children}

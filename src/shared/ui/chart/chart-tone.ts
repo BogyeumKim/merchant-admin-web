@@ -24,16 +24,24 @@ export const TONE_STROKE: Record<ChartTone, string> = {
 }
 
 /**
- * recharts 그림의 색(shadcn `ChartContainer` 설정). 역할마다 `--color-tone-<역할>`을 만들고 그림은 `toneColor`로 그 변수를 쓴다.
- * 키에 `tone-`을 붙인 것은 앱 토큰(`--color-primary` = 브랜드 빨강 등)을 차트 안에서 덮어쓰지 않기 위해서다.
+ * recharts 그림의 색. 역할이 곧 `--chart-*` 토큰(라이트·다크는 `index.css`가 바꾼다)이라 SVG `fill`·`stroke`에 바로 넣는다.
+ * shadcn `ChartContainer`의 `config`로 `--color-*` 변수를 만들지 않는 이유: 그 경로는 `ChartStyle`이 `<style>` 요소를
+ * 그려 넣는데, CSP `style-src 'self'`('unsafe-inline' 없음)에서 막힌다(MDN style-src "Unsafe inline styles").
+ * 토큰 변수는 정적 CSS 파일에 이미 있으므로 인라인 스타일이 필요 없다.
  */
-export const TONE_CHART_CONFIG = {
-  'tone-primary': { color: 'var(--chart-1)' },
-  'tone-primaryMuted': { color: 'var(--chart-1-muted)' },
-  'tone-comparison': { color: 'var(--chart-2)' },
-} satisfies ChartConfig
+const TONE_COLOR: Record<ChartTone, string> = {
+  primary: 'var(--chart-1)',
+  primaryMuted: 'var(--chart-1-muted)',
+  comparison: 'var(--chart-2)',
+}
 
-export const toneColor = (tone: ChartTone) => `var(--color-tone-${tone})`
+export const toneColor = (tone: ChartTone) => TONE_COLOR[tone]
+
+/**
+ * shadcn `ChartContainer`에 넘기는 빈 설정. 색 항목이 없으면 `ChartStyle`이 아무것도 그리지 않는다(`<style>` 없음).
+ * 색은 `toneColor`가 맡는다. 여기에 `color`·`theme` 항목을 넣지 않는다(CSP 위반).
+ */
+export const NO_STYLE_CHART_CONFIG = {} satisfies ChartConfig
 
 /** 선 모양. 비교 계열은 점선(색을 구분하기 어려운 사람·흑백 인쇄에서도 두 선이 갈린다). */
 export type LineStyle = 'solid' | 'dashed'
