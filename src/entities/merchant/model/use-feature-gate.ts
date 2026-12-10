@@ -16,6 +16,10 @@ export type FeatureGateState = {
 }
 
 /**
+ * **표시 전용이다. 권한은 서버가 정한다.** `available: false`면 화면이 안내로 바뀔 뿐 접근 통제가 아니다:
+ * 같은 기능 API를 직접 불러도 서버가 토큰·가맹점 기준으로 거절(403)해야 한다. 계정 종류(토큰 userType)로 나누지 않는다.
+ * 메뉴 목록 배지(`resolveSections`)와 직접 연 화면 안내(`FeatureGate`)가 모두 이 상태(같은 `fetchAccountScope` 값)를 본다.
+ *
  * 화면이 기능 사용 여부를 묻는 유일한 훅. 상태는 계정 범위 데이터(`fetchAccountScope`)의 계정 전체 기준 값이다.
  * 화면 코드는 `status`를 직접 비교하지 말고 `available`과 안내 컴포넌트(`FeatureGate`, entities/menu)를 쓴다.
  */

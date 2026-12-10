@@ -2,7 +2,10 @@ import type { FeatureKey, FeatureStatus } from '@/entities/merchant'
 
 import type { MenuItem, MenuSection } from './catalog'
 
-/** 기능 조건이 없는 항목(거래내역·실패 내역, 액션 등)은 늘 사용 가능. */
+/**
+ * 메뉴 항목의 표시 상태(배지·이유 시트). 표시 전용이고 권한은 서버가 정한다(`useFeatureGate` 주석).
+ * 기능 조건이 없는 항목(거래내역·실패 내역, 액션 등)은 늘 사용 가능.
+ */
 export function menuItemStatus(item: MenuItem, features: Record<FeatureKey, FeatureStatus>): FeatureStatus {
   if (item.kind !== 'page' || !item.requires) return 'available'
   return features[item.requires]
