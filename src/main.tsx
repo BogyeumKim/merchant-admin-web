@@ -1,3 +1,6 @@
+// 가장 먼저: zod가 eval을 시험해 CSP 위반을 남기지 않게 한다(zod는 스키마를 만드는 순간, 즉 다른 모듈의 import 중에 시험한다).
+import '@/shared/config/zod-jitless'
+
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 

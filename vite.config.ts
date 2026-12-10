@@ -95,7 +95,14 @@ export default defineConfig(() => {
               { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler|react-router)[\\/]/ },
               // 차트 라이브러리는 vendor에서 빼서 따로 묶는다(리포트 청크만 부른다). vendor가 먼저 와야 recharts와 같이 쓰는
               // 의존성(clsx 등)이 vendor에 남는다: charts가 먼저면 의존성까지 끌고 가 vendor → charts 참조가 생겨 첫 화면이 받는다.
-              { name: 'vendor', test: new RegExp(String.raw`node_modules[\\/](?!(?:${CHART_LIBS})[\\/])`) },
+              // zod 설정(`zod-jitless.ts`)도 vendor에 넣는다: zod는 객체 스키마를 **만들 때** eval 가능 여부를 시험하는데,
+              // 스키마를 만드는 공용 청크가 진입 청크보다 먼저 실행되므로 진입에 두면 늦다. vendor는 그 청크들보다 먼저 실행된다.
+              {
+                name: 'vendor',
+                test: new RegExp(
+                  String.raw`node_modules[\\/](?!(?:${CHART_LIBS})[\\/])|src[\\/]shared[\\/]config[\\/]zod-jitless\.ts$`,
+                ),
+              },
               { name: 'charts', test: new RegExp(String.raw`node_modules[\\/](?:${CHART_LIBS})[\\/]`) },
             ],
           },
