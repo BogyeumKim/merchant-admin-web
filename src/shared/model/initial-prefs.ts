@@ -73,6 +73,7 @@ export function parseInitialPrefs(search: string): { prefs: InitialPrefs; rest: 
  * React 렌더와 라우터 생성보다 먼저 한 번 부른다(`main.tsx`).
  * 초기값을 prefs에 넣고, 주소에서 theme·lang만 지운다(경로·다른 쿼리·hash·history.state는 그대로).
  * 지우는 이유: 새로고침·공유 시 앱이 나중에 바꾼 설정을 옛 쿼리가 덮지 않게 한다.
+ * 경로는 라우트 경로로 읽지 않고 문서 주소(`/web/...`) 그대로 되쓴다: 접두가 그대로 남는다.
  */
 export function adoptInitialPrefsFromUrl(): void {
   const { pathname, search, hash } = window.location

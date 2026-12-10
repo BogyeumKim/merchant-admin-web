@@ -3,6 +3,7 @@ import { applyScopeFromApp, clearScope } from '@/entities/merchant'
 import { cancelSessionActivity } from '@/shared/api'
 import { adoptToken, clearSession, onSessionEnd } from '@/shared/auth'
 import { onAppMessage, startBridge } from '@/shared/bridge'
+import { currentAppPathname } from '@/shared/lib/app-path'
 import { currentPath, goBackAndWait, historyIndex } from '@/shared/lib/history'
 import { reportError } from '@/shared/lib/report-error'
 import { getPrefs, type Prefs, subscribePrefs, updatePrefs } from '@/shared/model/prefs-store'
@@ -36,7 +37,7 @@ function applyPrefsToDocument() {
  * 라우터는 화면(RouterProvider)이 내려가 있어도 주소 변화를 따라가므로 다시 그릴 때 탭 루트를 그린다.
  */
 async function rewindToTabRoot() {
-  const tab = tabOfPath(window.location.pathname)
+  const tab = tabOfPath(currentAppPathname() ?? '')
   if (!tab) return
   const router = getRouter()
   const index = historyIndex()

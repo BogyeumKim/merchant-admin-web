@@ -26,22 +26,30 @@
 
 ```bash
 npm install
-npm run dev         # http://localhost:5173, /api → http://localhost:8080 프록시
+npm run dev         # http://localhost:5173/web/, /api → http://localhost:8080 프록시
 npm run typecheck
 npm run lint
 npm run test        # vitest run (날짜 계산 경계 테스트)
 npm run build       # dist/
-npm run preview     # http://localhost:4173 (운영 빌드 확인, 같은 /api 프록시)
+npm run preview     # http://localhost:4173/web/ (운영 빌드 확인, 같은 /api 프록시)
 npm run format
 ```
 
-WebView에서 여는 주소(개발): iOS 시뮬레이터 `http://localhost:5173`, Android 에뮬레이터 `http://10.0.2.2:5173`, 실기기 `http://<Mac IP>:5173` (dev 서버는 `host: true`). 포트 8080(서버), 8081(Expo Metro)은 쓰지 않는다.
+### 주소 구조 (`/web/` 접두, 서버 결정 bca70a5)
+
+웹과 API는 한 도메인에서 경로로 나뉜다: 웹은 `/web/` 아래(Vite `base: '/web/'`), API는 같은 출처 루트의 `/api/**`(접두 없음, 웹 접두 밖). API 주소 환경 변수는 없고 다른 출처로 보내지 않는다(CSP `connect-src 'self'`). 서버는 GET·POST·DELETE만 받는다(그 밖은 405).
+
+- 첫 주소: `<origin>/web/<탭 루트>?theme=&lang=` (예: `https://<도메인>/web/transactions?theme=dark&lang=ko`, 상세로 바로 열 때 `/web/transactions/history?period=today&theme=dark&lang=ko`).
+- 앱 ↔ 웹 메시지(`nav.open`·`nav.openTab`·`nav.state`)의 경로, 라우트, `resolveNavPath`는 접두 없는 **라우트 경로**(`/menu/faq`)다. 앱은 메시지에 `/web`을 붙이지 않고 웹도 붙여 보내지 않는다. 접두는 첫 주소(WebView URL)에만 붙는다.
+- 웹 코드는 문서 주소와 라우트 경로를 `shared/lib/app-path.ts`(`toAppPath`·`toDocumentPath`·`currentAppPathname`·`routerBasename`) 한 곳에서 바꾼다. 라우터는 `basename: '/web'`.
+
+WebView에서 여는 주소(개발): iOS 시뮬레이터 `http://localhost:5173/web/<탭 루트>`, Android 에뮬레이터 `http://10.0.2.2:5173/web/<탭 루트>`, 실기기 `http://<Mac IP>:5173/web/<탭 루트>` (dev 서버는 `host: true`). 포트 8080(서버), 8081(Expo Metro)은 쓰지 않는다.
 
 일반 브라우저로 dev 서버를 열면 **개발 전용 mock 브리지**가 서명 없는 가짜 토큰(appVersion `1.0.0`, platform `IOS`)을 돌려줘 화면이 그려진다. 운영 빌드에는 mock이 들어가지 않으며, 앱 밖에서 열면 "앱에서 열어주세요" 화면만 보인다.
 
 ### 개발용 계정 시나리오 (`?devScenario=`)
 
-메뉴의 기능 상태(사용/미사용/이용 정지/이용 불가)를 계정 범위별로 보려면 개발 서버 주소에 `?devScenario=<이름>`을 붙인다. 예: `http://localhost:5173/transactions?devScenario=terminal`.
+메뉴의 기능 상태(사용/미사용/이용 정지/이용 불가)를 계정 범위별로 보려면 개발 서버 주소에 `?devScenario=<이름>`을 붙인다. 예: `http://localhost:5173/web/transactions?devScenario=terminal`.
 
 | 이름           | 범위(levels · 가맹점 수)           | 구성                                  | 거래 탭 메뉴(막힌 행은 배지)                        |
 | -------------- | ---------------------------------- | ------------------------------------- | --------------------------------------------------- |
@@ -94,7 +102,7 @@ WebView에서 여는 주소(개발): iOS 시뮬레이터 `http://localhost:5173`
 
 ### 초기 표시값과 첫 경로 (URL, 메시지 아님)
 
-앱은 WebView를 열 때 `?theme=light|dark&lang=ko|en`을 붙인다(예: `/transactions?theme=dark&lang=en`, 상세로 바로 열 때는 `/transactions/history?period=today&theme=dark&lang=en`). 웹은 라우터·React보다 먼저 이 값을 prefs에 넣고(`shared/model/initial-prefs.ts`, 허용 목록 밖 값은 무시) `history.replaceState`로 주소에서 `theme`·`lang`만 지운다. 첫 화면부터 테마·언어를 맞추기 위한 힌트일 뿐이고, 이후 `auth.token.locale`·`prefs`가 오면 그 값이 우선한다. 토큰은 URL로 받지 않는다. 브라우저 개발 시 `?lang=en`을 붙이면 mock 브리지도 그 언어로 `auth.token`을 보낸다.
+앱은 WebView를 열 때 `?theme=light|dark&lang=ko|en`을 붙인다(예: `/web/transactions?theme=dark&lang=en`, 상세로 바로 열 때는 `/web/transactions/history?period=today&theme=dark&lang=en`). 웹은 라우터·React보다 먼저 이 값을 prefs에 넣고(`shared/model/initial-prefs.ts`, 허용 목록 밖 값은 무시) `history.replaceState`로 주소에서 `theme`·`lang`만 지운다. 첫 화면부터 테마·언어를 맞추기 위한 힌트일 뿐이고, 이후 `auth.token.locale`·`prefs`가 오면 그 값이 우선한다. 토큰은 URL로 받지 않는다. 브라우저 개발 시 `?lang=en`을 붙이면 mock 브리지도 그 언어로 `auth.token`을 보낸다.
 
 그 다음 첫 경로를 `nav.open`과 같은 함수로 검증한다(`app/nav-open.ts`의 `adoptInitialPathFromUrl`). 통과하지 못하면 탭 루트로 replace, 상세 경로로 통과하면 히스토리 맨 아래에 탭 루트를 하나 넣어 뒤로가기가 탭 루트로 가게 한다(`nav.state.canGoBack = true`).
 
@@ -170,21 +178,21 @@ WebView에서 여는 주소(개발): iOS 시뮬레이터 `http://localhost:5173`
 
 ## 보안
 
-- 운영 빌드의 `index.html`에 CSP meta를 넣는다(`vite.config.ts`의 `cspPlugin`): `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' [API 출처]; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'`. `style-src`의 `'unsafe-inline'`은 Radix Dialog 스크롤 잠금이 `<style>`을 넣기 때문이다(스크립트 인라인은 허용하지 않음). 외부 스크립트·폰트·분석·오류 리포팅 SDK는 없다.
-- `VITE_API_BASE_URL`을 다른 주소로 바꾸면 그 출처가 `connect-src`에 자동으로 더해진다. 이때 서버에 CORS(Authorization 헤더 preflight) 설정이 필요하다.
+- 운영 빌드의 `index.html`에 CSP meta를 넣는다(`vite.config.ts`의 `cspPlugin`): `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'`. `style-src`의 `'unsafe-inline'`은 Radix Dialog 스크롤 잠금이 `<style>`을 넣기 때문이다(스크립트 인라인은 허용하지 않음). 외부 스크립트·폰트·분석·오류 리포팅 SDK는 없다.
+- API는 같은 출처 `/api/**`뿐이다(API 주소 환경 변수 없음). CORS 설정이 필요 없다.
 - `VITE_KAKAO_CHANNEL_URL`(전체메뉴 "카카오톡 상담")은 `https://pf.kakao.com/`으로 시작할 때만 쓴다. 일반 링크(target 없음)라 앱 WebView가 이 호스트를 외부로 열어야 한다. 비우면 행이 "준비 중" 안내가 된다.
-- **운영 서빙 방식은 미정**이다(서버가 `dist/`를 직접 서빙하거나 별도 주소). 어느 쪽이든 **서빙하는 쪽**이 다음 헤더를 붙인다:
+- **운영 서빙**: API 서버와 같은 도메인의 `/web/` 아래에 `dist/`를 둔다(`dist/index.html` = `/web/`, 자산 = `/web/assets/*`, 정적 JSON = `/web/open-source-licenses.json`). 서빙하는 쪽이 다음을 맡는다:
   - CSP 응답 헤더(meta와 같은 값(`frame-src 'none'` 포함) + meta로는 안 되는 `frame-ancestors 'none'`). **배포 TODO**: 서빙 방식이 정해지면 반드시 넣는다(다른 사이트가 이 웹을 iframe으로 싸서 브리지를 흉내 내지 못하게)
   - `index.html`: `Cache-Control: no-cache` (매번 재검증해 새 배포를 바로 받는다)
-  - `/open-source-licenses.json`(해시 없음, 배포마다 바뀜): `Cache-Control: no-cache`
-  - `/assets/*`(파일명에 해시): `Cache-Control: public, max-age=31536000, immutable`
-  - SPA fallback: 모르는 경로는 `index.html`을 돌려준다(`/transactions/history` 같은 딥링크)
+  - `/web/open-source-licenses.json`(해시 없음, 배포마다 바뀜): `Cache-Control: no-cache`
+  - `/web/assets/*`(파일명에 해시): `Cache-Control: public, max-age=31536000, immutable`
+  - SPA fallback: `/web/**` 중 파일이 없는 경로는 `dist/index.html`을 돌려준다(`/web/transactions/history` 같은 딥링크). `/api/**`에는 fallback을 걸지 않는다
   - 권장: `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`
 - 소스맵은 운영 빌드에 넣지 않는다.
 
 ## 앱 쪽에서 구현할 것 (korpay-merchant-admin)
 
-1. `shared/ui/web-screen`: `react-native-webview` 호스트 하나. `originWhitelist`/`onShouldStartLoadWithRequest`로 웹 출처만 허용, `onError`/`onHttpError`는 네이티브 오류 화면 + 재시도, 탭별 URL(`/transactions`, `/settlement`, `/menu`)에 초기 표시값 쿼리(13번)를 붙인다.
+1. `shared/ui/web-screen`: `react-native-webview` 호스트 하나. `originWhitelist`/`onShouldStartLoadWithRequest`로 웹 출처만 허용, `onError`/`onHttpError`는 네이티브 오류 화면 + 재시도, 탭별 URL(`<origin>/web/transactions`, `/web/settlement`, `/web/menu`)에 초기 표시값 쿼리(13번)를 붙인다. 메시지 경로에는 `/web`을 붙이지 않는다.
 2. `onMessage`: 문자열을 JSON 파싱 → 스키마 검증(위 웹 → 앱 표), 모르는 메시지 버림. 출처는 보장되지 않으므로 신뢰하지 않는다.
 3. 토큰 전달: `bridge.ready`/`auth.request`를 받으면 `webViewRef.postMessage(JSON.stringify({ type: 'auth.token', version: 1, payload: { token, gen, reason, locale, appVersion, appPlatform } }))`. `appVersion`/`appPlatform`은 `APP_VERSION_HEADERS`와 같은 값(없으면 둘 다 `null`). 토큰이 바뀌면 `reason: 'rotated'`와 올린 `gen`으로 다시 보낸다. 로그아웃하면 모든 WebView에 `auth.cleared`. URL·`injectedJavaScript`로 토큰을 넣지 않는다.
 4. 뒤로가기: Android 하드웨어 뒤로가기(와 iOS 필요 시)에서 `nav.back { id }`를 보내고, 같은 `id`의 `nav.state { canGoBack: false }`가 오면 네이티브 뒤로가기. 마지막 `nav.state.canGoBack`을 보관해 iOS 스와이프 허용 여부에 쓸 수 있다.
@@ -196,9 +204,9 @@ WebView에서 여는 주소(개발): iOS 시뮬레이터 `http://localhost:5173`
 10. `prefs`: `bridge.ready`를 받으면 `auth.token` 다음에 **항상 한 번** 보낸다. `colorScheme`에는 실제 적용 중인 값(`useColorScheme()` 결과, `'light'|'dark'`)을 넣는다. 이후 금액 숨김·테마·언어·글꼴 배율이 바뀔 때마다 **열려 있는 모든 탭 WebView**에 다시 보낸다. 글꼴 배율은 두 플랫폼 모두 `fontScale`(Android `textZoom`은 100 고정: 글자만 키우면 rem·격자 기준이 그대로라 큰 글꼴에서도 2칸이 된다).
 11. `error.report`: 앱의 오류 로그로 남긴다(코드만).
 12. `nav.openNative { screen }`: `settings`면 `router.push('/settings')`(비밀번호 변경, 알림 설정). 모르는 `screen`은 무시한다.
-13. 초기 표시값: WebView URL에 `?theme=<light|dark>&lang=<ko|en>`을 붙인다(예: `/transactions?theme=dark&lang=en`). 언어는 앱 안 설정 → OS 언어 → `'ko'` 순, 테마는 OS(`useColorScheme`). `auth.token.locale`도 같은 값이어야 한다.
+13. 초기 표시값: WebView URL에 `?theme=<light|dark>&lang=<ko|en>`을 붙인다(예: `<origin>/web/transactions?theme=dark&lang=en`). 언어는 앱 안 설정 → OS 언어 → `'ko'` 순, 테마는 OS(`useColorScheme`). `auth.token.locale`도 같은 값이어야 한다.
 14. WebView `backgroundColor`를 canvas 색(라이트 `#F2F4F8`, 다크 `#0B0F19`)으로 정해 웹이 뜨기 전 흰 화면을 없앤다.
-15. `nav.open { path }`(앱 홈 바로가기 등): `path`는 웹 메뉴 카탈로그에 있는 경로(WEB_PATHS)만, 해당 탭 WebView에만 보낸다. 쿼리는 `period=today|week|month`와 목록 상태 `status`(예: `status=processing`)만, 범위 ID(`merchant` 등)는 URL에 넣지 않는다. 시점: 그 탭 WebView가 없으면 메시지 대신 첫 주소로 연다(`<path>` + 13번 쿼리, 예: `/transactions/history?period=today&theme=dark&lang=ko`). 웹이 준비 전이면 `bridge.ready` 뒤 `auth.token` → `prefs` → `scope` 다음에 보낸다. 준비됐으면 바로 보낸다. 웹이 거부해도 응답이 없으니 기다리지 않는다. 경로를 앱 로그에 남기지 않는다.
+15. `nav.open { path }`(앱 홈 바로가기 등): `path`는 웹 메뉴 카탈로그에 있는 경로(WEB_PATHS)만, 해당 탭 WebView에만 보낸다. 쿼리는 `period=today|week|month`와 목록 상태 `status`(예: `status=processing`)만, 범위 ID(`merchant` 등)는 URL에 넣지 않는다. 시점: 그 탭 WebView가 없으면 메시지 대신 첫 주소로 연다(`<origin>/web` + `<path>` + 13번 쿼리, 예: `/web/transactions/history?period=today&theme=dark&lang=ko`). 웹이 준비 전이면 `bridge.ready` 뒤 `auth.token` → `prefs` → `scope` 다음에 보낸다. 준비됐으면 바로 보낸다. 웹이 거부해도 응답이 없으니 기다리지 않는다. 경로를 앱 로그에 남기지 않는다.
 16. `scope.select { path }` / `scope { path }`: 받은 `path`를 같은 형식(`"all"` 또는 `"<단계>:<ID>"`, 128자 이하, `[A-Za-z0-9_\-:]`)으로 검증하고 틀리면 버린다. 메모리에만 두고 열린 모든 탭 WebView(보낸 탭 포함)에 `scope`로 보낸다. `bridge.ready` 때는 `auth.token` → `prefs` → `scope`(값이 있을 때만) 순. `auth.cleared`·로그아웃·재실행 때 지운다. URL·로그·기기 저장소에 넣지 않는다. 앱 홈은 늘 계정 전체(범위 미적용), 범위 이름표는 "전체 가맹점" / 상호.
 17. `nav.openTab { tab, path }`(2026-12-06, 앱 구현 e01fb31): `tab`이 허용 목록(`transactions`·`settlement`·`menu`) 안이고 `path`가 그 탭 아래(`nav.open`과 같은 검사)일 때만 그 탭으로 바꾸고 그 탭 WebView에 `nav.open { path }`(WebView가 없으면 첫 주소)로 넘긴다. 틀린 메시지는 조용히 버린다. 경로는 로그에 남기지 않는다.
 18. `tel:` 링크(고객센터 전화, 2026-12-06, 앱 구현 e01fb31): WebView `originWhitelist`에 `tel:*`를 두고 `Linking.openURL`로 OS 전화 앱을 연다. 웹은 정적 상수 하나(`CUSTOMER_CENTER_PHONE`, `pages/menu/ui/customer-center.tsx`)의 번호만 `tel:`로 건다.

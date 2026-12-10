@@ -58,6 +58,7 @@ const isScenario = (value: string): value is DevScenario => DEV_SCENARIOS.some((
 /**
  * 라우터를 만들기 전에 한 번 부른다(`main.tsx`). 개발 서버에서만 동작한다.
  * 다른 쿼리는 원문 그대로 두고 `devScenario`만 지운다. 모르는 값이면 기본값을 유지한다.
+ * 경로는 문서 주소(`/web/...`) 그대로 되쓴다(라우트 경로로 읽지 않으므로 접두를 뗐다 붙이지 않는다).
  */
 export function adoptDevScenarioFromUrl(): void {
   if (!import.meta.env.DEV) return

@@ -11,7 +11,7 @@
 - **선택지**
   - A. Spring Boot 서버가 같은 출처에서 직접 서빙(`/` 정적 파일 + `/api`). CORS 불필요, CSP `connect-src 'self'`로 충분.
   - B. 별도 주소(CDN·정적 호스팅) + API는 다른 출처. 서버에 CORS(Authorization preflight) 설정, `VITE_API_BASE_URL` 지정.
-- **현재 임시 결정**: 같은 출처(A)를 가정하고 빌드한다. 개발은 Vite 프록시(`/api` → 8080).
+- **결정(서버 bca70a5)**: A의 변형. 한 도메인에서 경로로 나눈다: 웹 `/web/**`(SPA fallback → `dist/index.html`), API `/api/**`. 웹은 Vite `base: '/web/'`, `VITE_API_BASE_URL`은 없앴다(B 없음). 개발은 Vite 프록시(`/api` → 8080). 남은 일: 서빙 쪽 응답 헤더(README "보안").
 - **영향 범위**: `vite.config.ts` CSP, 서버 응답 헤더(CSP·캐시·SPA fallback, README "보안"), 앱 WebView 허용 출처(`originWhitelist`), 배포 파이프라인.
 
 ### 2. 영업담당자 연락처를 어디서 받을지

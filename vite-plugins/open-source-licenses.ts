@@ -4,7 +4,7 @@ import path from 'node:path'
 import license from 'rollup-plugin-license'
 import type { Plugin } from 'vite'
 
-/** 화면(`/menu/app-info/licenses`)이 같은 출처에서 받는 파일 이름. 빌드 산출물 맨 위(`dist/`)에 둔다. */
+/** 화면(`/menu/app-info/licenses`)이 같은 출처에서 받는 파일 이름. 빌드 산출물 맨 위(`dist/`)에 두고 `/web/open-source-licenses.json`으로 서빙된다. */
 const OPEN_SOURCE_LICENSES_FILE = 'open-source-licenses.json'
 
 type OpenSourceLicense = {
@@ -122,7 +122,8 @@ export function openSourceLicensesPlugin(root: string): Plugin[] {
       },
       configureServer(server) {
         const builtFile = path.join(root, 'dist', OPEN_SOURCE_LICENSES_FILE)
-        server.middlewares.use(`/${OPEN_SOURCE_LICENSES_FILE}`, (_request, response) => {
+        // 화면은 `BASE_URL`(`/web/`) 아래 주소로 받는다. 이 미들웨어는 Vite의 base 처리보다 먼저 돌므로 접두를 붙여 건다.
+        server.middlewares.use(`${server.config.base}${OPEN_SOURCE_LICENSES_FILE}`, (_request, response) => {
           response.setHeader('Content-Type', 'application/json; charset=utf-8')
           response.setHeader('Cache-Control', 'no-store')
           response.end(existsSync(builtFile) ? readFileSync(builtFile) : '[]')

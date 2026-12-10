@@ -1,5 +1,7 @@
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router'
 
+import { routerBasename } from '@/shared/lib/app-path'
+
 import { RootLayout } from './layouts/root-layout'
 import { NotFoundPage, RouteErrorPage } from './route-error-page'
 
@@ -132,6 +134,7 @@ let router: ReturnType<typeof createBrowserRouter> | null = null
  * 처음 부르는 순간 현재 탭의 lazy chunk를 받기 시작한다(토큰을 기다리는 동안 미리 받기).
  */
 export function getRouter() {
-  router ??= createBrowserRouter(routes)
+  // 웹은 `/web/` 아래에서 서빙된다. 라우트·`location.pathname`·앱 메시지 경로는 접두 없는 라우트 경로다.
+  router ??= createBrowserRouter(routes, { basename: routerBasename() })
   return router
 }

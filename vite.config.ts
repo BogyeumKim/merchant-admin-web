@@ -3,7 +3,7 @@ import path from 'node:path'
 
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import { defineConfig, loadEnv, type Plugin } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 
 import { openSourceLicensesPlugin } from './vite-plugins/open-source-licenses.ts'
 
@@ -12,20 +12,19 @@ const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 
 /**
  * 운영 빌드에만 CSP meta 태그를 넣는다(개발 서버는 HMR 인라인 스크립트가 필요해 넣지 않는다).
  * - 외부 스크립트·분석 도구 없음: script-src 'self'
- * - API는 같은 출처가 기본. `VITE_API_BASE_URL`로 다른 주소를 쓰면 그 출처만 connect-src에 더한다.
+ * - API는 같은 출처 `/api`뿐이다(서버 결정: 웹 `/web/`·API `/api`를 한 도메인에서 경로로 나눈다). connect-src는 'self'만.
  * - style-src 'unsafe-inline': Radix Dialog(시트)의 스크롤 잠금과 shadcn 차트 그릇(`ChartStyle`, 계열 색 변수)이 <style> 요소를 넣는다.
  *   스크립트는 인라인을 허용하지 않는다.
  * - frame-ancestors 등 meta로 안 되는 지시어는 서빙하는 쪽 응답 헤더로 보낸다(README).
  */
-function cspPlugin(apiBaseUrl: string): Plugin {
-  const apiOrigin = apiBaseUrl ? new URL(apiBaseUrl).origin : ''
+function cspPlugin(): Plugin {
   const csp = [
     "default-src 'self'",
     "script-src 'self'",
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data:",
     "font-src 'self'",
-    `connect-src 'self'${apiOrigin ? ` ${apiOrigin}` : ''}`,
+    "connect-src 'self'",
     "object-src 'none'",
     // 웹은 iframe을 쓰지 않는다. 다른 창이 브리지 메시지를 흉내 낼 틀을 아예 만들지 못하게 한다.
     "frame-src 'none'",
@@ -49,19 +48,15 @@ function cspPlugin(apiBaseUrl: string): Plugin {
 const CHART_LIBS = String.raw`recharts|victory-vendor|d3-[^\\/]+|internmap|@reduxjs|redux|redux-thunk|react-redux|reselect|immer|decimal\.js-light|es-toolkit|eventemitter3|tiny-invariant|use-sync-external-store`
 
 // https://vite.dev/config/
-export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, import.meta.dirname, 'VITE_')
-
+export default defineConfig(() => {
   return {
+    // 웹은 같은 도메인의 `/web/` 아래에서 서빙된다(API는 루트 `/api`). 개발·미리보기 서버도 `/web/`에서 연다.
+    // 라우터 basename·정적 파일 주소는 `import.meta.env.BASE_URL`(= 이 값)에서 읽는다.
+    base: '/web/',
     // worktree들이 node_modules를 심링크로 공유하면 의존성 캐시(.vite)도 공유돼 서로 덮어쓴다(React 두 벌 → Invalid hook call).
     // 보조 개발 서버는 VITE_CACHE_DIR로 캐시를 따로 쓴다. 지정이 없으면 Vite 기본값.
     cacheDir: process.env.VITE_CACHE_DIR ?? undefined,
-    plugins: [
-      react(),
-      tailwindcss(),
-      cspPlugin(env.VITE_API_BASE_URL || ''),
-      openSourceLicensesPlugin(import.meta.dirname),
-    ],
+    plugins: [react(), tailwindcss(), cspPlugin(), openSourceLicensesPlugin(import.meta.dirname)],
     define: {
       __WEB_VERSION__: JSON.stringify(pkg.version),
     },

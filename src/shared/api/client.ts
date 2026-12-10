@@ -2,7 +2,6 @@ import { z } from 'zod'
 
 import { getAppVersionHeaders, getGeneration, getToken, reportUnauthorized } from '@/shared/auth'
 import { postToApp, type BlockingCode } from '@/shared/bridge'
-import { env } from '@/shared/config/env'
 import { getLocale } from '@/shared/model/prefs-store'
 
 import { markSessionActivity } from './activity'
@@ -12,7 +11,8 @@ import { ApiError, toErrorCode } from './errors'
 const TIMEOUT_MS = 10_000
 
 type RequestOptions = {
-  method?: 'GET' | 'POST' | 'PUT' | 'DELETE'
+  /** 서버는 GET·POST·DELETE만 허용한다(그 밖은 405). 다른 메서드를 더하지 않는다. */
+  method?: 'GET' | 'POST' | 'DELETE'
   body?: unknown
   /** TanStack Query의 `signal`을 넘기면 화면을 떠날 때 요청이 취소된다. */
   signal?: AbortSignal
@@ -87,7 +87,8 @@ async function send(path: string, options: RequestOptions): Promise<Sent> {
 
   let response: Response
   try {
-    response = await fetch(`${env.apiBaseUrl}${path}`, {
+    // API는 같은 출처 루트의 `/api/**`다(웹의 `/web/` 접두 밖이라 BASE_URL을 붙이지 않는다). 다른 출처로 보내지 않는다.
+    response = await fetch(path, {
       method: options.method ?? 'GET',
       headers,
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
@@ -113,7 +114,7 @@ async function send(path: string, options: RequestOptions): Promise<Sent> {
   return { response, timeout }
 }
 
-/** `path`는 `/api/...` 형태. 200 본문을 `schema`로 검증해 돌려준다(200 외 2xx·스키마 불일치는 `INVALID_RESPONSE`). */
+/** `path`는 같은 출처 루트 기준 `/api/...` 형태. 200 본문을 `schema`로 검증해 돌려준다(200 외 2xx·스키마 불일치는 `INVALID_RESPONSE`). */
 export async function apiJson<T>(path: string, schema: z.ZodType<T>, options: RequestOptions = {}): Promise<T> {
   const { response, timeout } = await send(path, options)
   if (response.status !== 200) throw new ApiError({ status: response.status, code: 'INVALID_RESPONSE' })
