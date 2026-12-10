@@ -31,6 +31,8 @@ function cspPlugin(): Plugin {
     "font-src 'self'",
     "connect-src 'self'",
     "object-src 'none'",
+    // 웹은 iframe을 쓰지 않는다. 다른 출처 틀이 브리지 메시지를 흉내 낼 자리를 아예 만들지 못하게 한다.
+    "frame-src 'none'",
     "base-uri 'none'",
     "form-action 'self'",
     "require-trusted-types-for 'script'",
