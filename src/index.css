@@ -395,6 +395,19 @@
     /* safe area 여백은 두지 않는다: 앱이 WebView 바깥에서 맡는다(index.html viewport 주석). */
     overscroll-behavior-y: none;
   }
+
+  /*
+   * 시트(Radix Dialog) 스크롤 잠금. Radix가 쓰는 react-remove-scroll-bar는 이 규칙을 `<style>` 요소로 넣는데,
+   * CSP `style-src 'self'`('unsafe-inline' 없음)에서 그 요소는 막힌다(securitypolicyviolation 한 번, 동작은 아래가 맡음).
+   * 그래서 같은 규칙을 정적 CSS에 둔다: 라이브러리가 body에 다는 `data-scroll-locked` 속성(속성이라 CSP와 무관)만 본다.
+   * 스크롤바 폭 보정(padding/margin-right: gap)은 넣지 않는다: WebView 스크롤바는 겹침형이라 폭이 0이다.
+   * 터치·휠 스크롤 막기는 라이브러리의 이벤트 처리(스타일 아님)가 그대로 한다.
+   */
+  body[data-scroll-locked] {
+    position: relative !important;
+    overflow: hidden !important;
+    overscroll-behavior: contain;
+  }
 }
 
 /*
