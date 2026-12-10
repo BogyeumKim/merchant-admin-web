@@ -10,26 +10,31 @@ import { openSourceLicensesPlugin } from './vite-plugins/open-source-licenses.ts
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }
 
 /**
- * 운영 빌드에만 CSP meta 태그를 넣는다(개발 서버는 HMR 인라인 스크립트가 필요해 넣지 않는다).
- * - 외부 스크립트·분석 도구 없음: script-src 'self'
- * - API는 같은 출처 `/api`뿐이다(서버 결정: 웹 `/web/`·API `/api`를 한 도메인에서 경로로 나눈다). connect-src는 'self'만.
- * - style-src 'unsafe-inline': Radix Dialog(시트)의 스크롤 잠금과 shadcn 차트 그릇(`ChartStyle`, 계열 색 변수)이 <style> 요소를 넣는다.
- *   스크립트는 인라인을 허용하지 않는다.
- * - frame-ancestors 등 meta로 안 되는 지시어는 서빙하는 쪽 응답 헤더로 보낸다(README).
+ * 운영 빌드에만 CSP meta 태그를 넣는다(개발 서버는 Vite가 HMR용 인라인 스크립트·`<style>`을 넣어 걸 수 없다).
+ * 서빙하는 쪽 응답 헤더는 이 값 + `frame-ancestors 'none'`이다(README "보안"). meta로는 `frame-ancestors`·`report-uri`·
+ * `sandbox`가 무시된다(CSP3 §3.3 https://www.w3.org/TR/CSP3/#meta-element).
+ * - script-src 'self': 인라인 스크립트·eval 없음. zod의 eval 시험은 `shared/config/zod-jitless.ts`가 끈다.
+ * - style-src 'self'('unsafe-inline' 없음): React `style` prop은 CSSOM이라 허용된다. `<style>` 요소·style 속성 문자열은 막힌다.
+ *   shadcn 차트의 `ChartStyle`은 빈 설정으로 그리지 않고(`chart-tone.ts`), 시트 스크롤 잠금 `<style>`(react-remove-scroll-bar)은
+ *   막히는 대신 같은 규칙을 `index.css`에 둔다(시트를 열 때 위반 보고 한 번, 동작은 같다).
+ * - API는 같은 출처 `/api`뿐이라 connect-src 'self'. 폼은 서버로 제출하지 않지만 혹시 생겨도 같은 출처만.
+ * - base-uri 'none': `<base>`를 쓰지 않는다(상대 주소를 다른 출처로 돌리는 주입 차단).
+ * - Trusted Types: 문자열을 DOM XSS 싱크(innerHTML 등)에 넣지 못하게 하고 정책도 만들지 않는다('none').
+ *   운영 빌드를 헤드리스 Chrome으로 모든 화면 종류에서 돌려 위반 0건을 확인했다(React·라우터·Radix·recharts 포함).
  */
 function cspPlugin(): Plugin {
   const csp = [
     "default-src 'self'",
     "script-src 'self'",
-    "style-src 'self' 'unsafe-inline'",
+    "style-src 'self'",
     "img-src 'self' data:",
     "font-src 'self'",
     "connect-src 'self'",
     "object-src 'none'",
-    // 웹은 iframe을 쓰지 않는다. 다른 창이 브리지 메시지를 흉내 낼 틀을 아예 만들지 못하게 한다.
-    "frame-src 'none'",
-    "base-uri 'self'",
+    "base-uri 'none'",
     "form-action 'self'",
+    "require-trusted-types-for 'script'",
+    "trusted-types 'none'",
   ].join('; ')
 
   return {

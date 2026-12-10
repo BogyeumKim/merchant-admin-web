@@ -51,4 +51,5 @@ npm run format     # prettier
 - 새 링크/버튼이 이동·앱 메시지를 시작하면 `tryAcquireNavigation()`으로 연타를 막는다.
 - `any`, non-null 단언, 인라인 `eslint-disable`/`@ts-ignore` 금지. 주석은 한글로 "왜"를 쓴다. 파일명 kebab-case.
 - 외부 스크립트·폰트·분석/오류 리포팅 SDK를 넣지 않는다(CSP `'self'`). 오류는 코드만 `error.report`로 앱에 보낸다.
+- CSP는 `style-src 'self'`('unsafe-inline' 없음) + Trusted Types(`trusted-types 'none'`)다(README "보안"): `<style>` 요소·style 속성 문자열·`dangerouslySetInnerHTML`·`innerHTML`·eval을 쓰지 않는다(React `style` prop은 된다). shadcn 차트 `config`에 `color`/`theme`을 넣지 않는다(`ChartStyle`이 `<style>`을 넣음, 색은 `toneColor`). 새 라이브러리를 넣으면 운영 빌드를 CSP를 건 채 열어 `securitypolicyviolation`을 확인한다.
 - 예제 데이터는 명백한 더미만. 실명·전화번호·이메일·계정 ID 등 개인정보 금지.

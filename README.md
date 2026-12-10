@@ -178,17 +178,25 @@ WebView에서 여는 주소(개발): iOS 시뮬레이터 `http://localhost:5173/
 
 ## 보안
 
-- 운영 빌드의 `index.html`에 CSP meta를 넣는다(`vite.config.ts`의 `cspPlugin`): `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'`. `style-src`의 `'unsafe-inline'`은 Radix Dialog 스크롤 잠금이 `<style>`을 넣기 때문이다(스크립트 인라인은 허용하지 않음). 외부 스크립트·폰트·분석·오류 리포팅 SDK는 없다.
+- **CSP**: 운영 빌드의 `index.html`에 meta를 넣는다(`vite.config.ts`의 `cspPlugin`, 개발 서버에는 넣지 않음):
+  `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; require-trusted-types-for 'script'; trusted-types 'none'`
+  - 인라인 스크립트·eval·`new Function` 없음. zod의 eval 시험(`allowsEval`)은 `shared/config/zod-jitless.ts`(`z.config({ jitless: true })`)로 끈다. 이 파일은 스키마를 만드는 어떤 청크보다 먼저 실행돼야 해서 vendor 청크에 넣는다.
+  - `style-src`에 `'unsafe-inline'`이 없다. React `style` prop은 CSSOM이라 허용되고, `<style>` 요소·style 속성 문자열은 막힌다(MDN style-src). 그래서 shadcn 차트 `ChartStyle`(`<style>`)은 빈 설정으로 그리지 않고 계열 색은 `--chart-*` 토큰을 SVG에 바로 넣는다(`shared/ui/chart/chart-tone.ts`). 남는 하나: 시트(Radix Dialog)를 열 때 react-remove-scroll-bar가 넣는 스크롤 잠금 `<style>`은 막히고(위반 보고 한 번) 같은 규칙을 `index.css`의 `body[data-scroll-locked]`가 맡는다. 이 보고까지 없애려면 요청마다 nonce를 만드는 서빙(Vite `html.cspNonce` + 서버 치환)이 필요하다.
+  - Trusted Types(`require-trusted-types-for 'script'; trusted-types 'none'`): 문자열을 DOM XSS 싱크(innerHTML 등)에 넣으면 막힌다. 정책을 만들지 않는다. 운영 빌드를 헤드리스 Chrome으로 모든 화면 종류에서 돌려 위반 0건을 확인했다. 지원하지 않는 WebView는 이 지시어를 무시한다(깨지지 않음).
+  - 서버 글자(공지 본문·FAQ·알림·약관)는 React 텍스트로만 그린다. `dangerouslySetInnerHTML`·`innerHTML`·`target="_blank"`·`window.open`을 쓰지 않고, 데이터로 만든 `href`는 환경 변수(카카오 채널, 접두 검사)와 고정 `tel:`뿐이다.
+  - 외부 스크립트·폰트·분석·오류 리포팅 SDK는 없다.
 - API는 같은 출처 `/api/**`뿐이다(API 주소 환경 변수 없음). CORS 설정이 필요 없다.
+- **번들에 비밀 없음**: `VITE_*`는 번들에 그대로 들어간다(Vite 문서). 지금 `VITE_*`는 `VITE_KAKAO_CHANNEL_URL` 하나(공개 채널 주소)이고 `define`은 웹 버전뿐이다. 운영 빌드에는 dev mock(가짜 토큰)·개발 시나리오가 들어가지 않는다. 소스맵은 만들지 않는다(`build.sourcemap: false`).
 - `VITE_KAKAO_CHANNEL_URL`(전체메뉴 "카카오톡 상담")은 `https://pf.kakao.com/`으로 시작할 때만 쓴다. 일반 링크(target 없음)라 앱 WebView가 이 호스트를 외부로 열어야 한다. 비우면 행이 "준비 중" 안내가 된다.
-- **운영 서빙**: API 서버와 같은 도메인의 `/web/` 아래에 `dist/`를 둔다(`dist/index.html` = `/web/`, 자산 = `/web/assets/*`, 정적 JSON = `/web/open-source-licenses.json`). 서빙하는 쪽이 다음을 맡는다:
-  - CSP 응답 헤더(meta와 같은 값(`frame-src 'none'` 포함) + meta로는 안 되는 `frame-ancestors 'none'`). **배포 TODO**: 서빙 방식이 정해지면 반드시 넣는다(다른 사이트가 이 웹을 iframe으로 싸서 브리지를 흉내 내지 못하게)
-  - `index.html`: `Cache-Control: no-cache` (매번 재검증해 새 배포를 바로 받는다)
-  - `/web/open-source-licenses.json`(해시 없음, 배포마다 바뀜): `Cache-Control: no-cache`
-  - `/web/assets/*`(파일명에 해시): `Cache-Control: public, max-age=31536000, immutable`
-  - SPA fallback: `/web/**` 중 파일이 없는 경로는 `dist/index.html`을 돌려준다(`/web/transactions/history` 같은 딥링크). `/api/**`에는 fallback을 걸지 않는다
+- **표시와 권한**: 메뉴 배지·막힌 화면 안내·범위 고르기는 서버가 준 범위·기능 상태(`fetchAccountScope`)로 **표시만** 바꾼다. 계정 종류(토큰 userType)로 화면을 나누지 않고, 권한은 서버가 요청마다 판단한다(`useFeatureGate` 주석).
+- **운영 서빙**: API 서버와 같은 도메인의 `/web/` 아래에 `dist/`를 둔다(`dist/index.html` = `/web/`, 자산 = `/web/assets/*`, 정적 파일 = `/web/open-source-licenses.json`·`/web/favicon.svg`). 서빙하는 쪽이 다음을 맡는다:
+  - **CSP 응답 헤더**(meta와 같은 값 + meta로는 무시되는 `frame-ancestors 'none'`, CSP3 §3.3). **배포 TODO**: 서빙 방식이 정해지면 반드시 넣는다(다른 사이트가 이 웹을 iframe으로 싸서 브리지를 흉내 내지 못하게):
+    `Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; require-trusted-types-for 'script'; trusted-types 'none'; frame-ancestors 'none'`
+  - `index.html`(SPA fallback으로 돌려주는 응답 포함): `Cache-Control: no-cache`. 저장은 하되 쓸 때마다 재검증해 새 배포의 새 자산 주소를 바로 받는다(MDN Cache-Control, RFC 9111 §5.2.2.4).
+  - `/web/assets/*`(파일명에 내용 해시): `Cache-Control: public, max-age=31536000, immutable`(RFC 8246). 내용이 바뀌면 이름이 바뀌므로 다시 물을 필요가 없다. **해시 없는 파일에는 `immutable`을 걸지 않는다.**
+  - `/web/open-source-licenses.json`(해시 없음, 배포마다 내용이 바뀜): `Cache-Control: no-cache`. 짧은 TTL(`max-age=300` 등)도 가능하지만 그동안 지난 배포 목록이 보이고, 파일이 작고(약 10KB, ETag 재검증은 304) 앱 정보 화면에서만 받으므로 `no-cache`로 한다. `/web/favicon.svg`도 같다
+  - SPA fallback: `/web/**` 중 파일이 없는 경로는 `dist/index.html`을 돌려준다(`/web/transactions/history` 같은 딥링크). `/web/assets/**`와 `/api/**`에는 fallback을 걸지 않는다(없는 자산은 404: HTML을 JS로 받지 않게)
   - 권장: `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`
-- 소스맵은 운영 빌드에 넣지 않는다.
 
 ## 앱 쪽에서 구현할 것 (korpay-merchant-admin)
 
