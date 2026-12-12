@@ -103,24 +103,15 @@ function MerchantDetailView({ merchant }: { merchant: MerchantDetail }) {
   )
 }
 
-/**
- * 상태·결제 유형 두 줄(첫 카드 안). 줄마다 `DetailList`와 같은 flex-wrap: 값이 이름 옆에 다 안 들어가면 값 전체가 다음 줄
- * 오른쪽으로 내려간다. 값 칸을 좁혀 끼우면(격자 `minmax(0,1fr)`) 큰 글씨에서 "Activ / e"처럼 단어 중간이 끊겼다.
- */
+/** 상태·결제 유형 두 줄(첫 카드 안). */
 function SummaryRows({ status, paymentType }: { status: ReactNode; paymentType: ReactNode }) {
   const t = useT()
-  const rows = [
-    { label: t('merchantInfo.status'), value: status },
-    { label: t('merchantInfo.paymentType'), value: paymentType },
-  ]
   return (
-    <dl className="flex flex-col gap-3 text-base">
-      {rows.map((row) => (
-        <div key={row.label} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-          <dt className="text-muted-foreground">{row.label}</dt>
-          <dd className="ml-auto flex min-w-0 justify-end text-right font-medium">{row.value}</dd>
-        </div>
-      ))}
+    <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 text-base">
+      <dt className="text-muted-foreground">{t('merchantInfo.status')}</dt>
+      <dd className="flex justify-end text-right font-medium">{status}</dd>
+      <dt className="text-muted-foreground">{t('merchantInfo.paymentType')}</dt>
+      <dd className="text-right font-medium">{paymentType}</dd>
     </dl>
   )
 }
