@@ -10,7 +10,6 @@ import {
   type FeatureStatusCounts,
   type FeatureSummary,
   type MerchantStatus,
-  type MyFeatures,
   type PaymentTypeCode,
 } from '../model/feature-status'
 import type { AccountScope, ScopeFilter, ScopeLevel } from '../model/scope'
@@ -201,19 +200,6 @@ export function buildAccountScope(): AccountScope {
 const forbidden = () => new ApiError({ status: 403, code: 'FORBIDDEN' })
 
 /** MID 계정 전용 API. 여러 곳 시나리오에서는 서버처럼 403. */
-export function buildMyFeatures(): MyFeatures {
-  const merchants = scenarioMerchants()
-  const [only] = merchants
-  if (merchants.length !== 1 || !only) throw forbidden()
-  return {
-    merchantId: only.merchantId,
-    merchantName: only.merchantName,
-    status: merchantStatus(only),
-    paymentType: only.paymentType,
-    features: featureStatuses(only),
-  }
-}
-
 /** 그룹 계정 전용 API. 1곳 시나리오에서는 서버처럼 403. */
 export function buildFeatureSummary(): FeatureSummary {
   const merchants = scenarioMerchants()

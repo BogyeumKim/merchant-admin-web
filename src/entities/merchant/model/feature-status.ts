@@ -28,7 +28,7 @@ export type MerchantStatus = (typeof MERCHANT_STATUSES)[number]
 export type PaymentType = number
 export const PAYMENT_TYPE_CODES = [1, 2, 3, 4, 6] as const
 export type PaymentTypeCode = (typeof PAYMENT_TYPE_CODES)[number]
-export const isPaymentTypeCode = (value: number): value is PaymentTypeCode =>
+export const isPaymentTypeCode = (value: number | undefined): value is PaymentTypeCode =>
   PAYMENT_TYPE_CODES.some((code) => code === value)
 
 /** `GET /api/merchants/me/features`(MID 계정). */
@@ -36,7 +36,8 @@ export type MyFeatures = {
   merchantId: string
   merchantName?: string | undefined
   status: MerchantStatus
-  paymentType: PaymentType
+  /** 서버는 값이 없으면 필드를 뺀다. */
+  paymentType?: PaymentType | undefined
   features: Record<FeatureKey, FeatureStatus>
 }
 

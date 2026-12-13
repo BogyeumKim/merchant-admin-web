@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import { dummyResponse } from '@/shared/api'
 
+import { fetchMerchant } from './merchant-detail-api'
 import { buildSettlementInfo } from './settlement-info-dummy'
 
 /** 수수료율을 보여 주는 결제수단(순서 = 화면 순서). */
@@ -33,7 +34,13 @@ export type SettlementInfo = z.infer<typeof settlementInfoSchema>
  * TODO(서버 계약 전): 서버가 생기면 아래 한 줄을
  * `apiJson(\`/api/merchants/${encodeURIComponent(mid)}/settlement-info\`, settlementInfoSchema, { signal })`로 바꾸고
  * `settlement-info-dummy.ts`를 지운다. 범위 밖이거나 없는 MID는 404로 가정한다.
+ * 그때까지 가맹점(MID·상호·범위 확인)은 실제 가맹점 검색으로 받고, 계좌·주기·수수료만 더미다.
  */
-export function fetchSettlementInfo(mid: string, signal?: AbortSignal): Promise<SettlementInfo> {
-  return dummyResponse(settlementInfoSchema, () => buildSettlementInfo(mid), { signal })
+export async function fetchSettlementInfo(mid: string, signal?: AbortSignal): Promise<SettlementInfo> {
+  const merchant = await fetchMerchant(mid, signal)
+  return dummyResponse(
+    settlementInfoSchema,
+    () => ({ merchantId: merchant.merchantId, merchantName: merchant.merchantName, ...buildSettlementInfo(mid) }),
+    { signal },
+  )
 }

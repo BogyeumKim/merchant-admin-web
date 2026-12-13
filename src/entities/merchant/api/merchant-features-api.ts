@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { dummyResponse, isApiError } from '@/shared/api'
+import { apiJson, dummyResponse, isApiError } from '@/shared/api'
 import { getToken, getUserType } from '@/shared/auth'
 
 import {
@@ -11,7 +11,7 @@ import {
   type MyFeatures,
 } from '../model/feature-status'
 
-import { buildFeatureSummary, buildMyFeatures } from './merchant-dummy'
+import { buildFeatureSummary } from './merchant-dummy'
 
 /**
  * 모르는 상태 값(서버에 새 상태가 생긴 경우)은 화면 전체를 실패시키지 않고 `unavailable`(흐리게 + 문의 안내)로 받는다.
@@ -32,7 +32,7 @@ export const myFeaturesSchema = z.object({
   merchantName: z.string().optional(),
   status: z.enum(MERCHANT_STATUSES),
   /** 계약은 1|2|3|4|6. 새 유형이 와도 화면이 깨지지 않게 정수로 받는다(판단은 서버 몫). */
-  paymentType: z.number().int(),
+  paymentType: z.number().int().optional(),
   features: serverFeaturesSchema,
 }) satisfies z.ZodType<MyFeatures>
 
@@ -53,13 +53,11 @@ export const featureSummarySchema = z.object({
 }) satisfies z.ZodType<FeatureSummary>
 
 /**
- * 가맹점 하나의 기능 상태. 서버 계약 전 화면은 더미만 쓴다.
- * TODO(서버 계약): `GET /api/merchants/me/features`(MID 계정 전용, 다른 계정은 403 FORBIDDEN, 가맹점 없음은
- * 400 MERCHANT_NOT_FOUND)를 붙일 때 아래 한 줄을 `apiJson('/api/merchants/me/features', myFeaturesSchema, { signal })`로 바꾼다.
- * 더미는 지연 0: 메뉴 목록은 이 값 없이 그리지 않으므로(흐림·숨김이 바뀌어 보임) 빈 화면을 만들지 않는다.
+ * MID 계정의 자기 가맹점 1곳과 기능 상태: `GET /api/merchants/me/features`(MID 계정 전용, 다른 계정은 403 FORBIDDEN,
+ * 가맹점 없음은 400 MERCHANT_NOT_FOUND). 가맹점 검색(`fetchMerchants`)이 403이면 이것으로 1곳 목록을 만든다.
  */
 export function fetchMyFeatures(signal?: AbortSignal): Promise<MyFeatures> {
-  return dummyResponse(myFeaturesSchema, buildMyFeatures, { signal, delayMs: 0 })
+  return apiJson('/api/merchants/me/features', myFeaturesSchema, { signal })
 }
 
 /**
@@ -71,7 +69,7 @@ export function fetchFeatureSummary(signal?: AbortSignal): Promise<FeatureSummar
   return dummyResponse(featureSummarySchema, buildFeatureSummary, { signal, delayMs: 0 })
 }
 
-const isForbidden = (error: unknown) => isApiError(error) && error.status === 403 && error.code === 'FORBIDDEN'
+export const isForbidden = (error: unknown) => isApiError(error) && error.status === 403 && error.code === 'FORBIDDEN'
 
 const single = async (signal?: AbortSignal): Promise<AccountFeatureSource> => ({
   kind: 'single',
