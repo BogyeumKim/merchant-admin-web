@@ -48,8 +48,9 @@ export function DayGroupedList<T>({
       className={cn('flex flex-col gap-6 transition-opacity motion-reduce:transition-none', busy && 'opacity-60')}
     >
       {groups.map((group) => (
-        // data-date-key: 같은 화면의 날짜 바로가기(정산 달력)가 이 묶음으로 스크롤한다. scroll-mt는 위에 붙는 머리(56px + 여백)만큼.
-        <section key={group.dateKey} data-date-key={group.dateKey} className="flex scroll-mt-16 flex-col gap-2">
+        // data-date-key: 같은 화면의 날짜 바로가기(정산 달력)가 이 묶음으로 스크롤한다. 위에 붙는 바 높이는 `html`의
+        // scroll-padding-top(`--page-header-height`)이 이미 비우므로 scroll-mt는 여백(8)만.
+        <section key={group.dateKey} data-date-key={group.dateKey} className="flex scroll-mt-2 flex-col gap-2">
           <DateGroupHeader dateKey={group.dateKey} summary={daySummary?.(group.dateKey)} />
           <Card padding="list">
             <RowList inset={inset}>

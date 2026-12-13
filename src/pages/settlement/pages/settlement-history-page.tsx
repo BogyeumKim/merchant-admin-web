@@ -104,9 +104,10 @@ export function SettlementHistoryPage() {
   return (
     <Page>
       <PageHeader title={t(KIND.title)} backTo="/settlement" />
-      {/* 날짜를 누르면 그 묶음으로 스크롤한다: 위에 붙은 바(잰 높이 `--page-header-height`, 기본 56)·상태 탭 줄(탭 + 아래 여백 12)·여백(12)만큼 띄워
-          머리가 가려지지 않게. 상태 탭 높이는 글자를 따라 커진다(위아래 여백 16 + 밑줄 2 + 본문 한 줄, 최소 44): 200%면 66이라 고정값으로는 머리가 가렸다. */}
-      <PageContent className="[&_[data-date-key]]:scroll-mt-[calc(var(--page-header-height,56px)+24px+max(44px,18px+var(--text-base--line-height)))]">
+      {/* 날짜를 누르면 그 묶음으로 스크롤한다: 상태 탭 줄(탭 + 아래 여백 12)·여백(12)만큼 띄워 머리가 가려지지 않게. 위에 붙은 바 높이는
+          `html`의 scroll-padding-top(`--page-header-height`)이 따로 비운다. 상태 탭 높이는 글자를 따라 커진다(위아래 여백 16 + 밑줄 2 + 본문 한 줄,
+          최소 44): 200%면 66이라 고정값으로는 머리가 가렸다. */}
+      <PageContent className="[&_[data-date-key]]:scroll-mt-[calc(24px+max(44px,18px+var(--text-base--line-height)))]">
         {/* 첫 로딩: 달·달력·탭·목록은 처음부터 실제 틀로 그리고(값 자리만 자리표시) 보류 안내 자리는 비워 둔다.
             보류는 드문 일이라 흔한 경우(보류 없음·못 받음)가 움직이지 않게 한다: 응답 전에 안내 크기 자리를 잡아 두면 보류가 없을 때
             그 자리가 거둬지며 아래가 통째로 올라갔다(Android 실기기 1.0배 117px, 2.0배 151px). 보류가 있을 때만 안내가 들어오며 아래를 민다.

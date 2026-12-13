@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { NavigationType, Outlet, ScrollRestoration, useLocation, useNavigationType } from 'react-router'
 
 import { UnavailableSheetHost } from '@/entities/menu'
@@ -8,6 +8,7 @@ import { cn } from '@/shared/lib/utils'
 
 import { scrollKeyOf } from './scroll-key'
 import { useBridgeNavigation } from './use-bridge-navigation'
+import { useScreenFocus } from './use-screen-focus'
 
 /** 이동 종류별 들어오는 화면의 효과. REPLACE와 브라우저가 이미 효과를 보여 준 뒤로가기(iOS 스와이프)는 움직이지 않는다. */
 function pageAnimation(navigationType: NavigationType): string {
@@ -23,6 +24,7 @@ function pageAnimation(navigationType: NavigationType): string {
  * 화면은 히스토리 항목이 아니라 `screenKeyOf` 단위로 새로 그린다: 넓은 창의 목록·상세 묶음은 주소가 바뀌어도 한 화면이라
  * 목록을 다시 마운트하지 않고 전체가 미끄러지지도 않는다(상세 칸만 바뀐다, `ListDetailLayout`).
  * 효과는 주소와 화면이 함께 바뀐 이동에만 준다. 접기·펼치기·회전으로 배치만 바뀌면(주소 그대로) 움직이지 않는다.
+ * 이동한 뒤 포커스는 새 화면 제목(뒤로가기면 보던 행)으로 옮긴다(`useScreenFocus`).
  * 스크롤 위치는 `ScrollRestoration`이 화면·배치별로 되돌린다(`scrollKeyOf`). 넓은 창 목록·상세에서 상세를 바꾸거나 닫아도
  * 목록(창 스크롤)이 제자리에 있다. 이동 없이 배치만 바뀌어 다른 화면이 되면 맨 위에서 시작한다.
  */
@@ -50,6 +52,9 @@ export function RootLayout() {
     if (shown.layoutOnly) window.scrollTo(0, 0)
   }, [shown])
 
+  const screen = useRef<HTMLDivElement>(null)
+  useScreenFocus(screen, screenKey)
+
   return (
     <>
       {/*
@@ -59,7 +64,7 @@ export function RootLayout() {
         (헤더·검색칸·하단 버튼)를 깨므로 clip을 쓴다.
       */}
       <div className="overflow-x-clip">
-        <div key={screenKey} className={cn('min-h-dvh', shown.animation)}>
+        <div key={screenKey} ref={screen} className={cn('min-h-dvh', shown.animation)}>
           <Outlet />
         </div>
       </div>

@@ -245,8 +245,11 @@ export function ListDetailLayout({ children, defaultDetail }: { children: ReactN
     <main className="mx-auto grid w-full max-w-5xl grid-cols-[min(calc(22rem+2*var(--gutter)),50%)_minmax(0,1fr)] items-start">
       <div className="min-w-0">{list}</div>
       {/* 주소마다 칸을 새로 그려 상세 스크롤을 맨 위에서 시작한다. */}
+      {/* `data-open`: 주소로 연 항목이 있다. 이동 뒤 포커스가 이 칸 제목으로 간다(`useScreenFocus`). */}
       <section
         key={location.pathname}
+        data-slot="detail-pane"
+        data-open={detail !== null || undefined}
         aria-label={t('listDetail.detailPane')}
         className="sticky top-0 h-dvh min-w-0 animate-pane-enter overflow-y-auto overscroll-contain border-l border-border"
       >

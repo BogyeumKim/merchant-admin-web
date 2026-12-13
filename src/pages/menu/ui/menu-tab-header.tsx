@@ -61,7 +61,7 @@ export function MenuTabHeader({ onOpenSettings }: { onOpenSettings: () => void }
           </span>
         </div>
       </nav>
-      <h1 className="min-w-0 px-1 text-2xl font-bold tracking-tight">
+      <h1 tabIndex={-1} className="min-w-0 px-1 text-2xl font-bold tracking-tight outline-none">
         <AccountName />
       </h1>
     </header>

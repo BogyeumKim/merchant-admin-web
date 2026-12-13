@@ -59,6 +59,7 @@ type PageHeaderProps = {
  * 상세: 위에 붙는 헤더. [뒤로] 가운데 제목(17) [trailing]. 네이티브 내비게이션 바처럼 바탕은 canvas와 같고
  * 제목은 양쪽 칸 너비를 같게 잡아 정확히 가운데 둔다. 바가 좁으면(큰 글씨) 제목을 왼쪽 정렬해 한 줄 폭을 넓힌다.
  * 긴 제목은 기본 글자 흐름대로 줄바꿈한다(줄 수 제한·말줄임 없음).
+ * 제목(`h1`)은 `tabIndex=-1`: 화면을 옮긴 뒤 포커스가 여기로 온다(`useScreenFocus`). 탭 순서에는 들지 않고, 누르는 것이 아니라 링을 그리지 않는다.
  * 뒤로 몇 칸 가는지는 칸이 정한다(`usePaneBackSteps`): 보통 1, 넓은 창 목록 칸은 상세를 연 만큼 더, 상세 칸은 항목 첫 화면이면 버튼 없음(칸 안에서 더 들어간 화면은 1).
  */
 export function PageHeader({ title, backTo, trailing }: PageHeaderProps) {
@@ -91,7 +92,10 @@ export function PageHeader({ title, backTo, trailing }: PageHeaderProps) {
            * 제목은 가장 긴 낱말 폭(min-content)보다 줄지 않는다: 더 줄면 "Notifications" 같은 한 낱말 제목이 오른쪽 버튼 위로 넘쳐 겹친다.
            * 자리가 모자라면 오른쪽 버튼이 다음 줄로 내려간다(flex-wrap).
            */}
-          <h1 className="flex min-h-11 min-w-min flex-1 items-center px-1 text-3xl font-bold tracking-tight">
+          <h1
+            tabIndex={-1}
+            className="flex min-h-11 min-w-min flex-1 items-center px-1 text-3xl font-bold tracking-tight outline-none"
+          >
             {title}
           </h1>
           {trailing}
@@ -106,7 +110,10 @@ export function PageHeader({ title, backTo, trailing }: PageHeaderProps) {
     <header ref={shareHeight} className="@container sticky top-0 z-10 bg-background">
       <div className="grid min-h-14 grid-cols-[minmax(44px,1fr)_minmax(0,auto)_minmax(44px,1fr)] items-center gap-2 px-2 py-1 @max-[calc(12rem+120px)]:grid-cols-[auto_minmax(0,1fr)_auto]">
         {backButton}
-        <h1 className="text-center text-lg font-semibold @max-[calc(12rem+120px)]:px-1 @max-[calc(12rem+120px)]:text-left">
+        <h1
+          tabIndex={-1}
+          className="text-center text-lg font-semibold outline-none @max-[calc(12rem+120px)]:px-1 @max-[calc(12rem+120px)]:text-left"
+        >
           {title}
         </h1>
         <div className="flex justify-self-end">{trailing}</div>
@@ -123,20 +130,25 @@ export function PageHeader({ title, backTo, trailing }: PageHeaderProps) {
 export const BELOW_PAGE_HEADER_CLASS = 'top-[var(--page-header-height,56px)]'
 
 /**
- * 붙는 바의 높이를 화면 틀(`Page`, 바의 부모)에 CSS 변수로 둔다. 넓은 창 두 칸이면 칸마다 화면 틀이 따로라 칸끼리 섞이지 않는다.
+ * 붙는 바의 높이를 화면 틀(`Page`, 바의 부모)에 CSS 변수로 둔다(창 스크롤 바면 문서 루트에도). 넓은 창 두 칸이면 칸마다 화면 틀이 따로라 칸끼리 섞이지 않는다.
  * 높이는 글씨 크기·창 폭·제목 길이로 바뀌므로 잰다(하단 버튼 바의 가린 높이와 같은 방식). 바가 사라지면 지운다.
  */
 function useShareHeaderHeight() {
   return useCallback((header: HTMLElement | null) => {
     const page = header?.parentElement
     if (!header || !page) return
+    // 창 스크롤에 붙는 바면 문서 루트에도 둔다: `html`의 `scroll-padding-top`이 이 높이만큼 비워 Tab으로 옮긴 포커스가
+    // 바 뒤에 가려지지 않는다. 넓은 창 상세 칸의 바는 칸 안 스크롤에 붙으므로 창 스크롤 여백에 넣지 않는다.
+    const targets = header.closest('[data-slot="detail-pane"]') ? [page] : [page, document.documentElement]
     const observer = new ResizeObserver(() => {
-      page.style.setProperty('--page-header-height', `${Math.ceil(header.offsetHeight)}px`)
+      for (const target of targets) {
+        target.style.setProperty('--page-header-height', `${Math.ceil(header.offsetHeight)}px`)
+      }
     })
     observer.observe(header)
     return () => {
       observer.disconnect()
-      page.style.removeProperty('--page-header-height')
+      for (const target of targets) target.style.removeProperty('--page-header-height')
     }
   }, [])
 }
