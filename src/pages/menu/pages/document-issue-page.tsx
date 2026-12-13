@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { CircleCheck, SearchX } from 'lucide-react'
 import { useNavigate, useParams } from 'react-router'
 
@@ -49,6 +49,17 @@ export function DocumentIssuePage() {
 function DocumentIssue({ initialType }: { initialType: DocumentType }) {
   const t = useT()
   const mutation = useIssueDocument()
+  // 연타로 발급 요청이 두 번 가지 않게 하는 잠금. `mutation.isPending`은 다음 렌더에야 바뀌어 같은 틱의 두 번째 누름을 막지 못한다.
+  const issuingRef = useRef(false)
+  const issue = (input: IssueDocumentInput) => {
+    if (issuingRef.current) return
+    issuingRef.current = true
+    mutation.mutate(input, {
+      onSettled: () => {
+        issuingRef.current = false
+      },
+    })
+  }
 
   return (
     <Page>
@@ -56,12 +67,7 @@ function DocumentIssue({ initialType }: { initialType: DocumentType }) {
       {mutation.data ? (
         <IssuedView document={mutation.data} />
       ) : (
-        <IssueForm
-          initialType={initialType}
-          pending={mutation.isPending}
-          failed={mutation.isError}
-          onSubmit={(input) => mutation.mutate(input)}
-        />
+        <IssueForm initialType={initialType} pending={mutation.isPending} failed={mutation.isError} onSubmit={issue} />
       )}
     </Page>
   )
