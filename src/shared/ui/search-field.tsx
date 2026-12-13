@@ -49,6 +49,12 @@ export function SearchField({ value, onValueChange, label, placeholder, clearLab
             event.preventDefault()
             onValueChange('')
           }
+          // 입력하는 대로 걸러지므로 키보드의 [검색](Enter)은 할 일이 없다: 결과를 가리는 키보드를 내린다.
+          // 한글 조합 중 Enter는 글자 확정이므로 내리지 않는다.
+          if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+            event.preventDefault()
+            event.currentTarget.blur()
+          }
         }}
         className="h-auto py-3 text-base md:text-base [&::-webkit-search-cancel-button]:appearance-none"
       />
