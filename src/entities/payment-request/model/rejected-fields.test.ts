@@ -21,6 +21,16 @@ describe('paymentRequestRejectedFields', () => {
     expect(paymentRequestRejectedFields(badRequest({ fieldErrors: 'oops' }))).toEqual([])
   })
 
+  it('서버 응답 예시(서버 main d106b7c)의 data를 읽는다', () => {
+    const phone = badRequest({
+      fieldErrors: [{ field: 'customerPhone', reason: '휴대전화 번호 형식이 올바르지 않습니다' }],
+    })
+    expect(paymentRequestRejectedFields(phone)).toEqual(['customerPhone'])
+    // 웹에 칸이 없는 필드(channel·merchantId)만 짚으면 빈 배열: 시트 안 "입력한 내용을 다시 확인해 주세요"로 안내한다.
+    const merchant = badRequest({ fieldErrors: [{ field: 'merchantId', reason: 'x' }] })
+    expect(paymentRequestRejectedFields(merchant)).toEqual([])
+  })
+
   it('BAD_REQUEST가 아니면 빈 배열', () => {
     const error = { code: 'MERCHANT_NOT_FOUND' as const, extras: { fieldErrors: [{ field: 'amount' }] } }
     expect(paymentRequestRejectedFields(error)).toEqual([])
