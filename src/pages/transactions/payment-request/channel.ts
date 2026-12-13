@@ -14,6 +14,8 @@ export const CHANNEL_CONFIG: Record<
     historyTitleKey: MessageKey
     sendKey: MessageKey
     channelLabelKey: MessageKey
+    /** 고객이 받을 메시지 미리보기 카드를 폼에 둘지(지금은 카카오톡만). 채널 차이를 폼이 채널 이름으로 직접 가르지 않게 여기 둔다. */
+    messagePreview: boolean
   }
 > = {
   sms: {
@@ -22,6 +24,7 @@ export const CHANNEL_CONFIG: Record<
     historyTitleKey: 'menu.smsHistory',
     sendKey: 'paylink.form.send.sms',
     channelLabelKey: 'paylink.channel.sms',
+    messagePreview: false,
   },
   kakao: {
     feature: 'kakaoRequest',
@@ -29,6 +32,7 @@ export const CHANNEL_CONFIG: Record<
     historyTitleKey: 'menu.kakaoHistory',
     sendKey: 'paylink.form.send.kakao',
     channelLabelKey: 'paylink.channel.kakao',
+    messagePreview: true,
   },
 }
 

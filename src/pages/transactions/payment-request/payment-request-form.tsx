@@ -1,6 +1,7 @@
-import { useMemo, useState, type KeyboardEvent } from 'react'
+import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Controller, useForm, useWatch } from 'react-hook-form'
+import { NumberFormatBase } from 'react-number-format'
 import { z } from 'zod'
 
 import { merchantDisplayName, type MerchantListItem } from '@/entities/merchant'
@@ -24,7 +25,7 @@ import { Button } from '@/shared/ui/button'
 import { Section } from '@/shared/ui/card'
 import { PageContent } from '@/shared/ui/page'
 import { KeyboardScrollSpace } from '@/shared/ui/keyboard-scroll-space'
-import { TextField } from '@/shared/ui/text-field'
+import { TextField, type TextFieldProps } from '@/shared/ui/text-field'
 
 import { CHANNEL_CONFIG } from './channel'
 import { ConfirmSendSheet } from './confirm-send-sheet'
@@ -136,6 +137,8 @@ export function PaymentRequestForm({
   })
   const [confirmOpen, setConfirmOpen] = useState(false)
 
+  // 연타로 같은 요청이 두 번 가지 않게 하는 잠금. `send.isPending`은 다음 렌더에야 바뀌어 같은 틱의 두 번째 누름을 막지 못한다.
+  const sendingRef = useRef(false)
   // 보내기 실패는 시트 안내용으로 이 상태에만 둔다. mutation은 끝나는 즉시 reset해 성명·번호(variables)를 남기지 않는다.
   const [sendError, setSendError] = useState<ApiError | null>(null)
   const send = useSendPaymentRequest({
@@ -177,7 +180,8 @@ export function PaymentRequestForm({
 
   const confirmSend = () => {
     const values = getValues()
-    if (send.isPending || values.amount === null) return
+    if (sendingRef.current || values.amount === null) return
+    sendingRef.current = true
     setSendError(null)
     send.mutate(
       {
@@ -189,7 +193,12 @@ export function PaymentRequestForm({
         customerPhone: toPhoneDigits(values.customerPhone),
       },
       // 성공·실패 모두 관찰자 상태의 variables(성명·번호 원문)를 바로 비운다(gcTime 0과 함께, 훅 주석 참고).
-      { onSettled: () => send.reset() },
+      {
+        onSettled: () => {
+          sendingRef.current = false
+          send.reset()
+        },
+      },
     )
   }
 
@@ -218,6 +227,7 @@ export function PaymentRequestForm({
                   error={errors.amount?.message}
                   onValueChange={field.onChange}
                   onBlur={field.onBlur}
+                  enterKeyHint="next"
                 />
               )}
             />
@@ -250,8 +260,11 @@ export function PaymentRequestForm({
                 control={control}
                 name="customerPhone"
                 render={({ field }) => (
-                  <TextField
-                    ref={field.ref}
+                  // 자동 하이픈은 `NumberFormatBase`가 넣고 빼며 커서 자리를 지킨다(가운데 숫자를 고쳐도 커서가 끝으로 튀지 않음).
+                  // 하이픈 자리가 번호 길이에 따라 바뀌어(010 3-4-4, 01X 10자리 3-3-4) 고정 틀(`PatternFormat`)로는 그릴 수 없다.
+                  // 값은 하이픈 포함 표시 문자열 그대로 폼에 두고 검사·전송 때 `toPhoneDigits`로 숫자만 쓴다(+82 붙여넣기도 여기서 바뀐다).
+                  <NumberFormatBase<TextFieldProps>
+                    getInputRef={field.ref}
                     name={field.name}
                     label={t('paylink.form.customerPhone')}
                     type="tel"
@@ -261,16 +274,19 @@ export function PaymentRequestForm({
                     placeholder="010-0000-0000"
                     hint={t('paylink.form.phoneHint')}
                     value={field.value}
+                    format={formatPhoneInput}
+                    removeFormatting={toPhoneDigits}
+                    onValueChange={({ formattedValue }) => field.onChange(formattedValue)}
                     error={errors.customerPhone?.message}
-                    onChange={(event) => field.onChange(formatPhoneInput(event.target.value))}
                     onBlur={field.onBlur}
+                    customInput={TextField}
                   />
                 )}
               />
             </div>
           </Section>
 
-          {channel === 'kakao' && (
+          {config.messagePreview && (
             <Section title={t('paylink.preview.title')}>
               <KakaoPreviewCard productName={productName.trim()} amount={amount} customerName={customerName.trim()} />
             </Section>
