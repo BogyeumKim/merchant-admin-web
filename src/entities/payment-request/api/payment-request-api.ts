@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import type { ScopeFilter } from '@/entities/merchant'
 import {
+  apiJson,
   cursorPageWithTotalSchema,
   dummyResponse,
   type CursorPageParams,
@@ -9,7 +10,7 @@ import {
   type SortOrder,
 } from '@/shared/api'
 
-import { buildPaymentRequestDetail, buildPaymentRequestPage, buildSentPaymentRequest } from './payment-request-dummy'
+import { buildPaymentRequestDetail, buildPaymentRequestPage } from './payment-request-dummy'
 
 /**
  * 결제 요청(문자·카카오톡 결제 링크). 두 채널은 같은 도메인이고 `channel`만 다르다.
@@ -137,12 +138,13 @@ export const sentPaymentRequestSchema = z.object({
 export type SentPaymentRequest = z.infer<typeof sentPaymentRequestSchema>
 
 /**
- * 결제 링크를 보낸다. 경로: 웹 → 기존 API 서버(`/api`, 같은 출처) → 결제 서버(서버 간 호출). 웹은 결제 서버를 직접 부르지 않는다.
- * 서버가 가맹점 범위·기능 사용 여부를 다시 검증하므로 400 `MERCHANT_NOT_FOUND`·`MERCHANT_FEATURE_UNAVAILABLE`이 올 수 있다
- * (확인 시트가 문구로 안내). 지금은 더미라 실제 호출하지 않는다. 실제 호출은 아래 한 줄로 바꾼다:
- *   `apiJson('/api/payment-requests', sentPaymentRequestSchema, { method: 'POST', body: input, signal })`
- * TODO: 경로·요청/응답 필드·오류 코드는 결제 서버 계약이 정해지면 확정한다(docs/pending-decisions.md "결제 서버 API 계약").
+ * 결제 링크를 보낸다(실제 서버 호출, 서버 결제 요청 샘플 API). 경로: 웹 → 기존 API 서버(`/api`, 같은 출처) → 결제 서버(서버 간 호출).
+ * 200이면 보낸 것으로 본다(사용자 결정 2026-12-13, 멱등 키·횟수 제한 없음). 서버가 다시 검증한다:
+ * - 400 `MERCHANT_NOT_FOUND`: 범위 밖·없는 가맹점. 400 `MERCHANT_FEATURE_UNAVAILABLE`: 채널 기능을 쓸 수 없음.
+ * - 400 `BAD_REQUEST`: 입력 검증 실패. `data.fieldErrors`가 있으면 칸별(`paymentRequestRejectedFields`).
+ *   웹 검증(길이·금액·번호)을 통과한 뒤에도 올 수 있는 것은 주로 상품명·성명의 링크(URL)·제어 문자 거절이다.
+ * 목록·상세는 아직 더미다.
  */
 export function sendPaymentRequest(input: SendPaymentRequestInput, signal?: AbortSignal): Promise<SentPaymentRequest> {
-  return dummyResponse(sentPaymentRequestSchema, () => buildSentPaymentRequest(input), { signal, delayMs: 800 })
+  return apiJson('/api/payment-requests', sentPaymentRequestSchema, { method: 'POST', body: input, signal })
 }

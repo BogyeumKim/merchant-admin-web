@@ -22,6 +22,8 @@ export const ERROR_CODES = [
   'NOTIFICATION_NOT_FOUND',
   // 공지 상세(400): 없거나 지금 보이지 않는 공지(서버 main 7888f41). 화면은 "찾을 수 없어요".
   'NOTICE_NOT_FOUND',
+  // 공통 입력 오류(400). 결제 요청은 `data.fieldErrors`([{ field, reason }])로 어느 칸인지 알려 준다(서버 결제 요청 샘플 API).
+  'BAD_REQUEST',
 ] as const
 
 export type ErrorCode = (typeof ERROR_CODES)[number]
@@ -31,7 +33,6 @@ const isErrorCode = (value: unknown): value is ErrorCode => ERROR_CODES.some((co
 /** 우리 코드 중 하나와 의미가 같은 서버 코드(토큰 없는 401은 만료된 세션). */
 const SERVER_CODE_ALIASES: Record<string, ErrorCode> = {
   UNAUTHORIZED: 'TOKEN_EXPIRED',
-  BAD_REQUEST: 'UNKNOWN',
   INTERNAL_ERROR: 'UNKNOWN',
 }
 

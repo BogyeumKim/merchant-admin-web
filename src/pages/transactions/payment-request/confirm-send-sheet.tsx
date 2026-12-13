@@ -21,6 +21,8 @@ import { CHANNEL_CONFIG } from './channel'
 const SEND_ERROR_BODY: Partial<Record<ApiError['code'], MessageKey>> = {
   MERCHANT_NOT_FOUND: 'error.MERCHANT_NOT_FOUND',
   MERCHANT_FEATURE_UNAVAILABLE: 'error.MERCHANT_FEATURE_UNAVAILABLE',
+  // 칸을 짚지 않은 입력 오류(칸을 짚으면 폼이 시트를 닫고 그 칸에 알린다).
+  BAD_REQUEST: 'paylink.error.badRequest',
 }
 
 type ConfirmSendSheetProps = {

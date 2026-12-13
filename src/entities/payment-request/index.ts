@@ -12,6 +12,7 @@ export {
   type SendPaymentRequestInput,
   type SentPaymentRequest,
 } from './api/payment-request-api'
+export { paymentRequestRejectedFields, type PaymentRequestField } from './model/rejected-fields'
 export { formatPhoneInput, isValidMobilePhone, maskPhone, toPhoneDigits } from './model/phone'
 export { useSendPaymentRequest } from './mutations/use-send-payment-request'
 export { PAYMENT_REQUEST_QUERY_KEYS } from './queries/query-keys'

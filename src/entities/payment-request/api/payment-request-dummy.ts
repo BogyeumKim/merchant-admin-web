@@ -16,7 +16,6 @@ import type {
   PaymentRequestChannel,
   PaymentRequestDetail,
   PaymentRequestFilters,
-  SendPaymentRequestInput,
 } from './payment-request-api'
 
 /**
@@ -102,18 +101,7 @@ function seeded(channel: PaymentRequestChannel): PaymentRequestDetail[] {
   return seededCache.rows[channel]
 }
 
-/** 이 세션에서 보낸 요청(메모리에만, 새로고침하면 사라진다). 성명·번호 원문은 남기지 않고 가린 값만 둔다. */
-const sentInSession: Record<PaymentRequestChannel, PaymentRequestDetail[]> = { sms: [], kakao: [] }
-
-const allRows = (channel: PaymentRequestChannel) => [...sentInSession[channel], ...seeded(channel)]
-
-/** 서버가 할 마스킹 흉내: 첫 글자와 (3자 이상이면) 끝 글자만 남긴다. 홍길동 → 홍*동, 홍길 → 홍*. */
-function maskName(name: string): string {
-  const chars = Array.from(name)
-  if (chars.length <= 1) return '*'
-  if (chars.length === 2) return `${chars[0] ?? ''}*`
-  return `${chars[0] ?? ''}${'*'.repeat(chars.length - 2)}${chars.at(-1) ?? ''}`
-}
+const allRows = (channel: PaymentRequestChannel) => seeded(channel)
 
 /**
  * 더미 행이 속한 가맹점(범위 거르기용). 응답 타입에는 가맹점이 없어서 행 순서로 정해 둔다(거래 더미처럼 앞 30곳에 나눔).
@@ -153,28 +141,4 @@ export function buildPaymentRequestDetail(channel: PaymentRequestChannel, id: st
   const row = allRows(channel).find((entry) => entry.id === id)
   if (!row) throw new ApiError({ status: 404, code: 'UNKNOWN' })
   return row
-}
-
-/** 더미 실패: 끝 4자리가 0000인 번호로 보내면 서버 오류를 낸다(오류 안내 화면 확인용). */
-export function buildSentPaymentRequest(input: SendPaymentRequestInput) {
-  if (input.customerPhone.endsWith('0000')) throw new ApiError({ status: 500, code: 'UNKNOWN' })
-
-  const sentMs = Date.now()
-  const id = `${input.channel}-s${String(sentInSession[input.channel].length + 1)}`
-  sentInSession[input.channel].unshift({
-    id,
-    channel: input.channel,
-    linkStatus: 'sent',
-    productName: input.productName,
-    amount: input.amount,
-    maskedCustomerName: maskName(input.customerName),
-    maskedPhone: `${input.customerPhone.slice(0, 3)}-****-${input.customerPhone.slice(-4)}`,
-    sentAt: iso(sentMs),
-    delivery: { status: 'delivered', failureReason: null },
-    // 결제 서버가 만료 시각을 줄지 미정이라 더미에서도 비운다.
-    expiresAt: null,
-    canceledAt: null,
-    payment: null,
-  })
-  return { id, sentAt: iso(sentMs) }
 }

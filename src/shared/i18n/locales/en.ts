@@ -746,6 +746,8 @@ export const en = {
   'paylink.error.amountRequired': 'Enter an amount.',
   'paylink.error.amountMin': 'You can request {amount} or more.',
   'paylink.error.productNameTooLong': 'Product name can be up to {max} characters.',
+  'paylink.error.rejected': 'This can’t be sent. Remove links or special characters.',
+  'paylink.error.badRequest': 'Check what you entered and try again.',
   'paylink.error.amountMax': 'You can request up to {amount}.',
   'paylink.error.productRequired': 'Enter a product name.',
   'paylink.error.customerNameRequired': 'Enter the customer’s name.',

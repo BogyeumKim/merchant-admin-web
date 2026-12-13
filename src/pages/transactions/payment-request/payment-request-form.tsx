@@ -10,6 +10,7 @@ import {
   isValidMobilePhone,
   maskPhone,
   PAYMENT_REQUEST_LIMITS,
+  paymentRequestRejectedFields,
   toPhoneDigits,
   useSendPaymentRequest,
   type PaymentRequestChannel,
@@ -131,7 +132,7 @@ export function PaymentRequestForm({
   // onSubmit: 칸을 거쳐 가기만 해도(금액 → 상품명) 오류가 뜨지 않게 [보내기] 전에는 검사하지 않는다(2026-12-07 기기 점검).
   // 제출을 한 번 시도한 뒤에는 입력할 때마다 다시 검사한다(reValidateMode onChange, 고치면 바로 지워짐).
   // 값은 RHF 메모리(control)에만 있다. 개인정보라 저장소·URL·로그·브리지에 싣지 않는다.
-  const { control, register, handleSubmit, getValues, setFocus, formState } = useForm<FormValues>({
+  const { control, register, handleSubmit, getValues, setError, setFocus, formState } = useForm<FormValues>({
     mode: 'onSubmit',
     reValidateMode: 'onChange',
     resolver: zodResolver(schema),
@@ -166,7 +167,18 @@ export function PaymentRequestForm({
         maskedPhone: maskPhone(toPhoneDigits(values.customerPhone)),
       })
     },
-    onError: setSendError,
+    onError: (error) => {
+      // 서버가 칸을 짚어 거절하면(주로 상품명·성명의 링크·제어 문자) 시트를 닫고 그 칸에 알린다. 그 밖은 시트 안에서 안내.
+      const rejected = paymentRequestRejectedFields(error)
+      const [first] = rejected
+      if (first === undefined) {
+        setSendError(error)
+        return
+      }
+      setConfirmOpen(false)
+      for (const field of rejected) setError(field, { message: t('paylink.error.rejected') })
+      setFocus(first)
+    },
   })
 
   const submit = handleSubmit(
