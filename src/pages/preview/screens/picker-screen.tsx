@@ -4,10 +4,10 @@ import { Link, useSearchParams } from 'react-router'
 
 import { tryAcquireNavigation } from '@/shared/lib/navigation-lock'
 import { HeroAmountField } from '@/shared/ui/amount-field'
-import { BottomActionBar } from '@/shared/ui/bottom-action-bar'
 import { Button } from '@/shared/ui/button'
 import { Card, Section } from '@/shared/ui/card'
 import { IconBadge } from '@/shared/ui/icon-badge'
+import { KeyboardScrollSpace } from '@/shared/ui/keyboard-scroll-space'
 import { Notice } from '@/shared/ui/notice'
 import { PageContent, PageHeader } from '@/shared/ui/page'
 import { TextField } from '@/shared/ui/text-field'
@@ -135,7 +135,7 @@ function RequestForm({ title, sendLabel, merchant, changeTo, backTo }: RequestFo
   return (
     <>
       <PageHeader title={title} backTo={backTo} />
-      {/* 포커스된 칸이 위에 붙는 헤더에 가리지 않게 한다(하단 버튼 몫은 `BottomActionBar`가 문서 스크롤 여백으로 둔다). */}
+      {/* 포커스된 칸이 위에 붙는 헤더에 가리지 않게 한다. */}
       <PageContent className="[&_input]:scroll-mt-20">
         {/* 큰 글씨로 좁아지면 아이콘을 숨기고 [바꾸기]를 아래 줄로 내린다(상호가 한 글자씩 꺾이지 않게). */}
         <Card padding="none" className="@container flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-4">
@@ -179,7 +179,7 @@ function RequestForm({ title, sendLabel, merchant, changeTo, backTo }: RequestFo
               type="tel"
               inputMode="tel"
               autoComplete="off"
-              hint="숫자만 입력해요. 이 번호로 결제 링크를 보내요."
+              hint="이 번호로 결제 링크를 보내요."
             />
           </div>
         </Section>
@@ -189,13 +189,13 @@ function RequestForm({ title, sendLabel, merchant, changeTo, backTo }: RequestFo
             실제 화면에서는 입력을 확인한 뒤 고객에게 결제 링크를 보내요.
           </Notice>
         )}
-      </PageContent>
 
-      <BottomActionBar liftAboveKeyboard>
+        {/* 실제 결제 요청 폼과 같이 긴 입력 폼의 주 버튼은 내용 끝 흐름에 두고 키보드 대응은 KeyboardScrollSpace(AGENTS.md). */}
         <Button size="lg" className="w-full" onClick={() => setTried(true)}>
           {sendLabel}
         </Button>
-      </BottomActionBar>
+      </PageContent>
+      <KeyboardScrollSpace />
     </>
   )
 }

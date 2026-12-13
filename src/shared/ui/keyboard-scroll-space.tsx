@@ -8,7 +8,7 @@ import { useKeyboardInset } from '@/shared/lib/use-keyboard-inset'
  * - 포커스한 칸(이 요소의 부모 안)이 키보드 위 보이는 영역 안에 있게 문서를 스크롤한다(`useKeepFocusedFieldVisible`).
  * - iOS가 WebView를 줄이지 않고 키보드로 덮기만 하면 문서 높이가 그대로라 아래 칸까지 스크롤할 길이가 모자라므로,
  *   덮인 높이(`covered`, 스크롤 위치와 무관)만큼 빈 자리를 둔다. 키보드가 닫히면 자리도 없어진다.
- * 하단 고정 바가 있는 화면은 `<BottomActionBar liftAboveKeyboard>`가 같은 일을 하므로 이것을 두지 않는다.
+ * 하단 고정 바(`BottomActionBar`)는 짧은 결과·완료 화면에만 쓰므로 키보드를 지켜보는 곳은 이것과 바텀시트뿐이다.
  */
 export function KeyboardScrollSpace() {
   const { keyboardOpen, lift, covered } = useKeyboardInset()

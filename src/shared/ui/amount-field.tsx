@@ -7,7 +7,7 @@ import { formatNumber } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
 import { useLocale } from '@/shared/model/prefs-store'
 
-import { FilledTextField, TextField, type TextFieldProps } from './text-field'
+import { FilledTextField, type TextFieldProps } from './text-field'
 
 type AmountValueProps = {
   /** 원 단위 정수. 비어 있으면 `null`. */
@@ -21,7 +21,7 @@ type AmountFieldProps = Omit<TextFieldProps, 'value' | 'defaultValue' | 'onChang
   AmountValueProps
 
 /**
- * 금액 입력 규칙(세 입력 모양이 같이 쓴다). `react-number-format`의 `NumericFormat`이 쉼표를 넣고 빼면서 커서 자리를
+ * 금액 입력 규칙(두 입력 모양이 같이 쓴다). `react-number-format`의 `NumericFormat`이 쉼표를 넣고 빼면서 커서 자리를
  * 지켜 준다(중간에 넣기·지우기, "1,234원" 같은 붙여넣기). 정수만(소수점 없음), 음수 없음, 상한(`max`)을 넘는 입력은 받지 않는다.
  * 천 단위 구분은 한국어·영어 모두 쉼표다. 숫자 키패드(`inputMode="numeric"`).
  */
@@ -44,21 +44,13 @@ function amountFormatProps({ value, onValueChange, max = Number.MAX_SAFE_INTEGER
  * 단위("원")는 `unit`으로 받아 칸 오른쪽 고정 글자(`suffix`)로 옮긴다.
  */
 type UnitFieldProps = Omit<TextFieldProps, 'suffix'> & { unit: string }
-const UnitTextField = ({ unit, ...props }: UnitFieldProps) => <TextField {...props} suffix={unit} />
 const UnitFilledTextField = ({ unit, ...props }: UnitFieldProps) => <FilledTextField {...props} suffix={unit} />
 
 /**
+ * 금액 입력(채움형 `FilledTextField`). 필터 시트의 [최소 ~ 최대] 한 줄처럼 두 칸을 나란히 둘 때.
  * 기본 키는 완료(`enterKeyHint="done"`). 칸이 둘 이상이면 화면이 앞 칸에 "next"를 넘긴다(넘긴 값이 이긴다).
  */
-function AmountInput({
-  as,
-  value,
-  onValueChange,
-  max,
-  ref,
-  className,
-  ...props
-}: AmountFieldProps & { as: typeof UnitTextField }) {
+export function FilledAmountField({ value, onValueChange, max, ref, className, ...props }: AmountFieldProps) {
   const t = useT()
   return (
     <NumericFormat<UnitFieldProps>
@@ -68,19 +60,9 @@ function AmountInput({
       getInputRef={ref}
       className={cn('tabular-nums', className)}
       unit={t('amount.unit')}
-      customInput={as}
+      customInput={UnitFilledTextField}
     />
   )
-}
-
-/** 금액 입력(테두리형 `TextField`). */
-export function AmountField(props: AmountFieldProps) {
-  return <AmountInput {...props} as={UnitTextField} />
-}
-
-/** 금액 입력(채움형 `FilledTextField`). 필터 시트의 [최소 ~ 최대] 한 줄처럼 두 칸을 나란히 둘 때. */
-export function FilledAmountField(props: AmountFieldProps) {
-  return <AmountInput {...props} as={UnitFilledTextField} />
 }
 
 /**
@@ -98,10 +80,12 @@ type HeroAmountFieldProps = AmountValueProps & {
   label: string
   onBlur?: () => void
   error?: string
+  /** 키보드 Enter 키 모양. 기본은 완료("done"), 뒤에 칸이 더 있는 폼은 "next"를 넘긴다(`FilledAmountField`와 같은 규칙). */
+  enterKeyHint?: 'done' | 'next'
 }
 
 /**
- * 큰 금액 입력(송금 화면처럼 금액이 화면의 주인공, 28 굵게). `AmountField`와 같은 입력 규칙에 글자 크기만 키웠다.
+ * 큰 금액 입력(송금 화면처럼 금액이 화면의 주인공, 28 굵게). `FilledAmountField`와 같은 입력 규칙에 글자 크기만 키웠다.
  * 라벨은 늘 보이고, 오류는 밑줄·아이콘·글자로 함께 알린다(색만으로 알리지 않음, TextField와 같음).
  * 포커스는 밑줄이 ink로 바뀌는 것으로 알린다(`data-focus-indicator="underline"`: 입력칸 공통 사각 링을 그리지 않음, `index.css`).
  *
@@ -111,7 +95,16 @@ type HeroAmountFieldProps = AmountValueProps & {
  * (예전 상한 `min(3xl, 9vw)`는 큰 글씨에서 늘 본문 크기로 묶이고, 긴 금액은 칸 밖으로 밀려 앞자리가 가려졌다).
  * 단위 "원"은 금액의 6/7 크기(2xl : 3xl)로 함께 줄어든다.
  */
-export function HeroAmountField({ ref, label, value, onValueChange, max, onBlur, error }: HeroAmountFieldProps) {
+export function HeroAmountField({
+  ref,
+  label,
+  value,
+  onValueChange,
+  max,
+  onBlur,
+  error,
+  enterKeyHint = 'done',
+}: HeroAmountFieldProps) {
   const t = useT()
   const locale = useLocale()
   const id = useId()
@@ -139,12 +132,12 @@ export function HeroAmountField({ ref, label, value, onValueChange, max, onBlur,
             {...amountFormatProps({ value, onValueChange, max })}
             getInputRef={ref}
             id={id}
-            enterKeyHint="next"
+            enterKeyHint={enterKeyHint}
             placeholder="0"
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? errorId : undefined}
             onBlur={onBlur}
-            className="min-h-11 min-w-0 flex-1 bg-transparent text-[length:inherit] leading-[1.25] font-bold tracking-tight tabular-nums outline-none placeholder:text-muted-foreground/60"
+            className="min-h-11 min-w-0 flex-1 bg-transparent text-[length:inherit] leading-[1.25] font-bold tracking-tight tabular-nums outline-none placeholder:text-muted-foreground"
           />
           <span aria-hidden className="text-[0.857em] leading-[1.25] font-bold">
             {t('amount.unit')}
@@ -152,7 +145,8 @@ export function HeroAmountField({ ref, label, value, onValueChange, max, onBlur,
         </div>
       </div>
       {error && (
-        <p id={errorId} className="flex items-start gap-1.5 text-sm text-destructive">
+        // role="alert": 공용 입력칸의 오류(`FieldError`)와 같이 오류가 생기면 스크린리더가 바로 읽게 한다.
+        <p id={errorId} role="alert" className="flex items-start gap-1.5 text-sm text-destructive">
           <CircleAlert className="size-4 h-text-line shrink-0" aria-hidden />
           {error}
         </p>

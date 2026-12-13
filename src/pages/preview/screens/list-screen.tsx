@@ -6,7 +6,7 @@ import { addDays, addMonths, periodRange, todayKey, toDateKey, type PeriodPreset
 import { formatTime } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
-import { AmountField } from '@/shared/ui/amount-field'
+import { FilledAmountField } from '@/shared/ui/amount-field'
 import { Badge, type BadgeTone } from '@/shared/ui/badge'
 import {
   BOTTOM_SHEET_CLASS,
@@ -550,8 +550,8 @@ function FilterBody({ scenario, kind, applied, defaults, titleRef, onApply }: Fi
 
         <section className="flex flex-col gap-3 pb-2">
           <h3 className="text-base font-bold">금액</h3>
-          <AmountField label="최소 금액" value={draft.filters.min} onValueChange={(min) => setFilters({ min })} />
-          <AmountField
+          <FilledAmountField label="최소 금액" value={draft.filters.min} onValueChange={(min) => setFilters({ min })} />
+          <FilledAmountField
             label="최대 금액"
             value={draft.filters.max}
             onValueChange={(max) => setFilters({ max })}

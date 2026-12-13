@@ -53,7 +53,7 @@ const CLOSED: KeyboardInset = { keyboardOpen: false, lift: 0, covered: 0, visibl
  * 어느 쪽이든 키보드가 열려 있으면 `keyboardOpen`.
  * "줄었다"는 지금 폭에서 본 가장 큰 `innerHeight`보다 지금 값이 작다는 뜻이다. 핀치 확대(scale > 1)도
  * visualViewport를 줄이므로 입력칸에 포커스가 있고 확대하지 않았을 때만 키보드로 본다.
- * 보통은 직접 쓰지 않고 `<BottomActionBar liftAboveKeyboard>`로 쓴다.
+ * 보통은 직접 쓰지 않고 `<KeyboardScrollSpace>`(긴 입력 폼)나 바텀시트(`BottomSheetContent`)로 쓴다.
  */
 export function useKeyboardInset(): KeyboardInset {
   const [state, setState] = useState(CLOSED)
