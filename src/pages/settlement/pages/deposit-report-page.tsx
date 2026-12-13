@@ -113,13 +113,16 @@ function TrendBody({ trend, busy, refresh }: TrendBodyProps) {
 
   return (
     <CardGrid aria-busy={busy} className={cn('transition-opacity motion-reduce:transition-none', busy && 'opacity-60')}>
-      <Card className="col-span-full gap-1" aria-live="polite" aria-atomic>
-        <p className="text-sm font-medium text-muted-foreground">{t('settle.trend.total', { count })}</p>
-        <Amount size="hero" value={summary.totalAmount} />
-        <p className="text-base font-semibold tabular-nums">
-          <Message k="settle.trend.average" vars={{ amount: <Amount value={summary.averageAmount} /> }} />
-        </p>
-        <ChangeLine changeAmount={summary.previousChangeAmount} changeRate={summary.previousChangeRate} />
+      <Card className="col-span-full gap-1">
+        {/* 값 묶음만 알림 영역이다("HH:mm 기준 ↻" 줄은 자기 알림 영역이 있어 함께 두면 두 번 읽힌다). 간격은 카드와 같은 gap-1. */}
+        <div aria-live="polite" aria-atomic className="flex flex-col gap-1">
+          <p className="text-sm font-medium text-muted-foreground">{t('settle.trend.total', { count })}</p>
+          <Amount size="hero" value={summary.totalAmount} />
+          <p className="text-base font-semibold tabular-nums">
+            <Message k="settle.trend.average" vars={{ amount: <Amount value={summary.averageAmount} /> }} />
+          </p>
+          <ChangeLine changeAmount={summary.previousChangeAmount} changeRate={summary.previousChangeRate} />
+        </div>
         {refresh}
       </Card>
 

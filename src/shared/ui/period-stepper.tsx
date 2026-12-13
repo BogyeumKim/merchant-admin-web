@@ -31,7 +31,8 @@ type PeriodStepperProps = {
  * [<] 기간 [>]. 이전/다음 버튼은 44px 원형. 끝에 닿으면 흐리게 두고 눌러도 아무것도 하지 않는다(`aria-disabled`).
  * `disabled`로 막지 않는 이유: 초점이 사라지면 스크린리더·키보드 사용자는 왜 못 가는지 들을 수 없다(이유는 `nextBlockedNote`).
  * 가운데 ⌄와 화살표는 `ToolIcon` 규격(24, 무채색)이다.
- * 가운데 글자는 바뀔 때 스크린리더가 읽도록 polite live region이다.
+ * 가운데 글자가 바뀌면 스크린리더가 한 번 읽는다: 알림 영역은 화면 밖 글자 하나뿐이다. 보이는 글자(버튼 이름·제목)에도 알림을 두면
+ * 버튼 이름(`pickerLabel`에 기간이 들어 있다)과 알림이 겹쳐 같은 기간을 두 번 읽었다.
  */
 export function PeriodStepper({
   label,
@@ -66,13 +67,11 @@ export function PeriodStepper({
               aria-label={pickerLabel}
               className="inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-lg font-semibold tabular-nums transition-colors outline-none hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50 active:bg-muted"
             >
-              <span aria-live="polite">{label}</span>
+              <span>{label}</span>
               <ToolIcon icon={ChevronDown} className="text-muted-foreground" />
             </button>
           ) : (
-            <h2 aria-live="polite" className="text-lg font-semibold tabular-nums">
-              {label}
-            </h2>
+            <h2 className="text-lg font-semibold tabular-nums">{label}</h2>
           )}
         </div>
         <StepButton
@@ -85,6 +84,9 @@ export function PeriodStepper({
           <ToolIcon icon={ChevronRight} />
         </StepButton>
       </div>
+      <span aria-live="polite" className="sr-only">
+        {label}
+      </span>
       {/* 막힌 이유는 화면에 늘 띄우지 않는다(토스: [>]만 흐림). [다음]에 초점이 가면 스크린리더가 설명으로 읽는다. */}
       {showNote && (
         <span id={noteId} className="sr-only">

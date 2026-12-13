@@ -79,6 +79,8 @@ export function ListBody<T>({
   const { search } = state
   // 검색칸은 🔍로 열고 [닫기]로 닫는다. 닫으면 검색어도 지운다(검색은 이 화면 메모리에만 있다).
   const [searchOpen, setSearchOpen] = useState(false)
+  // 검색 줄을 닫으면 그 자리의 [닫기]가 사라져 포커스가 문서 맨 앞으로 떨어진다. 다시 나타나는 🔍로 돌려준다.
+  const focusSearchToggle = useRef(false)
   const searching = search.query !== undefined
 
   const context: RowContext = { showMerchant: selectable && conditions.scope?.level !== 'mid' }
@@ -129,6 +131,7 @@ export function ListBody<T>({
             if (!scopePending) setOpen(true)
           }}
           aria-haspopup="dialog"
+          aria-disabled={scopePending || undefined}
           aria-label={t('txList.filter.summaryLabel', { summary: parts.join(', ') })}
           className="-ml-2 flex min-h-12 min-w-0 flex-1 items-start gap-1 rounded-2xl px-2 py-3 text-left transition-colors outline-none hover:bg-card/60 active:bg-card"
         >
@@ -150,6 +153,12 @@ export function ListBody<T>({
             className="-mr-2 shrink-0"
             aria-label={t('txList.search.open')}
             onClick={() => setSearchOpen(true)}
+            ref={(button) => {
+              if (button && focusSearchToggle.current) {
+                focusSearchToggle.current = false
+                button.focus()
+              }
+            }}
           >
             <ToolIcon icon={Search} />
           </Button>
@@ -162,6 +171,7 @@ export function ListBody<T>({
           placeholder={t(kind.searchPlaceholder)}
           onClose={() => {
             search.setText('')
+            focusSearchToggle.current = true
             setSearchOpen(false)
           }}
         />
@@ -335,41 +345,42 @@ function TotalCard({ kind, total, busy, refresh }: TotalCardProps) {
     )
 
   return (
-    <Card
-      aria-live="polite"
-      aria-atomic
-      aria-busy={busy || total === undefined}
-      className={cn('-mt-2 gap-1 transition-opacity motion-reduce:transition-none', busy && 'opacity-60')}
-    >
-      {kind.total.type === 'amount' ? (
-        <>
-          <p className="text-sm font-medium text-muted-foreground">{t(kind.total.label)}</p>
-          {total === undefined ? (
-            <SkeletonText size="3xl" className="w-1/2 leading-tight" />
-          ) : total ? (
-            <Amount value={total.amount} size="hero" />
-          ) : (
-            <Amount unavailable size="hero" />
-          )}
-          <p className="text-base font-semibold tabular-nums">
-            {count}
-            {total && total.canceledCount > 0 && (
-              <span className="font-normal text-muted-foreground">
-                {' · '}
-                {t('txList.total.canceledIncluded', { count: formatNumber(total.canceledCount, locale) })}
-              </span>
+    <Card className={cn('-mt-2 gap-1 transition-opacity motion-reduce:transition-none', busy && 'opacity-60')}>
+      {/*
+        값 묶음만 알림 영역이다. "HH:mm 기준 ↻" 줄은 자기 알림 영역이 따로 있어 함께 두면 시각이 두 번 읽힌다.
+        간격은 카드와 같은 gap-1이라 보이는 배치는 그대로다.
+      */}
+      <div aria-live="polite" aria-atomic aria-busy={busy || total === undefined} className="flex flex-col gap-1">
+        {kind.total.type === 'amount' ? (
+          <>
+            <p className="text-sm font-medium text-muted-foreground">{t(kind.total.label)}</p>
+            {total === undefined ? (
+              <SkeletonText size="3xl" className="w-1/2 leading-tight" />
+            ) : total ? (
+              <Amount value={total.amount} size="hero" />
+            ) : (
+              <Amount unavailable size="hero" />
             )}
-          </p>
-          {kind.total.note && <p className="pt-2 text-xs text-muted-foreground">{t(kind.total.note)}</p>}
-        </>
-      ) : (
-        <>
-          <p className="text-sm font-medium text-muted-foreground">{t('txList.total.count')}</p>
-          <p className="text-3xl font-bold tracking-tight tabular-nums">
-            {total === undefined ? <SkeletonText size="3xl" className="w-24" /> : count}
-          </p>
-        </>
-      )}
+            <p className="text-base font-semibold tabular-nums">
+              {count}
+              {total && total.canceledCount > 0 && (
+                <span className="font-normal text-muted-foreground">
+                  {' · '}
+                  {t('txList.total.canceledIncluded', { count: formatNumber(total.canceledCount, locale) })}
+                </span>
+              )}
+            </p>
+            {kind.total.note && <p className="pt-2 text-xs text-muted-foreground">{t(kind.total.note)}</p>}
+          </>
+        ) : (
+          <>
+            <p className="text-sm font-medium text-muted-foreground">{t('txList.total.count')}</p>
+            <p className="text-3xl font-bold tracking-tight tabular-nums">
+              {total === undefined ? <SkeletonText size="3xl" className="w-24" /> : count}
+            </p>
+          </>
+        )}
+      </div>
       {refresh}
     </Card>
   )
