@@ -486,4 +486,10 @@ textarea:focus-visible {
   [data-slot='accordion-content'] {
     animation: none;
   }
+  /* 바텀시트·팝오버의 미끄러짐·확대 효과(shadcn 원본 클래스)도 끈다. 바로 나타나고 사라진다. */
+  [data-slot='sheet-content'],
+  [data-slot='sheet-overlay'],
+  [data-slot='popover-content'] {
+    animation: none;
+  }
 }
