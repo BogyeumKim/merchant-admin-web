@@ -23,7 +23,7 @@ export const MERCHANT_KEYWORD_MAX_LENGTH = 50
 /** 계층 id는 형식이 정해지지 않아 문자열로 맞춰 받는다(숫자로 와도 됨). */
 const nodeIdSchema = z.coerce.string().optional()
 
-export const merchantListItemSchema = z.object({
+const merchantListItemSchema = z.object({
   merchantId: z.string(),
   merchantName: z.string().optional(),
   status: z.enum(MERCHANT_STATUSES),
@@ -36,7 +36,7 @@ export const merchantListItemSchema = z.object({
 })
 export type MerchantListItem = z.infer<typeof merchantListItemSchema>
 
-export const merchantListPageSchema = cursorPageSchema(merchantListItemSchema).extend({
+const merchantListPageSchema = cursorPageSchema(merchantListItemSchema).extend({
   /** 검색 조건에 맞는 전체 수("검색 결과 N곳"). */
   totalCount: z.number().int().min(0),
 })

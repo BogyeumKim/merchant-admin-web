@@ -10,7 +10,7 @@ import { myFeaturesSchema } from './merchant-features-api'
  * 사업자번호·연락처·계좌 원문은 화면에 두지 않으므로 받지도 않는다. 정산 정보(주기·계좌 마스킹)는 서버 계약 뒤에 더한다.
  * 모양은 MID 계정용 `me/features` 응답과 같다(가맹점 하나의 기능 상태).
  */
-export const merchantDetailSchema = myFeaturesSchema
+const merchantDetailSchema = myFeaturesSchema
 export type MerchantDetail = z.infer<typeof merchantDetailSchema>
 
 /**

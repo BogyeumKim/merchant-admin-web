@@ -46,7 +46,7 @@ export function periodText(t: Translate, locale: Locale, period: Period): string
 }
 
 /** "1,000~5,000원", "1,000원 이상", "5,000원 이하". 금액 조건이 없으면 `null`. */
-export function amountText(t: Translate, locale: Locale, { min, max }: Pick<ListConditions, 'min' | 'max'>) {
+function amountText(t: Translate, locale: Locale, { min, max }: Pick<ListConditions, 'min' | 'max'>) {
   if (min !== null && max !== null) {
     return t('txList.amount.between', { min: formatNumber(min, locale), max: formatWon(max, locale) })
   }

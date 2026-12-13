@@ -32,7 +32,7 @@ export type PayoutHoldFilters = {
   maxAmount?: number
 }
 
-export const payoutHoldItemSchema = z.object({
+const payoutHoldItemSchema = z.object({
   id: z.string(),
   /** 멈춘 정산(상세 화면 `/settlement/history/:id`). */
   settlementId: z.string(),

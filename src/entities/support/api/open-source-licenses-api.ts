@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 import { staticJson } from '@/shared/api'
 
-export const openSourceLicenseSchema = z.object({
+const openSourceLicenseSchema = z.object({
   name: z.string(),
   version: z.string(),
   /** SPDX 식(예: "MIT", "Apache-2.0"). 패키지가 적지 않았으면 "UNKNOWN". */

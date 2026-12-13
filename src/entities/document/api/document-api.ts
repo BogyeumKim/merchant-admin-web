@@ -9,7 +9,7 @@ import { buildIssuedDocument, buildRecentDocuments } from './document-dummy'
 
 const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/
 
-export const issuedDocumentSchema = z.object({
+const issuedDocumentSchema = z.object({
   id: z.string(),
   /** 서버가 매기는 서류 번호(더미는 `TEST-`로 시작하는 가짜 번호). */
   documentNumber: z.string(),
@@ -25,7 +25,7 @@ export const issuedDocumentSchema = z.object({
 export type IssuedDocument = z.infer<typeof issuedDocumentSchema>
 
 /** 최근 발급 목록은 서버가 정한 개수(최근 것부터)만 준다. 전체 이력 화면이 생기면 커서 목록 API로 나눈다. */
-export const recentDocumentsSchema = z.object({ items: z.array(issuedDocumentSchema) })
+const recentDocumentsSchema = z.object({ items: z.array(issuedDocumentSchema) })
 export type RecentDocuments = z.infer<typeof recentDocumentsSchema>
 
 /**

@@ -8,7 +8,7 @@ import { buildFaqList } from './faq-dummy'
 export const FAQ_CATEGORIES = ['payment', 'settlement', 'cashReceipt', 'account', 'app'] as const
 export type FaqCategory = (typeof FAQ_CATEGORIES)[number]
 
-export const faqItemSchema = z.object({
+const faqItemSchema = z.object({
   id: z.string(),
   category: z.enum(FAQ_CATEGORIES),
   question: z.string(),
@@ -17,7 +17,7 @@ export const faqItemSchema = z.object({
 })
 export type FaqItem = z.infer<typeof faqItemSchema>
 
-export const faqListSchema = z.object({ items: z.array(faqItemSchema) })
+const faqListSchema = z.object({ items: z.array(faqItemSchema) })
 export type FaqList = z.infer<typeof faqListSchema>
 
 /**

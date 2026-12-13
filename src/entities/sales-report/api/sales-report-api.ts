@@ -31,7 +31,7 @@ export type SalesReportParams = {
   scope?: ScopeFilter
 }
 
-export const salesReportSchema = z.object({
+const salesReportSchema = z.object({
   unit: z.enum(REPORT_UNITS),
   from: dateKeySchema,
   to: dateKeySchema,

@@ -14,7 +14,7 @@ import { PAYMENT_METHODS, TRANSACTION_STATUSES, type PaymentMethod, type Transac
 import { buildTransaction, buildTransactionPage } from './transaction-dummy'
 
 /** 거래 한 건(목록과 상세가 같은 모양). 시각은 ISO 문자열, 금액은 원 단위 정수. */
-export const transactionSchema = z.object({
+const transactionSchema = z.object({
   id: z.string(),
   merchantId: z.string(),
   merchantName: z.string(),

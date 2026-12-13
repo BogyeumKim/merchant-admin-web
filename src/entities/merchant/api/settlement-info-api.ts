@@ -14,7 +14,7 @@ export type FeeMethod = (typeof FEE_METHODS)[number]
  */
 const MASKED_ACCOUNT = /^[*-]*\d{4}$/
 
-export const settlementInfoSchema = z.object({
+const settlementInfoSchema = z.object({
   merchantId: z.string(),
   /** 상호(화면 머리에 "어느 가맹점인지" 보인다). 가맹점 상세와 같이 없을 수 있다. */
   merchantName: z.string().optional(),

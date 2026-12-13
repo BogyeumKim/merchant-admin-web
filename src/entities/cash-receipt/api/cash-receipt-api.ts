@@ -28,7 +28,7 @@ export type CashPaymentMethod = (typeof CASH_PAYMENT_METHODS)[number]
  */
 const maskedIdentifierSchema = z.string().regex(/\*/, 'identifier must be masked')
 
-export const cashReceiptSummarySchema = z.object({
+const cashReceiptSummarySchema = z.object({
   id: z.string(),
   /** 발행(또는 취소된 건의 원래 발행) 시각, ISO */
   issuedAt: z.string(),
@@ -41,9 +41,9 @@ export const cashReceiptSummarySchema = z.object({
 export type CashReceiptSummary = z.infer<typeof cashReceiptSummarySchema>
 
 /** `total`: count = 건수, amount = 발행 금액 합(취소 건은 뺀다), canceledCount = 취소 건수. */
-export const cashReceiptPageSchema = cursorPageWithTotalSchema(cashReceiptSummarySchema)
+const cashReceiptPageSchema = cursorPageWithTotalSchema(cashReceiptSummarySchema)
 
-export const cashReceiptDetailSchema = cashReceiptSummarySchema.extend({
+const cashReceiptDetailSchema = cashReceiptSummarySchema.extend({
   approvalNumber: z.string(),
   supplyAmount: z.number().int(),
   vat: z.number().int(),

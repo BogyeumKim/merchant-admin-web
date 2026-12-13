@@ -15,7 +15,7 @@ export type UserType = (typeof USER_TYPES)[number]
  * 클레임 이름(서버 main bbf8563 확정): `userType`, JSON number. 발급된 액세스 토큰에는 늘 들어 있다.
  * payload에는 sub(로그인 아이디) 등 다른 필드도 있지만 이 클레임 하나만 읽는다(식별자는 꺼내지 않는다).
  */
-export const USER_TYPE_CLAIM = 'userType'
+const USER_TYPE_CLAIM = 'userType'
 
 /** 허용 목록 밖 숫자·문자열은 실패(→ null). */
 const userTypeSchema = z.literal(USER_TYPES)

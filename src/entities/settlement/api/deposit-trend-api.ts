@@ -22,7 +22,7 @@ export type DepositTrendParams = { months: DepositTrendMonths; scope?: ScopeFilt
 
 const won = z.number().int()
 
-export const depositTrendSchema = z.object({
+const depositTrendSchema = z.object({
   months: z.array(
     z.object({
       month: z.string().regex(/^\d{4}-\d{2}$/),

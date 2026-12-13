@@ -10,7 +10,7 @@ import { buildScopeNodes } from './merchant-dummy'
 export const SCOPE_NODE_MAX_SIZE = 50
 
 /** 범위 단계 항목 하나(총판·대리점·딜러·그룹, 가맹점 단계면 가맹점). `merchantCount`는 그 아래 가맹점 수. */
-export const scopeNodeSchema = z.object({
+const scopeNodeSchema = z.object({
   level: z.enum(SCOPE_LEVELS),
   id: z.string(),
   name: z.string(),
@@ -18,7 +18,7 @@ export const scopeNodeSchema = z.object({
 })
 export type ScopeNode = z.infer<typeof scopeNodeSchema>
 
-export const scopeNodePageSchema = z.object({
+const scopeNodePageSchema = z.object({
   items: z.array(scopeNodeSchema),
   /** 부모 아래 이 단계 항목 전체 수(`items`는 `size`개까지만). */
   totalCount: z.number().int().min(0),

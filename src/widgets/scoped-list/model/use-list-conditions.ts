@@ -54,7 +54,7 @@ const defaultPeriod = (monthly: boolean, preset: PeriodPreset, month: string): P
   monthly ? { type: 'month', month } : { type: 'preset', preset }
 
 /** 기본값: 종류의 기본 기간(월별이면 이번 달), 상태·결제수단 전체, 금액 없음, 범위 전체. [초기화]가 이 값으로 되돌린다. */
-export const defaultConditions = (kind: ListKind): ListConditions => ({
+const defaultConditions = (kind: ListKind): ListConditions => ({
   period: defaultPeriod(kind.monthly ?? false, defaultPreset(kind), currentMonthKey()),
   status: undefined,
   method: undefined,
@@ -74,7 +74,7 @@ export const resetConditions = (kind: ListKind, current: ListConditions): ListCo
 })
 
 /** 한 번에 조회할 수 있는 최대 길이(개월). 과거 날짜 자체는 막지 않는다(사용자 결정). */
-export const MAX_PERIOD_MONTHS = 3
+const MAX_PERIOD_MONTHS = 3
 
 /** `to`를 끝으로 하는 최대 기간의 시작일(3개월 = 3개월 전 다음 날). */
 export const earliestFrom = (to: string) => addDays(addMonths(to, -MAX_PERIOD_MONTHS), 1)
@@ -84,10 +84,10 @@ export function latestTo(from: string, today: string): string {
   return limit < today ? limit : today
 }
 
-export type PeriodError = 'txList.period.errorOrder' | 'txList.period.errorLength' | 'txList.period.errorFuture'
+type PeriodError = 'txList.period.errorOrder' | 'txList.period.errorLength' | 'txList.period.errorFuture'
 
 /** 직접 설정 기간 검사. 문제가 없으면 `undefined`. */
-export function customPeriodError({ from, to }: DateRange, today: string): PeriodError | undefined {
+function customPeriodError({ from, to }: DateRange, today: string): PeriodError | undefined {
   if (to > today || from > today) return 'txList.period.errorFuture'
   if (from > to) return 'txList.period.errorOrder'
   if (from < earliestFrom(to)) return 'txList.period.errorLength'

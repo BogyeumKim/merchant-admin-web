@@ -11,13 +11,13 @@ import { buildNoticeDetail, buildNoticePage } from './notice-dummy'
  */
 
 /** 공지 분류(소문자). 기존 공지는 `general`, 카드사 무이자 할부 안내는 `installment`. */
-export const noticeCategorySchema = z.enum(['general', 'installment'])
+const noticeCategorySchema = z.enum(['general', 'installment'])
 export type NoticeCategory = z.infer<typeof noticeCategorySchema>
 
 /** 실제 id는 숫자다. 화면 주소에는 문자열로 쓰므로 받자마자 문자열로 맞춘다(더미 id는 문자열). */
 const noticeIdSchema = z.union([z.string(), z.number().int()]).transform(String)
 
-export const noticeSummarySchema = z.object({
+const noticeSummarySchema = z.object({
   id: noticeIdSchema,
   category: noticeCategorySchema,
   title: z.string(),
@@ -30,7 +30,7 @@ export type NoticeSummary = z.infer<typeof noticeSummarySchema>
  * 목록 응답 `{ items, nextCursor?, hasNext }`(마지막 페이지는 nextCursor 없음)을 다른 목록과 같은 `CursorPage`로 바꾼다.
  * 그래서 쿼리 훅·`LoadMoreFooter`는 `nextCursor`만 본다.
  */
-export const noticePageSchema = z
+const noticePageSchema = z
   .object({ items: z.array(noticeSummarySchema), nextCursor: z.string().optional(), hasNext: z.boolean() })
   .transform(({ items, nextCursor, hasNext }): CursorPage<NoticeSummary> => ({
     items,
@@ -41,7 +41,7 @@ export const noticePageSchema = z
  * 본문 `body`는 plain text(빈 줄로 문단을 나눈다)로 그린다. HTML로 해석하지 않는다(dangerouslySetInnerHTML 금지).
  * `image`는 계약에 있지만 아직 그리지 않는다: 서버 이미지 주소를 쓰려면 CSP `img-src`를 넓혀야 해서 실제 연결 때 함께 정한다.
  */
-export const noticeDetailSchema = z.object({
+const noticeDetailSchema = z.object({
   id: noticeIdSchema,
   category: noticeCategorySchema,
   title: z.string(),

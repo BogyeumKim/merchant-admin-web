@@ -61,7 +61,7 @@ export type DepositAccount = z.infer<typeof depositAccountSchema>
  * 보류된 입금(기간과 상관없이 아직 풀리지 않은 것). 목록 맨 위 경고 배너가 쓴다.
  * 범위를 고르면 그 범위 안 가맹점의 보류만 준다(목록과 같은 범위).
  */
-export const settlementHoldsSchema = z.object({
+const settlementHoldsSchema = z.object({
   holds: z.array(
     z.object({
       id: z.string(),
@@ -98,7 +98,7 @@ export type SettlementFilters = {
   sort?: SortOrder
 }
 
-export const settlementItemSchema = z.object({
+const settlementItemSchema = z.object({
   id: z.string(),
   merchantId: z.string(),
   merchantName: z.string(),
@@ -131,7 +131,7 @@ export function fetchSettlements(
 
 const breakdownSchema = z.object({ amount: won, count: z.number().int().nonnegative() })
 
-export const settlementDetailSchema = settlementItemSchema.extend({
+const settlementDetailSchema = settlementItemSchema.extend({
   /** 매출 합계(결제 완료 금액) */
   grossSales: won,
   /** 취소 금액(양수) */
@@ -163,7 +163,7 @@ export type DepositReportKind = (typeof DEPOSIT_REPORT_KINDS)[number]
 
 export type DepositReportParams = { month: string; kind: DepositReportKind }
 
-export const depositReportSchema = z.object({
+const depositReportSchema = z.object({
   month: monthKeySchema,
   kind: z.enum(DEPOSIT_REPORT_KINDS),
   total: won,
@@ -197,7 +197,7 @@ export type SettlementCalendarParams = { month: string; scope?: ScopeFilter }
 const calendarAmountsSchema = z.object({ paid: won, scheduled: won, held: won })
 export type SettlementCalendarAmounts = z.infer<typeof calendarAmountsSchema>
 
-export const settlementCalendarSchema = z.object({
+const settlementCalendarSchema = z.object({
   month: monthKeySchema,
   /** 달 합계(입금일 기준). */
   totals: calendarAmountsSchema,
@@ -239,7 +239,7 @@ export type VatMethod = (typeof VAT_METHODS)[number]
 const vatAmountSchema = z.object({ total: won, supply: won, vat: won })
 export type VatAmount = z.infer<typeof vatAmountSchema>
 
-export const vatReportSchema = z.object({
+const vatReportSchema = z.object({
   year: z.number().int(),
   half: z.union([z.literal(1), z.literal(2)]),
   /** 결제수단별 합계(카드 = 신용 + 체크, 기타 = 계좌이체·간편결제 등) */

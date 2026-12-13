@@ -27,7 +27,7 @@ const useScopeStore = create(
 )
 
 /** 고른 범위 → 브리지 경로. 형식(`scopePathSchema`)에 맞지 않는 ID면 `null`(보내지 않는다). */
-export function toScopePath(selected: ScopeSelection | null): string | null {
+function toScopePath(selected: ScopeSelection | null): string | null {
   const path = selected ? `${selected.level}:${selected.id}` : ALL
   return scopePathSchema.safeParse(path).success ? path : null
 }

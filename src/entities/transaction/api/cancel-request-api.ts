@@ -20,7 +20,7 @@ import {
 import { buildCancelRequest, buildCancelRequestPage } from './transaction-dummy'
 
 /** 가맹점이 보낸 거래 취소 요청 한 건. 원거래 정보 일부를 함께 받는다(목록에서 원거래를 따로 부르지 않게). */
-export const cancelRequestSchema = z.object({
+const cancelRequestSchema = z.object({
   id: z.string(),
   merchantId: z.string(),
   merchantName: z.string(),

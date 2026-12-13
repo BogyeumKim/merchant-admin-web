@@ -13,7 +13,7 @@ const maskedSchema = z.string().regex(/\*/, 'value must be masked')
  * 거래 한 건의 웹 영수증(매출전표). 가맹점 사업자 정보는 화면에 보여 줄 가린 값만 받는다.
  * 금액은 원 단위 정수, 시각은 ISO 문자열.
  */
-export const transactionReceiptSchema = z.object({
+const transactionReceiptSchema = z.object({
   transactionId: z.string(),
   merchantName: z.string(),
   /** 사업자등록번호(가린 값, 예: "000-00-*****") */

@@ -21,7 +21,7 @@ let startedMode: BridgeMode | null = null
 export const isInApp = (): boolean => typeof window.ReactNativeWebView?.postMessage === 'function'
 
 /** 받은 문자열을 검증해 구독자에게 넘긴다. 형식이 틀리거나 모르는 메시지는 조용히 버린다(내용은 로그에 남기지 않는다). */
-export function receiveRaw(raw: unknown): void {
+function receiveRaw(raw: unknown): void {
   if (typeof raw !== 'string') return
   let json: unknown
   try {

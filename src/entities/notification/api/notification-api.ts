@@ -32,7 +32,7 @@ const notificationTargetSchema = z
   .catch(undefined)
 export type NotificationTarget = NonNullable<z.infer<typeof notificationTargetSchema>>
 
-export const notificationSchema = z.object({
+const notificationSchema = z.object({
   id: z.string(),
   category: z.enum(NOTIFICATION_CATEGORIES),
   title: z.string(),
@@ -48,7 +48,7 @@ export type Notification = z.infer<typeof notificationSchema>
  * 서버 응답 모양: `{ items, nextCursor?, hasNext }`. 공용 `cursorPageSchema`와 달리 마지막 페이지(`hasNext: false`)에서는
  * `nextCursor`가 아예 빠진다(그래서 nullish). 다음 페이지 여부는 `hasNext`로 본다. totalCount는 없다.
  */
-export const notificationPageSchema = z.object({
+const notificationPageSchema = z.object({
   items: z.array(notificationSchema),
   nextCursor: z.string().nullish(),
   hasNext: z.boolean(),
@@ -67,7 +67,7 @@ export function fetchNotifications(
   return dummyResponse(notificationPageSchema, () => buildNotificationPage(filters, page), { signal })
 }
 
-export const unreadCountSchema = z.object({ unreadCount: z.number().int().min(0) })
+const unreadCountSchema = z.object({ unreadCount: z.number().int().min(0) })
 export type UnreadCount = z.infer<typeof unreadCountSchema>
 
 /** 서버: `apiJson('/api/notifications/unread-count', unreadCountSchema, { signal })` */

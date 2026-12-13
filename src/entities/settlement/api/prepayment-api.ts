@@ -30,7 +30,7 @@ export type PrepaymentFilters = {
   maxAmount?: number
 }
 
-export const prepaymentItemSchema = z.object({
+const prepaymentItemSchema = z.object({
   id: z.string(),
   merchantId: z.string(),
   merchantName: z.string(),
@@ -65,7 +65,7 @@ export function fetchPrepayments(
   return dummyResponse(prepaymentPageSchema, () => buildPrepaymentPage(filters, page), { signal })
 }
 
-export const prepaymentDetailSchema = prepaymentItemSchema.extend({
+const prepaymentDetailSchema = prepaymentItemSchema.extend({
   /** 정산금에서 나눠 차감하는 일정. `done`이면 이미 차감됨. */
   repayments: z.array(z.object({ date: dateKeySchema, amount: won, done: z.boolean() })),
   /** 지급받은 계좌(끝 4자리만) */
