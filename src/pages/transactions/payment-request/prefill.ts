@@ -13,7 +13,7 @@ export type PaymentRequestPrefill = { amount: number; productName: string }
  * 금액은 최소 요청 금액 이상의 안전한 정수, 상품명은 앞뒤 공백을 뺀 1~최대 글자. 하나라도 틀리면 통째로 버린다(빈 폼).
  */
 const prefillSchema = z.object({
-  amount: z.number().int().min(PAYMENT_REQUEST_LIMITS.minAmount).max(Number.MAX_SAFE_INTEGER),
+  amount: z.number().int().min(PAYMENT_REQUEST_LIMITS.minAmount).max(PAYMENT_REQUEST_LIMITS.maxAmount),
   productName: z.string().trim().min(1).max(PAYMENT_REQUEST_LIMITS.productNameMax),
 })
 

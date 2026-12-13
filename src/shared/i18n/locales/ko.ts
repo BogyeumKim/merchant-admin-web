@@ -727,6 +727,7 @@ export const ko: Messages = {
   'paylink.noMerchant': '지금은 이 기능을 쓸 수 있는 가맹점이 없어요.',
   'paylink.error.amountRequired': '금액을 입력해 주세요.',
   'paylink.error.amountMin': '{amount}부터 요청할 수 있어요.',
+  'paylink.error.amountMax': '{amount}까지 요청할 수 있어요.',
   'paylink.error.productRequired': '상품명을 입력해 주세요.',
   'paylink.error.customerNameRequired': '고객 이름을 입력해 주세요.',
   'paylink.error.customerNameTooLong': '이름은 {max}자까지 입력할 수 있어요.',

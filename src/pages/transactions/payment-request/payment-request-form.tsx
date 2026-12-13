@@ -46,6 +46,12 @@ function paymentRequestSchema(t: Translate, locale: Locale) {
             code: 'custom',
             message: t('paylink.error.amountMin', { amount: formatWon(PAYMENT_REQUEST_LIMITS.minAmount, locale) }),
           })
+        // 입력칸은 상한을 넘는 입력을 받지 않지만(`max`), 앱이 미리 채운 값 등 다른 길로 들어온 값도 같은 규칙으로 막는다.
+        else if (amount > PAYMENT_REQUEST_LIMITS.maxAmount)
+          ctx.addIssue({
+            code: 'custom',
+            message: t('paylink.error.amountMax', { amount: formatWon(PAYMENT_REQUEST_LIMITS.maxAmount, locale) }),
+          })
       }),
     productName: z.string().trim().min(1, t('paylink.error.productRequired')),
     customerName: z
@@ -227,6 +233,7 @@ export function PaymentRequestForm({
                   error={errors.amount?.message}
                   onValueChange={field.onChange}
                   onBlur={field.onBlur}
+                  max={PAYMENT_REQUEST_LIMITS.maxAmount}
                   enterKeyHint="next"
                 />
               )}

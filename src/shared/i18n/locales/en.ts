@@ -745,6 +745,7 @@ export const en = {
   'paylink.noMerchant': 'No merchant can use this feature right now.',
   'paylink.error.amountRequired': 'Enter an amount.',
   'paylink.error.amountMin': 'You can request {amount} or more.',
+  'paylink.error.amountMax': 'You can request up to {amount}.',
   'paylink.error.productRequired': 'Enter a product name.',
   'paylink.error.customerNameRequired': 'Enter the customer’s name.',
   'paylink.error.customerNameTooLong': 'Enter a name of up to {max} characters.',
