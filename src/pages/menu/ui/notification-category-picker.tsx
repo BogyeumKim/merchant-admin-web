@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type Ref } from 'react'
 import { Check, ChevronDown } from 'lucide-react'
 
 import { useT } from '@/shared/i18n'
@@ -23,9 +23,12 @@ const ITEM_CLASS =
 export function NotificationCategoryPicker({
   value,
   onChange,
+  ref,
 }: {
   value: NotificationChoice
   onChange: (next: NotificationChoice) => void
+  /** 트리거 버튼. 화면이 포커스를 여기로 옮긴다(알림 화면: [모두 읽음]이 사라진 뒤). */
+  ref?: Ref<HTMLButtonElement>
 }) {
   const t = useT()
   const [open, setOpen] = useState(false)
@@ -33,6 +36,7 @@ export function NotificationCategoryPicker({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
+        ref={ref}
         aria-label={`${t('notification.filterLabel')}, ${t(`notification.category.${value}`)}`}
         className="group -mx-1 inline-flex min-h-11 max-w-full items-center gap-1 rounded-lg px-1 text-left text-lg font-bold hover:bg-muted/60 active:bg-muted"
       >
@@ -42,10 +46,10 @@ export function NotificationCategoryPicker({
           className="text-muted-foreground transition-transform duration-200 ease-out group-data-[state=open]:rotate-180 motion-reduce:transition-none"
         />
       </PopoverTrigger>
-      {/* 폭 상한 = 창 폭 - 좌우 페이지 여백(gutter 둘): 큰 글씨에서 16rem이 창보다 넓어도 화면 여백 안에 머문다. 고정 32px이면 여백이 24인 창에서 어긋난다. */}
+      {/* 폭 상한 = Radix가 잰 남은 폭: 큰 글씨에서 16rem이 창보다 넓어도 화면 밖으로 나가지 않는다(창 폭 `100vw`로 폭을 정하지 않는다). */}
       <PopoverContent
         align="start"
-        className="w-[16rem] max-w-[calc(100vw-2*var(--gutter))] p-2"
+        className="w-[16rem] max-w-[min(16rem,var(--radix-popover-content-available-width))] p-2"
         aria-label={t('notification.filterLabel')}
       >
         <ToggleGroup

@@ -447,6 +447,7 @@ export const ko: Messages = {
   'notification.empty.security': '보안 알림이 없어요',
   'notification.unread': '읽지 않음',
   'notification.markAllRead': '모두 읽음',
+  'notification.markAllReadFailed': '모두 읽음으로 표시하지 못했어요. 다시 시도해 주세요.',
   'notification.retention': { other: '최근 {count}일 알림만 보여요' },
 
   'faq.searchLabel': '질문 검색',

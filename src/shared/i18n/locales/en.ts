@@ -454,6 +454,7 @@ export const en = {
   'notification.empty.security': 'No security alerts',
   'notification.unread': 'Unread',
   'notification.markAllRead': 'Mark all read',
+  'notification.markAllReadFailed': 'Couldn’t mark all as read. Please try again.',
   'notification.retention': {
     one: 'Only notifications from the last {count} day are shown',
     other: 'Only notifications from the last {count} days are shown',

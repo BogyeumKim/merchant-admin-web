@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { BellOff } from 'lucide-react'
 
 import { openInTab, type TabId } from '@/entities/menu'
@@ -22,6 +22,7 @@ import { usePaneNavigate } from '@/shared/ui/list-detail'
 import { ListRow, RowList } from '@/shared/ui/list-row'
 import { LoadMoreFooter } from '@/shared/ui/load-more-footer'
 import { MetaLine } from '@/shared/ui/meta-line'
+import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { RefreshStatus } from '@/shared/ui/refresh-status'
 import { Skeleton, SkeletonText } from '@/shared/ui/skeleton'
@@ -59,7 +60,11 @@ export function NotificationsPage() {
   const filters = choice === 'all' ? {} : { category: choice }
   const query = useNotificationsData(filters)
   const markRead = useMarkNotificationRead()
-  const markAllRead = useMarkAllNotificationsRead()
+  const categoryTrigger = useRef<HTMLButtonElement>(null)
+  const markAllRead = useMarkAllNotificationsRead({
+    // 성공하면 [모두 읽음]이 사라져 포커스가 문서 맨 앞으로 떨어진다. 같은 줄의 분류 고르기로 옮긴다.
+    onSuccess: () => categoryTrigger.current?.focus(),
+  })
   const paneNavigate = usePaneNavigate()
 
   const notifications = query.data?.pages.flatMap((page) => page.items) ?? []
@@ -85,7 +90,7 @@ export function NotificationsPage() {
           자리가 모자라면(큰 글씨·영어) [모두 읽음]이 다음 줄로 내려간다.
         */}
         <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-4">
-          <NotificationCategoryPicker value={choice} onChange={setChoice} />
+          <NotificationCategoryPicker ref={categoryTrigger} value={choice} onChange={setChoice} />
           {hasUnread && newest && (
             <Button
               variant="ghost"
@@ -105,6 +110,12 @@ export function NotificationsPage() {
           failed={query.isError && !query.isFetchNextPageError}
           onRefresh={() => void query.refetch()}
         />
+        {/* [모두 읽음] 실패: 목록이 그대로라 알 길이 없으므로 목록 위에 알린다. 다시 누르면(`isError`가 풀리면) 사라진다. */}
+        {markAllRead.isError && (
+          <Notice tone="danger" role="alert">
+            {t('notification.markAllReadFailed')}
+          </Notice>
+        )}
         {query.isPending ? (
           <NotificationsSkeleton />
         ) : query.isError && notifications.length === 0 ? (
