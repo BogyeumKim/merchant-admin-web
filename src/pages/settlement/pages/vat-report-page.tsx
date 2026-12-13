@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { BadgePercent, Store } from 'lucide-react'
 
-import { toScopeFilter, useMerchantScope, type ScopeFilter } from '@/entities/merchant'
+import { toScopeFilter, useMerchantScope, type ScopeFilter, type ScopeLevel } from '@/entities/merchant'
 import { ScopePicker } from '@/widgets/scoped-list'
 import { useVatReportData, VAT_METHODS, type VatAmount, type VatReport } from '@/entities/settlement'
 import { Message, useT } from '@/shared/i18n'
@@ -26,6 +26,9 @@ import { ValueUnavailable } from '@/shared/ui/value-unavailable'
 import { useRememberedPeriod } from '../model/period-store'
 import { DetailRow, DetailRows } from '../ui/detail-rows'
 import { VatFilingSchedule } from '../ui/vat-filing-schedule'
+
+/** 부가세 신고는 사업자 단위라 가맹점(mid) 하나만 고른다(단계 탭 없이 가맹점 검색만). */
+const VAT_LEVELS: readonly ScopeLevel[] = ['mid']
 
 /** 부가세 경정청구 기간(5년)에 맞춰 5년 전까지 거슬러 본다. */
 const YEARS_BACK = 5
@@ -58,7 +61,7 @@ export function VatReportPage() {
     <Page>
       <PageHeader title={t('menu.vatReport')} backTo="/settlement" />
       <PageContent>
-        <ScopePicker merchantOnly />
+        <ScopePicker levels={VAT_LEVELS} />
         {/* 범위를 못 불러왔으면 고를 수 없는 계정처럼 계정 전체 자료를 보여 준다(화면을 막지 않는다). */}
         {scope === undefined && !error ? (
           <VatSkeleton />

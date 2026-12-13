@@ -10,14 +10,13 @@ import { ToolIcon } from '@/shared/ui/tool-icon'
 
 import { ScopeStep } from './scope-step'
 
-const MERCHANT_ONLY: readonly ScopeLevel[] = ['mid']
-
 type ScopePickerProps = {
   /**
-   * 가맹점(mid) 하나만 고르게 한다(단계 탭 없이 가맹점 검색만). 신고 단위가 사업자인 화면(부가세 신고 자료)이 쓴다.
-   * 가맹점을 아직 고르지 않았으면(전체·상위 단계) 알약 글자가 "가맹점 고르기"다.
+   * 이 화면에서 고를 수 있는 단계. 없으면 계정 범위의 단계 그대로(전체 포함).
+   * 주면 그 단계만 고르게 한다: `['mid']`면 단계 탭 없이 가맹점 검색만(신고 단위가 사업자인 부가세 신고 자료).
+   * 지금 고른 범위가 그 단계가 아니면(전체·상위 단계) 알약 글자가 "가맹점 고르기"다.
    */
-  merchantOnly?: boolean
+  levels?: readonly ScopeLevel[]
 }
 
 /**
@@ -25,7 +24,7 @@ type ScopePickerProps = {
  * 목록 필터 시트의 가맹점 단계(`ScopeStep`)를 시트 하나로 그대로 쓴다: 고른 값은 같은 메모리 store라 목록 화면과 이어진다.
  * 고를 수 없는 계정(1곳)이면 아무것도 그리지 않는다.
  */
-export function ScopePicker({ merchantOnly = false }: ScopePickerProps) {
+export function ScopePicker({ levels }: ScopePickerProps) {
   const t = useT()
   const { scope } = useMerchantScope()
   const selectScope = useSelectScope()
@@ -33,8 +32,8 @@ export function ScopePicker({ merchantOnly = false }: ScopePickerProps) {
   const titleRef = useRef<HTMLHeadingElement>(null)
 
   if (!scope?.selectable) return null
-  // 가맹점 하나를 골라야 하는 화면에서 아직 못 골랐으면 알약이 곧 "가맹점 고르기" 버튼이다.
-  const picking = merchantOnly && scope.selected?.level !== 'mid'
+  // 고를 단계가 정해진 화면에서 아직 그 단계를 못 골랐으면 알약이 곧 "가맹점 고르기" 버튼이다.
+  const picking = levels !== undefined && !levels.some((level) => level === scope.selected?.level)
   const name = scope.selected?.name ?? t('txList.scope.all')
 
   return (
@@ -55,7 +54,7 @@ export function ScopePicker({ merchantOnly = false }: ScopePickerProps) {
       <Sheet open={open} onOpenChange={setOpen}>
         <BottomSheetContent>
           <ScopeStep
-            levels={merchantOnly ? MERCHANT_ONLY : scope.levels}
+            levels={levels ?? scope.levels}
             value={scope.selected}
             titleRef={titleRef}
             onDone={(next) => {
