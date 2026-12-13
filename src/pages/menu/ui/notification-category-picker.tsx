@@ -49,7 +49,7 @@ export function NotificationCategoryPicker({
       {/* 폭 상한 = Radix가 잰 남은 폭: 큰 글씨에서 16rem이 창보다 넓어도 화면 밖으로 나가지 않는다(창 폭 `100vw`로 폭을 정하지 않는다). */}
       <PopoverContent
         align="start"
-        className="w-[16rem] max-w-[min(16rem,var(--radix-popover-content-available-width))] p-2"
+        className="w-[16rem] max-w-[min(16rem,calc(var(--radix-popover-content-available-width)-var(--gutter)))] p-2"
         aria-label={t('notification.filterLabel')}
       >
         <ToggleGroup
