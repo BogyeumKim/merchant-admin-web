@@ -105,7 +105,8 @@ function MemoForm({ transactionId, initial, onDone }: { transactionId: string; i
           className="w-full"
           disabled={unchanged || save.isPending}
           aria-busy={save.isPending}
-          onClick={() => save.mutate({ transactionId, memo: draft })}
+          // 앞뒤 공백은 저장하지 않는다(`unchanged` 비교와 같은 기준이라 공백만 바꾼 메모는 저장 버튼이 켜지지 않는다).
+          onClick={() => save.mutate({ transactionId, memo: draft.trim() })}
         >
           {save.isPending && <Spinner aria-hidden />}
           {t('tx.memo.save')}
