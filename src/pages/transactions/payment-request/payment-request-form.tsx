@@ -53,7 +53,15 @@ function paymentRequestSchema(t: Translate, locale: Locale) {
             message: t('paylink.error.amountMax', { amount: formatWon(PAYMENT_REQUEST_LIMITS.maxAmount, locale) }),
           })
       }),
-    productName: z.string().trim().min(1, t('paylink.error.productRequired')),
+    productName: z
+      .string()
+      .trim()
+      .min(1, t('paylink.error.productRequired'))
+      // 붙여넣기 등으로 maxLength를 넘는 경우를 대비해 다시 확인한다(입력칸 maxLength와 같은 UTF-16 길이 기준).
+      .max(
+        PAYMENT_REQUEST_LIMITS.productNameMax,
+        t('paylink.error.productNameTooLong', { max: PAYMENT_REQUEST_LIMITS.productNameMax }),
+      ),
     customerName: z
       .string()
       .trim()

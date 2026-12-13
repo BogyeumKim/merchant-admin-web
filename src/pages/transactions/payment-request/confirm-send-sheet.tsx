@@ -1,10 +1,8 @@
 import type { ReactNode } from 'react'
-import { useNavigate } from 'react-router'
 
 import type { PaymentRequestChannel } from '@/entities/payment-request'
 import type { ApiError } from '@/shared/api'
 import { useT, type MessageKey } from '@/shared/i18n'
-import { tryAcquireNavigation } from '@/shared/lib/navigation-lock'
 import { cn } from '@/shared/lib/utils'
 import { Amount } from '@/shared/ui/amount'
 import { Button } from '@/shared/ui/button'
@@ -12,13 +10,13 @@ import { Notice } from '@/shared/ui/notice'
 import { BottomSheetContent, BottomSheetHeader, SHEET_BODY_CLASS, SHEET_FOOTER_CLASS } from '@/shared/ui/bottom-sheet'
 import { Sheet, SheetDescription, SheetFooter } from '@/shared/ui/sheet'
 
-import { CHANNEL_CONFIG, historyPath } from './channel'
+import { CHANNEL_CONFIG } from './channel'
 
 /**
  * 서버가 거절 이유를 확실히 알려 준 오류(400: 가맹점 범위·기능 상태 재검증). 이때는 전달되지 않은 것이 확실하므로
  * "보내지 못했어요" + 이유를 보여 주고 [수정하기][보내기]를 그대로 둔다.
- * 그 밖의 오류(시간 초과·서버 오류 등)는 전달 여부를 알 수 없다: 그대로 다시 보내면 고객이 링크를 두 번 받을 수 있으므로
- * "전달됐는지 확인하지 못했어요"로 알리고 주 동작을 [발송 내역 보기]로, 다시 보내기는 보조(회색)로 둔다.
+ * 그 밖의 오류(10초 시간 초과·서버 오류·연결 끊김)는 "서버에 문제가 생겼어요. 잠시 후 다시 시도해 주세요."로만 알리고
+ * 하단은 [닫기] 하나다(다시 보내기 버튼 없음, 사용자 결정 2026-12-13): 바로 다시 누르게 하지 않는다.
  */
 const SEND_ERROR_BODY: Partial<Record<ApiError['code'], MessageKey>> = {
   MERCHANT_NOT_FOUND: 'error.MERCHANT_NOT_FOUND',
@@ -43,7 +41,7 @@ type ConfirmSendSheetProps = {
 }
 
 /**
- * 보내기 전 확인(공용 바텀시트: X 닫기, 하단 [수정하기][보내기], 전달 여부를 모르는 실패 뒤에는 [다시 보내기][발송 내역 보기]). 열릴 때 초점은 공용 헬퍼가 정한다(사용처에서 옮기지 않는다). 보내는 가맹점과 입력한 네 항목을 다시 보여 준 뒤 보낸다.
+ * 보내기 전 확인(공용 바텀시트: X 닫기, 하단 [수정하기][보내기], 이유를 모르는 실패 뒤에는 [닫기]). 열릴 때 초점은 공용 헬퍼가 정한다(사용처에서 옮기지 않는다). 보내는 가맹점과 입력한 네 항목을 다시 보여 준 뒤 보낸다.
  * 실패하면 시트 안에 안내하고 다시 보낼 수 있다. 보내는 중에는 닫지 않는다(부르는 쪽이 `onOpenChange`를 막는다).
  */
 export function ConfirmSendSheet({
@@ -60,26 +58,10 @@ export function ConfirmSendSheet({
   onConfirm,
 }: ConfirmSendSheetProps) {
   const t = useT()
-  const navigate = useNavigate()
   const config = CHANNEL_CONFIG[channel]
   const knownErrorBody = error ? SEND_ERROR_BODY[error.code] : undefined
-  const deliveryUnknown = error !== null && knownErrorBody === undefined
-
-  const viewHistory = () => {
-    if (!tryAcquireNavigation()) return
-    void navigate(historyPath(channel))
-  }
-
-  // 하단 두 버튼(보조·주)은 상태 하나(전달 여부를 모름)로만 바뀐다. 다시 보내면 오류가 지워져 [수정하기][보내는 중…]으로 돌아간다.
-  const footer = deliveryUnknown
-    ? {
-        secondary: { label: t('paylink.confirm.resend'), onClick: onConfirm },
-        primary: { label: t('paylink.sent.viewHistory'), onClick: viewHistory },
-      }
-    : {
-        secondary: { label: t('paylink.confirm.edit'), onClick: () => onOpenChange(false) },
-        primary: { label: isSending ? t('paylink.confirm.sending') : t(config.sendKey), onClick: onConfirm },
-      }
+  const serverProblem = error !== null && knownErrorBody === undefined
+  const close = () => onOpenChange(false)
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -108,9 +90,9 @@ export function ConfirmSendSheet({
               <Notice
                 tone="danger"
                 role="alert"
-                title={t(deliveryUnknown ? 'paylink.sendError.unknownTitle' : 'paylink.sendError.title')}
+                title={t(serverProblem ? 'paylink.sendError.serverTitle' : 'paylink.sendError.title')}
               >
-                {t(knownErrorBody ?? 'paylink.sendError.unknownBody')}
+                {t(knownErrorBody ?? 'paylink.sendError.serverBody')}
               </Notice>
             </div>
           )}
@@ -123,24 +105,32 @@ export function ConfirmSendSheet({
           [보내기]가 아래 줄 전체 폭이 된다(낱말 중간에서 꺾이거나 화면 밖으로 넘치지 않게, 칸 폭은 글자 폭에서 시작).
         */}
         <SheetFooter className={cn(SHEET_FOOTER_CLASS, 'flex-row flex-wrap')}>
-          <Button
-            size="lg"
-            variant="secondary"
-            className={cn(FOOTER_BUTTON_CLASS, 'flex-[1_1_auto]')}
-            onClick={footer.secondary.onClick}
-            disabled={isSending}
-          >
-            {footer.secondary.label}
-          </Button>
-          <Button
-            size="lg"
-            className={cn(FOOTER_BUTTON_CLASS, 'flex-[2_1_auto]')}
-            onClick={footer.primary.onClick}
-            disabled={isSending}
-            aria-busy={isSending}
-          >
-            {footer.primary.label}
-          </Button>
+          {serverProblem ? (
+            <Button size="lg" variant="secondary" className={cn(FOOTER_BUTTON_CLASS, 'flex-1')} onClick={close}>
+              {t('common.close')}
+            </Button>
+          ) : (
+            <>
+              <Button
+                size="lg"
+                variant="secondary"
+                className={cn(FOOTER_BUTTON_CLASS, 'flex-[1_1_auto]')}
+                onClick={close}
+                disabled={isSending}
+              >
+                {t('paylink.confirm.edit')}
+              </Button>
+              <Button
+                size="lg"
+                className={cn(FOOTER_BUTTON_CLASS, 'flex-[2_1_auto]')}
+                onClick={onConfirm}
+                disabled={isSending}
+                aria-busy={isSending}
+              >
+                {isSending ? t('paylink.confirm.sending') : t(config.sendKey)}
+              </Button>
+            </>
+          )}
         </SheetFooter>
       </BottomSheetContent>
     </Sheet>
