@@ -11,6 +11,7 @@ import {
   maskPhone,
   PAYMENT_REQUEST_LIMITS,
   paymentRequestRejectedFields,
+  type PaymentRequestField,
   toPhoneDigits,
   useSendPaymentRequest,
   type PaymentRequestChannel,
@@ -18,7 +19,7 @@ import {
 } from '@/entities/payment-request'
 import type { ApiError } from '@/shared/api'
 import type { Locale } from '@/shared/bridge'
-import { useT, type Translate } from '@/shared/i18n'
+import { useT, type MessageKey, type Translate } from '@/shared/i18n'
 import { formatWon } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
 import { HeroAmountField } from '@/shared/ui/amount-field'
@@ -86,6 +87,17 @@ type FormValues = z.input<ReturnType<typeof paymentRequestSchema>>
  * 입력 순서이자 [보내기] 때 포커스를 옮기는 순서. RHF `shouldFocusError`는 칸이 마운트(등록)된 순서를 따르는데
  * Controller 칸(금액·번호)은 등록이 늦어 화면 순서와 어긋나므로 이 순서로 직접 옮긴다.
  */
+/**
+ * 서버가 칸을 짚어 거절했을 때(400 BAD_REQUEST `fieldErrors`) 그 칸에 보일 문구. 서버 `reason`은 쓰지 않고 칸별로 정한다:
+ * 웹 검증을 통과한 뒤의 거절이라 글자 칸은 주로 링크·제어 문자, 금액·번호는 서버 범위·형식이다.
+ */
+const REJECTED_FIELD_MESSAGE: Record<PaymentRequestField, MessageKey> = {
+  amount: 'paylink.error.amountRejected',
+  productName: 'paylink.error.textRejected',
+  customerName: 'paylink.error.textRejected',
+  customerPhone: 'paylink.error.phoneRejected',
+}
+
 const FIELD_ORDER = [
   'amount',
   'productName',
@@ -176,7 +188,7 @@ export function PaymentRequestForm({
         return
       }
       setConfirmOpen(false)
-      for (const field of rejected) setError(field, { message: t('paylink.error.rejected') })
+      for (const field of rejected) setError(field, { message: t(REJECTED_FIELD_MESSAGE[field]) })
       setFocus(first)
     },
   })
