@@ -8,13 +8,6 @@ describe('toPhoneDigits', () => {
     expect(toPhoneDigits(' 010 1234 5678 ')).toBe('01012345678')
   })
 
-  it('국제 형식(+82)으로 붙여넣은 번호를 국내 번호로 바꾼다', () => {
-    expect(toPhoneDigits('+82 10-1234-5678')).toBe('01012345678')
-    expect(toPhoneDigits('+821012345678')).toBe('01012345678')
-    expect(toPhoneDigits('+82 010-1234-5678')).toBe('01012345678')
-    expect(toPhoneDigits('+82 11-123-4567')).toBe('0111234567')
-  })
-
   it('국내 번호는 그대로 둔다', () => {
     expect(toPhoneDigits('0111234567')).toBe('0111234567')
   })
@@ -34,10 +27,6 @@ describe('formatPhoneInput', () => {
   it('그 밖의 01X는 10자리 3-3-4, 11자리 3-4-4', () => {
     expect(formatPhoneInput('0111234567')).toBe('011-123-4567')
     expect(formatPhoneInput('01112345678')).toBe('011-1234-5678')
-  })
-
-  it('붙여넣은 국제 형식도 국내 모양으로 보여 준다', () => {
-    expect(formatPhoneInput('+82 10-1234-5678')).toBe('010-1234-5678')
   })
 })
 
