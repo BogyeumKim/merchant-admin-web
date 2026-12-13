@@ -73,7 +73,8 @@ export function LoadMoreFooter({
     return (
       <div role="alert" className="flex flex-col items-center gap-2 py-2 text-center">
         <p className="text-sm text-muted-foreground">{t('list.loadMoreFailed')}</p>
-        <Button variant="secondary" size="sm" onClick={onLoadMore}>
+        {/* 오류의 행동은 tonal(버튼 위계 규칙). */}
+        <Button variant="tonal" size="sm" onClick={onLoadMore}>
           {t('common.retry')}
         </Button>
       </div>

@@ -18,7 +18,7 @@ export function OpenInAppScreen() {
             <Smartphone className="size-10 text-muted-foreground" aria-hidden />
           </EmptyMedia>
           <EmptyTitle>
-            <h1 className="text-xl font-bold tracking-normal">{t('openInApp.title')}</h1>
+            <h1 className="text-2xl font-bold tracking-normal">{t('openInApp.title')}</h1>
           </EmptyTitle>
           <EmptyDescription className="text-base">{t('openInApp.body')}</EmptyDescription>
         </EmptyHeader>
