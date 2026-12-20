@@ -1,0 +1,48 @@
+# 사내 GitLab CI. MR·기본 브랜치·예약 실행(Pipeline schedules)에서 돈다.
+# 예약 실행은 코드가 바뀌지 않아도 새로 알려진 취약점을 잡기 위해 둔다(GitLab 화면 Build > Pipeline schedules에서 매일 한 번).
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+default:
+  # package.json engines(>=22.22)를 만족하는 LTS. Docker executor가 아니면 이 줄은 무시되고 Runner의 node를 쓴다.
+  image: node:24
+  cache:
+    key:
+      files: [package-lock.json]
+    paths: [.npm/]
+  before_script:
+    - npm ci --cache .npm --prefer-offline --no-audit --no-fund
+
+stages: [check]
+
+# 작업 완료 전에 손으로 돌리던 검사(AGENTS.md)를 MR마다 강제한다.
+verify:
+  stage: check
+  rules:
+    - if: $CI_PIPELINE_SOURCE != "schedule"
+  script:
+    - npm run typecheck
+    - npm run lint
+    - npm run test
+    - npm run format:check
+    - npm run build
+
+# 라이브러리 취약점·레지스트리 서명 검사.
+audit:
+  stage: check
+  script:
+    # 배포 묶음에 들어가는 의존성: 높음 이상이면 실패.
+    - npm run audit
+    # 받은 패키지가 npm 레지스트리 서명과 맞는지(공급망 변조 확인).
+    - npm audit signatures
+
+# 개발 도구(빌드·린트·테스트) 의존성은 화면에 실리지 않아 알림만 한다(실패로 막지 않음).
+audit-dev:
+  stage: check
+  allow_failure: true
+  script:
+    - npm audit --audit-level=high

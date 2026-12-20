@@ -13,9 +13,10 @@ npm run lint       # eslint (type-aware + jsx-a11y 권장 규칙, 예외는 esli
 npm run test       # vitest run (src/**/*.test.{ts,tsx}, 시간대 America/New_York 고정. 기본 node, DOM·React 테스트는 파일 맨 위 `// @vitest-environment jsdom` + Testing Library)
 npm run build      # tsc -b && vite build
 npm run format     # prettier
+npm run audit      # 배포 의존성 취약점 검사(높음 이상 실패)
 ```
 
-작업 완료 전에 **typecheck + lint + test + build**를 실행한다.
+작업 완료 전에 **typecheck + lint + test + build**를 실행한다. 사내 GitLab CI(`.gitlab-ci.yml`)가 MR마다 같은 검사와 `npm run audit`(배포 의존성 취약점 높음 이상이면 실패)·`npm audit signatures`를 돌린다.
 
 ## 구조 (app → pages → widgets → entities → shared, 아래로만 import)
 
