@@ -61,17 +61,24 @@ export const SORT_LABEL = {
   oldest: 'txList.sort.oldest',
 } as const satisfies Record<SortOrder, string>
 
-/** 고른 상태·결제수단 선택지(기본값 "전체"면 빠진다). */
+/** 고른 상태(선택지 순서)·결제수단 선택지(기본값 "전체"면 상태는 빈 목록, 결제수단은 빠진다). */
 function pickedOptions(kind: ListKind, conditions: ListConditions) {
   return {
     method: kind.methods.find((option) => option.value === conditions.method),
-    status: kind.statuses.find((option) => option.value === conditions.status),
+    statuses: kind.statuses.filter((option) => conditions.statuses.includes(option.value)),
   }
 }
 
 /**
+ * 여러 상태를 한 조각으로("취소, 부분 취소"). 요약 줄의 조각 구분(" · ")과 겹치지 않게 쉼표로 잇는다.
+ * 고른 것이 없으면 `null`.
+ */
+const joinLabels = (labels: readonly string[]) => (labels.length > 0 ? labels.join(', ') : null)
+
+/**
  * 요약 한 줄 조각(SOL "3개월 · 전체 · 최신순"): 기간 · 가맹점(고를 수 있을 때만) · 거른 조건(없으면 "전체") · 정렬(고를 수 있을 때만).
- * 고른 값이 그대로 보인다: 결제수단·상태·금액을 고르면 "전체" 대신 그 값들이 들어간다(상태가 탭이면 상태는 빼고).
+ * 고른 값이 그대로 보인다: 결제수단·상태·금액을 고르면 "전체" 대신 그 값들이 들어간다(상태가 탭이면 상태는 빼고,
+ * 상태 여러 개는 한 조각 "취소, 부분 취소").
  */
 export function summaryParts(
   t: Translate,
@@ -80,11 +87,11 @@ export function summaryParts(
   conditions: ListConditions,
   selectable: boolean,
 ): string[] {
-  const { method, status } = pickedOptions(kind, conditions)
+  const { method, statuses } = pickedOptions(kind, conditions)
   const filters = [
     method ? t(method.label) : null,
     // 탭으로 고르는 상태는 탭이 이미 보여 주므로 요약 줄에 되풀이하지 않는다.
-    status && !kind.statusInTabs ? t(status.label) : null,
+    kind.statusInTabs ? null : joinLabels(statuses.map((status) => t(status.label))),
     amountText(t, locale, conditions),
   ].filter((part): part is string => part !== null)
   return [
@@ -102,10 +109,10 @@ export function summaryParts(
  */
 export function emptyTitle(t: Translate, locale: Locale, kind: ListKind, conditions: ListConditions): string {
   if (!kind.emptySubject) return t(kind.empty)
-  const { method, status } = pickedOptions(kind, conditions)
+  const { method, statuses } = pickedOptions(kind, conditions)
   const subject = [
     method ? t(method.emptyLabel ?? method.label) : null,
-    status ? t(status.emptyLabel ?? status.label) : t(kind.emptySubject),
+    joinLabels(statuses.map((status) => t(status.emptyLabel ?? status.label))) ?? t(kind.emptySubject),
   ]
     .filter((part) => part !== null)
     .join(' ')

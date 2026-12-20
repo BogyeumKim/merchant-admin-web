@@ -1,5 +1,12 @@
 import { dummyMerchantIdsInScope, getDummyMerchants } from '@/entities/merchant'
-import { ApiError, createSeededRandom, paginateDummy, type CursorPageParams, type ListTotal } from '@/shared/api'
+import {
+  ApiError,
+  createSeededRandom,
+  matchesDummyAny,
+  paginateDummy,
+  type CursorPageParams,
+  type ListTotal,
+} from '@/shared/api'
 import { addDays, todayKey } from '@/shared/lib/date'
 
 import type { PrepaymentDetail, PrepaymentFilters, PrepaymentStatus } from './prepayment-api'
@@ -84,7 +91,7 @@ export function buildPrepaymentPage(filters: PrepaymentFilters, page: CursorPage
       row.requestedDate >= filters.from &&
       row.requestedDate <= filters.to &&
       (merchantIds === null || merchantIds.has(row.merchantId)) &&
-      (filters.status === undefined || row.status === filters.status) &&
+      matchesDummyAny(filters.statuses, row.status) &&
       (filters.minAmount === undefined || row.amount >= filters.minAmount) &&
       (filters.maxAmount === undefined || row.amount <= filters.maxAmount),
   )

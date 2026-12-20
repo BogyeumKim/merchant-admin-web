@@ -35,7 +35,7 @@ export function PrepaymentsPage() {
   const filters: PrepaymentFilters = {
     ...state.range,
     scope: state.scopeFilter,
-    status: PREPAYMENT_STATUSES.find((value) => value === conditions.status),
+    statuses: PREPAYMENT_STATUSES.filter((value) => conditions.statuses.includes(value)),
     minAmount: conditions.min ?? undefined,
     maxAmount: conditions.max ?? undefined,
   }

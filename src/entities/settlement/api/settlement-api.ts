@@ -90,7 +90,8 @@ export type SettlementFilters = {
   to: string
   /** 고른 범위(총판·대리점·그룹·가맹점). 없으면 계정 전체. */
   scope?: ScopeFilter
-  status?: SettlementStatus
+  /** 고른 상태(여러 개 중 하나라도 맞으면). 없거나 비었으면 전체. */
+  statuses?: readonly SettlementStatus[]
   /** 입금액 범위(원, 양 끝 포함) */
   minAmount?: number
   maxAmount?: number

@@ -9,6 +9,7 @@ import {
   ApiError,
   createSeededRandom,
   dummySeed,
+  matchesDummyAny,
   paginateDummy,
   sortDummy,
   type CursorPageParams,
@@ -339,7 +340,7 @@ export function buildSettlementPage(filters: SettlementFilters, page: CursorPage
       row.depositDate >= filters.from &&
       row.depositDate <= filters.to &&
       (merchantIds === null || merchantIds.has(row.merchantId)) &&
-      (filters.status === undefined || row.status === filters.status) &&
+      matchesDummyAny(filters.statuses, row.status) &&
       (filters.minAmount === undefined || row.amount >= filters.minAmount) &&
       (filters.maxAmount === undefined || row.amount <= filters.maxAmount),
   )

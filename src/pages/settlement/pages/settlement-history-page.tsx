@@ -16,6 +16,7 @@ import {
   useSettlementsData,
   type SettlementCalendar,
   type SettlementFilters,
+  type SettlementStatus,
   type SettlementItem,
 } from '@/entities/settlement'
 import type { CursorPageWithTotal, SortOrder } from '@/shared/api'
@@ -81,7 +82,7 @@ export function SettlementHistoryPage() {
     from: range.from,
     to: range.to,
     scope: state.scopeFilter,
-    status: SETTLEMENT_STATUSES.find((value) => value === conditions.status),
+    statuses: SETTLEMENT_STATUSES.filter((value) => conditions.statuses.includes(value)),
     minAmount: conditions.min ?? undefined,
     maxAmount: conditions.max ?? undefined,
     sort: conditions.sort,
@@ -91,15 +92,15 @@ export function SettlementHistoryPage() {
   const month = conditions.period.type === 'month' ? conditions.period.month : null
   const calendar = useSettlementCalendarData(month ? { month, scope: state.scopeFilter } : null)
   const calendarData = month !== null && calendar.data?.month === month ? calendar.data : undefined
+  // 상태는 탭 하나로 고른다(`statusInTabs`라 조건에는 0~1개만 있다).
+  const tabStatus = filters.statuses?.[0]
   const daySummary =
-    calendarData && conditions.min === null && conditions.max === null
-      ? dayTotalOf(calendarData, filters.status)
-      : undefined
+    calendarData && conditions.min === null && conditions.max === null ? dayTotalOf(calendarData, tabStatus) : undefined
   const holds = useSettlementHoldsData(state.scopeFilter)
   const holdCount = holds.data?.holds.length
 
   const apply = (next: Partial<ListConditions>) => state.apply({ ...conditions, ...next })
-  const tab = conditions.status ?? ALL
+  const tab = tabStatus ?? ALL
 
   return (
     <Page>
@@ -128,8 +129,8 @@ export function SettlementHistoryPage() {
         <Tabs
           value={tab}
           onValueChange={(next) => {
-            if (next === ALL) apply({ status: undefined })
-            else if (SETTLEMENT_STATUSES.some((value) => value === next)) apply({ status: next })
+            if (next === ALL) apply({ statuses: [] })
+            else if (SETTLEMENT_STATUSES.some((value) => value === next)) apply({ statuses: [next] })
           }}
           className="gap-3"
         >
@@ -264,7 +265,7 @@ function MonthView({ month, calendar, sort, query, onMonthChange }: MonthViewPro
  * 날짜 머리 오른쪽 합계: 그날 입금(달력 응답)을 고른 탭 기준으로. 전체면 완료 + 예정 + 보류(합계 카드와 같은 기준).
  * 금액 숨김은 `Amount`가 따른다.
  */
-function dayTotalOf(calendar: SettlementCalendar, status: SettlementFilters['status']) {
+function dayTotalOf(calendar: SettlementCalendar, status: SettlementStatus | undefined) {
   const byDate = new Map(calendar.days.map((day) => [day.date, day]))
   return (dateKey: string) => {
     const day = byDate.get(dateKey)

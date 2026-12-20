@@ -36,7 +36,7 @@ export function FailedTransactionsPage() {
     ...state.range,
     scope: state.scopeFilter,
     method: PAYMENT_METHODS.find((value) => value === conditions.method),
-    reason: FAILURE_REASONS.find((value) => value === conditions.status),
+    reasons: FAILURE_REASONS.filter((value) => conditions.statuses.includes(value)),
     minAmount: conditions.min ?? undefined,
     maxAmount: conditions.max ?? undefined,
     sort: conditions.sort,

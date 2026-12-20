@@ -60,7 +60,7 @@ function HistoryBody({ channel }: { channel: PaymentRequestChannel }) {
     channel,
     ...state.range,
     scope: state.scopeFilter,
-    status: LINK_STATUSES.find((value) => value === conditions.status),
+    statuses: LINK_STATUSES.filter((value) => conditions.statuses.includes(value)),
     minAmount: conditions.min ?? undefined,
     maxAmount: conditions.max ?? undefined,
     sort: conditions.sort,

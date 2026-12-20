@@ -37,7 +37,8 @@ export type FailedTransactionFilters = {
   to: string
   scope?: ScopeFilter
   method?: PaymentMethod
-  reason?: FailureReason
+  /** 고른 실패 사유(여러 개 중 하나라도 맞으면). 없거나 비었으면 전체. */
+  reasons?: readonly FailureReason[]
   minAmount?: number
   maxAmount?: number
   /** 시각 정렬. 없으면 최신순. */

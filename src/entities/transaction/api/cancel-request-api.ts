@@ -46,7 +46,8 @@ export type CancelRequestFilters = {
   from: string
   to: string
   scope?: ScopeFilter
-  status?: CancelRequestStatus
+  /** 고른 상태(여러 개 중 하나라도 맞으면). 없거나 비었으면 전체. */
+  statuses?: readonly CancelRequestStatus[]
   method?: PaymentMethod
   /** 취소 요청 금액 범위(원, 양 끝 포함) */
   minAmount?: number

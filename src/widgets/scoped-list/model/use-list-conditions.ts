@@ -23,6 +23,7 @@ import { useDebouncedValue } from '@/shared/lib/use-debounced-value'
 import { useReplaceListSearch } from '@/shared/ui/list-detail'
 
 import type { ListKind } from './list-kind'
+import { formatStatuses, parseStatuses, searchQueryOf } from './list-params'
 import { currentMonthKey, useRememberedMonth } from './month-store'
 
 /**
@@ -33,10 +34,11 @@ export type Period =
   | { type: 'custom'; from: string; to: string }
   | { type: 'month'; month: string }
 
-/** 목록 조건(필터 시트의 초안과 적용값이 같은 모양). 상태·결제수단은 `undefined`면 전체. */
+/** 목록 조건(필터 시트의 초안과 적용값이 같은 모양). 상태는 빈 목록, 결제수단은 `undefined`면 전체. */
 export type ListConditions = {
   period: Period
-  status: string | undefined
+  /** 고른 상태(여러 개, 선택지 순서). 상태를 탭으로 고르는 목록은 0~1개. */
+  statuses: string[]
   method: string | undefined
   min: number | null
   max: number | null
@@ -56,7 +58,7 @@ const defaultPeriod = (monthly: boolean, preset: PeriodPreset, month: string): P
 /** 기본값: 종류의 기본 기간(월별이면 이번 달), 상태·결제수단 전체, 금액 없음, 범위 전체. [초기화]가 이 값으로 되돌린다. */
 const defaultConditions = (kind: ListKind): ListConditions => ({
   period: defaultPeriod(kind.monthly ?? false, defaultPreset(kind), currentMonthKey()),
-  status: undefined,
+  statuses: [],
   method: undefined,
   min: null,
   max: null,
@@ -70,7 +72,7 @@ const defaultConditions = (kind: ListKind): ListConditions => ({
  */
 export const resetConditions = (kind: ListKind, current: ListConditions): ListConditions => ({
   ...defaultConditions(kind),
-  status: kind.statusInTabs ? current.status : undefined,
+  statuses: kind.statusInTabs ? current.statuses : [],
 })
 
 /** 한 번에 조회할 수 있는 최대 길이(개월). 과거 날짜 자체는 막지 않는다(사용자 결정). */
@@ -145,7 +147,7 @@ const sameScope = (a: ScopeSelection | null, b: ScopeSelection | null) =>
 export function changedCount(kind: ListKind, conditions: ListConditions, selectable: boolean): number {
   return [
     selectable && conditions.scope !== null,
-    !kind.statusInTabs && conditions.status !== undefined,
+    !kind.statusInTabs && conditions.statuses.length > 0,
     conditions.method !== undefined,
     conditions.min !== null || conditions.max !== null,
   ].filter(Boolean).length
@@ -170,12 +172,15 @@ export type ListSearch = {
   /** 검색칸에 보이는 글자 */
   text: string
   setText: (text: string) => void
-  /** 목록 요청에 넘기는 검색어(입력을 멈추고 300ms 뒤, 앞뒤 공백 제거). 비어 있으면 `undefined`. */
+  /**
+   * 목록 요청에 넘기는 검색어(입력을 멈추고 300ms 뒤, 앞뒤 공백 제거). 비었거나 종류의 최소 길이(`searchLength`)보다 짧으면 `undefined`.
+   */
   query: string | undefined
 }
 
 /**
- * 목록 화면 조건 상태. 기간·상태·결제수단·금액·정렬은 URL 쿼리(`period`, `from`, `to`, `status`, `method`, `min`, `max`, `sort`)에 둔다:
+ * 목록 화면 조건 상태. 기간·상태·결제수단·금액·정렬은 URL 쿼리(`period`, `from`, `to`, `status`, `method`, `min`, `max`, `sort`)에 둔다
+ * (상태는 여러 개면 쉼표로 이은 한 값 `status=canceled,partiallyCanceled`):
  * 상세에 갔다 뒤로 와도(WebView 뒤로가기) 그대로다. 기본값인 항목은 주소에서 뺀다.
  * 월별 목록의 달은 주소에 넣지 않고 메모리(`useRememberedMonth`)에 둔다(주소에는 직접 설정 기간만 남는다).
  * 가맹점 범위는 URL에 넣지 않고(브리지 계약: 범위 id는 URL 금지) 메모리 store(`useScopeSelection`)를 쓴다.
@@ -191,7 +196,8 @@ export function useListConditions(kind: ListKind): ListConditionsState {
   const [month, setMonth] = useRememberedMonth(kind.title)
   // 검색어는 개인정보(가맹점명·승인번호)일 수 있어 주소·저장소에 두지 않는다. 화면을 떠나면 사라진다(토스 검색과 같음).
   const [searchText, setSearchText] = useState('')
-  const debouncedQuery = useDebouncedValue(searchText.trim(), 300)
+  // 규칙보다 짧은 글자는 요청하지 않는다(서버가 400으로 거절하는 길이). 칸 아래 안내는 검색 줄이 맡는다.
+  const debouncedQuery = useDebouncedValue(searchQueryOf(searchText, kind.searchLength), 300)
 
   const periodParam = params.get('period')
   const fromParam = params.get('from')
@@ -207,10 +213,12 @@ export function useListConditions(kind: ListKind): ListConditionsState {
 
   const conditions: ListConditions = {
     period,
-    status: parseOption(params.get('status'), kind.statuses),
+    // 탭으로 고르는 상태는 탭 하나만 켜질 수 있어 한 개까지만 읽는다.
+    statuses: parseStatuses(params.get('status'), kind.statuses, kind.statusInTabs ? 1 : kind.statuses.length),
     method: parseOption(params.get('method'), kind.methods),
-    min: parseAmount(params.get('min')),
-    max: parseAmount(params.get('max')),
+    // 금액 조건을 받지 않는 목록은 주소에 금액이 남아 있어도 읽지 않는다(시트에 지울 칸이 없는 조건이 되지 않게).
+    min: kind.amountRange ? parseAmount(params.get('min')) : null,
+    max: kind.amountRange ? parseAmount(params.get('max')) : null,
     sort: kind.sortable ? (SORT_ORDERS.find((value) => value === params.get('sort')) ?? 'latest') : 'latest',
     scope: selected,
   }
@@ -227,7 +235,8 @@ export function useListConditions(kind: ListKind): ListConditionsState {
     } else if (next.period.preset !== fallback) {
       result.set('period', next.period.preset)
     }
-    if (next.status !== undefined) result.set('status', next.status)
+    const status = formatStatuses(next.statuses)
+    if (status !== undefined) result.set('status', status)
     if (next.method !== undefined) result.set('method', next.method)
     if (next.min !== null) result.set('min', String(next.min))
     if (next.max !== null) result.set('max', String(next.max))
@@ -244,6 +253,6 @@ export function useListConditions(kind: ListKind): ListConditionsState {
     merchantScope,
     scopePending: merchantScope === undefined && !scopeError,
     apply,
-    search: { text: searchText, setText: setSearchText, query: debouncedQuery === '' ? undefined : debouncedQuery },
+    search: { text: searchText, setText: setSearchText, query: debouncedQuery },
   }
 }

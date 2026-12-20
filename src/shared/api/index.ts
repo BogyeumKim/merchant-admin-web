@@ -8,6 +8,7 @@ export {
   cursorPageWithTotalSchema,
   DEFAULT_PAGE_SIZE,
   listTotalSchema,
+  matchesDummyAny,
   matchesDummyQuery,
   paginateDummy,
   sortDummy,

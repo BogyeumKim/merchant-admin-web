@@ -10,6 +10,7 @@ import {
   createSeededRandom,
   dummyNowMs,
   dummySeed,
+  matchesDummyAny,
   matchesDummyQuery,
   paginateDummy,
   sortDummy,
@@ -332,7 +333,7 @@ export function buildFailedTransactionPage(filters: FailedTransactionFilters, pa
     (item) =>
       common(item.attemptedAt, item.merchantId, item.amount) &&
       (filters.method === undefined || item.method === filters.method) &&
-      (filters.reason === undefined || item.reason === filters.reason) &&
+      matchesDummyAny(filters.reasons, item.reason) &&
       matchesDummyQuery(filters.query, [
         item.merchantName,
         item.responseCode,
@@ -355,7 +356,7 @@ export function buildCancelRequestPage(filters: CancelRequestFilters, page: Curs
   const rows = getStore().cancelRequests.filter(
     (item) =>
       common(item.requestedAt, item.merchantId, item.cancelAmount) &&
-      (filters.status === undefined || item.status === filters.status) &&
+      matchesDummyAny(filters.statuses, item.status) &&
       (filters.method === undefined || item.method === filters.method) &&
       matchesDummyQuery(filters.query, [item.merchantName, item.issuer, item.transactionId]),
   )

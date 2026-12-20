@@ -37,7 +37,7 @@ export function CancelRequestsPage() {
   const query = useCancelRequestsData({
     ...state.range,
     scope: state.scopeFilter,
-    status: CANCEL_REQUEST_STATUSES.find((value) => value === conditions.status),
+    statuses: CANCEL_REQUEST_STATUSES.filter((value) => conditions.statuses.includes(value)),
     method: PAYMENT_METHODS.find((value) => value === conditions.method),
     minAmount: conditions.min ?? undefined,
     maxAmount: conditions.max ?? undefined,

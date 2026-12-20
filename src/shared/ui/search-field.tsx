@@ -13,6 +13,8 @@ type SearchFieldProps = {
   placeholder?: string
   /** 지우기 버튼 이름. */
   clearLabel: string
+  /** 서버가 받는 최대 글자 수(넘겨 붙여 넣어도 칸이 자른다). 없으면 제한 없음. */
+  maxLength?: number
   className?: string
 }
 
@@ -23,7 +25,15 @@ type SearchFieldProps = {
  * - 안내 글자는 짧게 쓴다(칸 폭에 맞춰 자르는 처리를 두지 않는다: 넘치면 문구를 줄인다).
  * - 포커스 링은 index.css의 입력칸 규칙(입력을 감싼 칸 둘레에 ink 2px)을 따른다.
  */
-export function SearchField({ value, onValueChange, label, placeholder, clearLabel, className }: SearchFieldProps) {
+export function SearchField({
+  value,
+  onValueChange,
+  label,
+  placeholder,
+  clearLabel,
+  maxLength,
+  className,
+}: SearchFieldProps) {
   const inputRef = useRef<HTMLInputElement>(null)
   return (
     <InputGroup
@@ -42,6 +52,7 @@ export function SearchField({ value, onValueChange, label, placeholder, clearLab
         autoComplete="off"
         aria-label={label}
         placeholder={placeholder}
+        maxLength={maxLength}
         value={value}
         onChange={(event) => onValueChange(event.target.value)}
         onKeyDown={(event) => {

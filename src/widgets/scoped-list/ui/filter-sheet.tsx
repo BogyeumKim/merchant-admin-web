@@ -36,7 +36,8 @@ type FilterSheetProps = {
 }
 
 /**
- * 조회 조건 시트 하나(SOL "조회 조건 설정"). 순서: 가맹점(고를 수 있을 때만) → 기간 → 상태(탭으로 고르는 목록은 빼고) → 결제수단 → 정렬(고를 수 있을 때만) → 금액,
+ * 조회 조건 시트 하나(SOL "조회 조건 설정"). 순서: 가맹점(고를 수 있을 때만) → 기간 → 상태(여러 개, 탭으로 고르는 목록은 빼고) → 결제수단
+ * → 정렬(고를 수 있을 때만) → 금액(받는 목록만, `amountRange`),
  * 하단 고정 [초기화](회색) [조회](주 버튼). 선택지는 칩이 아니라 같은 너비 상자 격자다(SOL 유형·정렬).
  * 시트 안 선택은 초안이고 [조회]를 눌러야 반영된다(조건이 여럿이라 고르는 즉시 닫지 않는다). 닫으면(X·바깥 탭·Esc·뒤로가기) 초안을 버린다
  * (닫히면 안쪽이 내려가고 다음에 열 때 적용값으로 새로 시작한다). [초기화]는 기본값으로만 되돌리고 시트는 닫지 않는다.
@@ -81,7 +82,7 @@ function FilterBody({ kind, applied, merchantScope, titleRef, onApply }: FilterB
     draft.period.type === 'preset' ? draft.period.preset : draft.period.type === 'month' ? 'monthly' : 'custom'
   // 월별 목록은 프리셋 대신 [월별] 한 칸(SOL "월별 | 기간별"). 프리셋은 오늘에서 끝나 앞으로 올 입금 예정을 놓친다.
   const quickModes: readonly (PeriodPreset | 'monthly')[] = kind.monthly ? ['monthly'] : PERIOD_PRESETS
-  const amountInvalid = draft.min !== null && draft.max !== null && draft.min > draft.max
+  const amountInvalid = kind.amountRange === true && draft.min !== null && draft.max !== null && draft.min > draft.max
   const update = (next: Partial<ListConditions>) => setDraft((prev) => ({ ...prev, ...next }))
 
   // 가맹점 고르기·기간 직접 설정은 시트를 겹쳐 열지 않고 같은 시트 안의 단계로 바꾼다(뒤로 버튼으로 조건 화면에 돌아옴).
@@ -189,17 +190,17 @@ function FilterBody({ kind, applied, merchantScope, titleRef, onApply }: FilterB
 
         {/* 상태를 화면 탭으로 고르는 목록은 시트에 상태 묶음을 두지 않는다(같은 조건을 두 곳에서 고르지 않게). */}
         {kind.statuses.length > 0 && !kind.statusInTabs && (
-          <OptionSection
+          <MultiOptionSection
             title={t(kind.statusTitle)}
             options={kind.statuses}
-            value={draft.status}
-            onChange={(status) => update({ status })}
+            value={draft.statuses}
+            onChange={(statuses) => update({ statuses })}
           />
         )}
 
         {kind.methods.length > 0 && (
           <OptionSection
-            title={t('txList.section.method')}
+            title={t(kind.methodTitle ?? 'txList.section.method')}
             options={kind.methods}
             value={draft.method}
             onChange={(method) => update({ method })}
@@ -229,13 +230,15 @@ function FilterBody({ kind, applied, merchantScope, titleRef, onApply }: FilterB
           </section>
         )}
 
-        <AmountRange
-          min={draft.min}
-          max={draft.max}
-          invalid={amountInvalid}
-          onMin={(min) => update({ min })}
-          onMax={(max) => update({ max })}
-        />
+        {kind.amountRange && (
+          <AmountRange
+            min={draft.min}
+            max={draft.max}
+            invalid={amountInvalid}
+            onMin={(min) => update({ min })}
+            onMax={(max) => update({ max })}
+          />
+        )}
       </div>
 
       {/*
@@ -274,7 +277,7 @@ const GRID_ITEM_CLASS = cn(SHEET_TOGGLE_ITEM_CLASS, 'w-full rounded-xl px-2 text
 
 const ALL = '__all__'
 
-/** 하나만 고르는 묶음(상태·결제수단). 앞에 "전체"를 붙인다. 같은 너비 상자 격자(가로 스크롤 없음, 긴 이름은 상자 안에서 줄바꿈). */
+/** 하나만 고르는 묶음(결제수단). 앞에 "전체"를 붙인다. 같은 너비 상자 격자(가로 스크롤 없음, 긴 이름은 상자 안에서 줄바꿈). */
 function OptionSection({
   title,
   options,
@@ -306,6 +309,44 @@ function OptionSection({
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
+    </section>
+  )
+}
+
+/**
+ * 여러 개 고르는 묶음(상태). "전체" 칸은 두지 않는다: 아무것도 고르지 않으면 전체라 "전체"와 다른 칸이 함께 켜지는 모순이 없다
+ * (사용자 결정, 거래내역 필터 시안 A). 칸은 선택지 순서로 돌려준다(주소·요약 줄이 늘 같은 순서). 아래 한 줄로 규칙을 알린다.
+ */
+function MultiOptionSection({
+  title,
+  options,
+  value,
+  onChange,
+}: {
+  title: string
+  options: readonly ListOption[]
+  value: readonly string[]
+  onChange: (value: string[]) => void
+}) {
+  const t = useT()
+  return (
+    <section className="flex flex-col gap-2">
+      <h3 className="text-base font-bold">{title}</h3>
+      <ToggleGroup
+        type="multiple"
+        spacing={2}
+        aria-label={title}
+        className={cn(GRID_CLASS, 'grid-cols-[repeat(auto-fill,minmax(min(100%,6rem),1fr))]')}
+        value={[...value]}
+        onValueChange={(next) => onChange(options.map((option) => option.value).filter((item) => next.includes(item)))}
+      >
+        {options.map((option) => (
+          <ToggleGroupItem key={option.value} value={option.value} className={GRID_ITEM_CLASS}>
+            {t(option.label)}
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
+      <p className="text-sm text-muted-foreground">{t('txList.filter.multiHelp')}</p>
     </section>
   )
 }

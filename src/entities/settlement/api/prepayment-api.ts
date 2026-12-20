@@ -24,7 +24,8 @@ export type PrepaymentFilters = {
   to: string
   /** 고른 범위. 없으면 계정 전체. */
   scope?: ScopeFilter
-  status?: PrepaymentStatus
+  /** 고른 상태(여러 개 중 하나라도 맞으면). 없거나 비었으면 전체. */
+  statuses?: readonly PrepaymentStatus[]
   /** 선지급 금액 범위(원, 양 끝 포함) */
   minAmount?: number
   maxAmount?: number

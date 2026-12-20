@@ -26,7 +26,8 @@ export type PayoutHoldFilters = {
   from: string
   to: string
   scope?: ScopeFilter
-  status?: PayoutHoldStatus
+  /** 고른 상태(여러 개 중 하나라도 맞으면). 없거나 비었으면 전체. */
+  statuses?: readonly PayoutHoldStatus[]
   /** 입금액 범위(원, 양 끝 포함) */
   minAmount?: number
   maxAmount?: number

@@ -3,6 +3,7 @@ import {
   ApiError,
   createSeededRandom,
   dummyNowMs,
+  matchesDummyAny,
   matchesDummyQuery,
   paginateDummy,
   sortDummy,
@@ -131,7 +132,7 @@ export function buildPaymentRequestPage(filters: PaymentRequestFilters, page: Cu
       const merchantId = rowMerchants?.get(row.id)
       if (merchantId !== undefined && !merchantIds.has(merchantId)) return false
     }
-    return filters.status === undefined || row.linkStatus === filters.status
+    return matchesDummyAny(filters.statuses, row.linkStatus)
   })
   const total = { count: rows.length, amount: rows.reduce((sum, row) => sum + row.amount, 0), canceledCount: 0 }
   return { ...paginateDummy(sortDummy(rows, filters.sort), page), total }

@@ -67,6 +67,10 @@ export function matchesDummyQuery(query: string | undefined, fields: readonly (s
   return fields.some((field) => field !== null && normalize(field).includes(needle))
 }
 
+/** 더미 전용 여러 값 조건(상태 여러 개 등): 고른 값이 없으면 전체, 있으면 그중 하나와 같아야 맞다. */
+export const matchesDummyAny = <T>(picked: readonly T[] | undefined, value: T): boolean =>
+  picked === undefined || picked.length === 0 || picked.includes(value)
+
 type QueryValue = string | number | boolean | null | undefined
 
 /** `{ from: '2026-11-01', status: undefined }` → `?from=2026-11-01`. 빈 값은 뺀다. 값이 없으면 빈 문자열. */

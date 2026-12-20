@@ -3,6 +3,7 @@ import {
   ApiError,
   createSeededRandom,
   dummyNowMs,
+  matchesDummyAny,
   matchesDummyQuery,
   paginateDummy,
   sortDummy,
@@ -76,7 +77,7 @@ export function buildCashReceiptPage(filters: CashReceiptFilters, page: CursorPa
   const rows = allReceipts().filter((row, index) => {
     const key = toDateKey(row.issuedAt)
     if (key < filters.from || key > filters.to) return false
-    if (filters.status !== undefined && row.status !== filters.status) return false
+    if (!matchesDummyAny(filters.statuses, row.status)) return false
     if (filters.minAmount !== undefined && row.amount < filters.minAmount) return false
     if (filters.maxAmount !== undefined && row.amount > filters.maxAmount) return false
     if (!matchesDummyQuery(filters.query, [row.approvalNumber, row.maskedIdentifier.slice(-4)])) return false

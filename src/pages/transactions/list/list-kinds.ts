@@ -37,6 +37,7 @@ const paylinkKind = (title: MessageKey): ListKind => ({
   // 채널은 메뉴가 정한다(문자·카카오톡 내역이 따로). 결제수단 묶음은 없다.
   methods: [],
   total: { type: 'count' },
+  amountRange: true,
   empty: 'paylink.empty.title',
   emptySubject: 'paylink.emptySubject',
   emptyIcon: Send,
@@ -56,6 +57,7 @@ export const LIST_KINDS = {
     plainStatuses: ['approved'],
     methods: methodOptions,
     total: { type: 'amount', label: 'txList.total.amount', note: 'txList.total.canceledNote' },
+    amountRange: true,
     empty: 'tx.history.empty',
     emptySubject: 'tx.history.emptySubject',
     emptyIcon: ReceiptText,
@@ -76,6 +78,7 @@ export const LIST_KINDS = {
     methods: methodOptions,
     // 돈이 오가지 않은 시도라 금액 합계는 뜻이 없다.
     total: { type: 'count' },
+    amountRange: true,
     empty: 'tx.failed.empty',
     emptySubject: 'tx.failed.emptySubject',
     emptyIcon: CircleX,
@@ -97,6 +100,7 @@ export const LIST_KINDS = {
     methods: methodOptions,
     // 처리 중·거절이 섞여 있어 요청 금액 합계는 실제로 빠진 돈이 아니다.
     total: { type: 'count' },
+    amountRange: true,
     empty: 'tx.cancel.empty',
     emptySubject: 'tx.cancel.emptySubject',
     emptyIcon: Undo2,
@@ -119,6 +123,7 @@ export const LIST_KINDS = {
     // 현금영수증에는 카드 결제수단이 없다.
     methods: [],
     total: { type: 'amount', label: 'txList.total.issued', note: 'txList.total.canceledNote' },
+    amountRange: true,
     empty: 'cashReceipt.empty',
     emptySubject: 'cashReceipt.emptySubject',
     emptyIcon: FileText,

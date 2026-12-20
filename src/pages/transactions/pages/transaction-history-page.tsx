@@ -26,7 +26,11 @@ export function TransactionHistoryPage() {
     ...state.range,
     scope: state.scopeFilter,
     method: PAYMENT_METHODS.find((value) => value === conditions.method),
-    status: TRANSACTION_STATUS_FILTERS.find((value) => value === conditions.status),
+    // 상태가 둘(승인·취소)뿐이라 둘 다 고르면 전체와 같다.
+    status:
+      conditions.statuses.length === 1
+        ? TRANSACTION_STATUS_FILTERS.find((value) => value === conditions.statuses[0])
+        : undefined,
     minAmount: conditions.min ?? undefined,
     maxAmount: conditions.max ?? undefined,
     sort: conditions.sort,

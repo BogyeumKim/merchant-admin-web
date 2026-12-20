@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import type { InfiniteData, UseInfiniteQueryResult } from '@tanstack/react-query'
+import type { InfiniteData, UseInfiniteQueryResult, UseQueryResult } from '@tanstack/react-query'
 import { ChevronDown, Search } from 'lucide-react'
 
-import type { CursorPageWithTotal, ListTotal } from '@/shared/api'
+import type { CursorPage, ListTotal } from '@/shared/api'
 import { useT } from '@/shared/i18n'
-import { formatNumber } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
@@ -24,6 +23,7 @@ import { ListSkeleton, SkeletonInline, SkeletonText } from '@/shared/ui/skeleton
 import { emptyTitle, summaryParts } from '../model/condition-text'
 import { FilterSheet } from './filter-sheet'
 import type { ListKind } from '../model/list-kind'
+import { isSearchTooShort, type SearchLength } from '../model/list-params'
 import { changedCount, resetConditions, type ListConditionsState, type ListSearch } from '../model/use-list-conditions'
 
 /** 행을 그릴 때 함께 받는 화면 정보. */
@@ -32,10 +32,21 @@ export type RowContext = {
   showMerchant: boolean
 }
 
+/** 목록 한 페이지. 합계(`total`)를 페이지에 같이 주는 목록(더미 목록들)과 따로 주는 목록(`totalQuery`)이 있다. */
+type ListPage<T> = CursorPage<T> & { total?: ListTotal }
+
+/** 합계를 따로 받는 목록의 합계 조회(`useQuery` 결과). */
+type TotalQuery = Pick<UseQueryResult<ListTotal>, 'data' | 'isError' | 'isFetching' | 'isPlaceholderData' | 'refetch'>
+
 type ListBodyProps<T> = {
   kind: ListKind
   state: ListConditionsState
-  query: UseInfiniteQueryResult<InfiniteData<CursorPageWithTotal<T>>>
+  query: UseInfiniteQueryResult<InfiniteData<ListPage<T>>>
+  /**
+   * 합계를 목록과 다른 API로 받으면 그 조회(서버 거래내역 `/summary`). 없으면 첫 페이지의 `total`을 쓴다.
+   * 합계 카드와 "HH:mm 기준 ↻"가 이 조회도 함께 보고 함께 다시 부른다.
+   */
+  totalQuery?: TotalQuery
   /** 묶음 기준 시각(ISO). 서버 정렬(최신순)과 같은 값. */
   getTime: (item: T) => string
   getKey: (item: T) => string
@@ -67,6 +78,7 @@ export function ListBody<T>({
   emptyAction,
   daySummary,
   onRefresh,
+  totalQuery,
 }: ListBodyProps<T>) {
   const t = useT()
   const locale = useLocale()
@@ -85,7 +97,8 @@ export function ListBody<T>({
 
   const context: RowContext = { showMerchant: selectable && conditions.scope?.level !== 'mid' }
   const items = query.data?.pages.flatMap((page) => page.items) ?? []
-  const busy = query.isPlaceholderData
+  // 조건을 바꾸는 동안 이전 값을 흐리게 둔다(목록·합계 어느 쪽이든 아직 이전 조건 값이면).
+  const busy = query.isPlaceholderData || (totalQuery?.isPlaceholderData ?? false)
   // 다음 페이지 실패·추가 로딩은 목록 끝(`LoadMoreFooter`)이 따로 알린다: 맨 위 줄은 첫 조회·새로고침만 본다.
   const failed = query.isError && !query.isFetchNextPageError
   // 범위 응답 전(`scopePending`): 목록 틀(조건 줄·합계 카드·안내)은 실제 그대로 두고 값 자리만 자리표시다.
@@ -95,19 +108,23 @@ export function ListBody<T>({
   // 합계 카드와 목록이 같은 상태 하나를 본다(두 곳이 조건을 따로 조합하면 어긋난다).
   const load = firstLoadOf(scopePending, query.data !== undefined, failed)
   // 합계: 응답 전 `undefined`(자리표시), 못 받음 `null`("-"). 새로고침이 실패해도 받은 값은 그대로 둔다.
-  const firstPage = load === 'ready' ? query.data?.pages[0] : undefined
-  const total = load === 'failed' ? null : firstPage?.total
+  const total = load === 'failed' ? null : load === 'pending' ? undefined : readyTotal(query.data?.pages[0], totalQuery)
   const refresh = (
     <RefreshStatus
       updatedAt={query.dataUpdatedAt}
-      refreshing={query.isFetching && !query.isFetchingNextPage}
-      failed={failed}
+      refreshing={(query.isFetching && !query.isFetchingNextPage) || (totalQuery?.isFetching ?? false)}
+      // 합계만 못 받아도 같은 줄이 알린다(합계 카드 값 "-"의 이유와 다시 불러오기가 한 자리).
+      failed={failed || (totalQuery?.isError ?? false)}
       onRefresh={() => {
         void query.refetch()
+        void totalQuery?.refetch()
         onRefresh?.()
       }}
     />
   )
+  // 서버가 빈 페이지(또는 짧은 페이지)와 다음 커서를 함께 줄 수 있다: 받은 행이 없어도 다음 커서가 있으면 아직 빈 결과가 아니다.
+  // 빈 상태 대신 목록 끝(`LoadMoreFooter`)을 두어 다음 페이지를 이어 부른다(감시점이 보이는 한 계속 부른다).
+  const exhausted = !query.hasNextPage
 
   const reset = () => state.apply(resetConditions(kind, conditions))
   const expand = () => state.apply({ ...conditions, period: { type: 'preset', preset: 'threeMonths' } })
@@ -168,6 +185,7 @@ export function ListBody<T>({
       {kind.searchPlaceholder && searchOpen && (
         <ListSearchBar
           search={search}
+          length={kind.searchLength}
           placeholder={t(kind.searchPlaceholder)}
           onClose={() => {
             search.setText('')
@@ -196,7 +214,19 @@ export function ListBody<T>({
         </Card>
       )}
 
-      {load === 'ready' && items.length === 0 && (
+      {load === 'ready' && items.length === 0 && !exhausted && (
+        <div className="flex flex-col gap-2 pt-2">
+          <LoadMoreFooter
+            hasNextPage={query.hasNextPage}
+            isFetchingNextPage={query.isFetchingNextPage}
+            isFetchNextPageError={query.isFetchNextPageError}
+            onLoadMore={() => void query.fetchNextPage()}
+            skeletonIcon={kind.inset === 'icon'}
+          />
+        </div>
+      )}
+
+      {load === 'ready' && items.length === 0 && exhausted && (
         <Card padding="none" aria-busy={busy} className={cn(busy && 'opacity-60')}>
           {searching ? (
             <EmptyState
@@ -278,10 +308,13 @@ export function ListBody<T>({
  */
 function ListSearchBar({
   search,
+  length,
   placeholder,
   onClose,
 }: {
   search: ListSearch
+  /** 검색어 길이 규칙. 짧으면 칸 아래 안내가 "N글자 이상 입력해 주세요"로 바뀐다. */
+  length: SearchLength | undefined
   placeholder: string
   onClose: () => void
 }) {
@@ -293,13 +326,16 @@ function ListSearchBar({
   }, [])
   // 찾을 수 있는 값("가맹점명, 승인번호, 카드 끝 4자리")은 칸 아래 글자로 둔다: 칸 안 자리 글자는 줄바꿈할 수 없어
   // 360px 폰에서도 "카드 끝 4지"처럼 잘렸다(큰 글씨·영어는 더). 칸 안에는 짧은 "검색"만 둔다.
-  // 스크린리더는 칸 이름(label)으로 같은 안내를 읽으므로 아래 글자는 숨긴다.
+  // 스크린리더는 칸 이름(label)으로 같은 안내를 읽으므로 아래 글자는 숨긴다. 단 너무 짧아 찾지 않는 동안의 안내는
+  // 칸 이름에 없는 말이라 읽어 준다(오류가 아니라 안내라 빨강·아이콘 없이 같은 자리 회색 글자).
+  const tooShort = length !== undefined && isSearchTooShort(search.text, length)
   return (
     <div ref={ref} className="flex flex-col gap-1.5">
       <div className="flex items-center gap-2">
         <SearchField
           value={search.text}
           onValueChange={search.setText}
+          maxLength={length?.max}
           label={placeholder}
           placeholder={t('txList.search.open')}
           clearLabel={t('txList.search.clear')}
@@ -308,9 +344,15 @@ function ListSearchBar({
           {t('common.close')}
         </Button>
       </div>
-      <p aria-hidden className="px-4 text-sm text-muted-foreground">
-        {placeholder}
-      </p>
+      {tooShort ? (
+        <p aria-live="polite" className="px-4 text-sm text-muted-foreground">
+          {t('txList.search.tooShort', { count: length.min })}
+        </p>
+      ) : (
+        <p aria-hidden className="px-4 text-sm text-muted-foreground">
+          {placeholder}
+        </p>
+      )}
     </div>
   )
 }
@@ -334,14 +376,16 @@ type TotalCardProps = {
 
 function TotalCard({ kind, total, busy, refresh }: TotalCardProps) {
   const t = useT()
-  const locale = useLocale()
+  const countKey = kind.total.type === 'amount' ? (kind.total.countLabel ?? 'tx.count') : 'tx.count'
+  const canceledKey =
+    kind.total.type === 'amount' ? (kind.total.canceledLabel ?? 'txList.total.canceledIncluded') : undefined
   const count =
     total === undefined ? (
       <SkeletonText className="w-24" />
     ) : total === null ? (
       <ValueUnavailable />
     ) : (
-      t('tx.count', { count: total.count })
+      t(countKey, { count: total.count })
     )
 
   return (
@@ -363,10 +407,10 @@ function TotalCard({ kind, total, busy, refresh }: TotalCardProps) {
             )}
             <p className="text-base font-semibold tabular-nums">
               {count}
-              {total && total.canceledCount > 0 && (
+              {total && total.canceledCount > 0 && canceledKey && (
                 <span className="font-normal text-muted-foreground">
                   {' · '}
-                  {t('txList.total.canceledIncluded', { count: formatNumber(total.canceledCount, locale) })}
+                  {t(canceledKey, { count: total.canceledCount })}
                 </span>
               )}
             </p>
@@ -384,6 +428,16 @@ function TotalCard({ kind, total, busy, refresh }: TotalCardProps) {
       {refresh}
     </Card>
   )
+}
+
+/**
+ * 목록을 받은 뒤의 합계: 따로 받는 합계면 그 조회 값(응답 전 `undefined`, 못 받음 `null`), 아니면 첫 페이지의 `total`.
+ * 다시 받기가 실패해도 받은 값이 있으면 그대로 둔다(목록과 같은 규칙).
+ */
+function readyTotal(firstPage: { total?: ListTotal } | undefined, totalQuery: TotalQuery | undefined) {
+  if (!totalQuery) return firstPage?.total
+  if (totalQuery.data) return totalQuery.data
+  return totalQuery.isError ? null : undefined
 }
 
 /**

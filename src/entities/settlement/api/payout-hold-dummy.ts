@@ -1,5 +1,5 @@
 import { dummyMerchantIdsInScope } from '@/entities/merchant'
-import { paginateDummy, type CursorPageParams, type ListTotal } from '@/shared/api'
+import { matchesDummyAny, paginateDummy, type CursorPageParams, type ListTotal } from '@/shared/api'
 
 import type { PayoutHoldFilters, PayoutHoldItem } from './payout-hold-api'
 import { allPayoutHolds } from './settlement-dummy'
@@ -16,7 +16,7 @@ export function buildPayoutHoldPage(filters: PayoutHoldFilters, page: CursorPage
         settlement.depositDate >= filters.from &&
         settlement.depositDate <= filters.to &&
         (merchantIds === null || merchantIds.has(settlement.merchantId)) &&
-        (filters.status === undefined || status === filters.status) &&
+        matchesDummyAny(filters.statuses, status) &&
         (filters.minAmount === undefined || settlement.amount >= filters.minAmount) &&
         (filters.maxAmount === undefined || settlement.amount <= filters.maxAmount),
     )

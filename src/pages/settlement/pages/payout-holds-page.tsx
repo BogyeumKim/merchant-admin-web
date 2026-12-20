@@ -46,7 +46,7 @@ export function PayoutHoldsPage() {
     from: range.from,
     to: range.to,
     scope: state.scopeFilter,
-    status: PAYOUT_HOLD_STATUSES.find((value) => value === conditions.status),
+    statuses: PAYOUT_HOLD_STATUSES.filter((value) => conditions.statuses.includes(value)),
     minAmount: conditions.min ?? undefined,
     maxAmount: conditions.max ?? undefined,
   }

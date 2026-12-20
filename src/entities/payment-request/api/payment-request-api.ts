@@ -80,8 +80,8 @@ export type PaymentRequestFilters = {
   to: string
   /** 고른 범위. 없으면 계정 전체. */
   scope?: ScopeFilter
-  /** 없으면 전체 */
-  status?: LinkStatus
+  /** 고른 상태(여러 개 중 하나라도 맞으면). 없거나 비었으면 전체. */
+  statuses?: readonly LinkStatus[]
   /** 요청 금액 범위(원, 양 끝 포함) */
   minAmount?: number
   maxAmount?: number

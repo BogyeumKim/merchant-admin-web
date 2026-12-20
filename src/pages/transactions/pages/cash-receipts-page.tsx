@@ -28,7 +28,7 @@ export function CashReceiptsPage() {
   const query = useCashReceiptsData({
     ...state.range,
     scope: state.scopeFilter,
-    status: CASH_RECEIPT_STATUSES.find((value) => value === conditions.status),
+    statuses: CASH_RECEIPT_STATUSES.filter((value) => conditions.statuses.includes(value)),
     minAmount: conditions.min ?? undefined,
     maxAmount: conditions.max ?? undefined,
     sort: conditions.sort,
