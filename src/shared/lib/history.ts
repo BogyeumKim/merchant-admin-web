@@ -3,16 +3,31 @@ import { z } from 'zod'
 import { currentAppPathname } from './app-path'
 
 /**
- * 현재 히스토리 항목의 위치. React Router(BrowserRouter 계열)가 `history.state.idx`에 기록한다.
+ * React Router(BrowserRouter 계열)가 `history.state`에 쓰는 모양 `{ usr, key, idx }`. 라우터의 공개 API가 아니라 내부 구현이라
+ * 이 모듈 한 곳에서만 읽고 쓴다(`history.test.ts`가 지금 라우터 버전의 모양을 고정해 둔다: 올렸을 때 바뀌면 테스트가 깨진다).
+ * - `usr`: `navigate(path, { state })`의 state
+ * - `key`: 항목마다 라우터가 만든 무작위 값(`location.key`). 라우터가 처음 연 항목에는 없고(`location.key`는 `'default'`)
+ *   라우터는 그 항목에 `idx: 0`만 더해 둔다
+ * - `idx`: 히스토리에서의 위치(첫 항목 0). 위치는 `idx` 하나로 읽는다
+ */
+export type RouterHistoryState = { usr: unknown; key: string; idx: number }
+
+const routerHistoryStateSchema = z.object({ idx: z.number().int().min(0) })
+
+/** `history.state`의 위치(`idx`). 라우터가 쓴 항목이 아니면 `null`. */
+export function routerHistoryIndex(state: unknown): number | null {
+  const parsed = routerHistoryStateSchema.safeParse(state)
+  return parsed.success ? parsed.data.idx : null
+}
+
+/** 라우터를 만들기 전에 히스토리 항목을 미리 쓸 때(첫 주소 처리) 라우터와 같은 모양으로 만든다. */
+export const routerHistoryState = (key: string, idx: number): RouterHistoryState => ({ usr: null, key, idx })
+
+/**
+ * 현재 히스토리 항목의 위치(`history.state.idx`).
  * WebView는 탭 루트 URL로 열리므로 0이면 더 돌아갈 웹 화면이 없다(앱이 네이티브 뒤로가기를 한다).
  */
-export function historyIndex(): number {
-  const state: unknown = window.history.state
-  if (typeof state === 'object' && state !== null && 'idx' in state && typeof state.idx === 'number') {
-    return state.idx
-  }
-  return 0
-}
+export const historyIndex = (): number => routerHistoryIndex(window.history.state) ?? 0
 
 export const canGoBackInHistory = (): boolean => historyIndex() > 0
 

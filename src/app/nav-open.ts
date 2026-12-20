@@ -1,5 +1,6 @@
 import { MENU_CATALOG, resolveNavPath, tabOfPath, tabRootPath, type TabId } from '@/entities/menu'
 import { currentAppPathname, toDocumentPath } from '@/shared/lib/app-path'
+import { routerHistoryIndex, routerHistoryState } from '@/shared/lib/history'
 
 /**
  * 앱이 탭 안 화면을 여는 두 경로: 첫 주소(WebView를 `path?theme&lang`으로 엶)와 `nav.open { path }` 메시지.
@@ -15,16 +16,13 @@ let executor: ((target: string) => void) | null = null
 
 const currentTab = (): TabId | null => homeTab ?? tabOfPath(currentAppPathname() ?? '')
 
-const hasHistoryIdx = (state: unknown): boolean =>
-  typeof state === 'object' && state !== null && 'idx' in state && typeof state.idx === 'number'
-
 /**
  * React 렌더·라우터 생성보다 먼저 한 번 부른다(`main.tsx`, 초기 표시값 처리 **뒤**).
  * - 탭 경로가 아니면(`/` 등) 손대지 않는다: 라우터가 처리한다.
  * - 검증을 통과하지 못하면 탭 루트로 replace.
  * - 통과한 상세 경로면 히스토리 맨 아래에 탭 루트를 넣는다(뒤로가기 → 탭 루트, `nav.state.canGoBack = true`).
  *   새로고침처럼 이미 라우터 히스토리(`state.idx`)가 있으면 넣지 않는다.
- * history.state는 React Router 모양(`{ usr, key, idx }`)으로 쓴다. 첫 화면 key가 'default'여야 첫 화면 전환 효과가 없다.
+ * history.state는 React Router 모양(`{ usr, key, idx }`, `shared/lib/history`의 `routerHistoryState`)으로 쓴다. 첫 화면 key가 'default'여야 첫 화면 전환 효과가 없다.
  * 검증·비교는 라우트 경로(접두 `/web` 뺀 것)로 하고, 주소에 쓸 때만 `toDocumentPath`로 접두를 붙인다.
  */
 export function adoptInitialPathFromUrl(): void {
@@ -44,12 +42,12 @@ export function adoptInitialPathFromUrl(): void {
     if (current !== root) window.history.replaceState(state, '', toDocumentPath(root))
     return
   }
-  if (hasHistoryIdx(state)) {
+  if (routerHistoryIndex(state) !== null) {
     if (current !== target) window.history.replaceState(state, '', toDocumentPath(target))
     return
   }
-  window.history.replaceState({ usr: null, key: 'tab-root', idx: 0 }, '', toDocumentPath(root))
-  window.history.pushState({ usr: null, key: 'default', idx: 1 }, '', toDocumentPath(target))
+  window.history.replaceState(routerHistoryState('tab-root', 0), '', toDocumentPath(root))
+  window.history.pushState(routerHistoryState('default', 1), '', toDocumentPath(target))
 }
 
 /** 앱 메시지 `nav.open`(스키마 검증 뒤). 라우터 준비 전이면 마지막 하나만 보관한다. */
