@@ -1,9 +1,11 @@
 import { z } from 'zod'
 
-import { apiJson, toQueryString, type CursorPage, type CursorPageParams } from '@/shared/api'
+import { dummyResponse, type CursorPage, type CursorPageParams } from '@/shared/api'
+
+import { buildNoticeDetail, buildNoticePage } from './notice-dummy'
 
 /**
- * 서버 계약(서버 main 7888f41)에 맞춘 모양. 실제 연결 2026-12-20.
+ * 서버 계약(서버 main 7888f41)에 맞춘 모양. 실제 연결은 맨 마지막(함수 몸통 한 줄만 바꾼다).
  * - 보이는 공지: 활성 + 게시 기간 안 + 아는 분류. 목록·상세·팝업이 같은 규칙.
  * - 중요 공지·읽음 상태는 계약에 없다(목록은 최신순 하나).
  */
@@ -52,20 +54,16 @@ export type NoticeDetail = z.infer<typeof noticeDetailSchema>
 /** 분류로 거른다(없으면 전체). 지금 화면은 거르지 않지만 계약에 있는 조건이라 자리를 둔다. */
 export type NoticeFilters = { category?: NoticeCategory }
 
-/** 공지 목록(최신순). 잘못된 조건은 400 BAD_REQUEST. */
+/** 서버: `apiJson(\`/api/notices${toQueryString({ ...filters, cursor, size })}\`, noticePageSchema, { signal })`. 잘못된 조건은 400 BAD_REQUEST. */
 export function fetchNotices(
   filters: NoticeFilters,
   page: CursorPageParams,
   signal?: AbortSignal,
 ): Promise<CursorPage<NoticeSummary>> {
-  return apiJson(
-    `/api/notices${toQueryString({ category: filters.category, cursor: page.cursor, size: page.size })}`,
-    noticePageSchema,
-    { signal },
-  )
+  return dummyResponse(noticePageSchema, () => buildNoticePage(filters, page), { signal })
 }
 
-/** 공지 상세. 없거나 안 보이는 공지는 400 `NOTICE_NOT_FOUND`. */
+/** 서버: `apiJson(\`/api/notices/${encodeURIComponent(id)}\`, noticeDetailSchema, { signal })`. 없거나 안 보이는 공지는 400 `NOTICE_NOT_FOUND`. */
 export function fetchNotice(id: string, signal?: AbortSignal): Promise<NoticeDetail> {
-  return apiJson(`/api/notices/${encodeURIComponent(id)}`, noticeDetailSchema, { signal })
+  return dummyResponse(noticeDetailSchema, () => buildNoticeDetail(id), { signal })
 }
