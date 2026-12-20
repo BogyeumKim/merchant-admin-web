@@ -40,6 +40,9 @@ export function adoptToken(next: {
 }): void {
   // 늦게 도착한 이전 세대 토큰이 새 세션을 덮지 않게 한다.
   if (next.gen < generation) return
+  // 세션이 끝난 뒤(로그아웃·401)에는 같은 세대 토큰도 받지 않는다: 앱은 로그아웃을 포함해 토큰이 바뀔 때마다 세대를 올리고
+  // 같은 세대로 다른 토큰을 보내지 않으므로, 같은 세대는 끝난 세션의 토큰이 늦게 온 것이다(받으면 끝난 세션이 되살아난다).
+  if (ended && next.gen <= generation) return
   token = next.token
   generation = next.gen
   ended = false
@@ -78,19 +81,30 @@ export function reportUnauthorized(code: string, gen: number): void {
 export function getToken(signal?: AbortSignal): Promise<string> {
   if (token !== null) return Promise.resolve(token)
   if (ended) return Promise.reject(new Error('SESSION_ENDED'))
+  if (signal?.aborted) return Promise.reject(abortReason(signal))
   return new Promise((resolve, reject) => {
-    const waiter: Waiter = { resolve, reject }
-    waiters.add(waiter)
-    signal?.addEventListener(
-      'abort',
-      () => {
-        waiters.delete(waiter)
-        reject(signal.reason instanceof Error ? signal.reason : new DOMException('Aborted', 'AbortError'))
+    // 토큰이 오거나 세션이 끝나 먼저 끝나면 abort 리스너를 뗀다: 오래 사는 신호(화면 수명 동안의 신호 등)에 쌓이지 않게.
+    const onAbort = () => {
+      waiters.delete(waiter)
+      reject(abortReason(signal))
+    }
+    const waiter: Waiter = {
+      resolve: (value) => {
+        signal?.removeEventListener('abort', onAbort)
+        resolve(value)
       },
-      { once: true },
-    )
+      reject: (reason) => {
+        signal?.removeEventListener('abort', onAbort)
+        reject(reason)
+      },
+    }
+    waiters.add(waiter)
+    signal?.addEventListener('abort', onAbort, { once: true })
   })
 }
+
+const abortReason = (signal: AbortSignal | undefined): Error =>
+  signal?.reason instanceof Error ? signal.reason : new DOMException('Aborted', 'AbortError')
 
 export const getGeneration = (): number => generation
 

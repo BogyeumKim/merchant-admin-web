@@ -28,7 +28,7 @@ npm run format     # prettier
 
 ## 규칙
 
-- **토큰은 `shared/auth/session.ts` 클로저 변수에만** 둔다. localStorage/sessionStorage/IndexedDB/쿠키/window/URL/zustand/로그 금지(ESLint로 저장소 접근 차단). 개인정보·토큰을 `postToApp`·`console`에 싣지 않는다.
+- **토큰은 `shared/auth/session.ts` 클로저 변수에만** 둔다. localStorage/sessionStorage/IndexedDB/쿠키/window/URL/zustand/로그 금지(ESLint로 저장소 접근 차단). 개인정보·토큰을 `postToApp`·`console`에 싣지 않는다. `auth.token`은 더 낮은 `gen`을 버리고, 세션이 끝난 뒤(`auth.cleared`·401)에는 같은 `gen`도 버린다(앱은 토큰이 바뀔 때마다 `gen`을 올린다).
 - **주소 구조**: 웹은 같은 도메인의 `/web/` 아래에서 서빙된다(Vite `base`, 라우터 `basename`). API는 같은 출처 루트 `/api/**`(웹 접두 밖이라 `BASE_URL`을 붙이지 않고, API 주소 환경 변수·다른 출처 없음). 서버는 GET·POST·DELETE만 받는다. 앱 ↔ 웹 메시지 경로·라우트·`resolveNavPath`는 접두 없는 라우트 경로(`/menu/faq`)다. `window.location.pathname`을 라우트 경로로 읽거나 라우트 경로를 `history.replaceState`/`pushState`에 쓸 때는 `shared/lib/app-path.ts`(`currentAppPathname`·`toAppPath`·`toDocumentPath`)를 거치고 문자열을 직접 자르거나 붙이지 않는다.
 - 네트워크는 `shared/api/client.ts`의 `apiJson(path, schema)`만 쓴다(웹과 함께 배포된 같은 출처 정적 JSON(오픈소스 목록)만 토큰 없는 `staticJson`). 성공 본문은 zod로 검증한다. 401은 재시도 없이 앱에 알리고, 403 `FORBIDDEN`은 화면 오류, 503 `MAINTENANCE`·403 `UPDATE_REQUIRED`는 앱으로 넘긴다(`api.blocking`).
 - 앱 → 웹 메시지는 `shared/bridge/messages.ts` 스키마로 검증된 것만 처리한다. 메시지를 추가·변경하면 앱의 `shared/ui/web-screen`과 README의 계약 표를 같이 고친다.
