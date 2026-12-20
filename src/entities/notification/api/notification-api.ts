@@ -1,18 +1,10 @@
 import { z } from 'zod'
 
-import { dummyResponse, type CursorPageParams } from '@/shared/api'
+import { apiJson, toQueryString, type CursorPageParams } from '@/shared/api'
 import { LOCAL_DATE_TIME } from '@/shared/lib/format'
 
-import {
-  buildNotificationPage,
-  buildUnreadCount,
-  markAllNotificationsReadDummy,
-  markNotificationReadDummy,
-} from './notification-dummy'
-
 /**
- * 알림함 API. 서버 계약 확정(2026-12-06, 사용자 승인). 지금은 더미이고, 서버가 열리면 각 함수의 `dummyResponse(...)` 한 줄을
- * 주석의 `apiJson(...)`으로 바꾸고 `notification-dummy.ts`를 지운다(스키마·타입·화면은 그대로).
+ * 알림함 API(서버 계약 확정 2026-12-06, 실제 연결 2026-12-20).
  * 보관 기간은 90일(서버가 지난 알림을 주지 않는다). title·body는 서버가 만든 한국어 문장이라 화면은 언어와 상관없이 그대로 보여 준다.
  */
 
@@ -58,31 +50,34 @@ export type NotificationPage = z.infer<typeof notificationPageSchema>
 /** 목록 조건. 분류를 고르지 않으면(`undefined`) 전체. */
 export type NotificationFilters = { category?: NotificationCategory }
 
-/** 서버: `apiJson(\`/api/notifications${toQueryString({ category, cursor, size })}\`, notificationPageSchema, { signal })` */
+/** 알림 목록(분류별, 최신순). */
 export function fetchNotifications(
   filters: NotificationFilters,
   page: CursorPageParams,
   signal?: AbortSignal,
 ): Promise<NotificationPage> {
-  return dummyResponse(notificationPageSchema, () => buildNotificationPage(filters, page), { signal })
+  return apiJson(
+    `/api/notifications${toQueryString({ category: filters.category, cursor: page.cursor, size: page.size })}`,
+    notificationPageSchema,
+    { signal },
+  )
 }
 
 const unreadCountSchema = z.object({ unreadCount: z.number().int().min(0) })
 export type UnreadCount = z.infer<typeof unreadCountSchema>
 
-/** 서버: `apiJson('/api/notifications/unread-count', unreadCountSchema, { signal })` */
+/** 안 읽은 알림 수. */
 export function fetchNotificationUnreadCount(signal?: AbortSignal): Promise<UnreadCount> {
-  return dummyResponse(unreadCountSchema, () => buildUnreadCount(), { signal })
+  return apiJson('/api/notifications/unread-count', unreadCountSchema, { signal })
 }
 
 const markReadSchema = z.object({ read: z.literal(true) })
 
 /**
- * 서버: `apiJson(\`/api/notifications/${encodeURIComponent(id)}/read\`, markReadSchema, { method: 'POST' })`.
- * 없는 알림·다른 사용자의 알림·90일이 지난 알림은 모두 400 `NOTIFICATION_NOT_FOUND`, 입력 오류는 400 `BAD_REQUEST`.
+ * 알림 하나 읽음(멱등). 없는 알림·다른 사용자의 알림·90일이 지난 알림은 모두 400 `NOTIFICATION_NOT_FOUND`, 입력 오류는 400 `BAD_REQUEST`.
  */
 export function markNotificationRead(id: string): Promise<z.infer<typeof markReadSchema>> {
-  return dummyResponse(markReadSchema, () => markNotificationReadDummy(id))
+  return apiJson(`/api/notifications/${encodeURIComponent(id)}/read`, markReadSchema, { method: 'POST' })
 }
 
 /** `upToId`: 화면이 불러온 가장 최신 알림 id. 그 뒤에 새로 온(화면이 아직 못 본) 알림은 읽음 처리하지 않는다. */
@@ -90,7 +85,7 @@ export type MarkAllReadInput = NotificationFilters & { upToId: string }
 
 const markAllReadSchema = z.object({ updatedCount: z.number().int().min(0) })
 
-/** 서버: `apiJson('/api/notifications/read-all', markAllReadSchema, { method: 'POST', body: { category, upToId } })` */
+/** 화면이 본 가장 최신 알림(`upToId`)까지 모두 읽음. */
 export function markAllNotificationsRead(input: MarkAllReadInput): Promise<z.infer<typeof markAllReadSchema>> {
-  return dummyResponse(markAllReadSchema, () => markAllNotificationsReadDummy(input))
+  return apiJson('/api/notifications/read-all', markAllReadSchema, { method: 'POST', body: input })
 }
