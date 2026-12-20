@@ -3,7 +3,7 @@ import type { MessageKey } from '@/shared/i18n'
 import { isPaymentTypeCode, type PaymentType, type PaymentTypeCode } from './feature-status'
 
 /** 결제 유형 이름표(화면 표시용). */
-export const PAYMENT_TYPE_LABEL_KEY = {
+export const PAY_TYPE_LABEL_KEY = {
   1: 'paymentType.terminal',
   2: 'paymentType.kiosk',
   3: 'paymentType.keyin',

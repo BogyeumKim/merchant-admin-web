@@ -4,7 +4,7 @@ import { Store } from 'lucide-react'
 import {
   FEATURE_KEYS,
   isPaymentTypeCode,
-  PAYMENT_TYPE_LABEL_KEY,
+  PAY_TYPE_LABEL_KEY,
   useMerchantDetailData,
   type FeatureKey,
   type FeatureStatus,
@@ -60,7 +60,7 @@ function MerchantDetailView({ merchant }: { merchant: MerchantDetail }) {
   const t = useT()
   const suspended = merchant.status === 'suspended'
   const paymentType = isPaymentTypeCode(merchant.paymentType)
-    ? t(PAYMENT_TYPE_LABEL_KEY[merchant.paymentType])
+    ? t(PAY_TYPE_LABEL_KEY[merchant.paymentType])
     : t('merchantInfo.paymentType.unknown')
 
   return (

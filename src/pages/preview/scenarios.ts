@@ -25,7 +25,7 @@ export const LEVEL_LABELS: Record<Level, string> = {
 
 /** 서버 결제 유형 코드(payment_type). 1 단말기, 2 키오스크, 3 키인, 4 온라인, 6 간편결제. */
 export type PaymentTypeCode = 1 | 2 | 3 | 4 | 6
-export const PAYMENT_TYPE_LABELS: Record<PaymentTypeCode, string> = {
+export const PAY_TYPE_LABELS: Record<PaymentTypeCode, string> = {
   1: '단말기',
   2: '키오스크',
   3: '키인',

@@ -21,7 +21,7 @@ import { ValueUnavailableRows } from '@/shared/ui/value-unavailable'
 import type { MerchantListItem } from '../api/merchant-list-api'
 import { isPaymentTypeCode, type FeatureKey } from '../model/feature-status'
 import { merchantDisplayName, merchantSearchFilters } from '../model/merchant-search'
-import { PAYMENT_TYPE_LABEL_KEY } from '../model/payment-type'
+import { PAY_TYPE_LABEL_KEY } from '../model/payment-type'
 import { useMerchantSearchData } from '../queries/use-merchant-search-data'
 
 /** 입력이 멈추고 이만큼 뒤에 검색한다. */
@@ -245,7 +245,7 @@ function MerchantRow({
 }) {
   const t = useT()
   const name = merchantDisplayName(merchant)
-  const typeLabel = isPaymentTypeCode(merchant.paymentType) ? t(PAYMENT_TYPE_LABEL_KEY[merchant.paymentType]) : null
+  const typeLabel = isPaymentTypeCode(merchant.paymentType) ? t(PAY_TYPE_LABEL_KEY[merchant.paymentType]) : null
   const selectMode = selectedId !== undefined
   const selected = selectMode && selectedId === merchant.merchantId
 

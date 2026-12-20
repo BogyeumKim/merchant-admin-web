@@ -4,14 +4,14 @@ export {
   FEATURE_KEYS,
   FEATURE_STATUSES,
   isPaymentTypeCode,
-  PAYMENT_TYPE_CODES,
+  PAY_TYPE_CODES,
   type FeatureKey,
   type FeatureStatus,
   type MerchantStatus,
   type PaymentType,
   type PaymentTypeCode,
 } from './model/feature-status'
-export { knownPaymentTypes, PAYMENT_TYPE_LABEL_KEY } from './model/payment-type'
+export { knownPaymentTypes, PAY_TYPE_LABEL_KEY } from './model/payment-type'
 export {
   SCOPE_LEVELS,
   type AccountScope,

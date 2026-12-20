@@ -2,7 +2,7 @@ import { createSeededRandom } from '@/shared/api'
 
 import {
   LEVEL_LABELS,
-  PAYMENT_TYPE_LABELS,
+  PAY_TYPE_LABELS,
   type BlockedStatus,
   type Level,
   type PaymentTypeCode,
@@ -69,7 +69,7 @@ export function allMerchants(scenario: Scenario): DummyMerchant[] {
       mid: `TESTMID${String(index + 1).padStart(4, '0')}`,
       name: `${NAME_STEM} ${index + 1}호점`,
       paymentCode,
-      paymentType: PAYMENT_TYPE_LABELS[paymentCode],
+      paymentType: PAY_TYPE_LABELS[paymentCode],
       suspended: scenario.merchantSuspended,
       smsFlg: !random.chance(scenario.flagsOff.sms),
       keyinFlg: !random.chance(scenario.flagsOff.keyin),

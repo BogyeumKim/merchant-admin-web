@@ -23,13 +23,13 @@ export type MerchantStatus = (typeof MERCHANT_STATUSES)[number]
 
 /**
  * 결제 유형(payment_type). 1 단말기, 2 키오스크, 3 키인, 4 온라인 인증결제, 6 간편결제.
- * 서버 응답은 새 유형이 와도 깨지지 않게 정수(`PaymentType`)로 받고, 이름표가 있는 값만 `PAYMENT_TYPE_CODES`다.
+ * 서버 응답은 새 유형이 와도 깨지지 않게 정수(`PaymentType`)로 받고, 이름표가 있는 값만 `PAY_TYPE_CODES`다.
  */
 export type PaymentType = number
-export const PAYMENT_TYPE_CODES = [1, 2, 3, 4, 6] as const
-export type PaymentTypeCode = (typeof PAYMENT_TYPE_CODES)[number]
+export const PAY_TYPE_CODES = [1, 2, 3, 4, 6] as const
+export type PaymentTypeCode = (typeof PAY_TYPE_CODES)[number]
 export const isPaymentTypeCode = (value: number | undefined): value is PaymentTypeCode =>
-  PAYMENT_TYPE_CODES.some((code) => code === value)
+  PAY_TYPE_CODES.some((code) => code === value)
 
 /** `GET /api/merchants/me/features`(MID 계정). */
 export type MyFeatures = {

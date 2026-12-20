@@ -1,4 +1,4 @@
-import { knownPaymentTypes, PAYMENT_TYPE_LABEL_KEY, useAccountScopeData } from '@/entities/merchant'
+import { knownPaymentTypes, PAY_TYPE_LABEL_KEY, useAccountScopeData } from '@/entities/merchant'
 import { useT } from '@/shared/i18n'
 
 import type { BlockedReason } from './availability'
@@ -12,7 +12,7 @@ import type { BlockedReason } from './availability'
 export function useBlockedText() {
   const t = useT()
   const { data } = useAccountScopeData()
-  const typeLabels = knownPaymentTypes(data?.paymentTypes ?? []).map((code) => t(PAYMENT_TYPE_LABEL_KEY[code]))
+  const typeLabels = knownPaymentTypes(data?.paymentTypes ?? []).map((code) => t(PAY_TYPE_LABEL_KEY[code]))
 
   return {
     badge: (reason: BlockedReason) => t(`unavailable.${reason}.badge`),

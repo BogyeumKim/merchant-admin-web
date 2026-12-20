@@ -694,7 +694,7 @@ GET /merchants?query=&status=active|suspended&feature=smsRequest&featureState=av
 
 ```http
 GET /merchants/{mid}/features
-→ { smsRequest: "available", kakaoRequest: "notSubscribed", keyIn: "notApplicable", reason: { keyIn: "PAYMENT_TYPE_TERMINAL" } }
+→ { smsRequest: "available", kakaoRequest: "notSubscribed", keyIn: "notApplicable", reason: { keyIn: "TERMINAL_MERCHANT" } }
 ```
 
 - 요청 폼 진입과 **제출 시점에 서버가 다시 검증**합니다(화면 상태와 실제 권한이 어긋나도 막히게).
