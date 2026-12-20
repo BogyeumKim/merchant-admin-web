@@ -1,4 +1,5 @@
 import { isItemId } from '@/shared/lib/item-id'
+import { takeQueryParams } from '@/shared/lib/query'
 
 import type { MenuSection, TabId } from './catalog'
 
@@ -55,19 +56,11 @@ const isNavPeriod = (value: string): value is NavPeriod => (NAV_PERIODS as reado
  * - status: 목록 상태 필터(예: 홈 "처리 중인 취소 요청" → `status=processing`). 여기서는 모양만 본다(영문 소문자로 시작하는
  *   영문 32자 이하). 어떤 값이 그 목록의 상태인지는 목록 화면이 자기 상태 목록(`ListKind.statuses`)으로 다시 걸러 모르는 값은 무시한다.
  */
-const NAV_QUERY: readonly { key: string; accepts: (value: string) => boolean }[] = [
+type NavQueryKey = 'period' | 'status'
+const NAV_QUERY: readonly { key: NavQueryKey; accepts: (value: string) => boolean }[] = [
   { key: 'period', accepts: isNavPeriod },
   { key: 'status', accepts: (value) => /^[a-z][A-Za-z]{0,31}$/.test(value) },
 ]
-
-/** 같은 키가 여러 번이면 첫 값만 본다(URLSearchParams.get과 같은 규칙). 디코드하지 않으므로 인코딩한 키는 모르는 키다. */
-function firstValue(query: string, key: string): string | null {
-  for (const part of query.split('&')) {
-    const eq = part.indexOf('=')
-    if (eq !== -1 && part.slice(0, eq) === key) return part.slice(eq + 1)
-  }
-  return null
-}
 
 export function resolveNavPath(raw: unknown, tab: TabId, catalog: CatalogLike): string | null {
   if (typeof raw !== 'string' || raw.length === 0 || raw.length > NAV_PATH_MAX) return null
@@ -86,8 +79,14 @@ export function resolveNavPath(raw: unknown, tab: TabId, catalog: CatalogLike): 
   if (rawMenuId !== undefined && menuId === undefined) return null
   if (itemId !== undefined && !isItemId(itemId)) return null
 
+  // 같은 키가 여러 번이면 첫 값(URLSearchParams.get). 값은 디코드한 뒤 허용 규칙으로 보고, 통과한 값만 다시 조립한다
+  // (허용 값은 영문뿐이라 다시 인코딩할 것이 없다).
+  const { values } = takeQueryParams(
+    query,
+    NAV_QUERY.map(({ key }) => key),
+  )
   const kept = NAV_QUERY.flatMap(({ key, accepts }) => {
-    const value = firstValue(query, key)
+    const value = values[key]
     return value !== null && accepts(value) ? [`${key}=${value}`] : []
   })
 

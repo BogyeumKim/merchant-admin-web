@@ -1,4 +1,5 @@
 import type { UserType } from '@/shared/auth'
+import { takeQueryParams } from '@/shared/lib/query'
 
 /**
  * 개발용 계정 시나리오. 더미 범위 데이터(가맹점 수·탐색 단계·결제 유형·사용 플래그)를 바꿔
@@ -63,32 +64,17 @@ const isScenario = (value: string): value is DevScenario => DEV_SCENARIOS.some((
 export function adoptDevScenarioFromUrl(): void {
   if (!import.meta.env.DEV) return
   const { pathname, search, hash } = window.location
-  const kept: string[] = []
-  let found = false
-  for (const part of search.replace(/^\?/, '').split('&')) {
-    if (part === '') continue
-    const eq = part.indexOf('=')
-    const key = eq === -1 ? part : part.slice(0, eq)
-    if (key !== PARAM) {
-      kept.push(part)
-      continue
-    }
-    found = true
-    const value = eq === -1 ? '' : part.slice(eq + 1)
-    if (isScenario(value)) current = value
-  }
+  const { values, rest, found } = takeQueryParams(search, [PARAM])
   if (!found) {
     // 새로고침: 주소에서는 이미 지웠으므로 기록 항목에 덧붙여 둔 값을 읽는다.
     const saved = savedScenario()
     if (saved) current = saved
     return
   }
+  const value = values[PARAM]
+  if (value !== null && isScenario(value)) current = value
   console.debug('[dev] 계정 시나리오', current)
-  window.history.replaceState(
-    window.history.state,
-    '',
-    `${pathname}${kept.length > 0 ? `?${kept.join('&')}` : ''}${hash}`,
-  )
+  window.history.replaceState(window.history.state, '', `${pathname}${rest}${hash}`)
 }
 
 function savedScenario(): DevScenario | null {

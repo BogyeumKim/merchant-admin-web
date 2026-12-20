@@ -98,7 +98,7 @@ WebView에서 여는 주소(개발): iOS 시뮬레이터 `http://localhost:5173/
 - 상세보다 한 단계 더 들어간 화면은 열 수 없다(웹 안에서만 이동): 거래 상세의 웹 영수증 `/transactions/history/<id>/receipt`(2026-12-07)는 상세의 [매출전표]로만 들어간다. 앱이 이 주소를 보내면 거부한다.
 - 합쳐서 없어진 메뉴의 옛 id는 카탈로그 `aliases`로 지금 메뉴 id로 바꿔 연다: `/settlement/calendar`(정산 달력) → `/settlement/history`(정산 달력을 합친 정산 내역, 2026-12-06). 상세 `/settlement/calendar/<id>`도 `/settlement/history/<id>`로.
 - 512자 이하, RFC 3986 문자만. `//`, `#`, `\`, 공백·제어 문자, 점 세그먼트, 인코딩 우회(`%2e`·`%2f`·`%5c`·`%25`·`%00`~`%1f`·`%7f`, 대소문자 무시)는 거부. 경로 부분에는 `%`·`.`를 받지 않는다.
-- 쿼리는 `period=today|week|month`와 `status=<영문 소문자로 시작하는 영문 32자 이하>`만 이 순서로 남기고 나머지 키는 버린다(범위는 URL이 아니라 `scope`로만 온다). `status`는 모양만 보고, 그 목록의 상태 값인지는 목록 화면이 다시 걸러 모르는 값은 무시한다(예: `/transactions/cancel-requests?status=processing`).
+- 쿼리는 `period=today|week|month`와 `status=<영문 소문자로 시작하는 영문 32자 이하>`만 이 순서로 남기고 나머지 키는 버린다(범위는 URL이 아니라 `scope`로만 온다). 같은 키가 여러 번이면 첫 값(`URLSearchParams.get`, `shared/lib/query`의 `takeQueryParams`), 통과한 값만 다시 조립한다. `status`는 모양만 보고, 그 목록의 상태 값인지는 목록 화면이 다시 걸러 모르는 값은 무시한다(예: `/transactions/cancel-requests?status=processing`).
 - 받으면: 열린 시트를 닫고 연타 잠금을 푼다 → 지금 경로와 같으면 replace, 아니면 탭 루트까지 되감은 뒤 push(어디서 열었든 뒤로가기 한 번이면 탭 루트). 라우터가 준비되기 전(토큰 대기 중)에 오면 마지막 하나만 보관했다가 실행한다.
 - 경로는 console·`error.report`·쿼리 키 어디에도 남기지 않는다.
 
