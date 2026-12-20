@@ -1,3 +1,4 @@
+import { jwtDecode } from 'jwt-decode'
 import { z } from 'zod'
 
 /**
@@ -23,27 +24,18 @@ const userTypeSchema = z.literal(USER_TYPES)
 /** 클레임 하나만 검증한다. `z.object`는 모르는 키를 결과에서 버리므로 sub 같은 식별자가 결과에 남지 않는다. */
 const payloadSchema = z.object({ [USER_TYPE_CLAIM]: userTypeSchema })
 
-function decodeBase64Url(segment: string): string {
-  const base64 = segment.replace(/-/g, '+').replace(/_/g, '/')
-  const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4)
-  const bytes = Uint8Array.from(atob(padded), (char) => char.charCodeAt(0))
-  return new TextDecoder('utf-8', { fatal: true }).decode(bytes)
-}
-
 /**
- * JWT payload에서 계정 유형을 꺼낸다. JWT가 아니거나 디코드 실패·클레임 없음·잘못된 값이면 `null`.
+ * JWT payload에서 계정 유형을 꺼낸다. payload를 읽을 수 없거나(JWT가 아님·base64url·JSON 오류) 클레임이 없거나 값이 틀리면 `null`.
+ * 디코드는 표준 라이브러리(`jwt-decode`)에 맡긴다. **서명은 검증하지 않는다**: 화면 분기용 표시 값일 뿐이고 권한은 서버가 판단한다.
  * 토큰과 payload 원문은 로그·저장소·브리지·쿼리 키에 넣지 않는다(이 함수도 예외 내용을 버린다).
  */
 export function decodeUserType(token: string): UserType | null {
-  const parts = token.split('.')
-  const payload = parts[1]
-  if (parts.length !== 3 || !payload) return null
-  let json: unknown
+  let payload: unknown
   try {
-    json = JSON.parse(decodeBase64Url(payload))
+    payload = jwtDecode<unknown>(token)
   } catch {
     return null
   }
-  const parsed = payloadSchema.safeParse(json)
+  const parsed = payloadSchema.safeParse(payload)
   return parsed.success ? parsed.data[USER_TYPE_CLAIM] : null
 }
