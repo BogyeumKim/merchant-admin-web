@@ -20,20 +20,30 @@ import {
 } from '@/shared/api'
 import { addDays, todayKey } from '@/shared/lib/date'
 
-import {
-  CANCEL_REJECT_REASONS,
-  FAILURE_REASONS,
-  type FailureReason,
-  type PaymentMethod,
-  type TransactionStatus,
-} from '../model/codes'
+import { CANCEL_REJECT_REASONS, FAILURE_REASONS, type FailureReason, type PaymentMethod } from '../model/codes'
 
 import type { CancelRequest, CancelRequestFilters } from './cancel-request-api'
 import type { FailedTransaction, FailedTransactionFilters } from './failed-transaction-api'
-import type { Transaction, TransactionFilters } from './transaction-api'
 
 /**
- * 거래 탭 더미 데이터. 서버가 생기면 이 파일을 지운다.
+ * 더미 거래 한 건. 거래내역 화면은 서버 API를 쓰고, 이 값은 서버 계약 전인 취소 요청·알림 더미의 원거래로만 쓴다
+ * (서버 거래 id와 다르므로 여기서 가리키는 거래 상세는 서버에서 "찾을 수 없어요"가 된다).
+ */
+export type DummyTransaction = {
+  id: string
+  merchantId: string
+  merchantName: string
+  approvedAt: string
+  method: PaymentMethod
+  issuer: string | null
+  amount: number
+  status: 'approved' | 'canceled' | 'partiallyCanceled'
+  canceledAt: string | null
+  canceledAmount: number
+}
+
+/**
+ * 거래 탭 더미 데이터(실패 내역·취소 요청과 그 원거래). 서버가 생기면 이 파일을 지운다.
  * 값은 모두 가짜다: 상점명 "테스트 가맹점 n호점", 상품명 "샘플 상품 A", 카드사 "샘플카드 A",
  * 카드번호 앞자리는 실제 발급사 번호(BIN)로 쓰이지 않는 9999로 시작한다.
  * 첫 호출 때 오늘 기준 100일 치를 한 번 만들고 그 뒤로는 같은 목록을 자른다(커서가 겹치거나 빠지지 않게. 날짜가 바뀌면 다시 만든다).
@@ -85,7 +95,7 @@ const RESPONSE_CODE: Record<FailureReason, string> = {
 }
 
 type Store = {
-  transactions: Transaction[]
+  transactions: DummyTransaction[]
   failed: FailedTransaction[]
   cancelRequests: CancelRequest[]
 }
@@ -119,7 +129,7 @@ function cardFields(random: SeededRandom, method: PaymentMethod) {
 
 function buildStore(today: string): Store {
   const nowIso = new Date(dummyNowMs(today)).toISOString()
-  const transactions: Transaction[] = []
+  const transactions: DummyTransaction[] = []
   const failed: FailedTransaction[] = []
   // 가맹점 수와 상관없이 앞 30곳만 쓴다(대리점 1,284곳을 날마다 다시 복사하지 않게 한 번만 자른다).
   const merchants = dummyMerchants().slice(0, MAX_TRANSACTION_MERCHANTS)
@@ -130,7 +140,7 @@ function buildStore(today: string): Store {
     const target = dummyAccountDailySales(dateKey, today)
     const count =
       day === 0 ? TODAY_COUNT : Math.max(1, Math.round((target / AVERAGE_TICKET) * (0.9 + 0.2 * random.next())))
-    const statuses = Array.from({ length: count }, (): TransactionStatus => {
+    const statuses = Array.from({ length: count }, (): DummyTransaction['status'] => {
       if (day === 0) return 'approved'
       const roll = random.next()
       return roll < 0.08 ? 'canceled' : roll < 0.12 ? 'partiallyCanceled' : 'approved'
@@ -160,19 +170,17 @@ function buildStore(today: string): Store {
           : status === 'partiallyCanceled'
             ? round100(net / 0.6)
             : round100((target * (weights[index] ?? 0)) / meanWeight / count)
-      const supplyAmount = Math.round(amount / 1.1)
+      // 예전 거래 더미와 같은 난수 순서를 지킨다(승인번호·상품명 자리): 실패·취소 요청 더미 값이 바뀌지 않게.
+      random.int(10_000_000, 99_999_999)
+      random.pick(PRODUCTS)
       transactions.push({
         id: `TX${dateKey.replaceAll('-', '')}${pad3(index)}`,
         merchantId: merchant.id,
         merchantName: merchant.name,
         approvedAt,
-        approvalNumber: String(random.int(10_000_000, 99_999_999)),
         method,
-        ...card,
-        productName: random.pick(PRODUCTS),
+        issuer: card.issuer,
         amount,
-        supplyAmount,
-        vatAmount: amount - supplyAmount,
         status,
         canceledAt: status === 'approved' ? null : earlier(minutes(approvedAt, random.int(5, 900)), nowIso),
         canceledAmount: amount - net,
@@ -262,8 +270,8 @@ function getStore(): Store {
   return store.data
 }
 
-/** 승인 시각 최신순 전체 거래. 알림 더미(`entities/notification`)가 실제 있는 거래를 가리키게 쓴다. */
-export const dummyTransactionRows = (): readonly Transaction[] => getStore().transactions
+/** 승인 시각 최신순 전체 더미 거래. 알림 더미(`entities/notification`)의 결제 알림 문구·대상 id에 쓴다. */
+export const dummyTransactionRows = (): readonly DummyTransaction[] => getStore().transactions
 
 /**
  * 한국 날짜 키의 0시(ISO, UTC 표기). 더미 시각은 모두 `toISOString()` 형식이라 문자열 비교로 기간을 거른다
@@ -280,7 +288,7 @@ function rangeTest({ from, to }: { from: string; to: string }) {
 
 type CommonFilters = { from: string; to: string; scope?: ScopeFilter; minAmount?: number; maxAmount?: number }
 
-/** 기간·범위·금액 조건(세 목록 공통). 범위 안 가맹점 id는 한 번만 구한다. */
+/** 기간·범위·금액 조건(두 목록 공통). 범위 안 가맹점 id는 한 번만 구한다. */
 function commonFilter(filters: CommonFilters) {
   const merchantIds = dummyMerchantIdsInScope(filters.scope)
   const inRange = rangeTest(filters)
@@ -302,30 +310,6 @@ const plainTotal = <T>(rows: readonly T[], amount: (item: T) => number): ListTot
 const cardLast4 = ({ maskedCardNumber }: { maskedCardNumber: string | null }) => maskedCardNumber?.slice(-4) ?? null
 
 const notFound = () => new ApiError({ status: 404, code: 'UNKNOWN' })
-
-/** 합계는 원거래 승인일 기준: 승인 금액 - 취소 금액(부분취소는 취소된 만큼만 뺀다). */
-export function buildTransactionPage(filters: TransactionFilters, page: CursorPageParams) {
-  const common = commonFilter(filters)
-  const rows = getStore().transactions.filter(
-    (tx) =>
-      common(tx.approvedAt, tx.merchantId, tx.amount) &&
-      (filters.method === undefined || tx.method === filters.method) &&
-      (filters.status === undefined || (filters.status === 'approved') === (tx.status === 'approved')) &&
-      matchesDummyQuery(filters.query, [tx.merchantName, tx.approvalNumber, tx.issuer, tx.productName, cardLast4(tx)]),
-  )
-  const total: ListTotal = {
-    count: rows.length,
-    amount: rows.reduce((sum, tx) => sum + tx.amount - tx.canceledAmount, 0),
-    canceledCount: rows.filter((tx) => tx.canceledAmount > 0).length,
-  }
-  return { ...paginateDummy(sortDummy(rows, filters.sort), page), total }
-}
-
-export function buildTransaction(id: string): Transaction {
-  const found = getStore().transactions.find((tx) => tx.id === id)
-  if (!found) throw notFound()
-  return found
-}
 
 export function buildFailedTransactionPage(filters: FailedTransactionFilters, page: CursorPageParams) {
   const common = commonFilter(filters)

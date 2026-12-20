@@ -24,6 +24,10 @@ export const ERROR_CODES = [
   'NOTICE_NOT_FOUND',
   // 공통 입력 오류(400). 결제 요청은 `data.fieldErrors`([{ field, reason }])로 어느 칸인지 알려 준다(서버 결제 요청 샘플 API).
   'BAD_REQUEST',
+  // 거래 상세(400): 없거나 이 계정 범위에서 볼 수 없는 거래. 화면은 "찾을 수 없어요"(404와 같이).
+  'TRANSACTION_NOT_FOUND',
+  // 거래 조회(503): 거래 검색 저장소를 잠시 쓸 수 없음. 점검이 아니라 보통 불러오기 실패다(앱 차단 화면으로 넘기지 않는다).
+  'TRANSACTION_SEARCH_UNAVAILABLE',
 ] as const
 
 export type ErrorCode = (typeof ERROR_CODES)[number]

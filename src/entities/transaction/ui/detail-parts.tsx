@@ -60,7 +60,8 @@ export function DetailHero({ caption, amount, canceled = false, children, query 
   )
 }
 
-export type DetailItem = { label: string; value: ReactNode }
+/** `key`: 이름이 겹칠 수 있는 줄(같은 종류 이력이 여러 번)만 넘긴다. 없으면 이름이 키다. */
+export type DetailItem = { label: string; value: ReactNode; key?: string }
 
 /**
  * 항목 목록(`dl`). 이름은 왼쪽 회색, 값은 오른쪽. 큰 글씨에서 한 줄에 안 들어가면 값이 다음 줄로 내려간다.
@@ -72,7 +73,10 @@ export function DetailList({ items }: { items: readonly (DetailItem | false | nu
       {items.map(
         (item) =>
           item && (
-            <div key={item.label} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-6 py-3">
+            <div
+              key={item.key ?? item.label}
+              className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-6 py-3"
+            >
               <dt className="text-base text-muted-foreground">{item.label}</dt>
               <dd className="ml-auto min-w-0 text-right text-base font-medium break-words tabular-nums">
                 {item.value}
@@ -154,14 +158,17 @@ type DetailErrorProps = {
   notFound?: { title: string; description?: string }
 }
 
+/** 다시 불러와도 같은 "없음" 응답: 404, 서버 거래 상세의 400 `TRANSACTION_NOT_FOUND`. */
+const isNotFound = (error: ApiError) => error.status === 404 || error.code === 'TRANSACTION_NOT_FOUND'
+
 /**
- * 상세 조회 실패. 404(기간이 지났거나 없는 id)는 다시 불러와도 같아서 빈 상태 안내만 한다.
+ * 상세 조회 실패. 없는 건(기간이 지났거나 없는 id, 볼 수 없는 거래)은 다시 불러와도 같아서 빈 상태 안내만 한다.
  * 그 밖의 실패는 배치를 바꾸지 않는다: 금액 카드 틀에 값만 "-"(스크린리더 "불러오지 못함")이고
  * 카드 맨 아래에 "불러오지 못했어요 [다시 시도]"(`LoadFailedRetry`).
  */
 export function DetailError({ error, query, notFound }: DetailErrorProps) {
   const t = useT()
-  if (error.status === 404) {
+  if (isNotFound(error)) {
     return (
       <Card padding="none">
         <EmptyState

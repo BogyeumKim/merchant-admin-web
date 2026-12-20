@@ -1,79 +1,123 @@
 import { z } from 'zod'
 
-import type { ScopeFilter } from '@/entities/merchant'
-import {
-  cursorPageWithTotalSchema,
-  dummyResponse,
-  type CursorPageParams,
-  type CursorPageWithTotal,
-  type SortOrder,
-} from '@/shared/api'
+import { apiJson, toQueryString, type CursorPage, type CursorPageParams } from '@/shared/api'
 
-import { PAYMENT_METHODS, TRANSACTION_STATUSES, type PaymentMethod, type TransactionStatusFilter } from '../model/codes'
+import { PAY_TYPES, TRANSACTION_EVENT_TYPES, TRANSACTION_STATUSES } from '../model/codes'
+import { transactionListParams, transactionSearchParams, type TransactionFilters } from '../model/transaction-query'
 
-import { buildTransaction, buildTransactionPage } from './transaction-dummy'
+/**
+ * 서버 거래내역 API(같은 출처 `/api/transactions/**`). 결제 한 건이 한 줄이고 상태는 지금 상태다.
+ * 서버는 값이 없는 항목을 빼고 보내므로 꼭 있는 값(id·상태·금액·시각·가맹점 id) 밖은 모두 선택 값으로 받는다.
+ * 화면에 쓰지 않는 값(카드사 코드·카드 종류 원값·마스킹 구매자 정보)은 스키마에 두지 않는다: zod가 모르는 키를 버려
+ * 화면·캐시에 남지 않는다. 카드사 이름은 서버가 코드만 줘서 아직 보이지 않는다.
+ */
 
-/** 거래 한 건(목록과 상세가 같은 모양). 시각은 ISO 문자열, 금액은 원 단위 정수. */
+/** 원 단위 정수 */
+const won = z.number().int()
+
+/**
+ * 카드 끝 4자리만 받는다. 다른 모양(더 긴 번호 등)이 오면 목록 전체를 실패시키지 않고 그 값만 버린다:
+ * 카드번호가 화면에 더 드러나지 않게 하는 쪽이 안전하다.
+ */
+const cardLast4Schema = z
+  .string()
+  .regex(/^\d{4}$/)
+  .optional()
+  .catch(undefined)
+
 const transactionSchema = z.object({
-  id: z.string(),
-  merchantId: z.string(),
-  merchantName: z.string(),
-  approvedAt: z.string(),
-  approvalNumber: z.string(),
-  method: z.enum(PAYMENT_METHODS),
-  /** 카드사·간편결제사 이름. 없으면 결제수단 이름을 쓴다. */
-  issuer: z.string().nullable(),
-  /** 앞 6자리·뒤 4자리 외 마스킹("9999-12**-****-1234"). 간편결제는 없을 수 있다. */
-  maskedCardNumber: z.string().nullable(),
-  /** 0 = 일시불 */
-  installmentMonths: z.number().int().min(0),
-  productName: z.string(),
-  amount: z.number().int(),
-  supplyAmount: z.number().int(),
-  vatAmount: z.number().int(),
+  transactionId: z.string(),
   status: z.enum(TRANSACTION_STATUSES),
-  canceledAt: z.string().nullable(),
-  /** 취소된 금액(부분취소면 일부). 취소가 없으면 0. */
-  canceledAmount: z.number().int().min(0),
+  /** 결제 금액 */
+  amount: won,
+  /** 지금까지 취소된 금액(취소가 없으면 0) */
+  canceledAmount: won,
+  /** 남은 금액(결제 − 취소) */
+  remainingAmount: won,
+  /** 마지막 상태 시각(완료면 결제, 취소·부분취소면 마지막 취소). 목록 정렬·날짜 묶음·행 시각 기준. ISO(+09:00) */
+  transactedAt: z.string(),
+  approvedAt: z.string(),
+  lastCanceledAt: z.string().optional(),
+  merchantId: z.string(),
+  merchantName: z.string().optional(),
+  /** 모르는 유형이 와도 행은 보이게 값만 버린다(행은 유형 글자·아이콘 없이 그린다). */
+  payType: z.enum(PAY_TYPES).optional().catch(undefined),
+  productName: z.string().optional(),
+  approvalNo: z.string().optional(),
+  /** 0 = 일시불 */
+  installmentMonths: z.number().int().min(0).optional(),
+  maskedCardNo: cardLast4Schema,
 })
 export type Transaction = z.infer<typeof transactionSchema>
 
-export type TransactionFilters = {
-  /** 한국 날짜 키 YYYY-MM-DD, 양 끝 포함 */
-  from: string
-  to: string
-  /** 고른 범위(총판·대리점·그룹·가맹점). 없으면 계정 전체. */
-  scope?: ScopeFilter
-  method?: PaymentMethod
-  status?: TransactionStatusFilter
-  /** 결제 금액 범위(원, 양 끝 포함) */
-  minAmount?: number
-  maxAmount?: number
-  /** 시각 정렬. 없으면 최신순. */
-  sort?: SortOrder
-  /** 검색어(더미: 가맹점명·승인번호 등). 화면 메모리에만 있고 주소·로그에 남기지 않는다. */
-  query?: string
-}
-
 /**
- * 목록 응답 `{ items, nextCursor, total }`. `total`은 조건 전체 기준(페이지와 무관):
- * count = 건수, amount = 승인 금액 - 취소 금액(원거래 승인일 기준), canceledCount = 취소·부분취소 건수.
+ * 목록 응답 `{ items, nextCursor? }`. 마지막 페이지는 `nextCursor`가 없다(웹의 커서 모양 `null`로 맞춘다).
+ * 페이지가 `size`보다 짧거나 드물게 비어 있어도 `nextCursor`가 있으면 더 있다(목록 틀이 이어 부른다).
  */
-const transactionPageSchema = cursorPageWithTotalSchema(transactionSchema)
+const transactionPageSchema = z.object({
+  items: z.array(transactionSchema),
+  nextCursor: z
+    .string()
+    .nullish()
+    .transform((cursor) => cursor ?? null),
+})
 
-/**
- * 서버가 생기면 `apiJson(\`/api/transactions${toQueryString({ from, to, scopeLevel: scope?.level, scopeId: scope?.id,
- * method, status, minAmount, maxAmount, sort, query, cursor, size })}\`, transactionPageSchema, { signal })`로 바꾼다.
- */
+/** `GET /api/transactions`: 조건(`transactionListParams`)에 맞는 거래를 마지막 상태 시각 순으로. */
 export function fetchTransactions(
   filters: TransactionFilters,
   page: CursorPageParams,
   signal?: AbortSignal,
-): Promise<CursorPageWithTotal<Transaction>> {
-  return dummyResponse(transactionPageSchema, () => buildTransactionPage(filters, page), { signal })
+): Promise<CursorPage<Transaction>> {
+  return apiJson(`/api/transactions${toQueryString(transactionListParams(filters, page))}`, transactionPageSchema, {
+    signal,
+  })
 }
 
-/** `GET /api/transactions/:id` 자리. 없으면 404. */
-export function fetchTransaction(id: string, signal?: AbortSignal): Promise<Transaction> {
-  return dummyResponse(transactionSchema, () => buildTransaction(id), { signal })
+/**
+ * 기간 합계(사건 기준): 승인은 승인 시각, 취소는 취소 시각으로 기간에 든 것을 센다.
+ * `netAmount` = 이 기간 승인 금액 − 이 기간 취소 금액. 목록 행(결제 한 건의 지금 상태)의 합과는 다를 수 있다.
+ */
+const transactionSummarySchema = z.object({
+  approvedCount: z.number().int().min(0),
+  approvedAmount: won,
+  canceledCount: z.number().int().min(0),
+  canceledAmount: won,
+  netAmount: won,
+})
+export type TransactionSummary = z.infer<typeof transactionSummarySchema>
+
+/** `GET /api/transactions/summary`: 목록과 같은 조건(정렬·커서 없음). */
+export function fetchTransactionSummary(
+  filters: TransactionFilters,
+  signal?: AbortSignal,
+): Promise<TransactionSummary> {
+  return apiJson(
+    `/api/transactions/summary${toQueryString(transactionSearchParams(filters))}`,
+    transactionSummarySchema,
+    { signal },
+  )
+}
+
+/** 결제·취소 이력 한 줄(오래된 것부터). 취소 금액도 양수로 온다. */
+const transactionEventSchema = z.object({
+  type: z.enum(TRANSACTION_EVENT_TYPES),
+  at: z.string(),
+  amount: won,
+})
+export type TransactionEvent = z.infer<typeof transactionEventSchema>
+
+/**
+ * 거래 상세: 목록 한 줄 + 주문번호·단말기 번호·이력. 서버가 주는 마스킹 구매자 이름·전화번호는 받지 않는다
+ * (화면에 쓰지 않는 개인정보라 스키마에 없어 버려진다).
+ */
+const transactionDetailSchema = transactionSchema.extend({
+  orderNo: z.string().optional(),
+  terminalNo: z.string().optional(),
+  events: z.array(transactionEventSchema).default([]),
+})
+export type TransactionDetail = z.infer<typeof transactionDetailSchema>
+
+/** `GET /api/transactions/{transactionId}`. 없거나 볼 수 없는 거래는 400 `TRANSACTION_NOT_FOUND`. */
+export function fetchTransaction(id: string, signal?: AbortSignal): Promise<TransactionDetail> {
+  return apiJson(`/api/transactions/${encodeURIComponent(id)}`, transactionDetailSchema, { signal })
 }

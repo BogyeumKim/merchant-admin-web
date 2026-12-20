@@ -1,5 +1,5 @@
 import { dummySettlementRows, type SettlementDetail } from '@/entities/settlement'
-import { dummyTransactionRows, type Transaction } from '@/entities/transaction'
+import { dummyTransactionRows, type DummyTransaction } from '@/entities/transaction'
 import {
   ApiError,
   createSeededRandom,
@@ -58,11 +58,11 @@ function cursorOver<T>(rows: readonly T[], timeMs: (row: T) => number, usable: (
 }
 
 type Sources = {
-  transactionAt: (atMs: number) => Transaction | null
+  transactionAt: (atMs: number) => DummyTransaction | null
   settlementAt: (atMs: number) => SettlementDetail | null
 }
 
-function paymentContent(tx: Transaction): Pick<DummyNotification, 'title' | 'body' | 'target'> {
+function paymentContent(tx: DummyTransaction): Pick<DummyNotification, 'title' | 'body' | 'target'> {
   const target = { type: 'payment', id: tx.id }
   return tx.canceledAt !== null
     ? {

@@ -1,6 +1,7 @@
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query'
 
-import { fetchTransactions, type TransactionFilters } from '../api/transaction-api'
+import { fetchTransactions } from '../api/transaction-api'
+import type { TransactionFilters } from '../model/transaction-query'
 
 import { TRANSACTION_QUERY_KEYS } from './query-keys'
 

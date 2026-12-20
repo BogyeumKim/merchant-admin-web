@@ -64,8 +64,8 @@ function Receipt({ receipt, query }: { receipt: TransactionReceipt; query: Recei
         <div className="pt-4 pb-2">
           <div className="flex flex-col items-start gap-1 px-6 pt-2 pb-1">
             <h2 className="text-lg font-bold break-words">{receipt.merchantName}</h2>
-            {/* 승인은 쓰지 않고 취소·부분 취소만 보인다(영수증의 평상 상태는 승인). */}
-            {receipt.status !== 'approved' && <StatusMark label={t(status.label)} tone={status.tone} />}
+            {/* 완료는 쓰지 않고 취소·부분 취소만 보인다(영수증의 평상 상태는 완료). */}
+            {receipt.status !== 'completed' && <StatusMark label={t(status.label)} tone={status.tone} />}
           </div>
           <DetailList
             items={[
