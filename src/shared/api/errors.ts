@@ -7,7 +7,10 @@ export const ERROR_CODES = [
   'MAINTENANCE',
   'UPDATE_REQUIRED',
   'TOO_MANY_REQUESTS',
+  // 401은 서버 코드를 그대로 앱에 넘긴다(문구는 앱이 정함): TOKEN_EXPIRED = 12시간 수명 만료, SESSION_EXPIRED = 15분 무활동,
+  // UNAUTHORIZED = 만료가 아닌 인증 실패(위조·형식 불량·토큰 없음). 만료로 바꿔 넘기면 앱이 틀린 로그아웃 이유를 보여 준다.
   'TOKEN_EXPIRED',
+  'UNAUTHORIZED',
   'SESSION_REPLACED',
   'SESSION_EXPIRED',
   'SESSION_STORE_UNAVAILABLE',
@@ -34,9 +37,8 @@ export type ErrorCode = (typeof ERROR_CODES)[number]
 
 const isErrorCode = (value: unknown): value is ErrorCode => ERROR_CODES.some((code) => code === value)
 
-/** 우리 코드 중 하나와 의미가 같은 서버 코드(토큰 없는 401은 만료된 세션). */
+/** 우리 코드 중 하나와 의미가 같은 서버 코드. */
 const SERVER_CODE_ALIASES: Record<string, ErrorCode> = {
-  UNAUTHORIZED: 'TOKEN_EXPIRED',
   INTERNAL_ERROR: 'UNKNOWN',
 }
 
