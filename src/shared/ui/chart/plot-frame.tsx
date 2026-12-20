@@ -8,7 +8,6 @@ import {
 } from 'react'
 import { CartesianGrid, XAxis, YAxis } from 'recharts'
 
-import { useT } from '@/shared/i18n'
 import { cn } from '@/shared/lib/utils'
 
 import { useChartCardIds } from './chart-card'
@@ -85,7 +84,6 @@ export function PlotFrame({
   renderReadout,
   children,
 }: PlotFrameProps) {
-  const t = useT()
   const ids = useChartCardIds()
   const [picked, setPicked] = useState<number | null>(null)
   const active = Math.min(picked ?? defaultIndex, count - 1)
@@ -134,11 +132,16 @@ export function PlotFrame({
         </div>
 
         <div
-          role="group"
+          // 칸 하나를 고르는 범위 조작(←/→·Home·End)이라 ARIA slider다: 스크린리더가 화살표로 옮길 수 있음을 알린다.
+          // 값은 칸 이름(가로 눈금)이고, 그 칸의 수치는 위 읽기 줄(aria-live)이 읽는다.
+          role="slider"
           tabIndex={0}
           aria-labelledby={ids?.titleId}
           aria-describedby={ids?.takeawayId}
-          aria-roledescription={t('chart.roleDescription')}
+          aria-valuemin={1}
+          aria-valuemax={count}
+          aria-valuenow={active + 1}
+          aria-valuetext={ticks[active]}
           onPointerDown={pick}
           onPointerMove={pick}
           onPointerLeave={(event) => {

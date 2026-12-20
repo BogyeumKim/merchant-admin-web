@@ -8,6 +8,13 @@ import { z } from 'zod'
  */
 export const BRIDGE_VERSION = 1
 
+/**
+ * 앱 → 웹 메시지 문자열 길이 상한(UTF-16 글자 수). `JSON.parse` 전에 이보다 긴 문자열은 버린다:
+ * 모양 검증 전에 큰 문자열을 파싱하느라 메인 스레드를 오래 붙잡지 않게 한다.
+ * 가장 긴 정상 메시지는 `auth.token`(토큰 4096자 + 봉투·나머지 필드 수백 자)이라 4배 여유를 둔다.
+ */
+export const INBOUND_MESSAGE_MAX_LENGTH = 16_384
+
 export const LOCALES = ['ko', 'en'] as const
 export type Locale = (typeof LOCALES)[number]
 

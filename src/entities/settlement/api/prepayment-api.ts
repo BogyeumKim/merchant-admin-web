@@ -1,7 +1,14 @@
 import { z } from 'zod'
 
 import type { ScopeFilter } from '@/entities/merchant'
-import { cursorPageWithTotalSchema, dummyResponse, type CursorPageParams, type CursorPageWithTotal } from '@/shared/api'
+import {
+  ApiError,
+  cursorPageWithTotalSchema,
+  dummyResponse,
+  type CursorPageParams,
+  type CursorPageWithTotal,
+} from '@/shared/api'
+import { isItemId } from '@/shared/lib/item-id'
 
 import { buildPrepaymentDetail, buildPrepaymentPage } from './prepayment-dummy'
 import { depositAccountSchema } from './settlement-api'
@@ -78,5 +85,6 @@ export function fetchPrepaymentDetail(
   id: string,
   { signal }: { signal?: AbortSignal } = {},
 ): Promise<PrepaymentDetail> {
+  if (!isItemId(id)) return Promise.reject(new ApiError({ status: 404, code: 'UNKNOWN' }))
   return dummyResponse(prepaymentDetailSchema, () => buildPrepaymentDetail(id), { signal })
 }

@@ -826,7 +826,6 @@ export const en = {
 
   'chart.showTable': 'Show as table',
   'chart.hideTable': 'Hide table',
-  'chart.roleDescription': 'chart',
 
   'report.unit': 'Period type',
   'report.unit.week': 'Weekly',

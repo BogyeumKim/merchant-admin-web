@@ -1,4 +1,5 @@
 import { ApiError } from '@/shared/api'
+import { isItemId } from '@/shared/lib/item-id'
 
 import type { MyFeatures } from '../model/feature-status'
 
@@ -14,8 +15,10 @@ export type MerchantDetail = MyFeatures
 /**
  * 서버에 가맹점 상세 API가 없어(서버 결정: 새 화면 API는 디자인 결정 뒤) 가맹점 검색 결과의 같은 필드로 상세를 만든다.
  * MID로 검색(MID 앞부분 일치)해 정확히 같은 MID를 고른다. 범위 밖·없는 MID는 404 `MERCHANT_NOT_FOUND`.
+ * MID는 주소에서 오므로 모양(`isItemId`)이 틀리면 검색하지 않고 같은 404로 끝낸다(상세 API가 생기면 경로에 들어간다).
  */
 export async function fetchMerchant(mid: string, signal?: AbortSignal): Promise<MerchantDetail> {
+  if (!isItemId(mid)) throw new ApiError({ status: 404, code: 'MERCHANT_NOT_FOUND' })
   const page = await fetchMerchants({ keyword: mid }, { cursor: null, size: MERCHANT_LIST_MAX_SIZE }, signal)
   const found = page.items.find((item) => item.merchantId === mid)
   if (!found) throw new ApiError({ status: 404, code: 'MERCHANT_NOT_FOUND' })

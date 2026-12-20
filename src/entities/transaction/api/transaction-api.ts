@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
-import { apiJson, toQueryString, type CursorPage, type CursorPageParams } from '@/shared/api'
+import { ApiError, apiJson, toQueryString, type CursorPage, type CursorPageParams } from '@/shared/api'
+import { isItemId } from '@/shared/lib/item-id'
 
 import { PAY_TYPES, TRANSACTION_EVENT_TYPES, TRANSACTION_STATUSES } from '../model/codes'
 import { transactionListParams, transactionSearchParams, type TransactionFilters } from '../model/transaction-query'
@@ -117,7 +118,11 @@ const transactionDetailSchema = transactionSchema.extend({
 })
 export type TransactionDetail = z.infer<typeof transactionDetailSchema>
 
-/** `GET /api/transactions/{transactionId}`. 없거나 볼 수 없는 거래는 400 `TRANSACTION_NOT_FOUND`. */
+/**
+ * `GET /api/transactions/{transactionId}`. 없거나 볼 수 없는 거래는 400 `TRANSACTION_NOT_FOUND`.
+ * id는 주소에서 오므로 경로에 넣기 전에 모양(`isItemId`)을 본다: 틀리면 요청하지 않고 서버와 같은 "없음" 오류로 끝낸다.
+ */
 export function fetchTransaction(id: string, signal?: AbortSignal): Promise<TransactionDetail> {
+  if (!isItemId(id)) return Promise.reject(new ApiError({ status: 400, code: 'TRANSACTION_NOT_FOUND' }))
   return apiJson(`/api/transactions/${encodeURIComponent(id)}`, transactionDetailSchema, { signal })
 }

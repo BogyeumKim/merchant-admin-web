@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
-import { dummyResponse } from '@/shared/api'
+import { ApiError, dummyResponse } from '@/shared/api'
+import { isItemId } from '@/shared/lib/item-id'
 
 import { buildTransactionMemo, saveDummyTransactionMemo } from './transaction-memo-dummy'
 
@@ -20,10 +21,12 @@ export type TransactionMemo = z.infer<typeof transactionMemoSchema>
 
 // TODO(서버 계약): `GET /api/transactions/:id/memo` → `apiJson(path, transactionMemoSchema, { signal })`.
 export function fetchTransactionMemo(transactionId: string, signal?: AbortSignal): Promise<TransactionMemo> {
+  if (!isItemId(transactionId)) return Promise.reject(new ApiError({ status: 404, code: 'UNKNOWN' }))
   return dummyResponse(transactionMemoSchema, () => buildTransactionMemo(transactionId), { signal })
 }
 
 // TODO(서버 계약): `PUT /api/transactions/:id/memo` 본문 `{ memo }` → 저장된 메모. 지금은 메모리에만 두어 새로고침하면 사라진다.
 export function saveTransactionMemo(input: TransactionMemo, signal?: AbortSignal): Promise<TransactionMemo> {
+  if (!isItemId(input.transactionId)) return Promise.reject(new ApiError({ status: 404, code: 'UNKNOWN' }))
   return dummyResponse(transactionMemoSchema, () => saveDummyTransactionMemo(input), { signal })
 }

@@ -6,21 +6,23 @@
 
 ## 스택
 
-| 영역      | 선택                                                                       | 버전              |
-| --------- | -------------------------------------------------------------------------- | ----------------- |
-| 빌드      | Vite (Rolldown)                                                            | 8.4               |
-| UI        | React                                                                      | 19.3              |
-| 언어      | TypeScript strict                                                          | 6.0 (아래 참고)   |
-| 라우터    | React Router (data router, `createBrowserRouter`)                          | 8.5               |
-| 서버 상태 | TanStack Query                                                             | 5.108             |
-| UI 상태   | zustand                                                                    | 5.1               |
-| 검증      | zod                                                                        | 4.6               |
-| 스타일    | Tailwind CSS v4 (`@tailwindcss/vite`) + shadcn/ui (radix-nova, `radix-ui`) | 4.3 / shadcn 4.23 |
-| 린트/포맷 | ESLint 10 flat config + typescript-eslint (type-aware) + Prettier 3        |                   |
+| 영역      | 선택                                                                           | 버전              |
+| --------- | ------------------------------------------------------------------------------ | ----------------- |
+| 빌드      | Vite (Rolldown)                                                                | 8.4               |
+| UI        | React                                                                          | 19.3              |
+| 언어      | TypeScript strict                                                              | 6.0 (아래 참고)   |
+| 라우터    | React Router (data router, `createBrowserRouter`)                              | 8.5               |
+| 서버 상태 | TanStack Query                                                                 | 5.108             |
+| UI 상태   | zustand                                                                        | 5.1               |
+| 검증      | zod                                                                            | 4.6               |
+| 스타일    | Tailwind CSS v4 (`@tailwindcss/vite`) + shadcn/ui (radix-nova, `radix-ui`)     | 4.3 / shadcn 4.23 |
+| 린트/포맷 | ESLint 10 flat config + typescript-eslint (type-aware) + jsx-a11y + Prettier 3 |                   |
+| 테스트    | Vitest (node 기본, DOM이 필요한 파일만 jsdom) + Testing Library (React)        |                   |
 
 - **TypeScript 6.0을 쓰는 이유**: `create-vite`는 이제 TS 7(네이티브 컴파일러)을 기본으로 깔지만, typescript-eslint 8.74의 지원 범위가 `typescript <6.1`이라 type-aware 린트를 쓰려면 6.0이 최신이다. typescript-eslint가 TS 7을 지원하면 올린다.
 - **React Router를 고른 이유**: TanStack Router는 타입 안전한 검색 파라미터가 강점이지만, 이 앱은 탭 루트 3개 + 메뉴 상세 정도의 얕은 경로이고 화면 상태는 앱이 아닌 서버가 정한다. 참고 프로젝트(onebite-log)와 같은 라우터라 팀이 바로 읽을 수 있고, `history.state.idx`·`ScrollRestoration`·`useNavigationType`으로 WebView 뒤로가기/스크롤 복원을 추가 라이브러리 없이 만들 수 있다. 라우트는 코드 기반(`src/app/router.tsx`)이며 탭(page)별로 lazy 분할한다.
-- **i18n은 작은 타입 사전**(`shared/i18n`): 언어는 앱이 정해 보내고(ko 기본, en), 복수형은 아직 없다. 보간은 `t(key, { name })`(자리 이름을 `en.ts` 문자열에서 타입으로 뽑아 값이 빠지면 컴파일 에러), 요소를 끼울 때는 `<Message>`. i18next를 넣으면 번들이 수십 KB 늘어난다. `en.ts`가 기준이고 `ko.ts`는 `Messages` 타입이라 키가 빠지면 컴파일 에러. 필요해지면 `useT()` 시그니처를 유지한 채 i18next로 바꾼다.
+- **jsx-a11y를 ESLint 10에서 쓰는 방법**: `eslint-plugin-jsx-a11y` 6.10의 peer 범위가 ESLint 9까지라 `package.json` `overrides`로 지금 ESLint를 peer로 맞춘다(플러그인은 ESLint 10에서 없어진 `context.getScope` 등을 쓰지 않는다). 권장 설정에서 바꾼 것(폼의 onKeyDown 위임, 이름 붙은 스크롤 region의 tabIndex, shadcn 원본 `input-group.tsx`)은 `eslint.config.js` 한 곳에 이유와 함께 둔다. 플러그인이 ESLint 10을 공식 지원하면 overrides를 지운다.
+- **i18n은 작은 타입 사전**(`shared/i18n`): 언어는 앱이 정해 보내고(ko 기본, en). 보간은 `t(key, { name })`(자리 이름을 `en.ts` 문자열에서 타입으로 뽑아 값이 빠지면 컴파일 에러), 요소를 끼울 때는 `<Message>`. 수에 따라 문장이 바뀌면(영어 단·복수) 값을 범주 객체 `{ one, other }`로 두고 `t(key, { count })`에 숫자를 넘긴다: `Intl.PluralRules`가 범주를 고르고(없는 범주는 `other`, 한국어는 `{ other }`만) `{count}`는 자릿수 구분해 넣는다. i18next를 넣으면 번들이 수십 KB 늘어난다. `en.ts`가 기준이고 `ko.ts`는 `Messages` 타입이라 키가 빠지면 컴파일 에러. 필요해지면 `useT()` 시그니처를 유지한 채 i18next로 바꾼다.
 
 ## 명령어
 
@@ -29,7 +31,7 @@ npm install
 npm run dev         # http://localhost:5173/web/, /api → http://localhost:8080 프록시
 npm run typecheck
 npm run lint
-npm run test        # vitest run (날짜 계산 경계 테스트)
+npm run test        # vitest run (src/**/*.test.{ts,tsx}: 순수 함수는 node, DOM·React는 파일 맨 위 `// @vitest-environment jsdom`)
 npm run build       # dist/
 npm run preview     # http://localhost:4173/web/ (운영 빌드 확인, 같은 /api 프록시)
 npm run format
@@ -75,13 +77,13 @@ WebView에서 여는 주소(개발): iOS 시뮬레이터 `http://localhost:5173/
 
 ## 앱 ↔ 웹 브리지 (version 1)
 
-형태: `{ type, version: 1, id?, payload }` (JSON 문자열). 웹은 `window.ReactNativeWebView.postMessage`로 보내고, `window`(iOS)와 `document`(Android)의 `message` 이벤트로 받는다. 받은 메시지는 zod로 검증하며 모르는 메시지·형식이 틀린 메시지는 버린다. 정의: `src/shared/bridge/messages.ts`. 버전은 올리지 않고 하위 호환으로만 넓힌다(`nav.open`·`scope`·`scope.select`는 2026-11-29 추가).
+형태: `{ type, version: 1, id?, payload }` (JSON 문자열). 웹은 `window.ReactNativeWebView.postMessage`로 보내고, `window`(iOS)와 `document`(Android)의 `message` 이벤트로 받는다. 받은 메시지는 zod로 검증하며 모르는 메시지·형식이 틀린 메시지는 버린다. 16,384자(`INBOUND_MESSAGE_MAX_LENGTH`)를 넘는 문자열은 파싱하지 않고 버린다(가장 긴 `auth.token`도 토큰 4096자 + 수백 자라 충분히 들어간다). 정의: `src/shared/bridge/messages.ts`. 버전은 올리지 않고 하위 호환으로만 넓힌다(`nav.open`·`scope`·`scope.select`는 2026-11-29 추가).
 
 ### 앱 → 웹
 
 | type           | payload                                                                                                                            | 웹의 동작                                                                                                                                                                                                                 |
 | -------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `auth.token`   | `{ token, gen, reason: 'initial'\|'rotated', locale: 'ko'\|'en', appVersion: 'x.y.z'\|null, appPlatform: 'IOS'\|'ANDROID'\|null }` | 토큰을 클로저에 보관, 대기 중 요청 재개. `gen`이 더 낮으면 무시. `appVersion`·`appPlatform`은 둘 다 있거나 둘 다 `null`                                                                                                   |
+| `auth.token`   | `{ token, gen, reason: 'initial'\|'rotated', locale: 'ko'\|'en', appVersion: 'x.y.z'\|null, appPlatform: 'IOS'\|'ANDROID'\|null }` | 토큰을 클로저에 보관, 대기 중 요청 재개. `gen`이 더 낮으면 무시하고, 세션이 끝난 뒤(`auth.cleared`·401)에는 같은 `gen`도 무시(더 높은 `gen`만 새 세션). `appVersion`·`appPlatform`은 둘 다 있거나 둘 다 `null`            |
 | `auth.cleared` | `{}`                                                                                                                               | 토큰 폐기, 요청 취소, QueryClient `clear()`, 고른 범위·보관한 `nav.open` 지움, 빈 화면                                                                                                                                    |
 | `nav.back`     | `{}` (`id` 권장)                                                                                                                   | 열린 시트 닫기 → 웹 히스토리 뒤로. 더 갈 곳이 없으면 같은 `id`로 `nav.state { canGoBack: false }` 응답                                                                                                                    |
 | `tab.reselect` | `{}`                                                                                                                               | 탭 루트면 맨 위로 스크롤, 아니면 탭 루트로 되감기                                                                                                                                                                         |
@@ -96,7 +98,7 @@ WebView에서 여는 주소(개발): iOS 시뮬레이터 `http://localhost:5173/
 - 상세보다 한 단계 더 들어간 화면은 열 수 없다(웹 안에서만 이동): 거래 상세의 웹 영수증 `/transactions/history/<id>/receipt`(2026-12-07)는 상세의 [매출전표]로만 들어간다. 앱이 이 주소를 보내면 거부한다.
 - 합쳐서 없어진 메뉴의 옛 id는 카탈로그 `aliases`로 지금 메뉴 id로 바꿔 연다: `/settlement/calendar`(정산 달력) → `/settlement/history`(정산 달력을 합친 정산 내역, 2026-12-06). 상세 `/settlement/calendar/<id>`도 `/settlement/history/<id>`로.
 - 512자 이하, RFC 3986 문자만. `//`, `#`, `\`, 공백·제어 문자, 점 세그먼트, 인코딩 우회(`%2e`·`%2f`·`%5c`·`%25`·`%00`~`%1f`·`%7f`, 대소문자 무시)는 거부. 경로 부분에는 `%`·`.`를 받지 않는다.
-- 쿼리는 `period=today|week|month`와 `status=<영문 소문자로 시작하는 영문 32자 이하>`만 이 순서로 남기고 나머지 키는 버린다(범위는 URL이 아니라 `scope`로만 온다). `status`는 모양만 보고, 그 목록의 상태 값인지는 목록 화면이 다시 걸러 모르는 값은 무시한다(예: `/transactions/cancel-requests?status=processing`).
+- 쿼리는 `period=today|week|month`와 `status=<영문 소문자로 시작하는 영문 32자 이하>`만 이 순서로 남기고 나머지 키는 버린다(범위는 URL이 아니라 `scope`로만 온다). 같은 키가 여러 번이면 첫 값(`URLSearchParams.get`, `shared/lib/query`의 `takeQueryParams`), 통과한 값만 다시 조립한다. `status`는 모양만 보고, 그 목록의 상태 값인지는 목록 화면이 다시 걸러 모르는 값은 무시한다(예: `/transactions/cancel-requests?status=processing`).
 - 받으면: 열린 시트를 닫고 연타 잠금을 푼다 → 지금 경로와 같으면 replace, 아니면 탭 루트까지 되감은 뒤 push(어디서 열었든 뒤로가기 한 번이면 탭 루트). 라우터가 준비되기 전(토큰 대기 중)에 오면 마지막 하나만 보관했다가 실행한다.
 - 경로는 console·`error.report`·쿼리 키 어디에도 남기지 않는다.
 

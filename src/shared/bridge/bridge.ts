@@ -1,5 +1,6 @@
 import {
   BRIDGE_VERSION,
+  INBOUND_MESSAGE_MAX_LENGTH,
   inboundMessageSchema,
   type InboundMessage,
   type OutboundMessage,
@@ -20,9 +21,12 @@ let startedMode: BridgeMode | null = null
 /** 앱(react-native-webview) 안에서 열렸는가. 주입 객체는 문서 시작 전에 생긴다. */
 export const isInApp = (): boolean => typeof window.ReactNativeWebView?.postMessage === 'function'
 
-/** 받은 문자열을 검증해 구독자에게 넘긴다. 형식이 틀리거나 모르는 메시지는 조용히 버린다(내용은 로그에 남기지 않는다). */
+/**
+ * 받은 문자열을 검증해 구독자에게 넘긴다. 형식이 틀리거나 모르는 메시지는 조용히 버린다(내용은 로그에 남기지 않는다).
+ * 너무 긴 문자열은 파싱하지 않고 버린다(`INBOUND_MESSAGE_MAX_LENGTH`).
+ */
 function receiveRaw(raw: unknown): void {
-  if (typeof raw !== 'string') return
+  if (typeof raw !== 'string' || raw.length > INBOUND_MESSAGE_MAX_LENGTH) return
   let json: unknown
   try {
     json = JSON.parse(raw)

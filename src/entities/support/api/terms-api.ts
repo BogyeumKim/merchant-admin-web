@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
-import { dummyResponse } from '@/shared/api'
+import { ApiError, dummyResponse } from '@/shared/api'
+import { isItemId } from '@/shared/lib/item-id'
 
 import { buildTermsDetail, buildTermsList } from './terms-dummy'
 
@@ -31,5 +32,6 @@ export function fetchTermsList(signal?: AbortSignal): Promise<TermsList> {
 
 /** 서버: `apiJson(\`/api/terms/${encodeURIComponent(id)}\`, termsDetailSchema, { signal })`. 없는 id는 404. */
 export function fetchTerms(id: string, signal?: AbortSignal): Promise<TermsDetail> {
+  if (!isItemId(id)) return Promise.reject(new ApiError({ status: 404, code: 'UNKNOWN' }))
   return dummyResponse(termsDetailSchema, () => buildTermsDetail(id), { signal })
 }

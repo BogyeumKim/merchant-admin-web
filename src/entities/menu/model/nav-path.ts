@@ -1,10 +1,13 @@
+import { isItemId } from '@/shared/lib/item-id'
+import { takeQueryParams } from '@/shared/lib/query'
+
 import type { MenuSection, TabId } from './catalog'
 
 /**
  * 앱이 보낸 `nav.open` 경로와 WebView 첫 주소를 검증하는 **순수 함수**.
  * 허용하는 모양은 카탈로그에서 자동으로 나온다(단일 출처): `/<tab>`, `/<tab>/<menuId>`, `/<tab>/<menuId>/<itemId>`.
  * - tab은 이 WebView의 탭만 받는다(다른 탭 경로는 거부). menuId는 그 탭의 `page` 항목만 받는다(설정·로그아웃 같은 action 제외).
- *   itemId는 `[A-Za-z0-9_-]{1,64}`.
+ *   itemId는 `[A-Za-z0-9_-]{1,64}`(`shared/lib/item-id`, 상세 API 호출 앞에서도 같은 규칙으로 거른다).
  * - 512자 이하, RFC 3986 문자만. `//`, `#`, `\`, 공백·제어 문자, 점 세그먼트, 인코딩 우회(`%2e`·`%2f`·`%5c`·`%25`·제어 문자)는
  *   대소문자 구분 없이 거부한다. 경로 부분에는 `%`·`.`를 아예 받지 않는다.
  * - 쿼리는 허용한 키만 남기고(`NAV_QUERY`, 이 순서로 다시 조립) 나머지 키는 버린다.
@@ -17,7 +20,6 @@ type NavPeriod = (typeof NAV_PERIODS)[number]
 
 const RFC3986 = /^[A-Za-z0-9\-._~:/?#[\]@!$&'()*+,;=%]+$/
 const ENCODED_BYPASS = /%(2e|2f|5c|25|[01][0-9a-f]|7f)/i
-const ITEM_ID = /^[A-Za-z0-9_-]{1,64}$/
 
 type CatalogLike = Record<TabId, { sections: readonly MenuSection[] }>
 
@@ -54,19 +56,11 @@ const isNavPeriod = (value: string): value is NavPeriod => (NAV_PERIODS as reado
  * - status: 목록 상태 필터(예: 홈 "처리 중인 취소 요청" → `status=processing`). 여기서는 모양만 본다(영문 소문자로 시작하는
  *   영문 32자 이하). 어떤 값이 그 목록의 상태인지는 목록 화면이 자기 상태 목록(`ListKind.statuses`)으로 다시 걸러 모르는 값은 무시한다.
  */
-const NAV_QUERY: readonly { key: string; accepts: (value: string) => boolean }[] = [
+type NavQueryKey = 'period' | 'status'
+const NAV_QUERY: readonly { key: NavQueryKey; accepts: (value: string) => boolean }[] = [
   { key: 'period', accepts: isNavPeriod },
   { key: 'status', accepts: (value) => /^[a-z][A-Za-z]{0,31}$/.test(value) },
 ]
-
-/** 같은 키가 여러 번이면 첫 값만 본다(URLSearchParams.get과 같은 규칙). 디코드하지 않으므로 인코딩한 키는 모르는 키다. */
-function firstValue(query: string, key: string): string | null {
-  for (const part of query.split('&')) {
-    const eq = part.indexOf('=')
-    if (eq !== -1 && part.slice(0, eq) === key) return part.slice(eq + 1)
-  }
-  return null
-}
 
 export function resolveNavPath(raw: unknown, tab: TabId, catalog: CatalogLike): string | null {
   if (typeof raw !== 'string' || raw.length === 0 || raw.length > NAV_PATH_MAX) return null
@@ -83,10 +77,16 @@ export function resolveNavPath(raw: unknown, tab: TabId, catalog: CatalogLike): 
   if (segments.length > 3 || first !== tab) return null
   const menuId = rawMenuId === undefined ? undefined : menuIdAliases(catalog, tab).get(rawMenuId)
   if (rawMenuId !== undefined && menuId === undefined) return null
-  if (itemId !== undefined && !ITEM_ID.test(itemId)) return null
+  if (itemId !== undefined && !isItemId(itemId)) return null
 
+  // 같은 키가 여러 번이면 첫 값(URLSearchParams.get). 값은 디코드한 뒤 허용 규칙으로 보고, 통과한 값만 다시 조립한다
+  // (허용 값은 영문뿐이라 다시 인코딩할 것이 없다).
+  const { values } = takeQueryParams(
+    query,
+    NAV_QUERY.map(({ key }) => key),
+  )
   const kept = NAV_QUERY.flatMap(({ key, accepts }) => {
-    const value = firstValue(query, key)
+    const value = values[key]
     return value !== null && accepts(value) ? [`${key}=${value}`] : []
   })
 

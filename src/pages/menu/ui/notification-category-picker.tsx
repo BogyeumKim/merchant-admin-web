@@ -1,4 +1,4 @@
-import { useState, type Ref } from 'react'
+import { useRef, useState, type Ref } from 'react'
 import { Check, ChevronDown } from 'lucide-react'
 
 import { useT } from '@/shared/i18n'
@@ -32,6 +32,7 @@ export function NotificationCategoryPicker({
 }) {
   const t = useT()
   const [open, setOpen] = useState(false)
+  const selectedRef = useRef<HTMLButtonElement>(null)
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -51,6 +52,13 @@ export function NotificationCategoryPicker({
         align="start"
         className="w-[16rem] max-w-[min(16rem,calc(var(--radix-popover-content-available-width)-var(--gutter)))] p-2"
         aria-label={t('notification.filterLabel')}
+        // 열면 지금 고른 항목에 초점(팝오버 기본은 틀 자체라 스크린리더가 선택을 바로 읽지 못한다).
+        // `autoFocus` 대신 Radix가 여는 순간 부르는 자리에서 옮긴다: 팝오버가 열릴 때만 한 번 움직인다.
+        onOpenAutoFocus={(event) => {
+          if (!selectedRef.current) return
+          event.preventDefault()
+          selectedRef.current.focus()
+        }}
       >
         <ToggleGroup
           type="single"
@@ -69,8 +77,7 @@ export function NotificationCategoryPicker({
             <ToggleGroupItem
               key={choice}
               value={choice}
-              // 열면 지금 고른 항목에 초점(팝오버 기본은 틀 자체라 스크린리더가 선택을 바로 읽지 못한다).
-              autoFocus={choice === value}
+              ref={choice === value ? selectedRef : undefined}
               className={ITEM_CLASS}
             >
               <IconBadge icon={NOTIFICATION_LOOK[choice].icon} tone={NOTIFICATION_LOOK[choice].tone} />

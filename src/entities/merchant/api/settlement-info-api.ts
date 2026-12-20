@@ -35,6 +35,7 @@ export type SettlementInfo = z.infer<typeof settlementInfoSchema>
  * `apiJson(\`/api/merchants/${encodeURIComponent(mid)}/settlement-info\`, settlementInfoSchema, { signal })`로 바꾸고
  * `settlement-info-dummy.ts`를 지운다. 범위 밖이거나 없는 MID는 404로 가정한다.
  * 그때까지 가맹점(MID·상호·범위 확인)은 실제 가맹점 검색으로 받고, 계좌·주기·수수료만 더미다.
+ * MID 모양 검사(`isItemId`, 틀리면 404)는 지금 `fetchMerchant`가 한다. 직접 경로로 바꿀 때 그 검사를 이 함수로 옮긴다.
  */
 export async function fetchSettlementInfo(mid: string, signal?: AbortSignal): Promise<SettlementInfo> {
   const merchant = await fetchMerchant(mid, signal)

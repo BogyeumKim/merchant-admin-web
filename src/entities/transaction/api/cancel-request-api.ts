@@ -2,12 +2,14 @@ import { z } from 'zod'
 
 import type { ScopeFilter } from '@/entities/merchant'
 import {
+  ApiError,
   cursorPageWithTotalSchema,
   dummyResponse,
   type CursorPageParams,
   type CursorPageWithTotal,
   type SortOrder,
 } from '@/shared/api'
+import { isItemId } from '@/shared/lib/item-id'
 
 import {
   CANCEL_REJECT_REASONS,
@@ -72,5 +74,6 @@ export function fetchCancelRequests(
 
 /** `GET /api/transactions/cancel-requests/:id` 자리. 없으면 404. */
 export function fetchCancelRequest(id: string, signal?: AbortSignal): Promise<CancelRequest> {
+  if (!isItemId(id)) return Promise.reject(new ApiError({ status: 404, code: 'UNKNOWN' }))
   return dummyResponse(cancelRequestSchema, () => buildCancelRequest(id), { signal })
 }

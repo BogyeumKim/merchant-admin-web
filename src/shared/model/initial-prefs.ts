@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { LOCALES } from '@/shared/bridge'
+import { takeQueryParams } from '@/shared/lib/query'
 
 import { updatePrefs } from './prefs-store'
 
@@ -20,53 +21,19 @@ export type InitialPrefs = {
   locale?: z.infer<typeof langSchema>
 }
 
-/** 디코드 실패(`%E0` 등)는 "모르는 값"으로 취급한다. */
-const decode = (value: string): string | null => {
-  try {
-    return decodeURIComponent(value.replace(/\+/g, ' '))
-  } catch {
-    return null
-  }
-}
-
 /**
- * `location.search`에서 초기값을 읽고, theme·lang을 뺀 나머지 쿼리를 돌려준다.
- * 다른 쿼리는 원문 그대로 둔다(URLSearchParams로 다시 쓰면 인코딩이 바뀔 수 있다).
- * 같은 키가 여러 번 오면 첫 값만 본다(URLSearchParams.get과 같은 규칙).
+ * `location.search`에서 초기값을 읽고, theme·lang을 뺀 나머지 쿼리를 원문 그대로 돌려준다(`takeQueryParams`).
+ * 같은 키가 여러 번 오면 첫 값만 본다. 허용 목록 밖 값은 무시하지만 키는 지운다(`found`).
  */
 export function parseInitialPrefs(search: string): { prefs: InitialPrefs; rest: string; found: boolean } {
-  const prefs: InitialPrefs = {}
-  const kept: string[] = []
-  let found = false
-  let seenTheme = false
-  let seenLang = false
-
-  for (const part of search.replace(/^\?/, '').split('&')) {
-    if (part === '') continue
-    const eq = part.indexOf('=')
-    const key = decode(eq === -1 ? part : part.slice(0, eq))
-    const value = eq === -1 ? '' : (decode(part.slice(eq + 1)) ?? '')
-
-    if (key === THEME_PARAM) {
-      found = true
-      if (!seenTheme) {
-        seenTheme = true
-        const parsed = themeSchema.safeParse(value)
-        if (parsed.success) prefs.colorScheme = parsed.data
-      }
-    } else if (key === LANG_PARAM) {
-      found = true
-      if (!seenLang) {
-        seenLang = true
-        const parsed = langSchema.safeParse(value)
-        if (parsed.success) prefs.locale = parsed.data
-      }
-    } else {
-      kept.push(part)
-    }
+  const { values, rest, found } = takeQueryParams(search, [THEME_PARAM, LANG_PARAM])
+  const theme = themeSchema.safeParse(values[THEME_PARAM])
+  const lang = langSchema.safeParse(values[LANG_PARAM])
+  const prefs: InitialPrefs = {
+    ...(theme.success && { colorScheme: theme.data }),
+    ...(lang.success && { locale: lang.data }),
   }
-
-  return { prefs, rest: kept.length > 0 ? `?${kept.join('&')}` : '', found }
+  return { prefs, rest, found }
 }
 
 /**
