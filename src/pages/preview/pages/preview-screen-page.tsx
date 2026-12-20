@@ -10,6 +10,7 @@ import { MenuScreen } from '../screens/menu-screen'
 import { MerchantScreen } from '../screens/merchant-screen'
 import { PickerScreen } from '../screens/picker-screen'
 import { TransactionsScreen } from '../screens/transactions-screen'
+import { TxFilterScreen } from '../screens/tx-filter-screen'
 import { PreviewFrame } from '../ui/preview-frame'
 
 /** 모든 화면이 같은 입력(시나리오 + 범위 데이터)을 받는다. */
@@ -20,6 +21,7 @@ const SCREENS: Record<PreviewScreen, (props: { scenario: Scenario; scope: ScopeD
   picker: PickerScreen,
   menu: MenuScreen,
   merchant: MerchantScreen,
+  'tx-filter': TxFilterScreen,
 }
 
 const isScreen = (value: string | undefined): value is PreviewScreen =>

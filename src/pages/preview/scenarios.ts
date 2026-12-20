@@ -177,7 +177,7 @@ export function findScenario(id: string | null): Scenario {
   )
 }
 
-export const PREVIEW_SCREENS = ['home', 'transactions', 'list', 'picker', 'menu', 'merchant'] as const
+export const PREVIEW_SCREENS = ['home', 'transactions', 'list', 'picker', 'menu', 'merchant', 'tx-filter'] as const
 export type PreviewScreen = (typeof PREVIEW_SCREENS)[number]
 
 export const SCREEN_LABELS: Record<PreviewScreen, string> = {
@@ -187,6 +187,7 @@ export const SCREEN_LABELS: Record<PreviewScreen, string> = {
   picker: '결제 요청 가맹점 고르기',
   menu: '전체메뉴',
   merchant: '가맹점 정보',
+  'tx-filter': '거래내역 필터 시안(A/B)',
 }
 
 /** 시안 화면 주소. 시나리오를 늘 함께 넘긴다. */
