@@ -77,7 +77,7 @@ WebView에서 여는 주소(개발): iOS 시뮬레이터 `http://localhost:5173/
 
 ## 앱 ↔ 웹 브리지 (version 1)
 
-형태: `{ type, version: 1, id?, payload }` (JSON 문자열). 웹은 `window.ReactNativeWebView.postMessage`로 보내고, `window`(iOS)와 `document`(Android)의 `message` 이벤트로 받는다. 받은 메시지는 zod로 검증하며 모르는 메시지·형식이 틀린 메시지는 버린다. 정의: `src/shared/bridge/messages.ts`. 버전은 올리지 않고 하위 호환으로만 넓힌다(`nav.open`·`scope`·`scope.select`는 2026-11-29 추가).
+형태: `{ type, version: 1, id?, payload }` (JSON 문자열). 웹은 `window.ReactNativeWebView.postMessage`로 보내고, `window`(iOS)와 `document`(Android)의 `message` 이벤트로 받는다. 받은 메시지는 zod로 검증하며 모르는 메시지·형식이 틀린 메시지는 버린다. 16,384자(`INBOUND_MESSAGE_MAX_LENGTH`)를 넘는 문자열은 파싱하지 않고 버린다(가장 긴 `auth.token`도 토큰 4096자 + 수백 자라 충분히 들어간다). 정의: `src/shared/bridge/messages.ts`. 버전은 올리지 않고 하위 호환으로만 넓힌다(`nav.open`·`scope`·`scope.select`는 2026-11-29 추가).
 
 ### 앱 → 웹
 
