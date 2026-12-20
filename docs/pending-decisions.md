@@ -310,6 +310,13 @@
 - **현재 임시 결정**: 서버가 준 levels를 그대로 탭으로 그린다(1개여도 보임). 더미는 단계마다 2갈래라 자기 단계에도 2개가 나온다.
 - **영향 범위**: `widgets/scoped-list/ui/scope-step.tsx`, `entities/merchant/api/merchant-dummy.ts`.
 
+### 45. 푸시 알림 진입 경로 `/menu/notifications/<id>` (2026-12-20, 보류)
+
+- **합의(앱·서버)**: 푸시 data는 `{ notificationId, path }`이고 거래·정산 알림은 거래번호를 싣지 않고 이 경로로 연다. id는 `isItemId`, 쿼리 없음.
+- **웹이 만들 것**: 자기 화면 없이 이동만 하는 라우트. 알림 하나 조회(`GET /api/notifications/{id}`) + 읽음 처리 후 `target`으로 이동: `notice` → 같은 탭 `/menu/notices/<id>` replace, `payment`·`settlement` → `nav.openTab`(거래·정산 탭) + 이 탭은 `/menu/notifications` replace. `target` 없음·400 `NOTIFICATION_NOT_FOUND`·잘못된 id → `/menu/notifications` replace.
+- **현재**: 보류. 알림 API 연결 보류(사용자 결정 2026-12-20)이고 서버 단건 조회 API가 아직 없다(서버 TODO). `target`은 서버에 있음(대상 있는 행만, 모르는 type은 뺌). 그 전까지 앱은 거래·정산 푸시를 `/menu/notifications`로 보낸다(앱 할 일 T11). 웹 라우트가 생기면 앱 허용 목록에 넣는다.
+- **영향 범위**: `pages/menu`(라우트), `entities/notification/api`(단건 조회), 앱 `nav` 허용 목록.
+
 ## 결정됨
 
 ### 메뉴·서비스 아이콘 범주색 토큰 (결정됨 2026-12-06, 앱과 같은 값)
