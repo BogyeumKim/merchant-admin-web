@@ -2,12 +2,14 @@ import { z } from 'zod'
 
 import type { ScopeFilter } from '@/entities/merchant'
 import {
+  ApiError,
   cursorPageWithTotalSchema,
   dummyResponse,
   type CursorPageParams,
   type CursorPageWithTotal,
   type SortOrder,
 } from '@/shared/api'
+import { isItemId } from '@/shared/lib/item-id'
 
 import { buildCashReceiptDetail, buildCashReceiptPage } from './cash-receipt-dummy'
 
@@ -87,5 +89,6 @@ export function fetchCashReceipts(
 
 /** 서버: `apiJson(\`/api/cash-receipts/${encodeURIComponent(id)}\`, cashReceiptDetailSchema, { signal })`. 없는 id는 404. */
 export function fetchCashReceipt(id: string, signal?: AbortSignal): Promise<CashReceiptDetail> {
+  if (!isItemId(id)) return Promise.reject(new ApiError({ status: 404, code: 'UNKNOWN' }))
   return dummyResponse(cashReceiptDetailSchema, () => buildCashReceiptDetail(id), { signal })
 }

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
-import { dummyResponse, type CursorPage, type CursorPageParams } from '@/shared/api'
+import { ApiError, dummyResponse, type CursorPage, type CursorPageParams } from '@/shared/api'
+import { isItemId } from '@/shared/lib/item-id'
 
 import { buildNoticeDetail, buildNoticePage } from './notice-dummy'
 
@@ -65,5 +66,6 @@ export function fetchNotices(
 
 /** 서버: `apiJson(\`/api/notices/${encodeURIComponent(id)}\`, noticeDetailSchema, { signal })`. 없거나 안 보이는 공지는 400 `NOTICE_NOT_FOUND`. */
 export function fetchNotice(id: string, signal?: AbortSignal): Promise<NoticeDetail> {
+  if (!isItemId(id)) return Promise.reject(new ApiError({ status: 400, code: 'NOTICE_NOT_FOUND' }))
   return dummyResponse(noticeDetailSchema, () => buildNoticeDetail(id), { signal })
 }

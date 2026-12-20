@@ -1,7 +1,8 @@
 import { z } from 'zod'
 
-import { dummyResponse, type CursorPageParams } from '@/shared/api'
+import { ApiError, dummyResponse, type CursorPageParams } from '@/shared/api'
 import { LOCAL_DATE_TIME } from '@/shared/lib/format'
+import { isItemId } from '@/shared/lib/item-id'
 
 import {
   buildNotificationPage,
@@ -82,6 +83,7 @@ const markReadSchema = z.object({ read: z.literal(true) })
  * 없는 알림·다른 사용자의 알림·90일이 지난 알림은 모두 400 `NOTIFICATION_NOT_FOUND`, 입력 오류는 400 `BAD_REQUEST`.
  */
 export function markNotificationRead(id: string): Promise<z.infer<typeof markReadSchema>> {
+  if (!isItemId(id)) return Promise.reject(new ApiError({ status: 400, code: 'NOTIFICATION_NOT_FOUND' }))
   return dummyResponse(markReadSchema, () => markNotificationReadDummy(id))
 }
 

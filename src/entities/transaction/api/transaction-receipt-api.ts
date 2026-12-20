@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
-import { dummyResponse } from '@/shared/api'
+import { ApiError, dummyResponse } from '@/shared/api'
+import { isItemId } from '@/shared/lib/item-id'
 
 import { PAYMENT_METHODS, TRANSACTION_STATUSES } from '../model/codes'
 
@@ -39,5 +40,6 @@ export type TransactionReceipt = z.infer<typeof transactionReceiptSchema>
  * TODO(서버 계약): 서버가 생기면 `apiJson(\`/api/transactions/${encodeURIComponent(id)}/receipt\`, transactionReceiptSchema, { signal })`.
  */
 export function fetchTransactionReceipt(id: string, signal?: AbortSignal): Promise<TransactionReceipt> {
+  if (!isItemId(id)) return Promise.reject(new ApiError({ status: 404, code: 'UNKNOWN' }))
   return dummyResponse(transactionReceiptSchema, () => buildTransactionReceipt(id), { signal })
 }

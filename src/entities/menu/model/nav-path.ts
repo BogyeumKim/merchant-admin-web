@@ -1,10 +1,12 @@
+import { isItemId } from '@/shared/lib/item-id'
+
 import type { MenuSection, TabId } from './catalog'
 
 /**
  * 앱이 보낸 `nav.open` 경로와 WebView 첫 주소를 검증하는 **순수 함수**.
  * 허용하는 모양은 카탈로그에서 자동으로 나온다(단일 출처): `/<tab>`, `/<tab>/<menuId>`, `/<tab>/<menuId>/<itemId>`.
  * - tab은 이 WebView의 탭만 받는다(다른 탭 경로는 거부). menuId는 그 탭의 `page` 항목만 받는다(설정·로그아웃 같은 action 제외).
- *   itemId는 `[A-Za-z0-9_-]{1,64}`.
+ *   itemId는 `[A-Za-z0-9_-]{1,64}`(`shared/lib/item-id`, 상세 API 호출 앞에서도 같은 규칙으로 거른다).
  * - 512자 이하, RFC 3986 문자만. `//`, `#`, `\`, 공백·제어 문자, 점 세그먼트, 인코딩 우회(`%2e`·`%2f`·`%5c`·`%25`·제어 문자)는
  *   대소문자 구분 없이 거부한다. 경로 부분에는 `%`·`.`를 아예 받지 않는다.
  * - 쿼리는 허용한 키만 남기고(`NAV_QUERY`, 이 순서로 다시 조립) 나머지 키는 버린다.
@@ -17,7 +19,6 @@ type NavPeriod = (typeof NAV_PERIODS)[number]
 
 const RFC3986 = /^[A-Za-z0-9\-._~:/?#[\]@!$&'()*+,;=%]+$/
 const ENCODED_BYPASS = /%(2e|2f|5c|25|[01][0-9a-f]|7f)/i
-const ITEM_ID = /^[A-Za-z0-9_-]{1,64}$/
 
 type CatalogLike = Record<TabId, { sections: readonly MenuSection[] }>
 
@@ -83,7 +84,7 @@ export function resolveNavPath(raw: unknown, tab: TabId, catalog: CatalogLike): 
   if (segments.length > 3 || first !== tab) return null
   const menuId = rawMenuId === undefined ? undefined : menuIdAliases(catalog, tab).get(rawMenuId)
   if (rawMenuId !== undefined && menuId === undefined) return null
-  if (itemId !== undefined && !ITEM_ID.test(itemId)) return null
+  if (itemId !== undefined && !isItemId(itemId)) return null
 
   const kept = NAV_QUERY.flatMap(({ key, accepts }) => {
     const value = firstValue(query, key)

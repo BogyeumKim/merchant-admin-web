@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import type { ScopeFilter } from '@/entities/merchant'
 import {
+  ApiError,
   apiJson,
   cursorPageWithTotalSchema,
   dummyResponse,
@@ -9,6 +10,7 @@ import {
   type CursorPageWithTotal,
   type SortOrder,
 } from '@/shared/api'
+import { isItemId } from '@/shared/lib/item-id'
 
 import { buildPaymentRequestDetail, buildPaymentRequestPage } from './payment-request-dummy'
 
@@ -107,6 +109,7 @@ export function fetchPaymentRequest(
   id: string,
   signal?: AbortSignal,
 ): Promise<PaymentRequestDetail> {
+  if (!isItemId(id)) return Promise.reject(new ApiError({ status: 404, code: 'UNKNOWN' }))
   return dummyResponse(paymentRequestDetailSchema, () => buildPaymentRequestDetail(channel, id), { signal })
 }
 
