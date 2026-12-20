@@ -15,7 +15,7 @@
   - 해시 없는 파일(`/web/open-source-licenses.json`, `/web/favicon.svg`): `Cache-Control: no-cache`
 - [ ] **SPA fallback**: `/web/**` 중 없는 경로는 `dist/index.html`. `/web/assets/**`·`/api/**`에는 걸지 않는다(없는 자산은 404).
 - [ ] **헤더 상속 주의**: nginx는 하위 `location`에 `add_header`가 하나라도 있으면 위 블록의 `add_header`를 물려받지 않는다. 보안 헤더 묶음을 파일 하나로 두고 `location`마다 `include`한다.
-- [ ] (결정 대기) **이전 배포 자산 남기기**: 배포할 때 `/web/assets`를 지우지 않고 새 파일을 더한 뒤 `index.html`을 마지막에 바꾼다. 7일 지난 자산은 주기 작업으로 지운다. 사용자 결정 후 진행.
+- [ ] **이전 배포 자산 남기기**(사용자 결정 2026-12-20): 배포할 때 `/web/assets`를 지우지 않고(`rsync --delete` 금지) 새 파일을 더한 뒤 `index.html`을 마지막에 바꾼다. 7일 지난 자산은 주기 작업(cron)으로 지운다. 오래 열린 앱 WebView가 옛 화면 파일을 요청해도 404가 나지 않게 하려는 것이다(7일이 지나 지워진 뒤에는 웹이 "새 버전이 나왔어요 [다시 불러오기]"를 보인다).
 
 ## 반영 뒤 확인(웹)
 

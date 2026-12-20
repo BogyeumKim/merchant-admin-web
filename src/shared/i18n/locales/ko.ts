@@ -135,6 +135,9 @@ export const ko: Messages = {
   'error.MERCHANT_FEATURE_UNAVAILABLE': '지금은 이 기능을 쓸 수 없어요. 영업담당자에게 문의해 주세요.',
   'error.UNKNOWN': '문제가 생겼어요. 잠시 후 다시 시도해 주세요.',
   'error.notFound': '찾을 수 없는 화면이에요',
+  'error.newVersion': '새 버전이 나왔어요',
+  'error.newVersionHint': '다시 불러오면 새 화면이 열려요.',
+  'error.newVersionAction': '다시 불러오기',
 
   'tx.count': { other: '{count}건' },
   'tx.selected': '선택됨',

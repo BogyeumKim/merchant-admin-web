@@ -136,7 +136,11 @@ type OutboundPayloads = {
     code: BlockingCode
     data?: { startedAt?: string; endsAt?: string; minAppVersion?: string }
   }
-  'error.report': { code: string }
+  /**
+   * 오류 코드만(메시지·스택·경로 없음). 앱이 Sentry로 넘긴다. `apiStatus`·`apiCode`는 `code: 'API_ERROR'`일 때만.
+   * 2026-12-20 `webVersion`·`CHUNK_LOAD_ERROR`·`API_ERROR` 추가(하위 호환: 앱이 모르는 키는 버린다).
+   */
+  'error.report': { code: string; webVersion: string; apiStatus?: number; apiCode?: string }
   /** 웹에서 범위를 골랐다(`"all"` 또는 `"<단계>:<ID>"`, `scopePathSchema` 형식). 앱은 메모리에 두고 열린 모든 탭(보낸 탭 포함)에 `scope`로 보낸다. */
   'scope.select': { path: string }
 }

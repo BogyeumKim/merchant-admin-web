@@ -137,6 +137,9 @@ export const en = {
     'This feature isn’t available for your store right now. Please contact your sales representative.',
   'error.UNKNOWN': 'Something went wrong. Try again in a moment.',
   'error.notFound': 'This screen doesn’t exist',
+  'error.newVersion': 'A new version is available',
+  'error.newVersionHint': 'Reload to open the latest screen.',
+  'error.newVersionAction': 'Reload',
 
   'tx.count': { one: '{count} txn', other: '{count} txns' },
   'tx.selected': 'Selected',
