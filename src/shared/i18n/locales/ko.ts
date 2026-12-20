@@ -808,7 +808,6 @@ export const ko: Messages = {
 
   'chart.showTable': '표로 보기',
   'chart.hideTable': '표 숨기기',
-  'chart.roleDescription': '차트',
 
   'report.unit': '기간 단위',
   'report.unit.week': '주간',

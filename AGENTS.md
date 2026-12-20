@@ -9,8 +9,8 @@
 ```bash
 npm run dev        # http://localhost:5173/web/ (host 열림: 에뮬레이터 10.0.2.2, 실기기 <Mac IP>)
 npm run typecheck  # tsc -b
-npm run lint       # eslint (type-aware)
-npm run test       # vitest run (src/**/*.test.ts, 시간대 America/New_York 고정)
+npm run lint       # eslint (type-aware + jsx-a11y 권장 규칙, 예외는 eslint.config.js 한 곳)
+npm run test       # vitest run (src/**/*.test.{ts,tsx}, 시간대 America/New_York 고정. 기본 node, DOM·React 테스트는 파일 맨 위 `// @vitest-environment jsdom` + Testing Library)
 npm run build      # tsc -b && vite build
 npm run format     # prettier
 ```

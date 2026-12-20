@@ -1,5 +1,6 @@
 import js from '@eslint/js'
 import { defineConfig, globalIgnores } from 'eslint/config'
+import jsxA11y from 'eslint-plugin-jsx-a11y'
 import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 import globals from 'globals'
@@ -38,6 +39,8 @@ export default defineConfig([
       tseslint.configs.stylisticTypeChecked,
       reactHooks.configs.flat.recommended,
       reactRefresh.configs.vite,
+      // 접근성 기본 규칙(스크린리더 이름·키보드 조작·ARIA 오용). 예외는 아래 rules에서 이유와 함께 한 곳에서만 정한다.
+      jsxA11y.flatConfigs.recommended,
     ],
     languageOptions: {
       ecmaVersion: 2023,
@@ -87,6 +90,26 @@ export default defineConfig([
         { object: 'navigator', property: 'storage', message: '브라우저 저장소(StorageManager·OPFS)를 쓰지 않는다.' },
       ],
       'no-console': ['error', { allow: ['warn', 'error', 'debug'] }],
+      // 권장 설정 그대로에 `form`의 onKeyDown만 더한다: 폼의 키 처리는 안쪽 입력칸의 키 입력을 위임받는 것(Enter로 다음 칸)이라
+      // 폼 자체가 조작 대상이 되는 것이 아니다(키보드 사용자는 입력칸에서 그대로 쓴다).
+      'jsx-a11y/no-noninteractive-element-interactions': [
+        'error',
+        {
+          handlers: ['onClick', 'onError', 'onLoad', 'onMouseDown', 'onMouseUp', 'onKeyPress', 'onKeyDown', 'onKeyUp'],
+          alert: ['onKeyUp', 'onKeyDown', 'onKeyPress'],
+          body: ['onError', 'onLoad'],
+          dialog: ['onKeyUp', 'onKeyDown', 'onKeyPress'],
+          iframe: ['onError', 'onLoad'],
+          img: ['onError', 'onLoad'],
+          form: ['onKeyDown'],
+        },
+      ],
+      // 권장 설정 그대로에 이름 붙은 `region`을 더한다: 가로로 넘기는 표 영역은 키보드로 스크롤하려면 초점을 받아야 한다
+      // (WCAG 2.1.1, axe scrollable-region-focusable). 이름(aria-label) 있는 region이라 초점이 가도 무엇인지 읽힌다.
+      'jsx-a11y/no-noninteractive-tabindex': [
+        'error',
+        { tags: [], roles: ['tabpanel', 'region'], allowExpressionValues: true },
+      ],
     },
   },
   // ---- 레이어 경계 ----
@@ -114,6 +137,15 @@ export default defineConfig([
   {
     files: ['src/shared/ui/**/*.tsx'],
     rules: { 'react-refresh/only-export-components': 'off' },
+  },
+  // shadcn 원본은 고치지 않는다. InputGroupAddon의 클릭은 마우스로 옆 입력칸에 초점을 옮겨 주는 보조 동작이고,
+  // 키보드·스크린리더는 입력칸에 바로 닿으므로 같은 동작의 키보드 버전이 필요 없다.
+  {
+    files: ['src/shared/ui/input-group.tsx'],
+    rules: {
+      'jsx-a11y/click-events-have-key-events': 'off',
+      'jsx-a11y/no-noninteractive-element-interactions': 'off',
+    },
   },
   {
     files: ['*.config.{js,ts}'],
