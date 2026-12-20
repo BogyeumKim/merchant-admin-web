@@ -204,6 +204,7 @@ WebView에서 여는 주소(개발): iOS 시뮬레이터 `http://localhost:5173/
   - `/web/open-source-licenses.json`(해시 없음, 배포마다 내용이 바뀜): `Cache-Control: no-cache`. 짧은 TTL(`max-age=300` 등)도 가능하지만 그동안 지난 배포 목록이 보이고, 파일이 작고(약 10KB, ETag 재검증은 304) 앱 정보 화면에서만 받으므로 `no-cache`로 한다. `/web/favicon.svg`도 같다
   - SPA fallback: `/web/**` 중 파일이 없는 경로는 `dist/index.html`을 돌려준다(`/web/transactions/history` 같은 딥링크). `/web/assets/**`와 `/api/**`에는 fallback을 걸지 않는다(없는 자산은 404: HTML을 JS로 받지 않게)
   - 권장: `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`
+  - nginx 반영 할 일·확인 명령: `docs/nginx-todo.md`
 
 ## 앱 쪽에서 구현할 것 (korpay-merchant-admin)
 
