@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { apiJson, dummyResponse, isApiError } from '@/shared/api'
+import { apiJson, isApiError } from '@/shared/api'
 import { getToken, getUserType } from '@/shared/auth'
 
 import {
@@ -10,8 +10,6 @@ import {
   type FeatureSummary,
   type MyFeatures,
 } from '../model/feature-status'
-
-import { buildFeatureSummary } from './merchant-dummy'
 
 /**
  * 모르는 상태 값(서버에 새 상태가 생긴 경우)은 화면 전체를 실패시키지 않고 `unavailable`(흐리게 + 문의 안내)로 받는다.
@@ -43,6 +41,8 @@ const countsSchema = z.object({ available: count, unavailable: count, suspended:
 export const featureSummarySchema = z.object({
   totalCount: count,
   activeCount: count,
+  // 서버는 늘 보낸다(main f41dd23). 빠지거나 틀리면 보낼 수 없는 쪽으로 본다.
+  paymentRequestAllowed: z.boolean().catch(false),
   features: z.object({
     smsRequest: countsSchema,
     kakaoRequest: countsSchema,
@@ -60,13 +60,9 @@ export function fetchMyFeatures(signal?: AbortSignal): Promise<MyFeatures> {
   return apiJson('/api/merchants/me/features', myFeaturesSchema, { signal })
 }
 
-/**
- * 기능별 상태별 가맹점 수. 서버 계약 전 화면은 더미만 쓴다.
- * TODO(서버 계약): `GET /api/merchants/features/summary`(그룹 계정 전용, MID는 403, 범위가 없는 계정은 모든 값이 0)를 붙일 때
- * 아래 한 줄을 `apiJson('/api/merchants/features/summary', featureSummarySchema, { signal })`로 바꾼다.
- */
+/** 기능별 상태별 가맹점 수와 계정의 결제 요청 권한(MID 말고 모든 계정, MID는 403 FORBIDDEN). */
 export function fetchFeatureSummary(signal?: AbortSignal): Promise<FeatureSummary> {
-  return dummyResponse(featureSummarySchema, buildFeatureSummary, { signal, delayMs: 0 })
+  return apiJson('/api/merchants/features/summary', featureSummarySchema, { signal })
 }
 
 export const isForbidden = (error: unknown) => isApiError(error) && error.status === 403 && error.code === 'FORBIDDEN'
@@ -81,9 +77,6 @@ const group = async (signal?: AbortSignal): Promise<AccountFeatureSource> => ({
 })
 
 /**
- * TODO(서버 계약 변경 예정): 화면은 이 함수를 부르지 않는다(계정 종류로 화면을 나누지 않는다, `fetchAccountScope` 참고).
- * 실제 API 호출 코드라 지우지 않고 남겨 둔다. 새 계약이 나오면 지운다.
- *
  * 계정 유형에 맞는 기능 상태 API를 고르는 함수. 근거는 액세스 토큰의 userType 클레임(`getUserType`)이다.
  * 서버 의견: "액세스 토큰은 관례상 클라이언트에게 불투명한 값이라 이 클레임은 화면 분기용 보조 수단이다.
  * 권한은 서버가 판단하고, 어긋나면 403 폴백으로 맞춘다."
@@ -103,4 +96,13 @@ export async function fetchAccountFeatureSource(signal?: AbortSignal): Promise<A
     if (!isForbidden(error)) throw error
     return fallback(signal)
   }
+}
+
+/**
+ * 이 계정이 결제 요청을 보낼 수 있는지. 서버가 정한 값만 쓴다(계정 종류로 판단하지 않는다).
+ * MID 계정은 늘 보낼 수 있어 서버가 `me/features`에 이 값을 두지 않는다(서버 계약 2026-12-22).
+ */
+export async function fetchPaymentRequestAllowed(signal?: AbortSignal): Promise<boolean> {
+  const source = await fetchAccountFeatureSource(signal)
+  return source.kind === 'single' || source.data.paymentRequestAllowed
 }

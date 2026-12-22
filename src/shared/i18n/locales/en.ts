@@ -107,6 +107,10 @@ export const en = {
   'unavailable.notApplicable.badge': 'Not available',
   'unavailable.notApplicable.body': 'Not available for {types} merchants.',
   'unavailable.notApplicable.bodyGeneric': 'Not available for this payment method.',
+  'unavailable.accountNotAllowed.title': 'This menu isn’t available for this account',
+  'unavailable.accountNotAllowed.badge': 'Not available',
+  'unavailable.accountNotAllowed.reason': 'Only business and merchant accounts can use this',
+  'unavailable.accountNotAllowed.body': 'Sign in with a business or merchant account to use this.',
 
   'paymentType.terminal': 'terminal',
   'paymentType.kiosk': 'kiosk',

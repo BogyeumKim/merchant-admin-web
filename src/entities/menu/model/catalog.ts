@@ -69,10 +69,12 @@ export type PageMenuItem = MenuItemBase & {
   /**
    * 이 항목이 따르는 가맹점 기능 상태(계정 범위 데이터의 계정 전체 기준 값).
    * 쓸 수 없어도(unavailable·suspended·notApplicable) 숨기지 않는다: 아이콘만 흐리게 + 부제 줄 배지·이유 + 이유 시트.
-   * 요청 기능에 딸린 발송 내역에도 같은 키를 둔다(요청이 막히면 내역도 함께 막힌다).
+   * 요청 기능에 딸린 발송 내역에도 같은 키를 둔다(기능이 꺼지면 내역도 함께 막힌다. 계정 권한은 아래 `sendsPaymentRequest`).
    * 없으면 늘 사용 가능(거래내역·실패 내역처럼 기능과 무관한 조회).
    */
   requires?: FeatureKey
+  /** 결제 요청을 보내는 메뉴. 계정이 보낼 수 없으면(`paymentRequestAllowed: false`) "이용 불가"다. 발송 내역에는 두지 않는다(볼 수 있음). */
+  sendsPaymentRequest?: true
   /**
    * 예전 메뉴 id(없어진 메뉴를 합친 화면). 앱이 아직 여는 옛 주소 `/<tab>/<alias>[/<itemId>]`를 `resolveNavPath`가
    * `/<tab>/<id>[/<itemId>]`로 바꿔 연다. 화면 라우트·메뉴 목록에는 나오지 않는다.
@@ -167,6 +169,7 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
             icon: MessageSquareText,
             tone: 'violet',
             requires: 'smsRequest',
+            sendsPaymentRequest: true,
           },
           {
             kind: 'page',
@@ -175,6 +178,7 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
             icon: MessageCircle,
             tone: 'violet',
             requires: 'kakaoRequest',
+            sendsPaymentRequest: true,
           },
           // 키인 결제는 보류(결정됨): 화면은 준비 중 화면이고 메뉴 상태만 보여 준다.
           {

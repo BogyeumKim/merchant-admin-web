@@ -1,6 +1,6 @@
 import { ExternalLink } from 'lucide-react'
 
-import type { FeatureStatus } from '@/entities/merchant'
+import type { AccessStatus } from '@/entities/merchant'
 import { useT } from '@/shared/i18n'
 import { IconBadge } from '@/shared/ui/icon-badge'
 import { useOpensInDetailPane } from '@/shared/ui/list-detail'
@@ -17,7 +17,7 @@ import { BlockedBadge } from './blocked-badge'
 
 type MenuRowProps = {
   item: MenuItem
-  status: FeatureStatus
+  status: AccessStatus
   /** 쓸 수 있는 화면 항목의 경로. */
   to?: string
   /** 액션 항목 또는 막힌 항목을 눌렀을 때. */

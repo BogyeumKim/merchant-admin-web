@@ -1,10 +1,11 @@
 import { useAccountScopeData } from '../queries/use-account-scope-data'
 
-import type { FeatureKey, FeatureStatus } from './feature-status'
+import type { AccessStatus, FeatureKey } from './feature-status'
+import { accessStatus } from './scope'
 
 export type FeatureGateState = {
   /** 아직 기능 상태를 받지 못했으면 `null`. */
-  status: FeatureStatus | null
+  status: AccessStatus | null
   /** 화면을 열어도 되는지. 상태 문자열 비교는 여기서만 한다(상태 모델이 바뀌면 이 파일만 고친다). */
   available: boolean
   isPending: boolean
@@ -22,10 +23,11 @@ export type FeatureGateState = {
  *
  * 화면이 기능 사용 여부를 묻는 유일한 훅. 상태는 계정 범위 데이터(`fetchAccountScope`)의 계정 전체 기준 값이다.
  * 화면 코드는 `status`를 직접 비교하지 말고 `available`과 안내 컴포넌트(`FeatureGate`, entities/menu)를 쓴다.
+ * `sending`은 결제 요청을 보내는 화면·버튼에서만 켠다(발송 내역은 끈다): 계정이 보낼 수 없으면 막힌다.
  */
-export function useFeatureGate(feature: FeatureKey): FeatureGateState {
+export function useFeatureGate(feature: FeatureKey, sending = false): FeatureGateState {
   const { data, error, isPending, dataUpdatedAt, isFetching, refetch } = useAccountScopeData()
-  const status = data ? data.features[feature] : null
+  const status = data ? accessStatus(data, feature, sending) : null
   return {
     status,
     available: status === 'available',

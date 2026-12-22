@@ -18,6 +18,9 @@ export type FeatureKey = (typeof FEATURE_KEYS)[number]
 export const FEATURE_STATUSES = ['available', 'unavailable', 'suspended', 'notApplicable'] as const
 export type FeatureStatus = (typeof FEATURE_STATUSES)[number]
 
+/** 화면이 보는 상태: 가맹점 기능 상태 + 계정 권한으로 막힘(`accountNotAllowed`, 배지 "이용 불가"). 둘은 서버에서 다른 값으로 온다. */
+export type AccessStatus = FeatureStatus | 'accountNotAllowed'
+
 export const MERCHANT_STATUSES = ['active', 'suspended'] as const
 export type MerchantStatus = (typeof MERCHANT_STATUSES)[number]
 
@@ -48,6 +51,8 @@ export type FeatureStatusCounts = Record<FeatureStatus, number>
 export type FeatureSummary = {
   totalCount: number
   activeCount: number
+  /** 이 계정이 결제 요청을 보낼 수 있는지(가맹점의 기능 상태가 아니라 계정 권한). */
+  paymentRequestAllowed: boolean
   features: Record<FeatureKey, FeatureStatusCounts>
 }
 

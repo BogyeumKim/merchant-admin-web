@@ -1,14 +1,11 @@
 import { ApiError, createSeededRandom, paginateDummy } from '@/shared/api'
-import { getDevScenario, type DevScenario } from '@/shared/config/dev-scenario'
+import { DEV_SCENARIO_USER_TYPE, getDevScenario, type DevScenario } from '@/shared/config/dev-scenario'
 
 import {
   combineFeatureStatuses,
   FEATURE_KEYS,
-  FEATURE_STATUSES,
   type FeatureKey,
   type FeatureStatus,
-  type FeatureStatusCounts,
-  type FeatureSummary,
   type MerchantStatus,
   type PaymentTypeCode,
 } from '../model/feature-status'
@@ -192,27 +189,8 @@ export function buildAccountScope(): AccountScope {
     features: Object.fromEntries(
       FEATURE_KEYS.map((key) => [key, combineFeatureStatuses(merchants.map((item) => featureStatus(item, key)))]),
     ) as Record<FeatureKey, FeatureStatus>,
-  }
-}
-
-// ---- 이전 계약(계정 종류별 API) 더미. TODO(서버 계약 변경 예정): 새 계약이 나오면 함께 지운다. ----
-
-const forbidden = () => new ApiError({ status: 403, code: 'FORBIDDEN' })
-
-/** MID 계정 전용 API. 여러 곳 시나리오에서는 서버처럼 403. */
-/** 그룹 계정 전용 API. 1곳 시나리오에서는 서버처럼 403. */
-export function buildFeatureSummary(): FeatureSummary {
-  const merchants = scenarioMerchants()
-  if (merchants.length === 1) throw forbidden()
-  const statuses = merchants.map(featureStatuses)
-  const counts = (key: FeatureKey): FeatureStatusCounts =>
-    Object.fromEntries(
-      FEATURE_STATUSES.map((status) => [status, statuses.filter((entry) => entry[key] === status).length]),
-    ) as FeatureStatusCounts
-  return {
-    totalCount: merchants.length,
-    activeCount: merchants.filter((item) => !item.suspended).length,
-    features: Object.fromEntries(FEATURE_KEYS.map((key) => [key, counts(key)])) as FeatureSummary['features'],
+    // 개발 브라우저에서만 쓰인다(앱 안은 서버 값). 서버처럼 가맹점 계정만 보낼 수 있다.
+    paymentRequestAllowed: DEV_SCENARIO_USER_TYPE[getDevScenario()] === 1,
   }
 }
 

@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router'
 
 import { FeatureGate } from '@/entities/menu'
+import { useFeatureGate } from '@/entities/merchant'
 import {
   DeliveryNote,
   LINK_STATUSES,
@@ -54,6 +55,7 @@ function HistoryBody({ channel }: { channel: PaymentRequestChannel }) {
   const locale = useLocale()
   const navigate = useNavigate()
   const kind = KIND[channel]
+  const canSend = useFeatureGate(CHANNEL_CONFIG[channel].feature, true).available
   const state = useListConditions(kind)
   const { conditions } = state
   const query = usePaymentRequestListData({
@@ -74,16 +76,18 @@ function HistoryBody({ channel }: { channel: PaymentRequestChannel }) {
       query={query}
       getTime={getSentAt}
       getKey={getId}
-      // 아무 조건 없이 비었으면 보내기로 안내한다(조건을 바꿨다면 틀이 [조건 초기화]를 준다).
+      // 아무 조건 없이 비었으면 보내기로 안내한다(조건을 바꿨다면 틀이 [조건 초기화]를 준다). 보낼 수 없는 계정에는 버튼을 두지 않는다.
       emptyAction={
-        <Button
-          variant="tonal"
-          onClick={() => {
-            if (tryAcquireNavigation()) void navigate(requestPath(channel))
-          }}
-        >
-          {t(CHANNEL_CONFIG[channel].requestTitleKey)}
-        </Button>
+        canSend && (
+          <Button
+            variant="tonal"
+            onClick={() => {
+              if (tryAcquireNavigation()) void navigate(requestPath(channel))
+            }}
+          >
+            {t(CHANNEL_CONFIG[channel].requestTitleKey)}
+          </Button>
+        )
       }
       // 큰 글씨에서 금액·배지가 제목 아래로 내려가는 처리는 공용 ListRow(컨테이너 쿼리)가 맡는다.
       renderRow={(item) => (

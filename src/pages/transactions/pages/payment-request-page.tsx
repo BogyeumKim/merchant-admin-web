@@ -35,7 +35,7 @@ export function PaymentRequestPage({ channel }: { channel: PaymentRequestChannel
   return (
     <Page>
       <PageHeader title={t(config.requestTitleKey)} backTo="/transactions" />
-      <FeatureGate feature={config.feature} frame={(content) => <PageContent>{content}</PageContent>}>
+      <FeatureGate feature={config.feature} sending frame={(content) => <PageContent>{content}</PageContent>}>
         <PaymentRequestFlow channel={channel} />
       </FeatureGate>
     </Page>

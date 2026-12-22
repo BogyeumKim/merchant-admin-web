@@ -1,4 +1,4 @@
-import type { FeatureKey, FeatureStatus } from '@/entities/merchant'
+import { accessStatus, type AccessStatus, type AccountScope } from '@/entities/merchant'
 
 import type { MenuItem, MenuSection } from './catalog'
 
@@ -6,12 +6,12 @@ import type { MenuItem, MenuSection } from './catalog'
  * 메뉴 항목의 표시 상태(배지·이유 시트). 표시 전용이고 권한은 서버가 정한다(`useFeatureGate` 주석).
  * 기능 조건이 없는 항목(거래내역·실패 내역, 액션 등)은 늘 사용 가능.
  */
-function menuItemStatus(item: MenuItem, features: Record<FeatureKey, FeatureStatus>): FeatureStatus {
+function menuItemStatus(item: MenuItem, scope: AccountScope): AccessStatus {
   if (item.kind !== 'page' || !item.requires) return 'available'
-  return features[item.requires]
+  return accessStatus(scope, item.requires, item.sendsPaymentRequest)
 }
 
-export type ResolvedMenuItem = { item: MenuItem; status: FeatureStatus }
+export type ResolvedMenuItem = { item: MenuItem; status: AccessStatus }
 export type ResolvedMenuSection = { section: MenuSection; items: ResolvedMenuItem[] }
 
 /**
@@ -21,17 +21,17 @@ export type ResolvedMenuSection = { section: MenuSection; items: ResolvedMenuIte
  */
 export function resolveSections(
   sections: readonly MenuSection[],
-  features: Record<FeatureKey, FeatureStatus> | undefined,
+  scope: AccountScope | undefined,
 ): ResolvedMenuSection[] {
   return sections.map((section) => ({
     section,
     items: section.items.map((item) => ({
       item,
-      status: features ? menuItemStatus(item, features) : 'available',
+      status: scope ? menuItemStatus(item, scope) : 'available',
     })),
   }))
 }
 
 /** 막힌 이유(배지·이유 시트). 쓸 수 있으면 `null`. */
-export type BlockedReason = Exclude<FeatureStatus, 'available'>
-export const blockedReason = (status: FeatureStatus): BlockedReason | null => (status === 'available' ? null : status)
+export type BlockedReason = Exclude<AccessStatus, 'available'>
+export const blockedReason = (status: AccessStatus): BlockedReason | null => (status === 'available' ? null : status)

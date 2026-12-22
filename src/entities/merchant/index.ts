@@ -5,6 +5,7 @@ export {
   FEATURE_STATUSES,
   isPaymentTypeCode,
   PAY_TYPE_CODES,
+  type AccessStatus,
   type FeatureKey,
   type FeatureStatus,
   type MerchantStatus,
@@ -13,6 +14,7 @@ export {
 } from './model/feature-status'
 export { knownPaymentTypes, PAY_TYPE_LABEL_KEY } from './model/payment-type'
 export {
+  accessStatus,
   SCOPE_LEVELS,
   type AccountScope,
   toScopeFilter,

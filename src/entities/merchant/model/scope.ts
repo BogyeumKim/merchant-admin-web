@@ -1,4 +1,4 @@
-import type { FeatureKey, FeatureStatus, PaymentType } from './feature-status'
+import type { AccessStatus, FeatureKey, FeatureStatus, PaymentType } from './feature-status'
 
 /**
  * 범위(scope): 모든 계정을 같은 모양으로 만드는 데이터 하나. 화면은 계정 종류(userType)를 모르고 이것만 본다.
@@ -36,7 +36,13 @@ export type AccountScope = {
   merchantCount: number
   paymentTypes: readonly PaymentType[]
   features: Record<FeatureKey, FeatureStatus>
+  /** 이 계정이 결제 요청(문자·카카오톡)을 보낼 수 있는지. 서버가 정한다(지금 이 값만 실제 API). 발송 내역 조회와는 상관없다. */
+  paymentRequestAllowed: boolean
 }
+
+/** 기능 하나의 화면 상태. `sending`(결제 요청을 보내는 화면·메뉴)이면 계정 권한을 먼저 본다. */
+export const accessStatus = (scope: AccountScope, feature: FeatureKey, sending = false): AccessStatus =>
+  sending && !scope.paymentRequestAllowed ? 'accountNotAllowed' : scope.features[feature]
 
 /** 화면이 받는 범위 모양. */
 export type MerchantScope = {

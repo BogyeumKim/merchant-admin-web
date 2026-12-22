@@ -106,6 +106,10 @@ export const ko: Messages = {
   'unavailable.notApplicable.badge': '이용 불가',
   'unavailable.notApplicable.body': '{types} 가맹점은 쓸 수 없어요.',
   'unavailable.notApplicable.bodyGeneric': '결제 방식에 맞지 않아 쓸 수 없어요.',
+  'unavailable.accountNotAllowed.title': '이 계정에서는 쓸 수 없는 메뉴예요',
+  'unavailable.accountNotAllowed.badge': '이용 불가',
+  'unavailable.accountNotAllowed.reason': '사업자·가맹점 계정만 쓸 수 있어요',
+  'unavailable.accountNotAllowed.body': '사업자·가맹점 계정으로 로그인하면 쓸 수 있어요.',
 
   'paymentType.terminal': '단말기',
   'paymentType.kiosk': '키오스크',

@@ -55,7 +55,7 @@ export function TabMenuList({ tab, query = '', onAction }: TabMenuListProps) {
   if (isPending)
     return <MenuListSkeleton tab={tab} layout={MENU_CATALOG[tab].layout} sections={MENU_CATALOG[tab].sections} />
 
-  const sections = resolveSections(MENU_CATALOG[tab].sections, scope?.features)
+  const sections = resolveSections(MENU_CATALOG[tab].sections, scope)
   const matches =
     needle === '' ? [] : sections.flatMap(({ items }) => items).filter(({ item }) => menuItemMatches(item, needle, t))
 

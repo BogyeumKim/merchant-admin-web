@@ -1,11 +1,12 @@
 import { z } from 'zod'
 
 import { dummyResponse } from '@/shared/api'
+import { isInApp } from '@/shared/bridge'
 
 import { SCOPE_LEVELS, type AccountScope } from '../model/scope'
 
 import { buildAccountScope } from './merchant-dummy'
-import { serverFeaturesSchema } from './merchant-features-api'
+import { fetchPaymentRequestAllowed, serverFeaturesSchema } from './merchant-features-api'
 
 const accountScopeSchema = z.object({
   displayName: z.string().min(1),
@@ -13,15 +14,21 @@ const accountScopeSchema = z.object({
   merchantCount: z.number().int().min(0),
   paymentTypes: z.array(z.number().int()),
   features: serverFeaturesSchema,
+  paymentRequestAllowed: z.boolean(),
 }) satisfies z.ZodType<AccountScope>
 
 /**
- * 계정 범위(단계·가맹점 수·결제 유형·기능 상태). 계정 종류와 상관없이 같은 모양이다.
- * TODO(서버 계약 변경 예정): 서버 API가 정해지면 아래 한 줄을 `apiJson('/api/...', accountScopeSchema, { signal })`로 바꾸고
- * `buildAccountScope`(merchant-dummy.ts)를 지운다. 이전 계약(userType별 me/features·summary,
- * `fetchAccountFeatureSource`)은 `merchant-features-api.ts`에 남아 있지만 화면은 쓰지 않는다.
- * 더미는 지연 0(메뉴 목록·전체메뉴 머리는 이 응답까지 스켈레톤이다. 실기기 응답 시점의 배치 확인은 지연을 잠시 올려 본다).
+ * 계정 범위(단계·가맹점 수·결제 유형·기능 상태·결제 요청 권한). 계정 종류와 상관없이 같은 모양이다.
+ * 결제 요청 권한(`paymentRequestAllowed`)만 실제 서버 값이고 나머지는 더미다.
+ * TODO(서버 계약): 범위 API가 생기면 이 값도 같은 이름으로 그 응답에 들어온다(서버와 합의 2026-12-22). 그때 몸통을
+ * `apiJson('/api/...', accountScopeSchema, { signal })` 한 줄로 바꾸고 `buildAccountScope`(merchant-dummy.ts)와
+ * `merchant-features-api.ts`의 `fetchPaymentRequestAllowed`를 지운다.
+ * 더미는 지연 0(메뉴 목록·전체메뉴 머리는 이 응답까지 스켈레톤이다).
  */
-export function fetchAccountScope(signal?: AbortSignal): Promise<AccountScope> {
-  return dummyResponse(accountScopeSchema, buildAccountScope, { signal, delayMs: 0 })
+export async function fetchAccountScope(signal?: AbortSignal): Promise<AccountScope> {
+  const dummy = dummyResponse(accountScopeSchema, buildAccountScope, { signal, delayMs: 0 })
+  // 앱 밖 개발 브라우저의 가짜 토큰은 서버가 401로 끊어 모든 탭이 빈 화면이 된다. 그때만 시나리오 값을 그대로 쓴다(운영 빌드에서는 빠진다).
+  if (import.meta.env.DEV && !isInApp()) return dummy
+  const [scope, paymentRequestAllowed] = await Promise.all([dummy, fetchPaymentRequestAllowed(signal)])
+  return { ...scope, paymentRequestAllowed }
 }
