@@ -42,7 +42,7 @@ export type MyFeatures = {
   /** 서버는 값이 없으면 필드를 뺀다. */
   paymentType?: PaymentType | undefined
   features: Record<FeatureKey, FeatureStatus>
-  /** 이 계정이 결제 요청을 보낼 수 있는지. 아직 보내지 않는 서버도 있다. */
+  /** 이 계정이 결제 요청을 보낼 수 있는지. 지금 서버는 보내지 않는다(MID는 늘 허용). */
   paymentRequestAllowed?: boolean | undefined
 }
 

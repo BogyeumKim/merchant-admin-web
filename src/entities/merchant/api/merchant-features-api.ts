@@ -101,8 +101,7 @@ export async function fetchAccountFeatureSource(signal?: AbortSignal): Promise<A
 
 /**
  * 이 계정이 결제 요청을 보낼 수 있는지. 서버가 정한 값만 쓴다(계정 종류로 판단하지 않는다).
- * `me/features`에 값이 없으면(이 필드를 넣기 전 서버) 보낼 수 있다고 본다: 그 서버는 MID 계정을 늘 허용한다.
- * TODO(서버 배포 뒤): 모든 서버가 값을 보내면 `?? true`와 스키마의 optional을 지운다.
+ * 지금 서버는 MID 계정을 늘 허용해 `me/features`에 이 값을 두지 않는다. 없으면 보낼 수 있고, 나중에 보내면 그 값을 따른다.
  */
 export async function fetchPaymentRequestAllowed(signal?: AbortSignal): Promise<boolean> {
   const source = await fetchAccountFeatureSource(signal)
