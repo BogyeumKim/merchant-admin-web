@@ -42,6 +42,8 @@ export type MyFeatures = {
   /** 서버는 값이 없으면 필드를 뺀다. */
   paymentType?: PaymentType | undefined
   features: Record<FeatureKey, FeatureStatus>
+  /** 이 계정이 결제 요청을 보낼 수 있는지. 아직 보내지 않는 서버도 있다. */
+  paymentRequestAllowed?: boolean | undefined
 }
 
 /** 기능 하나의 상태별 가맹점 수. 네 값의 합은 최상위 totalCount. */

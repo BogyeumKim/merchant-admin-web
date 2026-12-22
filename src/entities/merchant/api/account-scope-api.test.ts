@@ -47,11 +47,19 @@ describe('fetchAccountScope: 결제 요청 권한은 서버 값', () => {
     expect((await fetchAccountScope()).paymentRequestAllowed).toBe(false)
   })
 
-  it('MID 계정은 me/features로 받고 보낼 수 있다', async () => {
+  it('MID 계정은 me/features로 받고, 값이 없으면(이전 서버) 보낼 수 있다', async () => {
     signInAs(1)
     const fetchSpy = serve({ [ME]: () => json({ merchantId: 'TESTMID0001', status: 'active', features: {} }) })
     expect((await fetchAccountScope()).paymentRequestAllowed).toBe(true)
     expect(fetchSpy).toHaveBeenCalledTimes(1)
+  })
+
+  it('me/features가 false를 보내면 MID 계정도 보낼 수 없다', async () => {
+    signInAs(1)
+    serve({
+      [ME]: () => json({ merchantId: 'TESTMID0001', status: 'active', features: {}, paymentRequestAllowed: false }),
+    })
+    expect((await fetchAccountScope()).paymentRequestAllowed).toBe(false)
   })
 
   it('서버가 실패하면 더미 값으로 넘어가지 않고 실패한다', async () => {
