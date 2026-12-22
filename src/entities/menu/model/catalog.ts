@@ -130,7 +130,8 @@ export type TabMenu = {
 export const MENU_CATALOG: Record<TabId, TabMenu> = {
   transactions: {
     titleKey: 'tab.transactions',
-    // 시안(`src/pages/preview/screens/transactions-screen.tsx`)의 세 묶음 + 리포트. 넓은 화면 2칸에서 2×2로 맞는다.
+    // 시안(`src/pages/preview/screens/transactions-screen.tsx`) 묶음을 둘로 모았다: 보는 것(조회) / 결제 받기.
+    // 결제 요청을 쓸 수 없는 계정은 조회 한 묶음만 남아 칸이 흩어지지 않는다.
     // 결제 받기 묶음은 계정이 결제 요청을 쓸 수 없으면 통째로 빠진다(`permission`).
     sections: [
       {
@@ -150,6 +151,27 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
             icon: CircleArrowLeft,
             tone: 'violet',
             requires: 'cancelRequest',
+          },
+          // 현금영수증은 간편결제(payment_type 6)만 사용, 나머지는 "이용 불가".
+          {
+            kind: 'page',
+            id: 'cash-receipts',
+            titleKey: 'menu.cashReceiptHistory',
+            icon: FileText,
+            tone: 'teal',
+            requires: 'cashReceipt',
+          },
+          // 차트 메뉴(거래 데이터 집계). 새 리포트는 여기 `<name>-report` 항목을 더하고 화면은 `shared/ui/chart`로 조립한다.
+          // 기능 상태와 무관한 조회라 `requires`가 없다(모든 계정이 같은 메뉴를 본다).
+          // 앱이 이 경로(`/transactions/sales-report`)로 바로 연다. id를 바꾸면 앱도 고쳐야 한다.
+          // 매출(결제 합계) 집계라 violet. 제목만으로는 무엇을 보여 주는지 몰라 키워드를 둔다.
+          {
+            kind: 'page',
+            id: 'sales-report',
+            titleKey: 'menu.salesReport',
+            icon: ChartPie,
+            tone: 'violet',
+            keywords: ['menuKeyword.byHour', 'menuKeyword.byWeekday'],
           },
         ],
       },
@@ -186,14 +208,7 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
             requires: 'keyinRequest',
             permission: 'paymentRequestAllowed',
           },
-        ],
-      },
-      {
-        id: 'sent-history',
-        titleKey: 'section.sentHistory',
-        display: 'tiles',
-        // 문자·카카오톡 발송 내역은 결제 요청의 기록이라 violet, 현금영수증은 teal.
-        items: [
+          // 결제 요청의 기록이라 같은 묶음·같은 색.
           {
             kind: 'page',
             id: 'sms-history',
@@ -211,33 +226,6 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
             tone: 'violet',
             requires: 'kakaoRequest',
             permission: 'paymentRequestAllowed',
-          },
-          // 현금영수증은 간편결제(payment_type 6)만 사용, 나머지는 "이용 불가".
-          {
-            kind: 'page',
-            id: 'cash-receipts',
-            titleKey: 'menu.cashReceiptHistory',
-            icon: FileText,
-            tone: 'teal',
-            requires: 'cashReceipt',
-          },
-        ],
-      },
-      // 차트 메뉴(거래 데이터 집계). 새 리포트는 이 묶음에 `<name>-report` 항목을 더하고 화면은 `shared/ui/chart`로 조립한다.
-      // 기능 상태와 무관한 조회라 `requires`가 없다(모든 계정이 같은 메뉴를 본다).
-      {
-        id: 'reports',
-        titleKey: 'section.reports',
-        items: [
-          // 앱이 이 경로(`/transactions/sales-report`)로 바로 연다. id를 바꾸면 앱도 고쳐야 한다.
-          // 매출(결제 합계) 집계라 violet. 제목만으로는 무엇을 보여 주는지 몰라 키워드를 둔다.
-          {
-            kind: 'page',
-            id: 'sales-report',
-            titleKey: 'menu.salesReport',
-            icon: ChartPie,
-            tone: 'violet',
-            keywords: ['menuKeyword.byHour', 'menuKeyword.byWeekday'],
           },
         ],
       },
@@ -359,6 +347,7 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
             tone: 'amber',
             href: env.kakaoChannelUrl,
           },
+          { kind: 'page', id: 'terms', titleKey: 'menu.terms', icon: BookText },
         ],
       },
       {
@@ -388,8 +377,6 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
             icon: Info,
             keywords: ['menuKeyword.webVersion', 'menuKeyword.openSource'],
           },
-          // 약관은 법적 정보라 설정형 묶음에 둔다(토스도 설정의 "법적 정보").
-          { kind: 'page', id: 'terms', titleKey: 'menu.terms', icon: BookText },
           { kind: 'action', id: 'sign-out', titleKey: 'menu.signOut', icon: SquareArrowRight, action: 'signOut' },
         ],
       },

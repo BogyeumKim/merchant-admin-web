@@ -1,10 +1,13 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, type ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { Link } from 'react-router'
 
 import { salesChange, useSalesOverviewData } from '@/entities/sales-report'
 import { useT } from '@/shared/i18n'
+import { addDays, todayKey } from '@/shared/lib/date'
+import { formatWeekday } from '@/shared/lib/format'
 import { tryAcquireNavigation } from '@/shared/lib/navigation-lock'
+import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
 import { HeroCard } from '@/shared/ui/hero-card'
 import { RefreshStatus } from '@/shared/ui/refresh-status'
@@ -110,22 +113,27 @@ function Stat({ label, value, failed }: { label: string; value: number | undefin
   )
 }
 
-function ChartUnavailable() {
+/** 그림이 없을 때도(응답 전·실패) 요일 줄과 바닥선은 남긴다. 줄 높이는 `PlotFrame`의 작은 추이와 같다. */
+function ChartFrame({ readout, plot }: { readout: ReactNode; plot?: ReactNode }) {
+  const locale = useLocale()
+  const today = todayKey()
   return (
-    <div className="flex h-[calc(7rem+20px)] items-center justify-center">
-      <ValueUnavailable />
+    <div className="flex flex-col gap-3">
+      <div className="min-h-6 text-sm">{readout}</div>
+      <div aria-hidden className="flex flex-col gap-2">
+        <div className="h-[4.5rem] border-b border-separator">{plot}</div>
+        <div className="grid grid-cols-7 text-center text-xs leading-tight text-muted-foreground">
+          {Array.from({ length: 7 }, (_, index) => (
+            <span key={index}>{formatWeekday(addDays(today, index - 6), locale, 'narrow')}</span>
+          ))}
+        </div>
+      </div>
     </div>
   )
 }
 
-/** 추이 그림과 같은 높이: 읽기 줄(1.5rem) + 그림(4.5rem) + 요일 줄(1rem) + 사이 여백(20px). */
-function ChartPlaceholder() {
-  return (
-    <div aria-hidden className="flex flex-col gap-3">
-      <div className="flex h-[1.5rem] items-center">
-        <SkeletonText size="sm" className="w-32" />
-      </div>
-      <Skeleton className="mb-2 h-[5.5rem]" />
-    </div>
-  )
-}
+const ChartUnavailable = () => <ChartFrame readout={<ValueUnavailable />} />
+
+const ChartPlaceholder = () => (
+  <ChartFrame readout={<SkeletonText size="sm" className="w-32" />} plot={<Skeleton className="h-full" />} />
+)

@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { adoptToken } from '@/shared/auth'
+import { updatePrefs } from '@/shared/model/prefs-store'
 
 import { SalesHero } from './sales-hero'
 
@@ -37,6 +38,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   cleanup()
+  updatePrefs({ hideAmounts: false })
   vi.unstubAllGlobals()
   delete window.ReactNativeWebView
 })
@@ -66,5 +68,13 @@ describe('거래 탭 대표 카드', () => {
     expect(screen.getByText('이번 달 매출')).toBeTruthy()
     expect(screen.getByRole('link', { name: '매출 리포트' })).toBeTruthy()
     expect(screen.queryByText('0원')).toBeNull()
+  })
+
+  it('금액 숨김이면 증감률도 가리고 막대를 모두 같은 높이로 그린다', async () => {
+    updatePrefs({ hideAmounts: true })
+    open(() => Promise.resolve(new Response(JSON.stringify(SUMMARY))))
+    expect(await screen.findByText('비율 숨김')).toBeTruthy()
+    expect(await screen.findByRole('slider', { name: '최근 7일 매출' }, { timeout: 5000 })).toBeTruthy()
+    expect(document.body.textContent).not.toMatch(/%|\d원/)
   })
 })

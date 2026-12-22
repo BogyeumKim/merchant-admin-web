@@ -11,10 +11,10 @@ import {
   type DepositTrendMonths,
 } from '@/entities/settlement'
 import { Message, useT } from '@/shared/i18n'
-import { formatMonthLabel, formatMonthName, formatPercent, formatYearMonth } from '@/shared/lib/format'
+import { formatMonthLabel, formatMonthName, formatYearMonth } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
 import { useLocale } from '@/shared/model/prefs-store'
-import { Amount } from '@/shared/ui/amount'
+import { Amount, Percent } from '@/shared/ui/amount'
 import { Card, CardGrid } from '@/shared/ui/card'
 import { BarChart, ChartCard, useAmountFormat } from '@/shared/ui/chart'
 import { ChipGroup } from '@/shared/ui/chip-group'
@@ -165,7 +165,6 @@ const CHANGE_ICON: Record<ChangeType, LucideIcon | null> = {
  */
 function ChangeLine({ changeAmount, changeRate }: { changeAmount: number; changeRate: number | undefined }) {
   const t = useT()
-  const locale = useLocale()
   const type: ChangeType =
     changeRate === undefined ? 'noPrevious' : changeAmount > 0 ? 'up' : changeAmount < 0 ? 'down' : 'same'
   const Icon = CHANGE_ICON[type]
@@ -180,7 +179,9 @@ function ChangeLine({ changeAmount, changeRate }: { changeAmount: number; change
             k={`settle.trend.change.${type}`}
             vars={{
               percent: (
-                <span className="font-semibold text-foreground">{formatPercent(Math.abs(changeRate), locale)}</span>
+                <span className="font-semibold text-foreground">
+                  <Percent value={Math.abs(changeRate)} />
+                </span>
               ),
             }}
           />

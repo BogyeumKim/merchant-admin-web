@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
 import { useT } from '@/shared/i18n'
-import { formatWon } from '@/shared/lib/format'
+import { formatPercent, formatWon } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
 import { useHideAmounts, useLocale } from '@/shared/model/prefs-store'
 
@@ -55,6 +55,19 @@ function signOf(value: number, canceled: boolean, signed: boolean): string {
   if (value === 0) return ''
   if (value < 0 || canceled) return '\u2212'
   return signed ? '+' : ''
+}
+
+/** 금액에서 나온 비율(증감률·몫). 금액 숨김이면 함께 가린다: 비율만 보여도 매출 크기를 짐작할 수 있다. */
+export function Percent({ value }: { value: number }) {
+  const t = useT()
+  const locale = useLocale()
+  if (!useHideAmounts()) return <span className="whitespace-nowrap">{formatPercent(value, locale)}</span>
+  return (
+    <>
+      <span aria-hidden>{t('amount.hiddenPercent')}</span>
+      <span className="sr-only">{t('amount.hiddenPercentLabel')}</span>
+    </>
+  )
 }
 
 /** 원화 금액. 숫자 폭은 고정(tabular-nums). */

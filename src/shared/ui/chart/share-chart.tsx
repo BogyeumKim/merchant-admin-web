@@ -1,8 +1,8 @@
 import { lazy, Suspense, type ReactNode } from 'react'
 
-import { formatPercent } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
-import { useLocale } from '@/shared/model/prefs-store'
+import { useHideAmounts } from '@/shared/model/prefs-store'
+import { Percent } from '@/shared/ui/amount'
 
 import { TONE_FILL, type ChartTone } from './chart-tone'
 
@@ -37,8 +37,10 @@ const SharePlot = lazy(() => import('./share-plot').catch(() => ({ default: () =
  * 0원 항목은 그림에서 빠지고 줄에는 남는다.
  */
 export function ShareChart({ data, renderValue, shape = 'bar', center }: ShareChartProps) {
-  const locale = useLocale()
+  const hidden = useHideAmounts()
   const total = data.reduce((sum, item) => sum + item.value, 0)
+  // 금액 숨김이면 조각을 모두 같은 크기의 중립색으로 그린다(몫으로도 크기를 짐작하지 못하게).
+  const plotted = hidden ? data.map((item) => ({ ...item, value: 1, tone: 'other' as const })) : data
 
   return (
     // 도넛은 칸이 넉넉하면 줄 옆에, 좁으면(폰·큰 글씨) 위에 놓인다(부품 자기 폭 기준).
@@ -47,7 +49,7 @@ export function ShareChart({ data, renderValue, shape = 'bar', center }: ShareCh
       {shape === 'donut' ? (
         <div className="relative aspect-square w-[min(100%,10rem)] shrink-0">
           <Suspense>
-            <SharePlot data={data} shape="donut" />
+            <SharePlot data={plotted} shape="donut" />
           </Suspense>
           {center && (
             <div className="absolute inset-0 flex flex-col items-center justify-center p-7 text-center">{center}</div>
@@ -57,18 +59,23 @@ export function ShareChart({ data, renderValue, shape = 'bar', center }: ShareCh
         <div className="relative h-4 overflow-hidden rounded-full bg-muted">
           {total > 0 && (
             <Suspense>
-              <SharePlot data={data} shape="bar" />
+              <SharePlot data={plotted} shape="bar" />
             </Suspense>
           )}
         </div>
       )}
 
       <ul className={cn('flex flex-col gap-3', shape === 'donut' && 'min-w-0 flex-[1_1_13rem]')}>
-        {data.map((item) => (
+        {data.map((item, index) => (
           <li key={item.key} className="flex flex-wrap items-baseline gap-x-2 text-sm tabular-nums">
-            <span aria-hidden className={cn('size-2.5 shrink-0 rounded-[3px]', TONE_FILL[item.tone])} />
+            <span
+              aria-hidden
+              className={cn('size-2.5 shrink-0 rounded-[3px]', TONE_FILL[plotted[index]?.tone ?? item.tone])}
+            />
             <span className="font-medium">{item.label}</span>
-            <span className="text-muted-foreground">{formatPercent(total > 0 ? item.value / total : 0, locale)}</span>
+            <span className="text-muted-foreground">
+              <Percent value={total > 0 ? item.value / total : 0} />
+            </span>
             <span className="ml-auto font-semibold">{renderValue(item.value)}</span>
             {item.description && <span className="basis-full pl-[18px] text-muted-foreground">{item.description}</span>}
           </li>

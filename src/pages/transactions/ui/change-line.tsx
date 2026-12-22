@@ -2,8 +2,7 @@ import { Equal, TrendingDown, TrendingUp, type LucideIcon } from 'lucide-react'
 
 import type { SalesChange } from '@/entities/sales-report'
 import { Message, useT } from '@/shared/i18n'
-import { formatPercent } from '@/shared/lib/format'
-import { useLocale } from '@/shared/model/prefs-store'
+import { Percent } from '@/shared/ui/amount'
 
 const CHANGE_ICON: Record<SalesChange['type'], LucideIcon | null> = {
   up: TrendingUp,
@@ -20,7 +19,6 @@ const CHANGE_ICON: Record<SalesChange['type'], LucideIcon | null> = {
  */
 export function ChangeLine({ change, basis }: { change: SalesChange; basis: string }) {
   const t = useT()
-  const locale = useLocale()
   const Icon = CHANGE_ICON[change.type]
 
   return (
@@ -33,8 +31,8 @@ export function ChangeLine({ change, basis }: { change: SalesChange; basis: stri
             vars={{
               basis,
               percent: (
-                <span className="font-semibold whitespace-nowrap text-foreground">
-                  {formatPercent(change.ratio, locale)}
+                <span className="font-semibold text-foreground">
+                  <Percent value={change.ratio} />
                 </span>
               ),
             }}

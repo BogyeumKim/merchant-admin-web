@@ -408,6 +408,7 @@
   --ring: #ffffff;
   --chart-1: #ffffff;
   --chart-1-muted: rgb(255 255 255 / 0.5);
+  --chart-other: rgb(255 255 255 / 0.5);
   --chart-grid: rgb(255 255 255 / 0.3);
   color: #ffffff;
   background-image: linear-gradient(135deg, var(--hero-start), var(--hero-end));

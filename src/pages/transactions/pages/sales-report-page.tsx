@@ -20,10 +20,10 @@ import { ScopePicker } from '@/widgets/scoped-list'
 import { Message, useT, type Translate } from '@/shared/i18n'
 import type { Locale } from '@/shared/bridge'
 import { addDays, todayKey } from '@/shared/lib/date'
-import { formatMonthDay, formatMonthName, formatPercent, formatWeekday, formatYearMonth } from '@/shared/lib/format'
+import { formatMonthDay, formatMonthName, formatWeekday, formatYearMonth } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
 import { useLocale } from '@/shared/model/prefs-store'
-import { Amount } from '@/shared/ui/amount'
+import { Amount, Percent } from '@/shared/ui/amount'
 import { Card, CardGrid } from '@/shared/ui/card'
 import {
   BarChart,
@@ -208,14 +208,7 @@ export function SalesReportPage() {
         ) : (
           <CardGrid>
             {query.isError ? (
-              <Card className="col-span-full gap-1">
-                <p className="flex flex-wrap items-center justify-between gap-2 text-sm font-medium text-muted-foreground">
-                  {t('report.total', { period: name })}
-                  <SampleBadge />
-                </p>
-                <Amount unavailable size="hero" />
-                {refresh}
-              </Card>
+              <SummaryCard periodName={name} total={<Amount unavailable size="hero" />} refresh={refresh} />
             ) : (
               <>
                 {/*
@@ -225,12 +218,18 @@ export function SalesReportPage() {
                 <Card role="status" className="col-span-full gap-1">
                   <span className="sr-only">{t('common.loading')}</span>
                   <SkeletonText size="sm" className="w-24" />
-                  <SkeletonText size="3xl" className="w-1/2 leading-tight" />
-                  <SkeletonText className="w-16" />
-                  <SkeletonText size="sm" className="w-3/5" />
-                  <SkeletonText size="sm" className="w-1/3" />
-                  <div className="flex min-h-6 items-center">
-                    <SkeletonText size="sm" className="w-28" />
+                  <div className="flex flex-wrap items-end gap-x-6 gap-y-1">
+                    <div className="flex min-w-0 flex-[1_1_16rem] flex-col gap-1">
+                      <SkeletonText size="3xl" className="w-4/5 leading-tight" />
+                      <SkeletonText className="w-16" />
+                    </div>
+                    <div className="flex min-w-0 flex-[1_1_16rem] flex-col gap-1">
+                      <SkeletonText size="sm" className="w-4/5" />
+                      <SkeletonText size="sm" className="w-1/2" />
+                      <div className="flex min-h-6 items-center">
+                        <SkeletonText size="sm" className="w-28" />
+                      </div>
+                    </div>
                   </div>
                 </Card>
                 {/* 늘 오는 첫 줄 차트 둘(최근 7일·결제수단, 넓으면 나란히) 자리: 데이터가 오면 그 자리에 그대로 들어간다. */}
@@ -244,6 +243,43 @@ export function SalesReportPage() {
         <Notice>{t('report.basis')}</Notice>
       </PageContent>
     </Page>
+  )
+}
+
+/**
+ * 합계 카드: [합계·건수 | 증감·기준 시각]. 넓으면 나란히, 좁으면 위아래(카드 자기 폭).
+ * 값 묶음만 알림 영역이다("HH:mm 기준 ↻" 줄은 자기 알림 영역이 있어 함께 두면 두 번 읽힌다).
+ */
+function SummaryCard({
+  periodName: name,
+  total,
+  change,
+  refresh,
+}: {
+  periodName: string
+  total: ReactNode
+  change?: ReactNode
+  refresh: ReactNode
+}) {
+  const t = useT()
+  return (
+    <Card className="col-span-full gap-1">
+      <p className="flex flex-wrap items-center justify-between gap-2 text-sm font-medium text-muted-foreground">
+        {t('report.total', { period: name })}
+        <SampleBadge />
+      </p>
+      <div className="flex flex-wrap items-end gap-x-6 gap-y-1">
+        <div aria-live="polite" aria-atomic className="flex min-w-0 flex-[1_1_16rem] flex-col gap-1">
+          {total}
+        </div>
+        <div className="flex min-w-0 flex-[1_1_16rem] flex-col gap-1">
+          <div aria-live="polite" aria-atomic className="flex flex-col gap-1 empty:hidden">
+            {change}
+          </div>
+          {refresh}
+        </div>
+      </div>
+    </Card>
   )
 }
 
@@ -270,20 +306,22 @@ function ReportBody({ report, periodName: name, offset, busy, refresh }: ReportB
 
   return (
     <CardGrid aria-busy={busy} className={cn('transition-opacity motion-reduce:transition-none', busy && 'opacity-60')}>
-      <Card className="col-span-full gap-1">
-        {/* 값 묶음만 알림 영역이다("HH:mm 기준 ↻" 줄은 자기 알림 영역이 있어 함께 두면 두 번 읽힌다). 간격은 카드와 같은 gap-1. */}
-        <div aria-live="polite" aria-atomic className="flex flex-col gap-1">
-          <p className="flex flex-wrap items-center justify-between gap-2 text-sm font-medium text-muted-foreground">
-            {t('report.total', { period: name })}
-            <SampleBadge />
-          </p>
-          <Amount size="hero" value={report.total} />
-          <p className="text-base font-semibold tabular-nums">{t('tx.count', { count: report.count })}</p>
-          <ChangeLine change={change} basis={basis} />
-          {report.asOf === todayKey() && <p className="text-sm text-muted-foreground">{t('report.asOfToday')}</p>}
-        </div>
-        {refresh}
-      </Card>
+      <SummaryCard
+        periodName={name}
+        total={
+          <>
+            <Amount size="hero" value={report.total} />
+            <p className="text-base font-semibold tabular-nums">{t('tx.count', { count: report.count })}</p>
+          </>
+        }
+        change={
+          <>
+            <ChangeLine change={change} basis={basis} />
+            {report.asOf === todayKey() && <p className="text-sm text-muted-foreground">{t('report.asOfToday')}</p>}
+          </>
+        }
+        refresh={refresh}
+      />
 
       {/* 최근 7일은 기간 경계와 상관없이 늘 7칸이라 이 기간 매출이 0원이어도 보여 준다(앞 기간 추이). */}
       <RecentChart key={`recent-${chartKey}`} report={report} format={format} offset={offset} />
@@ -334,6 +372,8 @@ function RecentChart({ report, format, offset }: ChartProps & { offset: number }
 
   return (
     <ChartCard
+      // 넓은 창에서 옆 결제수단 카드와 높이를 맞춘다.
+      className="self-stretch"
       title={
         offset === 0
           ? t('report.recent.title')
@@ -362,14 +402,17 @@ function RecentChart({ report, format, offset }: ChartProps & { offset: number }
 /** 결제수단 구성(전체에서 차지하는 몫). 색·순서는 `SALES_METHODS` 순서로 고정이고 비율·금액은 옆 줄에 늘 보인다. */
 function MethodChart({ report }: { report: SalesReport }) {
   const t = useT()
-  const locale = useLocale()
   const peakItem = report.byMethod[peakIndex(report.byMethod.map((item) => item.amount)) ?? 0]
   if (!peakItem) return null
   const method = t(`tx.method.${peakItem.method}`)
-  const percent = formatPercent(report.total > 0 ? peakItem.amount / report.total : 0, locale)
+  const percent = <Percent value={report.total > 0 ? peakItem.amount / report.total : 0} />
 
   return (
-    <ChartCard title={t('report.method.title')} takeaway={t('report.method.peak', { method, percent })}>
+    <ChartCard
+      className="self-stretch"
+      title={t('report.method.title')}
+      takeaway={<Message k="report.method.peak" vars={{ method, percent }} />}
+    >
       <ShareChart
         shape="donut"
         center={

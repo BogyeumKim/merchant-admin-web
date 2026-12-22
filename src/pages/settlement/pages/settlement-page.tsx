@@ -56,8 +56,8 @@ export function SettlementPage() {
             <DepositFlowCard totals={calendar.data?.totals ?? (calendar.isError ? null : undefined)} />
             <UpcomingDeposits days={scheduled?.slice(1, 4) ?? []} />
           </div>
-          <Card padding="none" className="px-2 pt-6 pb-2">
-            <div className="px-4 pb-4">
+          <Card padding="none" className="px-3 pt-6 pb-1">
+            <div className="px-3 pb-4">
               <CardTitle action={<SampleBadge />}>
                 {t('settleHome.calendar', { month: formatMonthName(month, locale) })}
               </CardTitle>

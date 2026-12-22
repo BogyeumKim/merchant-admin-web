@@ -112,11 +112,13 @@ export function MenuTilePlaceholder({ item }: { item: MenuItem }) {
 }
 
 /**
- * 칸 격자. 한 칸 최소 폭이 rem(4.75rem)이라 360px 폰에서 네 칸까지 들어가고, 큰 글씨면 칸 수가 저절로 준다.
- * `auto-fit`이라 항목이 셋이면 세 칸이 폭을 고르게 나눈다.
+ * 칸 격자. 한 줄에 최대 세 칸(칸 최소 폭 = 격자의 1/3): 네 칸이면 폰에서 이웃 이름이 맞붙는다("Notifications").
+ * 최소 폭에 rem(4.75rem)도 걸어 큰 글씨면 칸 수가 저절로 준다. `auto-fit`이라 항목이 둘이면 두 칸이 폭을 고르게 나눈다.
  */
 export function TileGrid({ children }: { children: ReactNode }) {
   return (
-    <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,4.75rem),1fr))] gap-y-1 px-1 py-2">{children}</ul>
+    <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(4.75rem,calc((100%-16px)/3))),1fr))] gap-x-2 gap-y-1 px-2 py-2">
+      {children}
+    </ul>
   )
 }

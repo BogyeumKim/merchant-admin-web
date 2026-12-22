@@ -9,7 +9,7 @@ import {
   type Transaction,
 } from '@/entities/transaction'
 import { Message, useT } from '@/shared/i18n'
-import { formatTime } from '@/shared/lib/format'
+import { formatDateTimeLabel, formatTime } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
 import { ListRow } from '@/shared/ui/list-row'
@@ -27,7 +27,16 @@ import { LIST_KINDS } from '../list/list-kinds'
  *   전체 취소는 결제 금액 앞 "−"와 "취소" 배지를 같이 둔다(색만으로 알리지 않음), 부분 취소는 남은 금액.
  * 카드사 이름·카드 종류는 서버가 코드·원값만 줘서 보이지 않는다.
  */
-export function TransactionRow({ tx, showMerchant }: { tx: Transaction; showMerchant: boolean }) {
+export function TransactionRow({
+  tx,
+  showMerchant,
+  showDate = false,
+}: {
+  tx: Transaction
+  showMerchant: boolean
+  /** 날짜 묶음 없이 여러 날을 이어 보일 때(탭 첫 화면) 시각 앞에 날짜를 붙인다. */
+  showDate?: boolean
+}) {
   const t = useT()
   const locale = useLocale()
   const payType = tx.payType && t(PAY_TYPE_LABEL[tx.payType])
@@ -46,7 +55,7 @@ export function TransactionRow({ tx, showMerchant }: { tx: Transaction; showMerc
       description={
         <MetaLine
           items={[
-            formatTime(tx.transactedAt, locale),
+            (showDate ? formatDateTimeLabel : formatTime)(tx.transactedAt, locale),
             // 상품명이 없어 제목이 결제 유형이면 같은 말을 되풀이하지 않는다.
             tx.productName !== undefined && payType,
             tx.maskedCardNo && `*${tx.maskedCardNo}`,

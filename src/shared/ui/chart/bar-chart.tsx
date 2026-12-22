@@ -1,6 +1,6 @@
 import { Bar, BarChart as RechartsBarChart, Rectangle, ReferenceArea, type BarShapeProps } from 'recharts'
 
-import { niceMax, type TickStep } from './chart-scale'
+import { HIDDEN_TOP, HIDDEN_VALUE, niceMax, type TickStep } from './chart-scale'
 import { toneColor } from './chart-tone'
 import { PlotAxes, PlotFrame, PlotSurface, ReadoutValue, type ChartFormat } from './plot-frame'
 
@@ -39,10 +39,20 @@ const BAR_SIDE_GAP_PX = 1
  * 숫자는 막대마다 쓰지 않는다: 요약 문장 + 읽기 줄 + 표 보기가 값을 맡는다.
  * 고른 칸은 칸 전체 옅은 띠(`ReferenceArea`, 막대 뒤)로 표시한다.
  */
-export function BarChart({ data, highlightIndex, format, tickStep = { every: 1 }, compact, label }: BarChartProps) {
+export function BarChart({
+  data: values,
+  highlightIndex,
+  format,
+  tickStep = { every: 1 },
+  compact,
+  label,
+}: BarChartProps) {
+  const data = format.hidden
+    ? values.map((datum) => ({ ...datum, value: datum.value === null ? null : HIDDEN_VALUE }))
+    : values
   const peak = Math.max(0, ...data.map((datum) => datum.value ?? 0))
   // 값 축이 없는 작은 추이는 반올림한 끝이 필요 없다: 가장 큰 막대가 높이를 다 쓴다.
-  const top = compact && peak > 0 ? peak : niceMax(peak)
+  const top = format.hidden ? HIDDEN_TOP : compact && peak > 0 ? peak : niceMax(peak)
 
   return (
     <PlotFrame
@@ -90,7 +100,7 @@ export function BarChart({ data, highlightIndex, format, tickStep = { every: 1 }
                   width={width}
                   height={height}
                   radius={[4, 4, 0, 0]}
-                  fill={toneColor(index === highlightIndex ? 'primary' : 'primaryMuted')}
+                  fill={toneColor(format.hidden ? 'other' : index === highlightIndex ? 'primary' : 'primaryMuted')}
                 />
               )}
             />

@@ -51,8 +51,10 @@ const TICK_CLASS = 'flex min-w-0 justify-center text-center leading-tight'
  * 숫자 글자 만들기. 차트는 값이 금액인지 건수인지 모르고, 금액 숨김(`prefs.hideAmounts`)도 부르는 쪽이 정한다.
  * - `value`: 읽기 줄·표의 값(값이 없으면 `null`: 보통 "-")
  * - `axis`: 값 축 눈금(좁은 칸: "120만")
+ * - `hidden`: 값을 숨기는 중. 막대·선을 모두 같은 높이의 중립색으로 그린다.
  */
 export type ChartFormat = {
+  hidden: boolean
   value: (value: number | null) => string
   axis: (value: number) => string
 }

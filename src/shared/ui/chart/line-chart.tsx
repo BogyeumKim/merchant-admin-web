@@ -1,6 +1,6 @@
 import { Line, LineChart as RechartsLineChart, ReferenceDot, ReferenceLine } from 'recharts'
 
-import { niceMax, type TickStep } from './chart-scale'
+import { HIDDEN_TOP, HIDDEN_VALUE, niceMax, type TickStep } from './chart-scale'
 import { TONE_STROKE, toneColor, type ChartTone, type LineStyle } from './chart-tone'
 import { PlotAxes, PlotFrame, PlotSurface, ReadoutValue, type ChartFormat } from './plot-frame'
 
@@ -37,14 +37,23 @@ type LineRow = { key: string } & Record<string, number | null | string>
  */
 export function LineChart({ series, ticks, labels, format, tickStep = { every: 1 }, defaultIndex }: LineChartProps) {
   const count = ticks.length
-  const top = niceMax(Math.max(0, ...series.flatMap((item) => item.values.map((value) => value ?? 0))))
+  const shown: readonly LineSeries[] = format.hidden
+    ? series.map((item) => ({
+        ...item,
+        tone: 'other',
+        values: item.values.map((value) => (value === null ? null : HIDDEN_VALUE)),
+      }))
+    : series
+  const top = format.hidden
+    ? HIDDEN_TOP
+    : niceMax(Math.max(0, ...series.flatMap((item) => item.values.map((value) => value ?? 0))))
   const rows: LineRow[] = ticks.map((_, index) => {
     const row: LineRow = { key: String(index) }
-    for (const item of series) row[item.key] = item.values[index] ?? null
+    for (const item of shown) row[item.key] = item.values[index] ?? null
     return row
   })
   // 비교 계열을 먼저 그려 주 계열(선·점)이 위에 오게 한다.
-  const drawOrder = series.toReversed()
+  const drawOrder = shown.toReversed()
 
   return (
     <PlotFrame

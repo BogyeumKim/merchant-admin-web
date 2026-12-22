@@ -4,7 +4,7 @@ import { University } from 'lucide-react'
 import { usePrepaymentDetailData, type PrepaymentDetail } from '@/entities/settlement'
 import { useT } from '@/shared/i18n'
 import { formatDayHeading } from '@/shared/lib/format'
-import { useLocale } from '@/shared/model/prefs-store'
+import { useHideAmounts, useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
 import { Section } from '@/shared/ui/card'
 import { ListRow } from '@/shared/ui/list-row'
@@ -63,6 +63,7 @@ export function PrepaymentDetailPage({ id }: { id: string }) {
 function DetailBody({ detail, retry }: { detail: PrepaymentDetail; retry: ReactNode }) {
   const t = useT()
   const locale = useLocale()
+  const hideAmounts = useHideAmounts()
   const account = accountText(detail.account, t)
   const remaining = detail.repayTotal - detail.repaidAmount
   const percent = detail.repayTotal > 0 ? Math.round((detail.repaidAmount / detail.repayTotal) * 100) : 0
@@ -77,8 +78,8 @@ function DetailBody({ detail, retry }: { detail: PrepaymentDetail; retry: ReactN
         status={
           <div className="flex flex-col gap-3">
             <PrepaymentStatusBadge status={detail.status} />
-            {detail.status !== 'requested' && (
-              // 상환 진행 막대. 아래 "상환한 금액"·"남은 금액" 글자가 같은 정보를 알려 주므로 막대는 보조다.
+            {detail.status !== 'requested' && !hideAmounts && (
+              // 상환 진행 막대(금액 숨김이면 비율이 드러나므로 뺀다). 아래 "상환한 금액"·"남은 금액" 글자가 같은 정보를 알려 주므로 막대는 보조다.
               <div
                 role="progressbar"
                 aria-label={t('settle.pre.detail.repaid')}

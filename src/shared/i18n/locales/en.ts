@@ -11,6 +11,9 @@ export const en = {
   'txHero.todayApproved': 'Approved today',
   'txHero.todayCanceled': 'Canceled today',
   'txHero.report': 'Sales report',
+  'txRecent.title': 'Recent transactions',
+  'txRecent.all': 'View all',
+  'txRecent.allLabel': 'View all transactions',
   'settleHome.next': 'Next deposit',
   'settleHome.tomorrow': 'Tomorrow',
   'settleHome.none': 'No upcoming deposits',
@@ -39,6 +42,8 @@ export const en = {
   'amount.unit': 'KRW',
   'amount.hidden': '••••••',
   'amount.hiddenLabel': 'Amount hidden',
+  'amount.hiddenPercent': '•••',
+  'amount.hiddenPercentLabel': 'Percentage hidden',
   'amount.canceled': 'Canceled',
 
   'date.today': 'Today',
@@ -50,8 +55,6 @@ export const en = {
 
   'section.inquiry': 'View',
   'section.paymentRequest': 'Get paid',
-  'section.sentHistory': 'Sent and issued',
-  'section.reports': 'Reports',
   'section.merchant': 'Store',
   'section.support': 'Support',
   'section.account': 'Account',
