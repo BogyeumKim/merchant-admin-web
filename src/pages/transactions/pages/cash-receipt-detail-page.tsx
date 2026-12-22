@@ -20,7 +20,7 @@ import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { StatusMark } from '@/shared/ui/status-mark'
 
-import { PAYMENT_METHOD_LABEL, PURPOSE_LABEL, STATUS_BADGE } from '../model/cash-receipt-labels'
+import { PAYMENT_METHOD_LABEL, PURPOSE_LABEL, PURPOSE_LOOK, STATUS_BADGE } from '../model/cash-receipt-labels'
 
 const LIST_PATH = '/transactions/cash-receipts'
 
@@ -58,7 +58,14 @@ function CashReceiptDetailContent({ receipt, query }: { receipt: CashReceiptDeta
 
   return (
     <>
-      <DetailHero caption={t(PURPOSE_LABEL[receipt.purpose])} amount={receipt.amount} canceled={canceled} query={query}>
+      <DetailHero
+        caption={t(PURPOSE_LABEL[receipt.purpose])}
+        amount={receipt.amount}
+        canceled={canceled}
+        look={PURPOSE_LOOK[receipt.purpose]}
+        sample
+        query={query}
+      >
         <StatusMark label={t(status.label)} tone={status.tone} />
       </DetailHero>
 

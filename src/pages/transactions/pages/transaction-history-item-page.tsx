@@ -8,6 +8,7 @@ import {
   DetailSkeleton,
   formatInstallment,
   PAY_TYPE_LABEL,
+  PAY_TYPE_LOOK,
   TRANSACTION_EVENT_LABEL,
   TRANSACTION_STATUS_BADGE,
   TransactionMemoCard,
@@ -22,6 +23,7 @@ import { Section } from '@/shared/ui/card'
 import { ListRow, RowList } from '@/shared/ui/list-row'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { StatusMark } from '@/shared/ui/status-mark'
+import { Timeline, type TimelineItem } from '@/shared/ui/timeline'
 
 /**
  * `/transactions/history/:id`: 거래 한 건(서버 거래 상세). 위에서 아래로
@@ -37,19 +39,13 @@ export function TransactionHistoryItemPage({ id }: { id: string }) {
   const query = useTransactionData(id)
   const { data: tx, error } = query
 
-  /**
-   * 이력 한 줄: 이름 = 종류(결제·취소·부분 취소), 값 = 금액(취소는 "−") + 그 아래 회색 시각. 시각을 금액에 붙여 두어
-   * 큰 글씨에서 값이 다음 줄로 내려가도 어느 사건의 시각인지 함께 간다. 같은 종류가 여러 번(부분 취소 두 번)이라 줄 키는 순번이다.
-   */
-  const eventItem = (event: TransactionEvent, index: number) => ({
+  /** 이력 한 줄: 종류(결제·취소·부분 취소) + 시각, 금액(취소는 "−"). 같은 종류가 여러 번(부분 취소 두 번)이라 줄 키는 순번이다. */
+  const eventItem = (event: TransactionEvent, index: number): TimelineItem => ({
     key: String(index),
-    label: t(TRANSACTION_EVENT_LABEL[event.type]),
-    value: (
-      <span className="flex flex-col items-end">
-        <Amount value={event.type === 'approval' ? event.amount : -event.amount} />
-        <span className="text-sm font-normal text-muted-foreground">{formatDateTimeLabel(event.at, locale)}</span>
-      </span>
-    ),
+    title: t(TRANSACTION_EVENT_LABEL[event.type]),
+    description: formatDateTimeLabel(event.at, locale),
+    value: <Amount value={event.type === 'approval' ? event.amount : -event.amount} />,
+    state: 'done',
   })
 
   const body = () => {
@@ -65,6 +61,7 @@ export function TransactionHistoryItemPage({ id }: { id: string }) {
           caption={tx.merchantName ?? tx.merchantId}
           amount={tx.amount}
           canceled={tx.status === 'canceled'}
+          look={tx.payType ? PAY_TYPE_LOOK[tx.payType] : { icon: ReceiptText }}
           query={query}
         >
           <StatusMark label={t(badge.label)} tone={badge.tone} />
@@ -76,8 +73,8 @@ export function TransactionHistoryItemPage({ id }: { id: string }) {
         </DetailHero>
 
         {tx.events.length > 0 && (
-          <Section title={t('tx.detail.historySection')} padding="list">
-            <DetailList items={tx.events.map((event, index) => eventItem(event, index))} />
+          <Section title={t('tx.detail.historySection')}>
+            <Timeline items={tx.events.map(eventItem)} />
           </Section>
         )}
 

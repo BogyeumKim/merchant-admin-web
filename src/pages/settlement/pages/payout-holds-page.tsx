@@ -24,6 +24,7 @@ import type { Locale } from '@/shared/bridge'
 
 import { SETTLEMENT_LIST_KINDS } from '../list/list-kinds'
 import { formatMonthDayUnbroken } from '../lib/settlement-format'
+import { PAYOUT_HOLD_LOOK } from '../lib/status-look'
 import { PayoutHoldStatusBadge } from '../ui/status-badges'
 
 const KIND = SETTLEMENT_LIST_KINDS.payoutHolds
@@ -84,6 +85,9 @@ function PayoutHoldRow({ item, showMerchant }: { item: PayoutHoldItem; showMerch
   return (
     <ListRow
       to={`/settlement/payout-holds/${item.settlementId}`}
+      icon={PAYOUT_HOLD_LOOK[item.status].icon}
+      iconTone={PAYOUT_HOLD_LOOK[item.status].tone}
+      chevron={false}
       title={t(`settle.hold.${item.reason}`)}
       description={releaseText(item, t, locale)}
       caption={showMerchant ? item.merchantName : undefined}

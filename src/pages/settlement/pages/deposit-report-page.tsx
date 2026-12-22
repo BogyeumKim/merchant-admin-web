@@ -6,6 +6,7 @@ import { ScopePicker } from '@/widgets/scoped-list'
 import {
   DEPOSIT_TREND_MONTHS,
   useDepositTrendData,
+  useSettlementCalendarData,
   type DepositTrend,
   type DepositTrendMonths,
 } from '@/entities/settlement'
@@ -21,9 +22,11 @@ import { EmptyState } from '@/shared/ui/empty-state'
 import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { RefreshStatus } from '@/shared/ui/refresh-status'
+import { SampleBadge } from '@/shared/ui/sample-badge'
 import { SkeletonText } from '@/shared/ui/skeleton'
 
 import { currentMonthKey } from '../lib/settlement-format'
+import { DepositFlowCard } from '../ui/deposit-flow-card'
 
 /**
  * `/settlement/deposit-report`: 입금 리포트(월별 입금 추이, 사용자 결정 2026-12-06).
@@ -36,7 +39,9 @@ export function DepositReportPage() {
   const t = useT()
   const [months, setMonths] = useState<DepositTrendMonths>(6)
   const { scope } = useMerchantScope()
-  const query = useDepositTrendData({ months, scope: toScopeFilter(scope?.selected ?? null) })
+  const filter = toScopeFilter(scope?.selected ?? null)
+  const query = useDepositTrendData({ months, scope: filter })
+  const flow = useSettlementCalendarData({ month: currentMonthKey(), scope: filter })
   const refresh = (
     <RefreshStatus
       updatedAt={query.dataUpdatedAt}
@@ -93,6 +98,9 @@ export function DepositReportPage() {
           </CardGrid>
         )}
 
+        {/* 월별 자료에는 구성 값이 없어, 이번 달 구성은 정산 내역과 같은 달력 자료의 상태별 합계로 보인다. */}
+        <DepositFlowCard totals={flow.data?.totals ?? (flow.isError ? null : undefined)} />
+
         <Notice>{t('settle.trend.basis')}</Notice>
       </PageContent>
     </Page>
@@ -116,7 +124,10 @@ function TrendBody({ trend, busy, refresh }: TrendBodyProps) {
       <Card className="col-span-full gap-1">
         {/* 값 묶음만 알림 영역이다("HH:mm 기준 ↻" 줄은 자기 알림 영역이 있어 함께 두면 두 번 읽힌다). 간격은 카드와 같은 gap-1. */}
         <div aria-live="polite" aria-atomic className="flex flex-col gap-1">
-          <p className="text-sm font-medium text-muted-foreground">{t('settle.trend.total', { count })}</p>
+          <p className="flex flex-wrap items-center justify-between gap-2 text-sm font-medium text-muted-foreground">
+            {t('settle.trend.total', { count })}
+            <SampleBadge />
+          </p>
           <Amount size="hero" value={summary.totalAmount} />
           <p className="text-base font-semibold tabular-nums">
             <Message k="settle.trend.average" vars={{ amount: <Amount value={summary.averageAmount} /> }} />

@@ -72,6 +72,10 @@ export type PlotFrameProps = {
   renderReadout: (index: number) => ReactNode
   /** 그림(`PlotSurface` 안 recharts 차트). 고른 칸을 받는다: 고른 칸 표시(막대는 칸 전체 옅은 띠, 선은 세로 hairline)도 그림이 그린다. */
   children: (active: number) => ReactNode
+  /** 작은 추이(대표 카드): 값 축을 빼고 그림을 낮춘다. 값은 읽기 줄이 말한다. */
+  compact?: boolean
+  /** `ChartCard` 밖에서 쓸 때 그림의 접근성 이름(카드 안이면 카드 제목) */
+  label?: string
 }
 
 export function PlotFrame({
@@ -83,6 +87,8 @@ export function PlotFrame({
   defaultIndex,
   renderReadout,
   children,
+  compact = false,
+  label,
 }: PlotFrameProps) {
   const ids = useChartCardIds()
   const [picked, setPicked] = useState<number | null>(null)
@@ -120,11 +126,14 @@ export function PlotFrame({
       </div>
 
       {/* 2×2 격자: [값 축 | 그림] / [빈칸 | 가로 눈금]. 값 축 높이가 그림 높이와 같아야 눈금선에 글자가 맞는다. */}
-      <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 gap-y-2">
+      <div className={cn('grid gap-y-2', !compact && 'grid-cols-[auto_minmax(0,1fr)] gap-x-2')}>
         {/* 값 축: 글자 가운데를 눈금선에 맞추려고 위아래로 줄 높이 절반(0.5rem, 글자 따라 커지므로 rem)씩 넘친다. */}
         <div
           aria-hidden
-          className="-my-[0.5rem] flex flex-col-reverse justify-between text-right text-xs text-muted-foreground tabular-nums"
+          className={cn(
+            '-my-[0.5rem] flex-col-reverse justify-between text-right text-xs text-muted-foreground tabular-nums',
+            compact ? 'hidden' : 'flex',
+          )}
         >
           {valueTicks(top).map((value) => (
             <span key={value}>{format.axis(value)}</span>
@@ -136,6 +145,7 @@ export function PlotFrame({
           // 값은 칸 이름(가로 눈금)이고, 그 칸의 수치는 위 읽기 줄(aria-live)이 읽는다.
           role="slider"
           tabIndex={0}
+          aria-label={label}
           aria-labelledby={ids?.titleId}
           aria-describedby={ids?.takeawayId}
           aria-valuemin={1}
@@ -151,12 +161,12 @@ export function PlotFrame({
           onKeyDown={onKeyDown}
           // 세로 스크롤은 그대로 두고 가로 움직임만 차트가 받는다.
           // 높이는 rem(10rem): 옆 값 축 글자가 이 높이 안에 늘어서므로 글자와 같이 커져야 큰 글씨에서 눈금 글자가 겹치지 않는다.
-          className="relative h-[10rem] touch-pan-y rounded-sm"
+          className={cn('relative touch-pan-y rounded-sm', compact ? 'h-[4.5rem]' : 'h-[10rem]')}
         >
           {children(active)}
         </div>
 
-        <span aria-hidden />
+        {!compact && <span aria-hidden />}
         {/* 눈금 줄의 폭 = 그림 폭. 이 폭을 rem으로 재서(컨테이너 쿼리) 눈금 수를 줄인다. */}
         <div aria-hidden className="@container/plot min-w-0">
           <div className="grid text-xs text-muted-foreground tabular-nums" style={columns}>
@@ -195,7 +205,8 @@ export function PlotSurface({ children }: { children: ComponentProps<typeof Char
     <ChartContainer
       aria-hidden
       config={NO_STYLE_CHART_CONFIG}
-      className="absolute inset-0 aspect-auto [&_.recharts-surface]:overflow-visible"
+      // 처음 나타날 때만 짧게 떠오른다(움직임 줄이기면 바로). 값이 바뀔 때는 움직이지 않는다.
+      className="absolute inset-0 aspect-auto duration-300 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 [&_.recharts-surface]:overflow-visible"
     >
       {children}
     </ChartContainer>
@@ -206,12 +217,12 @@ export function PlotSurface({ children }: { children: ComponentProps<typeof Char
  * 그림 영역 공통 축·눈금선. 축은 숨긴다(글자는 `PlotFrame`의 HTML). 값 범위는 HTML 값 축과 같은 [0, top]이고
  * 가로 칸은 band 축이라 칸 폭이 HTML 눈금 격자(`repeat(count, 1fr)`)와 같다(선 차트도 band로 둬 점이 칸 가운데에 온다).
  */
-export function PlotAxes({ top }: { top: number }) {
+export function PlotAxes({ top, grid = true }: { top: number; grid?: boolean }) {
   return (
     <>
       <XAxis dataKey="key" hide scale="band" allowDuplicatedCategory={false} />
       <YAxis hide domain={[0, top]} />
-      <CartesianGrid vertical={false} horizontalValues={[...valueTicks(top)]} stroke="var(--color-chart-grid)" />
+      {grid && <CartesianGrid vertical={false} horizontalValues={[...valueTicks(top)]} stroke="var(--chart-grid)" />}
     </>
   )
 }

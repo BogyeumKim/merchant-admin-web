@@ -9,6 +9,7 @@ import {
   DetailSkeleton,
   issuerLabelKey,
   PAYMENT_METHOD_LABEL,
+  PAYMENT_METHOD_LOOK,
   useCancelRequestData,
 } from '@/entities/transaction'
 import { useT } from '@/shared/i18n'
@@ -21,10 +22,11 @@ import { MetaLine } from '@/shared/ui/meta-line'
 import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { StatusMark } from '@/shared/ui/status-mark'
+import { Timeline } from '@/shared/ui/timeline'
 
 /**
  * `/transactions/cancel-requests/:id`: 취소 요청 한 건의 처리 상태와 원거래 링크.
- * [상호 + 취소 요청 금액(큰 글자) + 상태] → [요청 정보] → [원거래 + 원거래 보기]. 요청 금액은 큰 금액이 이미 말하므로 줄로 다시 쓰지 않는다.
+ * [상호 + 취소 요청 금액(큰 글자) + 상태] → [처리 상태 타임라인] → [원거래 + 원거래 보기]. 요청 금액·취소 방식·거절 사유는 위 카드와 안내가 이미 말하므로 줄로 다시 쓰지 않는다.
  */
 export function CancelRequestPage({ id }: { id: string }) {
   const t = useT()
@@ -42,7 +44,13 @@ export function CancelRequestPage({ id }: { id: string }) {
     const pending = item.status === 'requested' || item.status === 'processing'
     return (
       <>
-        <DetailHero caption={item.merchantName} amount={item.cancelAmount} query={query}>
+        <DetailHero
+          caption={item.merchantName}
+          amount={item.cancelAmount}
+          look={PAYMENT_METHOD_LOOK[item.method]}
+          sample
+          query={query}
+        >
           {/* 상태와 취소 방식은 서로 다른 값이라 가운뎃점으로 나눈다(회색 글자 둘이 붙으면 "처리 중 부분 취소" 한 말로 읽힌다). */}
           <MetaLine
             className="text-sm text-muted-foreground"
@@ -60,19 +68,24 @@ export function CancelRequestPage({ id }: { id: string }) {
         )}
         {pending && <Notice>{t('tx.cancel.pendingNotice')}</Notice>}
 
-        <Section title={t('tx.cancel.requestSection')} padding="list">
-          <DetailList
+        <Section title={t('tx.cancel.progress')}>
+          <Timeline
             items={[
-              { label: t('tx.cancel.requestedAt'), value: formatDateTime(item.requestedAt, locale) },
-              item.processedAt !== null && {
-                label: t(item.status === 'rejected' ? 'tx.cancel.rejectedAt' : 'tx.cancel.completedAt'),
-                value: formatDateTime(item.processedAt, locale),
+              {
+                key: 'requested',
+                title: t('tx.cancelStatus.requested'),
+                description: formatDateTime(item.requestedAt, locale),
+                state: 'done',
               },
-              { label: t('tx.cancel.type'), value: t(partial ? 'tx.cancel.partial' : 'tx.cancel.full') },
-              item.rejectReason !== null && {
-                label: t('tx.cancel.rejectReason'),
-                value: t(CANCEL_REJECT_REASON_LABEL[item.rejectReason]),
-              },
+              // 처리 시각은 처리된 뒤에만 있다. 기다리는 동안은 날짜를 지어내지 않고 빈 점만 둔다.
+              pending
+                ? { key: 'waiting', title: t('tx.cancel.waitingStep'), state: 'upcoming' }
+                : {
+                    key: 'processed',
+                    title: t(badge.label),
+                    description: item.processedAt !== null && formatDateTime(item.processedAt, locale),
+                    state: item.status === 'rejected' ? 'attention' : 'done',
+                  },
             ]}
           />
         </Section>

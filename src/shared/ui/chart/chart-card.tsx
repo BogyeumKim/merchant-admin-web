@@ -28,8 +28,8 @@ type ChartCardProps = {
   takeaway: ReactNode
   /** 계열이 둘 이상일 때만(`ChartLegend`). 한 계열이면 제목이 무엇을 그렸는지 말한다. */
   legend?: ReactNode
-  /** 같은 값을 표로. 기본은 화면에서 숨기고(스크린리더는 읽음) [표로 보기]를 누르면 보인다. */
-  table: ChartTable
+  /** 같은 값을 표로. 기본은 화면에서 숨기고(스크린리더는 읽음) [표로 보기]를 누르면 보인다. 값이 이미 다 보이는 구성 차트는 뺀다. */
+  table?: ChartTable
   children: ReactNode
   className?: string
 }
@@ -58,23 +58,25 @@ export function ChartCard({ title, takeaway, legend, table, children, className 
         </div>
         {legend}
         {children}
-        <div className="flex flex-col gap-3">
-          <Button
-            variant="ghost"
-            size="sm"
-            // 아이콘 왼쪽 끝을 카드 글자 줄에 맞춘다(버튼 안쪽 여백 12만큼 당김).
-            className="-ml-3 self-start"
-            aria-expanded={tableOpen}
-            aria-controls={tableId}
-            onClick={() => setTableOpen((open) => !open)}
-          >
-            <Table2 data-icon="inline-start" aria-hidden />
-            {t(tableOpen ? 'chart.hideTable' : 'chart.showTable')}
-          </Button>
-          <div id={tableId} className={cn(!tableOpen && 'sr-only')}>
-            <DataTable caption={title} table={table} />
+        {table && (
+          <div className="flex flex-col gap-3">
+            <Button
+              variant="ghost"
+              size="sm"
+              // 아이콘 왼쪽 끝을 카드 글자 줄에 맞춘다(버튼 안쪽 여백 12만큼 당김).
+              className="-ml-3 self-start"
+              aria-expanded={tableOpen}
+              aria-controls={tableId}
+              onClick={() => setTableOpen((open) => !open)}
+            >
+              <Table2 data-icon="inline-start" aria-hidden />
+              {t(tableOpen ? 'chart.hideTable' : 'chart.showTable')}
+            </Button>
+            <div id={tableId} className={cn(!tableOpen && 'sr-only')}>
+              <DataTable caption={title} table={table} />
+            </div>
           </div>
-        </div>
+        )}
       </Card>
     </ChartCardContext>
   )

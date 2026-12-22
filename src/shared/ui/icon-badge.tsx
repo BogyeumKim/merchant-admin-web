@@ -38,7 +38,12 @@ const MUTED = { surface: '[--badge-surface:var(--color-secondary)]', glyph: 'tex
  * 대신 선으로만 된 부분(닫히지 않은 화살표·막대·기둥)은 사라지므로 메뉴 아이콘은 닫힌 모양 위에 뜻이 파이는 것을 고른다
  * (예: Undo2 → CircleArrowLeft, Landmark → University, HandCoins → Banknote). 새 아이콘을 넣으면 화면에서 꼭 확인한다.
  */
-const GLYPH_CLASS = 'col-start-1 row-start-1 size-5'
+const GLYPH_CLASS = 'col-start-1 row-start-1'
+/** md: 목록 줄(40) / lg: 메뉴 칸·상세 머리(48). */
+const SIZE_CLASS = {
+  md: { tile: 'size-10 rounded-md', glyph: 'size-5' },
+  lg: { tile: 'size-12 rounded-lg', glyph: 'size-6' },
+} as const
 const KNOCKOUT_LINE_CLASS = 'fill-none stroke-(--badge-surface)'
 const KNOCKOUT_STROKE_WIDTH = 2
 
@@ -57,25 +62,31 @@ export function IconBadge({
   icon: Icon,
   tone,
   muted = false,
+  size = 'md',
 }: {
   icon: LucideIcon
   tone?: IconBadgeTone
   muted?: boolean
+  size?: keyof typeof SIZE_CLASS
 }) {
   const colors = muted ? MUTED : tone ? TONE_CLASS[tone] : NEUTRAL
   return (
     <span
       aria-hidden
       className={cn(
-        'inline-grid size-10 shrink-0 place-items-center rounded-md bg-(--badge-surface)',
+        'inline-grid size-10 shrink-0 place-items-center bg-(--badge-surface)',
+        SIZE_CLASS[size].tile,
         colors.surface,
         'in-[[aria-current=page]]:[--badge-surface:var(--color-card)] in-[[data-state=on]]:[--badge-surface:var(--color-card)]',
       )}
       data-slot="icon-badge"
     >
       {/* 같은 아이콘 두 장: 아래는 채움만, 위는 파낼 선만. 한 장이면 path 순서에 따라 뒤에 그린 채움이 앞의 파낸 선을 덮는다(ReceiptText 글줄). */}
-      <Icon className={cn(GLYPH_CLASS, 'fill-current stroke-none', colors.glyph)} />
-      <Icon className={cn(GLYPH_CLASS, KNOCKOUT_LINE_CLASS)} strokeWidth={KNOCKOUT_STROKE_WIDTH} />
+      <Icon className={cn(GLYPH_CLASS, SIZE_CLASS[size].glyph, 'fill-current stroke-none', colors.glyph)} />
+      <Icon
+        className={cn(GLYPH_CLASS, SIZE_CLASS[size].glyph, KNOCKOUT_LINE_CLASS)}
+        strokeWidth={KNOCKOUT_STROKE_WIDTH}
+      />
     </span>
   )
 }

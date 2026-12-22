@@ -117,34 +117,26 @@ export type MenuSection = {
   id: string
   /** 없으면 제목 없는 첫 묶음. */
   titleKey?: MessageKey
+  /** `tiles`: 색 아이콘 칸 격자(이름만으로 뜻이 통하는 묶음). 없으면 줄(키워드 설명이 필요한 묶음·설정형). */
+  display?: 'tiles' | 'rows'
   items: MenuItem[]
 }
 
-/**
- * 탭 루트 묶음 배치. 넓은 화면에서만 차이가 난다(폰은 둘 다 1칸).
- * - `grid`: 기능 메뉴를 카드 묶음으로 모은 대시보드형(거래·정산). 펼친 폴더블에서 2칸(`CardGrid`).
- * - `list`: 크기가 고르지 않은 메뉴·설정형(전체메뉴). 늘 한 열(`SectionColumn`). 2칸이면 1·4·2줄 묶음 사이에 빈칸이 생긴다.
- *   폭은 따로 묶지 않는다: 한 칸 창은 다른 탭처럼 폭을 채우고, 넓은 창은 목록·상세 두 칸이라 목록 칸이 읽기 폭이다.
- * 두 배치 모두 `Page` 폭 상한·왼쪽 끝이 같다(탭을 옮겨도 제목·카드가 같은 자리, 2026-12-07 기기 점검).
- */
-export type TabMenuLayout = 'grid' | 'list'
-
 export type TabMenu = {
   titleKey: MessageKey
-  layout: TabMenuLayout
   sections: MenuSection[]
 }
 
 export const MENU_CATALOG: Record<TabId, TabMenu> = {
   transactions: {
     titleKey: 'tab.transactions',
-    layout: 'grid',
     // 시안(`src/pages/preview/screens/transactions-screen.tsx`)의 세 묶음 + 리포트. 넓은 화면 2칸에서 2×2로 맞는다.
     // 결제 받기 묶음은 계정이 결제 요청을 쓸 수 없으면 통째로 빠진다(`permission`).
     sections: [
       {
         id: 'inquiry',
         titleKey: 'section.inquiry',
+        display: 'tiles',
         // 조회 메뉴는 결제(승인·취소) 기록이라 violet. 실패 내역만 앱(홈 결제 실패 배지)과 같이 danger로 둔다(2026-12-07 기기 점검):
         // 실패·오류 메뉴에만 쓰므로 목록에 빨강은 이 한 줄이다.
         items: [
@@ -164,6 +156,7 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
       {
         id: 'payment-request',
         titleKey: 'section.paymentRequest',
+        display: 'tiles',
         items: [
           {
             kind: 'page',
@@ -198,6 +191,7 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
       {
         id: 'sent-history',
         titleKey: 'section.sentHistory',
+        display: 'tiles',
         // 문자·카카오톡 발송 내역은 결제 요청의 기록이라 violet, 현금영수증은 teal.
         items: [
           {
@@ -251,13 +245,12 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
   },
   settlement: {
     titleKey: 'tab.settlement',
-    // 입금(3줄)·리포트(2줄) 두 카드 묶음이라 대시보드형. 거래 탭과 같은 격자라 펼친 폴더블에서 두 탭 틀이 같다.
-    layout: 'grid',
     // 두 묶음: 돈이 들어오는 흐름(입금) / 기간 단위로 모아 보는 자료(리포트·신고).
     sections: [
       {
         id: 'deposit',
         titleKey: 'section.deposit',
+        display: 'tiles',
         items: [
           // 정산 내역은 필수 항목이라 늘 맨 위. 정산 달력을 합친 화면이다(2026-12-06): 앱 딥링크가 여는 옛 주소
           // `/settlement/calendar`는 별칭으로 이 화면에 온다. 달력이 메뉴 이름에 없어 키워드로 알린다(메뉴 검색도 찾는다).
@@ -295,12 +288,12 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
   },
   menu: {
     titleKey: 'tab.menu',
-    layout: 'list',
     // 시안(`src/pages/preview/screens/menu-screen.tsx`): 가맹점 → 고객지원 → 계정.
     sections: [
       {
         id: 'merchant',
         titleKey: 'section.merchant',
+        display: 'tiles',
         items: [
           // 앱 홈 "내 가맹점" 카드가 `nav.open`으로 이 경로(`/menu/merchant-info`)를 연다. id를 바꾸면 앱도 고쳐야 한다.
           // 가맹점 정보는 맞는 범주가 없다: 담긴 내용(결제 유형·결제 서비스 상태)이 결제라 가장 가까운 violet.
@@ -340,8 +333,8 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
       {
         id: 'support',
         titleKey: 'section.support',
-        // 아이콘 색 규칙(2026-12-06 사용자 지적으로 다시 나눔): 받아 보는 내용·서비스(알림·공지·질문·카카오톡 상담)는 범주색,
-        // 약관은 법적 정보라 설정 목록처럼 무채색(토스도 약관을 설정의 "법적 정보"에 둔다).
+        display: 'tiles',
+        // 아이콘 색 규칙(2026-12-06 사용자 지적으로 다시 나눔): 받아 보는 내용·서비스(알림·공지·질문·카카오톡 상담)는 범주색.
         items: [
           // 알림함. 앱 홈의 종 아이콘이 `nav.open`으로 이 경로(`/menu/notifications`)를 연다. id를 바꾸면 앱도 고쳐야 한다.
           // 카탈로그에 숨김 장치가 없어(허용 경로도 카탈로그에서 나온다) 목록에도 보인다. 공지 바로 위: 둘 다 "받은 소식".
@@ -357,7 +350,6 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
             tone: 'indigo',
             keywords: ['menuKeyword.payment', 'menuKeyword.settlement', 'menuKeyword.cashReceipt'],
           },
-          { kind: 'page', id: 'terms', titleKey: 'menu.terms', icon: BookText },
           {
             kind: 'external',
             id: 'kakao-channel',
@@ -396,6 +388,8 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
             icon: Info,
             keywords: ['menuKeyword.webVersion', 'menuKeyword.openSource'],
           },
+          // 약관은 법적 정보라 설정형 묶음에 둔다(토스도 설정의 "법적 정보").
+          { kind: 'page', id: 'terms', titleKey: 'menu.terms', icon: BookText },
           { kind: 'action', id: 'sign-out', titleKey: 'menu.signOut', icon: SquareArrowRight, action: 'signOut' },
         ],
       },

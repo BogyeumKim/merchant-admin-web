@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Check, Copy, SearchX } from 'lucide-react'
+import { Check, Copy, SearchX, type LucideIcon } from 'lucide-react'
 
 import type { ApiError } from '@/shared/api'
 import { useT } from '@/shared/i18n'
@@ -7,10 +7,12 @@ import { Amount } from '@/shared/ui/amount'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { EmptyState } from '@/shared/ui/empty-state'
+import { IconBadge, type IconBadgeTone } from '@/shared/ui/icon-badge'
 import { LoadFailedRetry } from '@/shared/ui/load-failed-retry'
 import { ValueUnavailable } from '@/shared/ui/value-unavailable'
 import { DetailSectionSkeleton } from '@/shared/ui/detail-list'
-import { SkeletonText } from '@/shared/ui/skeleton'
+import { SampleBadge } from '@/shared/ui/sample-badge'
+import { Skeleton, SkeletonText } from '@/shared/ui/skeleton'
 import { ToolIcon } from '@/shared/ui/tool-icon'
 
 /**
@@ -45,13 +47,21 @@ type DetailHeroProps = {
   canceled?: boolean
   /** 금액 아래 줄(상태 배지, 부분취소 금액 등) */
   children?: ReactNode
+  /** 이름 위 그림 배지. 목록 줄과 같은 아이콘·색이라 방금 누른 건임을 알아본다(장식). */
+  look: { icon: LucideIcon; tone?: IconBadgeTone }
+  /** 서버 계약 전 더미 값이면 "예시 자료" */
+  sample?: boolean
   /** 실패하면 맨 아래 다시 시도 줄. */
   query: DetailQuery
 }
 
-export function DetailHero({ caption, amount, canceled = false, children, query }: DetailHeroProps) {
+export function DetailHero({ caption, amount, canceled = false, children, look, sample, query }: DetailHeroProps) {
   return (
     <Card className="gap-2">
+      <div className="mb-2 flex items-start justify-between gap-4">
+        <IconBadge icon={look.icon} tone={look.tone} size="lg" />
+        {sample && <SampleBadge />}
+      </div>
       <p className="text-sm text-muted-foreground">{caption}</p>
       <Amount size="hero" value={amount} canceled={canceled} />
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
@@ -142,6 +152,7 @@ export function DetailSkeleton() {
     <div role="status" aria-busy className="flex flex-col gap-6">
       <span className="sr-only">{t('common.loading')}</span>
       <Card aria-hidden className="gap-2">
+        <Skeleton className="mb-2 size-12" />
         <SkeletonText size="sm" className="w-1/3" />
         <SkeletonText size="3xl" className="w-1/2 leading-tight" />
         <SkeletonText size="sm" className="w-16" />

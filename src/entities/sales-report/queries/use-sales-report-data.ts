@@ -6,6 +6,7 @@ import { fetchSalesReport, type SalesReportParams } from '../api/sales-report-ap
 export const SALES_REPORT_QUERY_KEYS = {
   all: ['report'] as const,
   sales: ['report', 'sales'] as const,
+  overview: ['report', 'overview'] as const,
 }
 
 /** 집계는 거래가 쌓이면 바뀐다. 기간·범위를 오가는 동안 다시 받지 않을 만큼만 둔다(목록과 같은 1분). */

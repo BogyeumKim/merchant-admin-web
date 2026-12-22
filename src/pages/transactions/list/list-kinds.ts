@@ -21,7 +21,7 @@ import type { MessageKey } from '@/shared/i18n'
 /**
  * 거래 탭 목록 종류 설정(틀은 `widgets/scoped-list`). 모든 목록이 검색(🔍)·정렬(최신순·오래된순)을 쓰고(더미 API가 받음),
  * 빈 상태 문장은 기간 + 고른 상태(`emptyLabel`) 또는 목록 이름(`emptySubject`)으로 만든다("최근 7일 취소 내역이 없어요").
- * 행은 아이콘 없이 텍스트 2줄 × 2열(SOL)이라 구분선은 왼쪽 끝부터(`inset: 'none'`). 거래내역만 결제 유형 아이콘이 있다.
+ * 행은 아이콘 없이 텍스트 2줄 × 2열(SOL)이라 구분선은 왼쪽 끝부터(`inset: 'icon'`). 거래내역만 결제 유형 아이콘이 있다.
  */
 const methodOptions: readonly ListOption[] = PAYMENT_METHODS.map((value) => ({
   value,
@@ -36,6 +36,7 @@ const paylinkStatuses: readonly ListOption[] = LINK_STATUSES.map((value) => ({
 
 const paylinkKind = (title: MessageKey): ListKind => ({
   title,
+  sample: true,
   statusTitle: 'txList.section.status',
   statuses: paylinkStatuses,
   plainStatuses: [],
@@ -46,7 +47,7 @@ const paylinkKind = (title: MessageKey): ListKind => ({
   empty: 'paylink.empty.title',
   emptySubject: 'paylink.emptySubject',
   emptyIcon: Send,
-  inset: 'none',
+  inset: 'icon',
   searchPlaceholder: 'paylink.searchPlaceholder',
   sortable: true,
 })
@@ -83,6 +84,7 @@ export const LIST_KINDS = {
   },
   failed: {
     title: 'menu.failedTransactions',
+    sample: true,
     statusTitle: 'txList.section.reason',
     statuses: FAILURE_REASONS.map((value) => ({
       value,
@@ -98,13 +100,14 @@ export const LIST_KINDS = {
     emptySubject: 'tx.failed.emptySubject',
     emptyIcon: CircleX,
     notice: 'tx.failed.notice',
-    inset: 'none',
+    inset: 'icon',
     endLabel: 'tx.list.end',
     searchPlaceholder: 'tx.failed.searchPlaceholder',
     sortable: true,
   },
   cancelRequests: {
     title: 'menu.cancelRequests',
+    sample: true,
     statusTitle: 'txList.section.status',
     statuses: CANCEL_REQUEST_STATUSES.map((value) => ({
       value,
@@ -119,7 +122,7 @@ export const LIST_KINDS = {
     empty: 'tx.cancel.empty',
     emptySubject: 'tx.cancel.emptySubject',
     emptyIcon: Undo2,
-    inset: 'none',
+    inset: 'icon',
     endLabel: 'tx.list.end',
     searchPlaceholder: 'tx.cancel.searchPlaceholder',
     sortable: true,
@@ -128,6 +131,7 @@ export const LIST_KINDS = {
   kakaoHistory: paylinkKind('menu.kakaoHistory'),
   cashReceipts: {
     title: 'menu.cashReceiptHistory',
+    sample: true,
     statusTitle: 'txList.section.status',
     statuses: CASH_RECEIPT_STATUSES.map((value) => ({
       value,
@@ -143,7 +147,7 @@ export const LIST_KINDS = {
     emptySubject: 'cashReceipt.emptySubject',
     emptyIcon: FileText,
     notice: 'cashReceipt.pcOnly',
-    inset: 'none',
+    inset: 'icon',
     searchPlaceholder: 'cashReceipt.searchPlaceholder',
     sortable: true,
   },

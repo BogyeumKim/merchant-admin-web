@@ -21,7 +21,7 @@ type EmptyStateProps = {
 
 /**
  * 결과 없음·준비 중 같은 안내. 카드 안이나 화면 가운데 모두 쓴다. 안쪽은 shadcn `Empty`다.
- * 토스·당근 빈 목록처럼 회색 아이콘 하나 + 굵은 한 줄(+ 회색 보조 한 줄)만 둔다: 그림·원 바탕 없이 조용하게.
+ * 그림 배지(연한 범주 면 원 + 선 아이콘) + 굵은 한 줄(+ 회색 보조 한 줄) + 다음 행동.
  * `Empty` 기본값 중 우리 규칙과 다른 것만 여기서 맞춘다.
  * - 남는 높이를 채우지 않는다(`flex-none`): 화면 본문(`PageContent`)에서 가운데로 늘어나지 않고 지금 자리에 둔다.
  * - 바깥 여백 위아래 40·좌우 24, 테두리 없음(점선 테두리는 쓰지 않는다).
@@ -33,7 +33,12 @@ export function EmptyState({ icon: Icon, title, description, action, className }
       <EmptyHeader className="max-w-none gap-1">
         {Icon && (
           <EmptyMedia className="mb-3">
-            <Icon aria-hidden className="size-10 text-muted-foreground" strokeWidth={1.5} />
+            <span
+              aria-hidden
+              className="inline-flex size-18 items-center justify-center rounded-full bg-category-indigo-surface text-category-indigo"
+            >
+              <Icon className="size-8" strokeWidth={1.75} />
+            </span>
           </EmptyMedia>
         )}
         <EmptyTitle className="font-sans text-base font-semibold tracking-normal">{title}</EmptyTitle>

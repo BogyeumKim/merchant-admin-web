@@ -25,6 +25,8 @@ export type ListOption = {
  */
 export type ListKind = {
   title: MessageKey
+  /** 서버 계약 전 더미 목록. 합계 카드에 "예시 자료"를 둔다. 서버에 연결하면 지운다. */
+  sample?: boolean
   /** 상태 묶음 제목(실패 내역은 "실패 사유"). */
   statusTitle: MessageKey
   statuses: readonly ListOption[]

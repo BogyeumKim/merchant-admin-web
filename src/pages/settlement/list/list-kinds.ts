@@ -14,6 +14,7 @@ import { PAYOUT_HOLD_STATUSES, PREPAYMENT_STATUSES, SETTLEMENT_STATUSES } from '
 export const SETTLEMENT_LIST_KINDS = {
   history: {
     title: 'menu.settlementHistory',
+    sample: true,
     statusTitle: 'txList.section.status',
     statuses: SETTLEMENT_STATUSES.map((value) => ({ value, label: `settle.status.${value}` as const })),
     plainStatuses: [],
@@ -26,13 +27,14 @@ export const SETTLEMENT_LIST_KINDS = {
     // 상태는 화면 위 탭이 고른다: 시트·요약 줄에서는 뺀다.
     statusInTabs: true,
     notice: 'settle.bankNotice',
-    inset: 'none',
+    inset: 'icon',
     // 정산 달력과 합친 화면: 기본은 이번 달("◀ 12월 ▶" + 달력), 시트에서 직접 설정 기간으로 바꿀 수 있다.
     monthly: true,
     sortable: true,
   },
   prepayments: {
     title: 'menu.prepayments',
+    sample: true,
     statusTitle: 'txList.section.status',
     statuses: PREPAYMENT_STATUSES.map((value) => ({ value, label: `settle.pre.status.${value}` as const })),
     plainStatuses: [],
@@ -42,12 +44,13 @@ export const SETTLEMENT_LIST_KINDS = {
     empty: 'settle.pre.empty',
     emptySubject: 'settle.pre.emptySubject',
     emptyIcon: HandCoins,
-    inset: 'none',
+    inset: 'icon',
     // 선지급은 건이 드물어 7일로는 대개 비어 보인다(사용자 결정 2026-11-30: 기본 최근 3개월).
     defaultPeriod: 'threeMonths',
   },
   payoutHolds: {
     title: 'menu.payoutHolds',
+    sample: true,
     statusTitle: 'txList.section.status',
     statuses: PAYOUT_HOLD_STATUSES.map((value) => ({ value, label: `settle.payoutHold.status.${value}` as const })),
     plainStatuses: [],
@@ -58,7 +61,7 @@ export const SETTLEMENT_LIST_KINDS = {
     emptySubject: 'settle.payoutHold.emptySubject',
     emptyIcon: CirclePause,
     // 묶음 기준 안내는 화면 맨 위 안내 한 줄(+ 자세히 시트)에 합쳤다.
-    inset: 'none',
+    inset: 'icon',
     // 보류는 드물어 7일로는 대개 비어 보인다(선지급 내역과 같은 이유로 3개월).
     defaultPeriod: 'threeMonths',
   },

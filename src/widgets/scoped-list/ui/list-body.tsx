@@ -15,6 +15,7 @@ import { LoadMoreFooter } from '@/shared/ui/load-more-footer'
 import { Notice } from '@/shared/ui/notice'
 import { MetaLine } from '@/shared/ui/meta-line'
 import { RefreshStatus } from '@/shared/ui/refresh-status'
+import { SampleBadge } from '@/shared/ui/sample-badge'
 import { SearchField } from '@/shared/ui/search-field'
 import { ToolIcon } from '@/shared/ui/tool-icon'
 import { ValueUnavailable } from '@/shared/ui/value-unavailable'
@@ -397,7 +398,7 @@ function TotalCard({ kind, total, busy, refresh }: TotalCardProps) {
       <div aria-live="polite" aria-atomic aria-busy={busy || total === undefined} className="flex flex-col gap-1">
         {kind.total.type === 'amount' ? (
           <>
-            <p className="text-sm font-medium text-muted-foreground">{t(kind.total.label)}</p>
+            <TotalLabel sample={kind.sample}>{t(kind.total.label)}</TotalLabel>
             {total === undefined ? (
               <SkeletonText size="3xl" className="w-1/2 leading-tight" />
             ) : total ? (
@@ -418,7 +419,7 @@ function TotalCard({ kind, total, busy, refresh }: TotalCardProps) {
           </>
         ) : (
           <>
-            <p className="text-sm font-medium text-muted-foreground">{t('txList.total.count')}</p>
+            <TotalLabel sample={kind.sample}>{t('txList.total.count')}</TotalLabel>
             <p className="text-3xl font-bold tracking-tight tabular-nums">
               {total === undefined ? <SkeletonText size="3xl" className="w-24" /> : count}
             </p>
@@ -427,6 +428,15 @@ function TotalCard({ kind, total, busy, refresh }: TotalCardProps) {
       </div>
       {refresh}
     </Card>
+  )
+}
+
+function TotalLabel({ sample, children }: { sample: boolean | undefined; children: ReactNode }) {
+  return (
+    <p className="flex flex-wrap items-center justify-between gap-2 text-sm font-medium text-muted-foreground">
+      {children}
+      {sample && <SampleBadge />}
+    </p>
   )
 }
 

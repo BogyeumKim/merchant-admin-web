@@ -8,9 +8,10 @@ import { Page, PageContent } from '@/shared/ui/page'
 import { SearchField } from '@/shared/ui/search-field'
 
 import { MenuTabHeader } from '../ui/menu-tab-header'
+import { MerchantCard } from '../ui/merchant-card'
 
 /**
- * 전체메뉴 탭 루트(토스 전체 탭 구성): 머리("고객센터 | 설정" 줄 + 계정 이름) → 메뉴 검색 → 묶음 카드.
+ * 전체메뉴 탭 루트(토스 전체 탭 구성): 머리("고객센터 | 설정" 줄 + 제목) → 가맹점 카드 → 메뉴 검색 → 묶음 카드.
  * 액션 메뉴는 앱에 요청만 한다.
  * - 설정: 비밀번호 변경·알림 설정은 앱 네이티브 화면이라 `nav.openNative`로 열어 달라고 한다(머리 링크와 계정 묶음 행이 같은 동작).
  * - 로그아웃: 앱이 확인 대화상자 → 서버 로그아웃 → `auth.cleared`.
@@ -18,7 +19,7 @@ import { MenuTabHeader } from '../ui/menu-tab-header'
  * 할 메시지가 없다(`nav.open`은 앱 → 웹, 같은 탭 경로만 받는다). 그런 브리지 메시지가 생기면 여기서 탭 목록만 넓힌다.
  * 검색어는 이 화면 상태(메모리)에만 둔다: URL·nav.state·로그·저장소에 넣지 않는다. 화면을 떠나면 비워진다.
  * 묶음 수가 셋이고 항목이 열 개 남짓이라 SOL식 고정 섹션 탭은 두지 않는다(한 화면 반이면 다 보이고 검색이 있다).
- * 첫 로딩: 머리·링크·검색칸은 처음부터 실제 그대로 그리고, 범위 응답을 기다리는 자리(머리 이름, 목록 행)만 자리표시다.
+ * 첫 로딩: 머리·링크·검색칸은 처음부터 실제 그대로 그리고, 범위 응답을 기다리는 자리(가맹점 카드 이름, 메뉴 칸)만 자리표시다.
  * 따로 만든 자리표시 화면으로 통째로 바꾸면 그 화면이 실제 배치(검색칸·머리 줄 수)와 어긋나 바꿀 때 목록이 밀렸다.
  * 검색칸은 응답 전에도 칠 수 있다: 목록이 오면 그 검색어로 거른 결과가 바로 나온다.
  */
@@ -35,6 +36,7 @@ export function MenuPage() {
     <Page>
       <MenuTabHeader onOpenSettings={openSettings} />
       <PageContent>
+        <MerchantCard />
         <div role="search">
           <SearchField
             value={query}

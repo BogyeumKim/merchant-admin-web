@@ -1,5 +1,14 @@
 import type { ReactNode } from 'react'
-import { Store } from 'lucide-react'
+import {
+  CreditCard,
+  FileText,
+  MessageCircle,
+  MessageSquareText,
+  CircleArrowLeft,
+  Store,
+  University,
+  type LucideIcon,
+} from 'lucide-react'
 
 import {
   FEATURE_KEYS,
@@ -14,12 +23,22 @@ import { useT, type MessageKey } from '@/shared/i18n'
 import { Badge, type BadgeTone } from '@/shared/ui/badge'
 import { Card, Section } from '@/shared/ui/card'
 import { EmptyState } from '@/shared/ui/empty-state'
+import type { IconBadgeTone } from '@/shared/ui/icon-badge'
 import { ListRow, RowList } from '@/shared/ui/list-row'
 import { LoadFailedRetry } from '@/shared/ui/load-failed-retry'
 import { Skeleton, SkeletonText } from '@/shared/ui/skeleton'
 import { ValueUnavailable } from '@/shared/ui/value-unavailable'
 
 import { MerchantHeading, MerchantHeadingSkeleton } from './merchant-heading'
+
+/** 결제 서비스 아이콘·색: 같은 서비스를 여는 메뉴(카탈로그)와 같다. */
+const FEATURE_LOOK: Record<FeatureKey, { icon: LucideIcon; tone: IconBadgeTone }> = {
+  smsRequest: { icon: MessageSquareText, tone: 'violet' },
+  kakaoRequest: { icon: MessageCircle, tone: 'violet' },
+  keyinRequest: { icon: CreditCard, tone: 'violet' },
+  cashReceipt: { icon: FileText, tone: 'teal' },
+  cancelRequest: { icon: CircleArrowLeft, tone: 'violet' },
+}
 
 /** 결제 서비스 상태 배지. 막힌 상태의 이름은 메뉴 배지와 같은 문구(`unavailable.*.badge`)를 쓴다. */
 const FEATURE_BADGE: Record<FeatureStatus, { key: MessageKey; tone: BadgeTone }> = {
@@ -89,9 +108,11 @@ function MerchantDetailView({ merchant }: { merchant: MerchantDetail }) {
 
       {/* 정산 계좌·수수료는 전체메뉴에도 따로 있는 화면이라 여기서는 그 화면으로 잇기만 한다(같은 내용을 두 곳에 그리지 않게). */}
       <Section title={t('merchantInfo.settlement')} padding="list">
-        <RowList inset="none">
+        <RowList>
           <li>
             <ListRow
+              icon={University}
+              iconTone="indigo"
               to={`/menu/settlement-account/${encodeURIComponent(merchant.merchantId)}`}
               title={t('menu.settlementAccount')}
               description={t('merchantInfo.settlementHint')}
@@ -121,10 +142,15 @@ function ServiceRows({ value }: { value: (feature: FeatureKey) => ReactNode }) {
   const t = useT()
   return (
     <Section title={t('merchantInfo.services')} padding="list">
-      <RowList inset="none">
+      <RowList>
         {FEATURE_KEYS.map((feature) => (
           <li key={feature}>
-            <ListRow title={t(`merchantInfo.feature.${feature}`)} value={value(feature)} />
+            <ListRow
+              icon={FEATURE_LOOK[feature].icon}
+              iconTone={FEATURE_LOOK[feature].tone}
+              title={t(`merchantInfo.feature.${feature}`)}
+              value={value(feature)}
+            />
           </li>
         ))}
       </RowList>

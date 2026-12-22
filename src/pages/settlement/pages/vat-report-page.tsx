@@ -11,7 +11,8 @@ import { formatYearMonth } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
-import { Card, Section } from '@/shared/ui/card'
+import { Card, CardTitle, Section } from '@/shared/ui/card'
+import { SHARE_TONES, ShareChart } from '@/shared/ui/chart/share-chart'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { ListRow, RowList } from '@/shared/ui/list-row'
 import { MetaLine } from '@/shared/ui/meta-line'
@@ -20,6 +21,7 @@ import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { PeriodPickerSheet, type PeriodPickerGroup } from '@/shared/ui/period-picker-sheet'
 import { PeriodStepper } from '@/shared/ui/period-stepper'
 import { RefreshStatus } from '@/shared/ui/refresh-status'
+import { SampleBadge } from '@/shared/ui/sample-badge'
 import { SkeletonText } from '@/shared/ui/skeleton'
 import { ValueUnavailable } from '@/shared/ui/value-unavailable'
 
@@ -243,6 +245,18 @@ function ReportBody({ report, locale, refresh }: ReportBodyProps) {
   const t = useT()
   return (
     <>
+      <Card>
+        <CardTitle action={<SampleBadge />}>{t('settle.vat.share')}</CardTitle>
+        <ShareChart
+          data={report.byMethod.map((row, index) => ({
+            key: row.method,
+            label: t(`settle.vat.method.${row.method}`),
+            value: row.total,
+            tone: SHARE_TONES[index] ?? 'other',
+          }))}
+          renderValue={(value) => <Amount value={value} />}
+        />
+      </Card>
       {/*
         결제수단별 표. 375px·큰 글씨에서 세 열(합계·공급가액·부가세)이 들어가지 않으므로
         수단마다 묶음을 두고 그 안에 이름–값 줄로 쌓는다(가로 스크롤 없음).

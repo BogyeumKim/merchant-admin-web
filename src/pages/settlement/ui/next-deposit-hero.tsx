@@ -1,0 +1,80 @@
+import { ChevronRight } from 'lucide-react'
+import { Link } from 'react-router'
+
+import type { SettlementCalendar } from '@/entities/settlement'
+import { useT } from '@/shared/i18n'
+import { addDays, todayKey } from '@/shared/lib/date'
+import { formatDayHeading } from '@/shared/lib/format'
+import { tryAcquireNavigation } from '@/shared/lib/navigation-lock'
+import { useLocale } from '@/shared/model/prefs-store'
+import { Amount } from '@/shared/ui/amount'
+import { HeroCard } from '@/shared/ui/hero-card'
+import { MetaLine } from '@/shared/ui/meta-line'
+import { RefreshStatus } from '@/shared/ui/refresh-status'
+import { SampleBadge } from '@/shared/ui/sample-badge'
+import { SkeletonText } from '@/shared/ui/skeleton'
+import { ToolIcon } from '@/shared/ui/tool-icon'
+
+type NextDepositHeroProps = {
+  /** 다음 입금 예정일. 응답 전 `undefined`, 예정 없음 `null`, 못 받음 `'failed'`. */
+  day: SettlementCalendar['days'][number] | null | undefined | 'failed'
+  updatedAt: number
+  refreshing: boolean
+  onRefresh: () => void
+}
+
+/** 정산 탭 대표 카드: 다음에 들어올 돈과 날짜. */
+export function NextDepositHero({ day, updatedAt, refreshing, onRefresh }: NextDepositHeroProps) {
+  const t = useT()
+  const locale = useLocale()
+  const today = todayKey()
+  const failed = day === 'failed'
+  const relative = (date: string) =>
+    date === today ? t('date.today') : date === addDays(today, 1) ? t('settleHome.tomorrow') : null
+
+  return (
+    <HeroCard className="gap-1">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm font-medium">{t('settleHome.next')}</p>
+        <SampleBadge />
+      </div>
+      {day === undefined ? (
+        <>
+          <SkeletonText size="3xl" className="w-3/5 leading-tight" />
+          <SkeletonText className="w-2/5" />
+        </>
+      ) : failed ? (
+        <>
+          <Amount size="hero" unavailable />
+          <p className="text-base">{t('settleHome.nextUnknown')}</p>
+        </>
+      ) : day === null ? (
+        <>
+          <p className="text-3xl leading-tight font-bold tracking-tight">{t('settleHome.none')}</p>
+          <p className="text-base">{t('settleHome.noneBody')}</p>
+        </>
+      ) : (
+        <>
+          <Amount size="hero" value={day.scheduled} />
+          <MetaLine
+            className="text-base font-semibold"
+            items={[relative(day.date), formatDayHeading(day.date, locale)]}
+          />
+        </>
+      )}
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <RefreshStatus updatedAt={updatedAt} refreshing={refreshing} failed={failed} onRefresh={onRefresh} />
+        <Link
+          to="/settlement/history"
+          onClick={(event) => {
+            if (!tryAcquireNavigation()) event.preventDefault()
+          }}
+          className="-my-2.5 inline-flex min-h-11 items-center gap-0.5 rounded-md text-sm font-semibold outline-none"
+        >
+          {t('settleHome.history')}
+          <ToolIcon icon={ChevronRight} size="sm" />
+        </Link>
+      </div>
+    </HeroCard>
+  )
+}

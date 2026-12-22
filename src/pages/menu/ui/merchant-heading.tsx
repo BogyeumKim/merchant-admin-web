@@ -1,4 +1,7 @@
-import { SkeletonText } from '@/shared/ui/skeleton'
+import { Store } from 'lucide-react'
+
+import { IconBadge } from '@/shared/ui/icon-badge'
+import { Skeleton, SkeletonText } from '@/shared/ui/skeleton'
 
 /**
  * 가맹점 한 곳 화면 맨 위의 상호·MID. 가맹점 정보와 정산 계좌·수수료가 같은 모양으로 "어느 가맹점인지"를 보여 준다.
@@ -7,6 +10,9 @@ import { SkeletonText } from '@/shared/ui/skeleton'
 export function MerchantHeading({ merchantId, merchantName }: { merchantId: string; merchantName?: string }) {
   return (
     <div className="flex flex-col gap-1">
+      <div className="mb-3">
+        <IconBadge icon={Store} tone="violet" size="lg" />
+      </div>
       <h2 className="text-2xl font-bold break-words">{merchantName ?? merchantId}</h2>
       <p className="text-sm text-muted-foreground tabular-nums">{merchantId}</p>
     </div>
@@ -17,6 +23,7 @@ export function MerchantHeading({ merchantId, merchantName }: { merchantId: stri
 export function MerchantHeadingSkeleton() {
   return (
     <div aria-hidden className="flex flex-col gap-1">
+      <Skeleton className="mb-3 size-12" />
       <SkeletonText size="2xl" className="w-3/5" />
       <SkeletonText size="sm" className="w-1/3" />
     </div>
