@@ -614,7 +614,6 @@ export const en = {
   'settle.detail.account': 'Deposit account',
   'settle.detail.heldBody': 'Deposits resume once the reason for the hold is resolved.',
 
-  'settle.pre.applyHint': 'You can apply for an advance payout on the app’s home screen.',
   'settle.pre.status.requested': 'Requested',
   'settle.pre.status.paid': 'Paid out',
   'settle.pre.status.repaying': 'Repaying',

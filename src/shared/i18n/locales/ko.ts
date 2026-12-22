@@ -603,7 +603,6 @@ export const ko: Messages = {
   'settle.detail.account': '입금 계좌',
   'settle.detail.heldBody': '보류 사유가 해결되면 입금이 다시 진행돼요.',
 
-  'settle.pre.applyHint': '선지급 신청은 앱 홈에서 할 수 있어요.',
   'settle.pre.status.requested': '신청됨',
   'settle.pre.status.paid': '지급 완료',
   'settle.pre.status.repaying': '상환 중',

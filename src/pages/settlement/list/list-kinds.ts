@@ -42,8 +42,6 @@ export const SETTLEMENT_LIST_KINDS = {
     empty: 'settle.pre.empty',
     emptySubject: 'settle.pre.emptySubject',
     emptyIcon: HandCoins,
-    // 신청은 앱 홈의 신청 카드가 맡는다(여기에는 신청 버튼을 두지 않는다).
-    notice: 'settle.pre.applyHint',
     inset: 'none',
     // 선지급은 건이 드물어 7일로는 대개 비어 보인다(사용자 결정 2026-11-30: 기본 최근 3개월).
     defaultPeriod: 'threeMonths',
