@@ -115,7 +115,8 @@ export function fetchPaymentRequest(
 
 /** 폼 기본 검증 기준. 실제 허용 여부는 결제 서버가 판단한다(docs/pending-decisions.md 12번 "서버 검증 기준"). */
 export const PAYMENT_REQUEST_LIMITS = {
-  minAmount: 1_000,
+  /** 10원(사용자 결정 2026-12-22, 서버와 같은 값). */
+  minAmount: 10,
   /** 9,999,999,999원(99억, 사용자 결정 2026-12-13). 서버는 long으로 받고, JS Number 안전 범위 안이라 BigInt가 필요 없다. */
   maxAmount: 9_999_999_999,
   productNameMax: 40,
