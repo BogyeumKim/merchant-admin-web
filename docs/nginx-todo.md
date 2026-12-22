@@ -14,6 +14,7 @@
   - `/web/assets/*`(파일명에 해시): `Cache-Control: public, max-age=31536000, immutable`
   - 해시 없는 파일(`/web/open-source-licenses.json`, `/web/favicon.svg`): `Cache-Control: no-cache`
 - [ ] **SPA fallback**: `/web/**` 중 없는 경로는 `dist/index.html`. `/web/assets/**`·`/api/**`에는 걸지 않는다(없는 자산은 404).
+- [ ] **접근 로그에서 검색어 제외**(`/api/` 요청): 거래·가맹점 검색어와 범위 ID가 GET 쿼리로 가므로, 기본 로그 형식(`$request`)이면 로그에 그대로 남는다. `log_format`에서 `$request`·`$request_uri` 대신 쿼리가 없는 `$uri`를 쓴다(예: `"$request_method $uri $server_protocol" $status`). `$http_referer`도 빼거나 쿼리 없이 남긴다. 오류 로그(`error_log`)에는 형식을 바꿀 수 없어 요청 줄이 남을 수 있으니 보관 기간과 열람 권한을 제한한다.
 - [ ] **헤더 상속 주의**: nginx는 하위 `location`에 `add_header`가 하나라도 있으면 위 블록의 `add_header`를 물려받지 않는다. 보안 헤더 묶음을 파일 하나로 두고 `location`마다 `include`한다.
 - [ ] **배포**(사용자 결정 2026-12-20, 이전 자산 7일 보관은 취소): 새 `dist`로 덮어쓰기만 한다(지난 자산을 남기거나 정리하는 단계 없음). 배포 직후 열려 있던 앱 WebView가 옛 해시 파일을 요청하면 404가 나고, 웹은 그 실패를 보고 바로 "새 버전이 나왔어요 [다시 불러오기]"를 보인다. 그래서 `/web/assets/**`의 없는 파일은 반드시 404여야 한다(`index.html`로 대신 돌려주면 웹이 실패를 알아채지 못한다).
 
@@ -25,3 +26,5 @@ curl -sI https://<운영 도메인>/web/assets/<빌드된 파일 하나>.js | gr
 curl -sI https://<운영 도메인>/web/assets/없는파일.js | head -1   # 404여야 한다
 curl -sI https://<운영 도메인>/web/transactions/history | head -1 # 200(index.html)
 ```
+
+접근 로그는 웹에서 볼 수 없다. nginx 담당이 앱에서 거래를 한 번 검색한 뒤, 접근 로그의 `/api/transactions` 줄에 `?` 뒤 내용이 없는지 확인한다.
