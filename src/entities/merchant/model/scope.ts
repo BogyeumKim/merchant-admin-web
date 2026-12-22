@@ -36,13 +36,22 @@ export type AccountScope = {
   merchantCount: number
   paymentTypes: readonly PaymentType[]
   features: Record<FeatureKey, FeatureStatus>
-  /** 이 계정이 결제 요청(문자·카카오톡)을 보낼 수 있는지. 서버가 정한다(지금 이 값만 실제 API). 발송 내역 조회와는 상관없다. */
-  paymentRequestAllowed: boolean
-}
+} & AccountPermissions
 
-/** 기능 하나의 화면 상태. `sending`(결제 요청을 보내는 화면·메뉴)이면 계정 권한을 먼저 본다. */
-export const accessStatus = (scope: AccountScope, feature: FeatureKey, sending = false): AccessStatus =>
-  sending && !scope.paymentRequestAllowed ? 'accountNotAllowed' : scope.features[feature]
+/** 계정 권한(가맹점의 기능 상태와 별개). 서버가 정한 값만 쓴다(지금 이 두 값만 실제 API). 계정 종류로 판단하지 않는다. */
+export type AccountPermissions = {
+  /** 결제 요청(문자·카카오톡·키인)과 그 발송 내역. */
+  paymentRequestAllowed: boolean
+  /** 선지급. */
+  prepayAllowed: boolean
+}
+export type AccountPermission = keyof AccountPermissions
+
+/** 메뉴·화면 하나의 상태. 계정 권한을 먼저 보고, 되면 가맹점 기능 상태를 따른다. 조건이 없으면 늘 사용 가능. */
+export function accessStatus(scope: AccountScope, feature?: FeatureKey, permission?: AccountPermission): AccessStatus {
+  if (permission && !scope[permission]) return 'accountNotAllowed'
+  return feature ? scope.features[feature] : 'available'
+}
 
 /** 화면이 받는 범위 모양. */
 export type MerchantScope = {

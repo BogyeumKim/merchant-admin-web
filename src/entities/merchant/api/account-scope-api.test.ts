@@ -47,19 +47,23 @@ describe('fetchAccountScope: 결제 요청 권한은 서버 값', () => {
     expect((await fetchAccountScope()).paymentRequestAllowed).toBe(false)
   })
 
-  it('MID 계정은 me/features로 받고, 값이 없으면(이전 서버) 보낼 수 있다', async () => {
+  it.each([true, false])('MID 계정도 me/features가 보낸 값(%s)을 그대로 쓴다', async (allowed) => {
     signInAs(1)
-    const fetchSpy = serve({ [ME]: () => json({ merchantId: 'TESTMID0001', status: 'active', features: {} }) })
-    expect((await fetchAccountScope()).paymentRequestAllowed).toBe(true)
+    const body = { merchantId: 'TESTMID0001', status: 'active', features: {} }
+    const fetchSpy = serve({ [ME]: () => json({ ...body, paymentRequestAllowed: allowed, prepayAllowed: allowed }) })
+    expect(await fetchAccountScope()).toMatchObject({ paymentRequestAllowed: allowed, prepayAllowed: allowed })
     expect(fetchSpy).toHaveBeenCalledTimes(1)
   })
 
-  it('me/features가 false를 보내면 MID 계정도 보낼 수 없다', async () => {
-    signInAs(1)
-    serve({
-      [ME]: () => json({ merchantId: 'TESTMID0001', status: 'active', features: {}, paymentRequestAllowed: false }),
-    })
-    expect((await fetchAccountScope()).paymentRequestAllowed).toBe(false)
+  it.each([
+    [{ paymentRequestAllowed: false, prepayAllowed: true }, true],
+    [{ paymentRequestAllowed: true, prepayAllowed: false }, false],
+    // 빠지면 쓸 수 없는 쪽으로 본다(결제 요청 권한으로 대신하지 않는다).
+    [{ paymentRequestAllowed: true }, false],
+  ])('선지급 권한: %o → %s', async (body, expected) => {
+    signInAs(2)
+    serve({ [SUMMARY]: () => summary(body) })
+    expect((await fetchAccountScope()).prepayAllowed).toBe(expected)
   })
 
   it('서버가 실패하면 더미 값으로 넘어가지 않고 실패한다', async () => {
@@ -70,11 +74,11 @@ describe('fetchAccountScope: 결제 요청 권한은 서버 값', () => {
 })
 
 describe('accessStatus', () => {
-  it('보낼 수 없는 계정은 보내기만 막히고 발송 내역은 기능 상태를 따른다', async () => {
+  it('계정 권한이 없으면 막히고, 권한과 무관한 화면은 기능 상태를 따른다', async () => {
     signInAs(2)
     serve({ [SUMMARY]: () => summary({ paymentRequestAllowed: false }) })
     const scope = await fetchAccountScope()
-    expect(accessStatus(scope, 'smsRequest', true)).toBe('accountNotAllowed')
+    expect(accessStatus(scope, 'smsRequest', 'paymentRequestAllowed')).toBe('accountNotAllowed')
     expect(accessStatus(scope, 'smsRequest')).toBe(scope.features.smsRequest)
   })
 })

@@ -2,15 +2,16 @@ import { ApiError } from '@/shared/api'
 import { isItemId } from '@/shared/lib/item-id'
 
 import type { MyFeatures } from '../model/feature-status'
+import type { AccountPermissions } from '../model/scope'
 
 import { fetchMerchants, MERCHANT_LIST_MAX_SIZE } from './merchant-list-api'
 
 /**
  * 가맹점 한 곳의 상세(전체메뉴 > 가맹점 정보). 상호·MID·상태·결제 유형·결제 서비스 상태만 받는다.
  * 사업자번호·연락처·계좌 원문은 화면에 두지 않으므로 받지도 않는다. 정산 정보(주기·계좌 마스킹)는 서버 계약 뒤에 더한다.
- * 모양은 MID 계정용 `me/features` 응답과 같다(가맹점 하나의 기능 상태).
+ * 모양은 MID 계정용 `me/features` 응답에서 계정 권한을 뺀 것이다(가맹점 하나의 기능 상태).
  */
-export type MerchantDetail = MyFeatures
+export type MerchantDetail = Omit<MyFeatures, keyof AccountPermissions>
 
 /**
  * 서버에 가맹점 상세 API가 없어(서버 결정: 새 화면 API는 디자인 결정 뒤) 가맹점 검색 결과의 같은 필드로 상세를 만든다.

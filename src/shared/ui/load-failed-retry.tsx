@@ -8,6 +8,8 @@ type LoadFailedRetryProps = {
   /** 다시 불러오는 중(`isFetching`). 버튼 안에 도는 표시를 두고 연타를 무시한다. */
   retrying: boolean
   onRetry: () => void
+  /** 무엇을 못 불러왔는지 따로 알려야 할 때. 기본은 "불러오지 못했어요". */
+  message?: string
   className?: string
 }
 
@@ -18,12 +20,12 @@ type LoadFailedRetryProps = {
  * 목록·요약 화면은 지금처럼 `RefreshStatus`를 쓴다. 상세마다 따로 만들지 않고 이 부품 하나를 쓴다.
  * 큰 글씨에서 한 줄에 안 들어가면 버튼이 다음 줄로 내려간다.
  */
-export function LoadFailedRetry({ retrying, onRetry, className }: LoadFailedRetryProps) {
+export function LoadFailedRetry({ retrying, onRetry, message, className }: LoadFailedRetryProps) {
   const t = useT()
   return (
     <div className={cn('flex flex-wrap items-center justify-between gap-x-4 gap-y-2', className)}>
       <p role="alert" className="text-sm text-muted-foreground">
-        {t('refresh.failed')}
+        {message ?? t('refresh.failed')}
       </p>
       <Button
         variant="tonal"

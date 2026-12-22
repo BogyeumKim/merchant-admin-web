@@ -6,8 +6,10 @@ import { useT } from '@/shared/i18n'
 import { Card, CardGrid, Section, SectionColumn } from '@/shared/ui/card'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { RowList } from '@/shared/ui/list-row'
+import { LoadFailedRetry } from '@/shared/ui/load-failed-retry'
+import { SkeletonInline } from '@/shared/ui/skeleton'
 
-import { blockedReason, resolveSections, type ResolvedMenuItem } from '../model/availability'
+import { blockedReason, needsPermission, resolveSections, type ResolvedMenuItem } from '../model/availability'
 import {
   MENU_CATALOG,
   menuItemPath,
@@ -37,25 +39,26 @@ const LAYOUT_CONTAINER: Record<TabMenuLayout, ComponentType<ComponentProps<'div'
 
 /**
  * 탭 루트의 메뉴 목록. 묶음 하나 = 카드 하나. 정의는 `MENU_CATALOG`, 모양은 기능 상태로만 정한다
- * (사용: 화면 이동 / 막힘: 배지 + 이유 시트). 아무 항목도 숨기지 않고, 계정 종류를 보지 않는다.
+ * (사용: 화면 이동 / 막힘: 배지 + 이유 시트). 계정이 쓸 수 없는 항목만 빼고(서버 값, `resolveSections`), 계정 종류를 보지 않는다.
  * 검색어가 있으면 같은 행을 카탈로그 순서 그대로 한 카드에 모은다(막힌 항목도 같은 배지로 나온다).
  */
 export function TabMenuList({ tab, query = '', onAction }: TabMenuListProps) {
   const t = useT()
-  const { data: scope, isPending } = useAccountScopeData()
+  const { data: scope, isPending, isFetching, refetch } = useAccountScopeData()
   const Container = LAYOUT_CONTAINER[MENU_CATALOG[tab].layout]
   const needle = normalizeMenuQuery(query)
 
   // 기능 상태가 오기 전에는 같은 배치의 스켈레톤을 둔다(모든 탭 같은 규칙). 행 보조 줄은 기능 상태로 정해진다(없음 · 키워드 ·
   // 막힘 배지 · 배지 + 이유 문장)라 응답 전에 실제 행을 그리면 막힌 행이 응답과 함께 자라며 아래 행·묶음을 밀어 냈다
   // (Android 실기기 0.7초에 6px, 이유 문장이 붙는 행은 더). 응답 전 높이를 미리 맞출 방법이 없으므로 스켈레톤을 통째로 바꾼다.
-  // 기능 상태를 못 받았으면(오류) 기다리지 않고 카탈로그 그대로(배지 없이) 그린다. 실패 줄("불러오지 못했어요 ↻")도 두지 않는다:
-  // 메뉴 목록은 정적 카탈로그라 보여 줄 값 자리가 없고, 줄을 끼우면 목록이 통째로 아래로 밀렸다(1.0배 40px).
+  // 기능 상태를 못 받았으면(오류) 기다리지 않고 카탈로그 그대로(배지 없이) 그린다. 목록 위에 실패 줄을 끼우지 않는다(목록이 통째로 밀렸다).
+  // 계정 권한을 몰라 뺀 항목이 있는 탭만 맨 아래에 "일부 메뉴를 불러오지 못했어요"를 둔다: 없는 메뉴로 오해하지 않고 다시 부를 수 있게.
   // 막혔는지 모른 채 연 화면은 `MenuItemGate`/`FeatureGate`가 다시 판단하고 거기서 실패 알림·다시 불러오기(↻)를 한다.
   if (isPending)
     return <MenuListSkeleton tab={tab} layout={MENU_CATALOG[tab].layout} sections={MENU_CATALOG[tab].sections} />
 
   const sections = resolveSections(MENU_CATALOG[tab].sections, scope)
+  const missing = !scope && MENU_CATALOG[tab].sections.some(({ items }) => items.some(needsPermission))
   const matches =
     needle === '' ? [] : sections.flatMap(({ items }) => items).filter(({ item }) => menuItemMatches(item, needle, t))
 
@@ -85,6 +88,11 @@ export function TabMenuList({ tab, query = '', onAction }: TabMenuListProps) {
             title={t('menuSearch.empty', { query: query.trim() })}
             description={t('menuSearch.emptyHint')}
           />
+        </Card>
+      )}
+      {missing && (
+        <Card>
+          <LoadFailedRetry message={t('menu.partialFailed')} retrying={isFetching} onRetry={() => void refetch()} />
         </Card>
       )}
     </Container>
@@ -125,6 +133,7 @@ function MenuRows({
 
 /**
  * 메뉴 목록 첫 로딩: 실제 목록과 같은 컨테이너·묶음 제목·행(카탈로그)에 글자만 자리표시로 칠한 행(`MenuRowPlaceholder`)을 둔다.
+ * 계정 권한에 따라 통째로 빠질 수 있는 묶음은 제목도 자리표시다(읽혔다가 사라지지 않게).
  */
 function MenuListSkeleton({
   tab,
@@ -144,7 +153,17 @@ function MenuListSkeleton({
       </p>
       {sections.map((section) => (
         <div key={section.id} aria-hidden className="contents">
-          <Section title={section.titleKey && t(section.titleKey)} padding="list">
+          <Section
+            title={
+              section.titleKey &&
+              (section.items.every(needsPermission) ? (
+                <SkeletonInline>{t(section.titleKey)}</SkeletonInline>
+              ) : (
+                t(section.titleKey)
+              ))
+            }
+            padding="list"
+          >
             <RowList>
               {section.items.map((item) => (
                 <li key={item.id}>

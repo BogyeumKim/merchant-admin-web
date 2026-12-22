@@ -1,37 +1,35 @@
-import { accessStatus, type AccessStatus, type AccountScope } from '@/entities/merchant'
+import { accessStatus, type AccountScope, type FeatureStatus } from '@/entities/merchant'
 
 import type { MenuItem, MenuSection } from './catalog'
 
-/**
- * 메뉴 항목의 표시 상태(배지·이유 시트). 표시 전용이고 권한은 서버가 정한다(`useFeatureGate` 주석).
- * 기능 조건이 없는 항목(거래내역·실패 내역, 액션 등)은 늘 사용 가능.
- */
-function menuItemStatus(item: MenuItem, scope: AccountScope): AccessStatus {
-  if (item.kind !== 'page' || !item.requires) return 'available'
-  return accessStatus(scope, item.requires, item.sendsPaymentRequest)
-}
-
-export type ResolvedMenuItem = { item: MenuItem; status: AccessStatus }
+export type ResolvedMenuItem = { item: MenuItem; status: FeatureStatus }
 export type ResolvedMenuSection = { section: MenuSection; items: ResolvedMenuItem[] }
 
 /**
- * 목록에 그릴 묶음과 항목. 카탈로그 순서를 그대로 지키고 아무것도 빼지 않는다
- * (쓸 수 없는 항목을 숨기거나 아래로 보내지 않는다. 그래서 묶음이 비어 사라지는 일도 없다).
- * 기능 상태를 못 받았으면(`undefined`) 배지 없이 그린다: 막힘 판단은 화면 안 `FeatureGate`가 다시 한다.
+ * 목록에 그릴 묶음과 항목(표시 전용이고 권한은 서버가 정한다, `useFeatureGate` 주석). 카탈로그 순서를 그대로 지킨다.
+ * - 가맹점 기능이 꺼진 항목(미사용·이용 정지·이용 불가)은 빼지 않는다: 배지와 이유로 보여 준다.
+ * - 계정이 쓸 수 없는 항목(`permission`)만 뺀다. 남는 항목이 없는 묶음은 제목도 뺀다.
+ * 상태를 못 받았으면(`undefined`) 배지 없이 그리되 `permission` 항목은 뺀다: 보였다가 응답 뒤 사라지지 않게.
  */
 export function resolveSections(
   sections: readonly MenuSection[],
   scope: AccountScope | undefined,
 ): ResolvedMenuSection[] {
-  return sections.map((section) => ({
-    section,
-    items: section.items.map((item) => ({
-      item,
-      status: scope ? menuItemStatus(item, scope) : 'available',
-    })),
-  }))
+  return sections
+    .map((section) => ({ section, items: section.items.flatMap((item) => resolveItem(item, scope)) }))
+    .filter(({ items }) => items.length > 0)
 }
 
+function resolveItem(item: MenuItem, scope: AccountScope | undefined): ResolvedMenuItem[] {
+  if (item.kind !== 'page') return [{ item, status: 'available' }]
+  if (!scope) return item.permission ? [] : [{ item, status: 'available' }]
+  const status = accessStatus(scope, item.requires, item.permission)
+  return status === 'accountNotAllowed' ? [] : [{ item, status }]
+}
+
+/** 계정 권한을 알아야 그릴 수 있는 항목. */
+export const needsPermission = (item: MenuItem) => item.kind === 'page' && item.permission !== undefined
+
 /** 막힌 이유(배지·이유 시트). 쓸 수 있으면 `null`. */
-export type BlockedReason = Exclude<AccessStatus, 'available'>
-export const blockedReason = (status: AccessStatus): BlockedReason | null => (status === 'available' ? null : status)
+export type BlockedReason = Exclude<FeatureStatus, 'available'>
+export const blockedReason = (status: FeatureStatus): BlockedReason | null => (status === 'available' ? null : status)

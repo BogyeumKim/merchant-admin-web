@@ -10,6 +10,7 @@ import {
   type FeatureSummary,
   type MyFeatures,
 } from '../model/feature-status'
+import type { AccountPermissions } from '../model/scope'
 
 /**
  * 모르는 상태 값(서버에 새 상태가 생긴 경우)은 화면 전체를 실패시키지 않고 `unavailable`(흐리게 + 문의 안내)로 받는다.
@@ -25,6 +26,12 @@ export const serverFeaturesSchema = z.object({
   cancelRequest: featureStatusSchema,
 })
 
+/** 계정 권한. 서버는 두 응답 모두에 늘 보낸다(main 81f5520). 빠지거나 틀리면 쓸 수 없는 쪽으로 본다. */
+const permissionsShape = {
+  paymentRequestAllowed: z.boolean().catch(false),
+  prepayAllowed: z.boolean().catch(false),
+}
+
 export const myFeaturesSchema = z.object({
   merchantId: z.string(),
   merchantName: z.string().optional(),
@@ -32,7 +39,7 @@ export const myFeaturesSchema = z.object({
   /** 계약은 1|2|3|4|6. 새 유형이 와도 화면이 깨지지 않게 정수로 받는다(판단은 서버 몫). */
   paymentType: z.number().int().optional(),
   features: serverFeaturesSchema,
-  paymentRequestAllowed: z.boolean().optional(),
+  ...permissionsShape,
 }) satisfies z.ZodType<MyFeatures>
 
 const count = z.number().int().min(0).default(0)
@@ -42,8 +49,7 @@ const countsSchema = z.object({ available: count, unavailable: count, suspended:
 export const featureSummarySchema = z.object({
   totalCount: count,
   activeCount: count,
-  // 서버는 늘 보낸다(main f41dd23). 빠지거나 틀리면 보낼 수 없는 쪽으로 본다.
-  paymentRequestAllowed: z.boolean().catch(false),
+  ...permissionsShape,
   features: z.object({
     smsRequest: countsSchema,
     kakaoRequest: countsSchema,
@@ -99,11 +105,8 @@ export async function fetchAccountFeatureSource(signal?: AbortSignal): Promise<A
   }
 }
 
-/**
- * 이 계정이 결제 요청을 보낼 수 있는지. 서버가 정한 값만 쓴다(계정 종류로 판단하지 않는다).
- * 지금 서버는 MID 계정을 늘 허용해 `me/features`에 이 값을 두지 않는다. 없으면 보낼 수 있고, 나중에 보내면 그 값을 따른다.
- */
-export async function fetchPaymentRequestAllowed(signal?: AbortSignal): Promise<boolean> {
-  const source = await fetchAccountFeatureSource(signal)
-  return source.data.paymentRequestAllowed ?? true
+/** 계정 권한(결제 요청·선지급). 서버가 정한 값만 쓴다(계정 종류로 판단하지 않는다). */
+export async function fetchAccountPermissions(signal?: AbortSignal): Promise<AccountPermissions> {
+  const { data } = await fetchAccountFeatureSource(signal)
+  return { paymentRequestAllowed: data.paymentRequestAllowed, prepayAllowed: data.prepayAllowed }
 }

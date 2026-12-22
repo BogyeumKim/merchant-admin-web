@@ -1,7 +1,7 @@
 import { lazy, Suspense, type ComponentType } from 'react'
 import { Navigate, useLocation, useOutlet, useParams } from 'react-router'
 
-import { MENU_CATALOG, MenuPlaceholderPage, resolveNavPath } from '@/entities/menu'
+import { MENU_CATALOG, MenuItemGate, MenuPlaceholderPage, resolveNavPath } from '@/entities/menu'
 import { ListDetailLayout } from '@/shared/ui/list-detail'
 
 import { PayoutHoldsPage } from './payout-holds-page'
@@ -43,8 +43,17 @@ function canonicalMenuId(menuId: string): string | undefined {
   return resolveNavPath(`/settlement/${menuId}`, 'settlement', MENU_CATALOG)?.split('/')[2]
 }
 
-/** `/settlement/:menuId`(자식 `:itemId`). */
+/** `/settlement/:menuId`(자식 `:itemId`). 카탈로그 조건(선지급은 계정 권한)으로 한 번 감싼다(상세 포함). */
 export function SettlementDetailPage() {
+  const { menuId } = useParams()
+  return (
+    <MenuItemGate tab="settlement" menuId={menuId}>
+      <MenuScreen />
+    </MenuItemGate>
+  )
+}
+
+function MenuScreen() {
   const { menuId, itemId } = useParams()
   const location = useLocation()
   const item = useOutlet()

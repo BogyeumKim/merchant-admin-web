@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Ban, CirclePause, Lock, type LucideIcon } from 'lucide-react'
 
-import { useFeatureGate, type AccessStatus, type FeatureKey } from '@/entities/merchant'
+import { useFeatureGate, type AccountPermission, type FeatureKey, type FeatureStatus } from '@/entities/merchant'
 import { useT } from '@/shared/i18n'
 import { Card } from '@/shared/ui/card'
 import { EmptyState } from '@/shared/ui/empty-state'
@@ -14,18 +14,19 @@ import { blockedReason, type BlockedReason } from '../model/availability'
 import { findPageMenuItem, tabRootPath, type TabId } from '../model/catalog'
 import { useBlockedText } from '../model/use-blocked-text'
 
+import { AccountNotAllowedNotice } from './account-not-allowed-notice'
+
 const ICON: Record<BlockedReason, LucideIcon> = {
   unavailable: Ban,
   suspended: CirclePause,
   notApplicable: Lock,
-  accountNotAllowed: Lock,
 }
 
 /**
  * 쓸 수 없는 기능 안내(인라인). 막힌 메뉴를 URL로 직접 열었을 때 화면 안에 그린다.
  * 본문은 메뉴 이유 시트와 같은 문구(`useBlockedText`)다.
  */
-export function FeatureUnavailableNotice({ status }: { status: AccessStatus }) {
+export function FeatureUnavailableNotice({ status }: { status: FeatureStatus }) {
   const t = useT()
   const text = useBlockedText()
   const reason = blockedReason(status)
@@ -38,9 +39,9 @@ export function FeatureUnavailableNotice({ status }: { status: AccessStatus }) {
 }
 
 type FeatureGateProps = {
-  feature: FeatureKey
-  /** 결제 요청을 보내는 화면인지(계정 권한도 본다, `useFeatureGate`). */
-  sending?: boolean
+  feature?: FeatureKey
+  /** 계정 권한도 봐야 하면 넘긴다. 쓸 수 없는 계정이면 `AccountNotAllowedNotice`. */
+  permission?: AccountPermission
   /** 사용할 수 있을 때만 그린다(막힌 계정에는 폼·목록이 보이지 않게). */
   children: ReactNode
   /** 로딩·오류·안내를 감쌀 틀(예: `PageContent`, 화면 전체 틀). `children`이 자기 틀을 가질 때 쓴다. */
@@ -53,8 +54,8 @@ type FeatureGateProps = {
  * 기능 상태를 못 받았으면 쓸 수 있는지 모르므로 본문을 열지 않는다. 오류 화면 대신 같은 틀에 "불러오지 못했어요 ↻" 줄과
  * 값 자리 "-"만 두고, ↻로 다시 받으면 그때 판단한다.
  */
-export function FeatureGate({ feature, sending, children, frame = (content) => content }: FeatureGateProps) {
-  const gate = useFeatureGate(feature, sending)
+export function FeatureGate({ feature, permission, children, frame = (content) => content }: FeatureGateProps) {
+  const gate = useFeatureGate(feature, permission)
 
   if (gate.error) {
     return frame(
@@ -71,12 +72,14 @@ export function FeatureGate({ feature, sending, children, frame = (content) => c
     )
   }
   if (gate.status === null) return frame(<ListSkeleton rows={3} />)
+  if (gate.status === 'accountNotAllowed')
+    return frame(permission && <AccountNotAllowedNotice permission={permission} />)
   if (!gate.available) return frame(<FeatureUnavailableNotice status={gate.status} />)
   return <>{children}</>
 }
 
 /**
- * 메뉴 항목(`/<tab>/<menuId>` 또는 그 아래 항목 상세)을 카탈로그의 `requires`로 감싼다.
+ * 메뉴 항목(`/<tab>/<menuId>` 또는 그 아래 항목 상세)을 카탈로그의 `requires`·`permission`으로 감싼다.
  * 막혔으면 그 메뉴 제목의 화면 틀 안에 안내를 그리고, 기능 조건이 없는 메뉴는 그대로 통과한다.
  * 화면 파일마다 게이트를 다는 대신 탭의 화면 선택 함수에서 한 번 감싼다.
  */
@@ -94,11 +97,11 @@ export function MenuItemGate({
 }) {
   const t = useT()
   const item = findPageMenuItem(tab, menuId)
-  if (!item?.requires) return <>{children}</>
+  if (!item?.requires && !item?.permission) return <>{children}</>
   return (
     <FeatureGate
       feature={item.requires}
-      sending={item.sendsPaymentRequest}
+      permission={item.permission}
       frame={(content) => (
         <Page>
           <PageHeader title={t(item.titleKey)} backTo={backTo} />

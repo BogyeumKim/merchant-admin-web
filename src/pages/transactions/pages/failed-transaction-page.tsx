@@ -92,8 +92,8 @@ export function FailedTransactionPage({ id }: { id: string }) {
 function RetryRequestButton({ item }: { item: FailedTransaction }) {
   const t = useT()
   const navigate = useNavigate()
-  const sms = useFeatureGate('smsRequest', true)
-  const kakao = useFeatureGate('kakaoRequest', true)
+  const sms = useFeatureGate('smsRequest', 'paymentRequestAllowed')
+  const kakao = useFeatureGate('kakaoRequest', 'paymentRequestAllowed')
   const channel: PaymentRequestChannel | null = sms.available ? 'sms' : kakao.available ? 'kakao' : null
   if (!channel) return null
 

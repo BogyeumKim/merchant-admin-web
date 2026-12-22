@@ -41,7 +41,7 @@ const LIST_DETAIL: Partial<Record<string, ListDetailScreens>> = {
 }
 
 /**
- * `/transactions/:menuId`(자식 `:itemId`). 카탈로그의 `requires`로 한 번 감싼 뒤(URL로 직접 연 막힌 메뉴 안내, 상세 포함)
+ * `/transactions/:menuId`(자식 `:itemId`). 카탈로그의 `requires`·`permission`으로 한 번 감싼 뒤(URL로 직접 연 막힌 메뉴 안내, 상세 포함)
  * 만든 화면만 menuId로 골라 연결하고, 나머지는 준비 중 화면.
  */
 export function TransactionDetailPage() {

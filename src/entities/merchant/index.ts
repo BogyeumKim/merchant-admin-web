@@ -16,6 +16,7 @@ export { knownPaymentTypes, PAY_TYPE_LABEL_KEY } from './model/payment-type'
 export {
   accessStatus,
   SCOPE_LEVELS,
+  type AccountPermission,
   type AccountScope,
   toScopeFilter,
   type MerchantScope,

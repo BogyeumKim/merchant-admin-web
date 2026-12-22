@@ -8,7 +8,6 @@ const TONE: Record<BlockedReason, BadgeTone> = {
   unavailable: 'neutral',
   suspended: 'warning',
   notApplicable: 'neutral',
-  accountNotAllowed: 'neutral',
 }
 
 /**
@@ -18,7 +17,7 @@ const TONE: Record<BlockedReason, BadgeTone> = {
 export function BlockedBadge({ reason, label }: { reason: BlockedReason; label: string }) {
   return (
     <Badge tone={TONE[reason]}>
-      {(reason === 'notApplicable' || reason === 'accountNotAllowed') && <Lock aria-hidden />}
+      {reason === 'notApplicable' && <Lock aria-hidden />}
       {label}
     </Badge>
   )

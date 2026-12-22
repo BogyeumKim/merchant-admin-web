@@ -189,8 +189,9 @@ export function buildAccountScope(): AccountScope {
     features: Object.fromEntries(
       FEATURE_KEYS.map((key) => [key, combineFeatureStatuses(merchants.map((item) => featureStatus(item, key)))]),
     ) as Record<FeatureKey, FeatureStatus>,
-    // 개발 브라우저에서만 쓰인다(앱 안은 서버 값). 서버처럼 가맹점 계정만 보낼 수 있다.
+    // 개발 브라우저에서만 쓰인다(앱 안은 서버 값). 서버처럼 가맹점 계정만 쓸 수 있다.
     paymentRequestAllowed: DEV_SCENARIO_USER_TYPE[getDevScenario()] === 1,
+    prepayAllowed: DEV_SCENARIO_USER_TYPE[getDevScenario()] === 1,
   }
 }
 

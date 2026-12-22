@@ -18,7 +18,7 @@ export type FeatureKey = (typeof FEATURE_KEYS)[number]
 export const FEATURE_STATUSES = ['available', 'unavailable', 'suspended', 'notApplicable'] as const
 export type FeatureStatus = (typeof FEATURE_STATUSES)[number]
 
-/** 화면이 보는 상태: 가맹점 기능 상태 + 계정 권한으로 막힘(`accountNotAllowed`, 배지 "이용 불가"). 둘은 서버에서 다른 값으로 온다. */
+/** 화면이 보는 상태: 가맹점 기능 상태 + 계정 권한으로 막힘(`accountNotAllowed`: 메뉴를 숨기고, 주소로 열면 안내). 둘은 서버에서 다른 값으로 온다. */
 export type AccessStatus = FeatureStatus | 'accountNotAllowed'
 
 export const MERCHANT_STATUSES = ['active', 'suspended'] as const
@@ -42,8 +42,9 @@ export type MyFeatures = {
   /** 서버는 값이 없으면 필드를 뺀다. */
   paymentType?: PaymentType | undefined
   features: Record<FeatureKey, FeatureStatus>
-  /** 이 계정이 결제 요청을 보낼 수 있는지. 지금 서버는 보내지 않는다(MID는 늘 허용). */
-  paymentRequestAllowed?: boolean | undefined
+  /** 계정 권한(가맹점 기능 상태가 아니다, `AccountPermissions`). */
+  paymentRequestAllowed: boolean
+  prepayAllowed: boolean
 }
 
 /** 기능 하나의 상태별 가맹점 수. 네 값의 합은 최상위 totalCount. */
@@ -53,8 +54,9 @@ export type FeatureStatusCounts = Record<FeatureStatus, number>
 export type FeatureSummary = {
   totalCount: number
   activeCount: number
-  /** 이 계정이 결제 요청을 보낼 수 있는지(가맹점의 기능 상태가 아니라 계정 권한). */
+  /** 계정 권한(가맹점 기능 상태가 아니다, `AccountPermissions`). */
   paymentRequestAllowed: boolean
+  prepayAllowed: boolean
   features: Record<FeatureKey, FeatureStatusCounts>
 }
 
