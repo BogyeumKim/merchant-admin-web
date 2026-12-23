@@ -1,5 +1,5 @@
 import { tz } from '@date-fns/tz'
-import { addDays as addDaysTo, addMonths as addMonthsTo, format, lastDayOfMonth, parseISO } from 'date-fns'
+import { addDays as addDaysTo, addMonths as addMonthsTo, format, parseISO } from 'date-fns'
 
 import { BUSINESS_TIME_ZONE, toDate } from './format'
 
