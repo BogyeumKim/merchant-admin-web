@@ -9,6 +9,7 @@ export const ko: Messages = {
   'sample.badge': '예시 자료',
   'menuTab.merchantCard': '가맹점 정보와 결제 서비스 보기',
   'txHero.title': '이번 달 매출',
+  'txHero.noRecentSales': '최근 7일 매출이 없어요',
   'txHero.todayApproved': '오늘 승인',
   'txHero.todayCanceled': '오늘 취소',
   'txHero.report': '매출 리포트',
@@ -502,6 +503,7 @@ export const ko: Messages = {
   'notification.empty.security': '보안 알림이 없어요',
   'notification.unread': '읽지 않음',
   'notification.markAllRead': '모두 읽음',
+  'notification.settings': '알림 설정',
   'notification.markAllReadFailed': '모두 읽음으로 표시하지 못했어요. 다시 시도해 주세요.',
   'notification.retention': { other: '최근 {count}일 알림만 보여요' },
 

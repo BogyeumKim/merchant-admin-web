@@ -7,7 +7,7 @@ import { useT } from '@/shared/i18n'
 import { addDays, todayKey } from '@/shared/lib/date'
 import { formatWeekday } from '@/shared/lib/format'
 import { tryAcquireNavigation } from '@/shared/lib/navigation-lock'
-import { useLocale } from '@/shared/model/prefs-store'
+import { useHideAmounts, useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
 import { HeroCard } from '@/shared/ui/hero-card'
 import { RefreshStatus } from '@/shared/ui/refresh-status'
@@ -28,6 +28,7 @@ const SalesHeroChart = lazy(() => import('./sales-hero-chart').catch(() => ({ de
  */
 export function SalesHero() {
   const t = useT()
+  const hidden = useHideAmounts()
   const query = useSalesOverviewData()
   const { data } = query
 
@@ -62,7 +63,14 @@ export function SalesHero() {
 
       <div className="flex min-w-0 flex-[1_1_16rem] flex-col gap-2">
         <p className="text-sm font-medium">{t('report.recent.title')}</p>
-        {data ? (
+        {/* 금액 숨김이면 0인지도 알리지 않는다: 막대를 모두 같은 높이로 그리는 차트를 그대로 둔다. */}
+        {data && !hidden && data.weeklySales.every((day) => day.amount === 0) ? (
+          <ChartFrame
+            plot={
+              <p className="flex h-full items-center justify-center text-center text-sm">{t('txHero.noRecentSales')}</p>
+            }
+          />
+        ) : data ? (
           <Suspense fallback={<ChartPlaceholder />}>
             <SalesHeroChart days={data.weeklySales} />
           </Suspense>
@@ -113,16 +121,16 @@ function Stat({ label, value, failed }: { label: string; value: number | undefin
   )
 }
 
-/** 그림이 없을 때도(응답 전·실패) 요일 줄과 바닥선은 남긴다. 줄 높이는 `PlotFrame`의 작은 추이와 같다. */
-function ChartFrame({ readout, plot }: { readout: ReactNode; plot?: ReactNode }) {
+/** 그림이 없을 때도(응답 전·실패·7일 모두 0) 요일 줄과 바닥선은 남긴다. 줄 높이는 `PlotFrame`의 작은 추이와 같다. */
+function ChartFrame({ readout, plot }: { readout?: ReactNode; plot?: ReactNode }) {
   const locale = useLocale()
   const today = todayKey()
   return (
     <div className="flex flex-col gap-3">
       <div className="min-h-6 text-sm">{readout}</div>
-      <div aria-hidden className="flex flex-col gap-2">
+      <div className="flex flex-col gap-2">
         <div className="h-[4.5rem] border-b border-separator">{plot}</div>
-        <div className="grid grid-cols-7 text-center text-xs leading-tight text-muted-foreground">
+        <div aria-hidden className="grid grid-cols-7 text-center text-xs leading-tight text-muted-foreground">
           {Array.from({ length: 7 }, (_, index) => (
             <span key={index}>{formatWeekday(addDays(today, index - 6), locale, 'narrow')}</span>
           ))}

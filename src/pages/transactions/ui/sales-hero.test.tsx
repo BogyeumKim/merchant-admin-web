@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -68,6 +68,15 @@ describe('거래 탭 대표 카드', () => {
     expect(screen.getByText('이번 달 매출')).toBeTruthy()
     expect(screen.getByRole('link', { name: '매출 리포트' })).toBeTruthy()
     expect(screen.queryByText('0원')).toBeNull()
+  })
+
+  it('7일이 모두 0이면 매출이 없다고 알리고, 금액 숨김이면 알리지 않는다', async () => {
+    const zero = { ...SUMMARY, weeklySales: SUMMARY.weeklySales.map((day) => ({ ...day, amount: 0 })) }
+    open(() => Promise.resolve(new Response(JSON.stringify(zero))))
+    expect(await screen.findByText('최근 7일 매출이 없어요')).toBeTruthy()
+    expect(screen.queryByText('불러오지 못함')).toBeNull()
+    act(() => updatePrefs({ hideAmounts: true }))
+    expect(screen.queryByText('최근 7일 매출이 없어요')).toBeNull()
   })
 
   it('금액 숨김이면 증감률도 가리고 막대를 모두 같은 높이로 그린다', async () => {
