@@ -778,7 +778,7 @@ export const en = {
   'paylink.sent.viewHistory': 'View sent requests',
   'paylink.sent.sendAnother': 'Send another',
   'paylink.sent.to': 'Sent to {phone}',
-  'paylink.status.sent': 'Sent',
+  'paylink.status.sent': 'Awaiting payment',
   'paylink.status.paid': 'Paid',
   'paylink.status.expired': 'Expired',
   'paylink.status.canceled': 'Canceled',

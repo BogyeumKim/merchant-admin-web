@@ -414,9 +414,12 @@
   outline-offset: -2px;
   border-radius: var(--radius-lg);
 }
-input:focus-visible,
-textarea:focus-visible {
+input:focus-visible {
   outline: none;
+}
+/* 여러 줄 입력칸은 감싼 상자 없이 자신이 칸이라 링도 자신에 그린다. 원본이 함께 진하게 하는 테두리는 끈다(두 겹으로 보인다). */
+textarea:focus-visible {
+  border-color: transparent;
 }
 /*
  * 코드로 초점만 옮기는 자리(`tabIndex -1`: 시트 제목, 단계 전환 제목)는 누르는 요소가 아니므로 링을 그리지 않는다.
@@ -425,7 +428,7 @@ textarea:focus-visible {
 [tabindex='-1']:focus-visible {
   outline: none;
 }
-:has(> input:focus-visible, > textarea:focus-visible) {
+:has(> input:focus-visible) {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
   --tw-ring-shadow: 0 0 #0000;
