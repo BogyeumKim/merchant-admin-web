@@ -13,6 +13,14 @@
   - `index.html`(딥링크 fallback 응답 포함): `Cache-Control: no-cache`
   - `/web/assets/*`(파일명에 해시): `Cache-Control: public, max-age=31536000, immutable`
   - 해시 없는 파일(`/web/open-source-licenses.json`, `/web/favicon.svg`): `Cache-Control: no-cache`
+- [ ] **압축**(정적 파일만): 기본 nginx는 HTML만 압축해 JS·CSS가 원본 크기로 나간다. 첫 화면이 탭마다 약 1MB인데 gzip이면 약 0.3MB다. `/web/` location에 아래를 넣는다. `/api/` 응답에는 켜지 않는다(인증된 응답 압축은 BREACH 공격 대상).
+  ```nginx
+  gzip on;
+  gzip_vary on;
+  gzip_proxied any;
+  gzip_min_length 1024;
+  gzip_types text/css text/javascript application/javascript application/json image/svg+xml;
+  ```
 - [ ] **SPA fallback**: `/web/**` 중 없는 경로는 `dist/index.html`. `/web/assets/**`·`/api/**`에는 걸지 않는다(없는 자산은 404).
 - [ ] **접근 로그에서 검색어 제외**(`/api/` 요청): 거래·가맹점 검색어와 범위 ID가 GET 쿼리로 가므로, 기본 로그 형식(`$request`)이면 로그에 그대로 남는다. `log_format`에서 `$request`·`$request_uri` 대신 쿼리가 없는 `$uri`를 쓴다(예: `"$request_method $uri $server_protocol" $status`). `$http_referer`도 빼거나 쿼리 없이 남긴다. 오류 로그(`error_log`)에는 형식을 바꿀 수 없어 요청 줄이 남을 수 있으니 보관 기간과 열람 권한을 제한한다.
 - [ ] **헤더 상속 주의**: nginx는 하위 `location`에 `add_header`가 하나라도 있으면 위 블록의 `add_header`를 물려받지 않는다. 보안 헤더 묶음을 파일 하나로 두고 `location`마다 `include`한다.
@@ -23,6 +31,7 @@
 ```bash
 curl -sI https://<운영 도메인>/web/ | grep -iE 'content-security|strict-transport|permissions-policy|x-content-type|referrer-policy|x-frame|cross-origin-opener|cache-control'
 curl -sI https://<운영 도메인>/web/assets/<빌드된 파일 하나>.js | grep -i cache-control
+curl -sI -H 'Accept-Encoding: gzip' https://<운영 도메인>/web/assets/<빌드된 파일 하나>.js | grep -i content-encoding # gzip
 curl -sI https://<운영 도메인>/web/assets/없는파일.js | head -1   # 404여야 한다
 curl -sI https://<운영 도메인>/web/transactions/history | head -1 # 200(index.html)
 ```

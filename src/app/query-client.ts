@@ -31,9 +31,14 @@ export const queryClient = new QueryClient({
       retry: shouldRetry,
       // WebView 포커스 이벤트는 탭 전환과 맞지 않는다. 새로고침은 화면이 명시적으로 한다.
       refetchOnWindowFocus: false,
+      // 끊긴 동안 멈춰 두지 않고(기본 'online') 바로 실패로 알린다: 멈추면 "불러오는 중"이 끝나지 않는다. 다시 연결되면 새로 받는다.
+      networkMode: 'always',
+      refetchOnReconnect: true,
     },
     mutations: {
       retry: false,
+      // 기본값('online')은 끊긴 동안 누른 요청을 들고 있다가 다시 연결되면 보낸다: 결제 요청이 뒤늦게 고객에게 나가면 안 된다.
+      networkMode: 'always',
     },
   },
 })
