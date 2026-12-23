@@ -22,14 +22,14 @@ describe('transactionSearchTerm', () => {
 })
 
 describe('transactionSearchParams', () => {
-  it('조건이 없으면 기간만 값이 있다(상태·범위·유형·검색어는 빠진다)', () => {
+  it('조건이 없으면 기간만 값이 있다(상태·범위·카드사·검색어는 빠진다)', () => {
     expect(transactionSearchParams(BASE)).toEqual({
       from: '2026-12-14',
       to: '2026-12-20',
       status: undefined,
       scopeLevel: undefined,
       scopeId: undefined,
-      payType: undefined,
+      cardIssuer: undefined,
       q: undefined,
     })
   })
@@ -39,20 +39,23 @@ describe('transactionSearchParams', () => {
       ...BASE,
       statuses: ['canceled', 'partiallyCanceled'],
       scope: { level: 'gid', id: 'G1' },
-      payType: 'easyPay',
+      cardIssuer: 'shinhan',
       query: ' 100284 ',
     })
     expect(params).toMatchObject({
       status: 'canceled,partiallyCanceled',
       scopeLevel: 'gid',
       scopeId: 'G1',
-      payType: 'easyPay',
+      cardIssuer: 'shinhan',
       q: '100284',
     })
   })
 
-  it('합계 쿼리에는 정렬·커서가 없다', () => {
-    expect(transactionSearchParams({ ...BASE, sort: 'oldest' })).not.toHaveProperty('sort')
+  it('합계 쿼리에는 정렬·금액이 없고 목록 쿼리에는 금액이 있다', () => {
+    const filters: TransactionFilters = { ...BASE, sort: 'oldest', minAmount: 1000 }
+    expect(transactionSearchParams(filters)).not.toHaveProperty('sort')
+    expect(transactionSearchParams(filters)).not.toHaveProperty('minAmount')
+    expect(transactionListParams(filters, { cursor: null })).toMatchObject({ minAmount: 1000 })
   })
 })
 

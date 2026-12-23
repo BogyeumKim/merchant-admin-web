@@ -38,8 +38,8 @@ type FilterSheetProps = {
 }
 
 /**
- * 조회 조건 시트 하나(SOL "조회 조건 설정"). 순서: 가맹점(고를 수 있을 때만) → 기간 → 상태(여러 개, 탭으로 고르는 목록은 빼고) → 결제수단
- * → 정렬(고를 수 있을 때만) → 금액(받는 목록만, `amountRange`),
+ * 조회 조건 시트 하나(SOL "조회 조건 설정"). 순서: 가맹점(고를 수 있을 때만) → 기간 → 상태(여러 개, 탭으로 고르는 목록은 빼고)
+ * → 금액(받는 목록만, `amountRange`) → 카드사·결제수단 → 정렬(고를 수 있을 때만),
  * 하단 고정 [초기화](회색) [조회](주 버튼). 선택지는 칩이 아니라 같은 너비 상자 격자다(SOL 유형·정렬).
  * 시트 안 선택은 초안이고 [조회]를 눌러야 반영된다(조건이 여럿이라 고르는 즉시 닫지 않는다). 닫으면(X·바깥 탭·Esc·뒤로가기) 초안을 버린다
  * (닫히면 안쪽이 내려가고 다음에 열 때 적용값으로 새로 시작한다). [초기화]는 기본값으로만 되돌리고 시트는 닫지 않는다.
@@ -200,6 +200,16 @@ function FilterBody({ kind, applied, merchantScope, titleRef, onApply }: FilterB
           />
         )}
 
+        {kind.amountRange && (
+          <AmountRange
+            min={draft.min}
+            max={draft.max}
+            invalid={amountInvalid}
+            onMin={(min) => update({ min })}
+            onMax={(max) => update({ max })}
+          />
+        )}
+
         {kind.methods.length > 0 && (
           <OptionSection
             title={t(kind.methodTitle ?? 'txList.section.method')}
@@ -230,16 +240,6 @@ function FilterBody({ kind, applied, merchantScope, titleRef, onApply }: FilterB
               ))}
             </ToggleGroup>
           </section>
-        )}
-
-        {kind.amountRange && (
-          <AmountRange
-            min={draft.min}
-            max={draft.max}
-            invalid={amountInvalid}
-            onMin={(min) => update({ min })}
-            onMax={(max) => update({ max })}
-          />
         )}
       </div>
 

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { scopeParams, type ScopeFilter } from '@/entities/merchant'
+import { cardFields } from '@/entities/transaction'
 import {
   ApiError,
   apiJson,
@@ -69,6 +70,13 @@ const settlementItemSchema = z.object({
   salesTo: dateKeySchema,
   amount: won,
   status: z.enum(SETTLEMENT_STATUSES),
+  /** 매출 합계 */
+  grossSales: won,
+  /** 취소 금액(양수) */
+  cancelAmount: won,
+  /** PG 수수료(부가세 제외). 취소만 있는 날은 돌려받아 음수다. */
+  fee: won,
+  feeVat: won,
 })
 export type SettlementItem = z.infer<typeof settlementItemSchema>
 
@@ -108,13 +116,6 @@ const breakdownSchema = z.object({ amount: won, count })
 
 /** 입금액 = 매출 − 취소 − 수수료 − 수수료 부가세 − 선지급 금액 − 선지급 이용료 − 기타 차감 */
 const settlementDetailSchema = settlementItemSchema.extend({
-  /** 매출 합계(결제 완료 금액) */
-  grossSales: won,
-  /** 취소 금액(양수) */
-  cancelAmount: won,
-  /** PG 수수료(부가세 제외). 취소만 있는 날은 돌려받아 음수다. */
-  fee: won,
-  feeVat: won,
   /** 먼저 받아 이번 입금에서 빠진 선지급 금액과 그 이용료. 없으면 0. */
   prepaidAmount: won.default(0),
   prepaidFee: won.default(0),
@@ -141,6 +142,7 @@ const settlementTransactionSchema = z.object({
   amount: won,
   /** 수수료를 뺀 입금액 */
   depositAmount: won,
+  ...cardFields,
 })
 export type SettlementTransaction = z.infer<typeof settlementTransactionSchema>
 

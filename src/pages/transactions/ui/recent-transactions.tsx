@@ -48,7 +48,7 @@ export function RecentTransactions() {
         </Link>
       </div>
       {items === undefined && !query.isError ? (
-        <ListSkeleton rows={ROWS} />
+        <ListSkeleton rows={ROWS} icon={false} />
       ) : items === undefined ? (
         <>
           <ValueUnavailableRows rows={ROWS} />
@@ -72,7 +72,7 @@ export function RecentTransactions() {
         </Card>
       ) : (
         <Card padding="list">
-          <RowList inset="icon">
+          <RowList inset="none">
             {items.map((tx) => (
               <li key={tx.transactionId}>
                 <TransactionRow tx={tx} showMerchant={scope?.selectable ?? false} showDate />

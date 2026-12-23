@@ -13,10 +13,10 @@ import {
   type SortOrder,
 } from '@/shared/api'
 
-import { PAY_TYPES, type PayType } from '../model/codes'
+import { PAY_TYPES, type CardIssuer } from '../model/codes'
 import { transactionSearchTerm } from '../model/transaction-query'
 
-import { cardLast4Schema } from './transaction-api'
+import { cardFields } from './transaction-api'
 
 /** 승인되지 않은 결제 시도 한 건(서버 `/api/transactions/failed/**`). 서버는 값이 없는 항목을 빼고 보낸다. */
 const failedTransactionSchema = z.object({
@@ -26,9 +26,8 @@ const failedTransactionSchema = z.object({
   attemptedAt: z.string(),
   payType: z.enum(PAY_TYPES).optional().catch(undefined),
   amount: z.number().int(),
-  productName: z.string().optional(),
   installmentMonths: z.number().int().min(0).optional(),
-  maskedCardNo: cardLast4Schema,
+  ...cardFields,
   /** 결제사가 준 결과 문구 그대로. 사유를 묶는 표가 없어 웹이 바꿔 쓰지 않는다. */
   reasonMessage: z.string().optional(),
   /** 카드사·결제사에 문의할 때 쓰는 원래 응답 코드 */
@@ -40,18 +39,23 @@ export type FailedTransactionFilters = {
   from: string
   to: string
   scope?: ScopeFilter
-  payType?: PayType
+  cardIssuer?: CardIssuer
+  /** 결제하려던 금액 범위(원, 양 끝 포함) */
+  minAmount?: number
+  maxAmount?: number
   /** 시각 정렬. 없으면 최신순. */
   sort?: SortOrder
   /** 검색칸 글자(거래내역과 같은 규칙). 화면 메모리에만 있고 주소·로그에 남기지 않는다. */
   query?: string
 }
 
-const failedParams = ({ from, to, scope, payType, query }: FailedTransactionFilters) => ({
+const failedParams = ({ from, to, scope, cardIssuer, minAmount, maxAmount, query }: FailedTransactionFilters) => ({
   from,
   to,
   ...scopeParams(scope),
-  payType,
+  cardIssuer,
+  minAmount,
+  maxAmount,
   q: transactionSearchTerm(query),
 })
 
