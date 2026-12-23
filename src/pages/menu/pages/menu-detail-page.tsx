@@ -4,7 +4,6 @@ import { useParams } from 'react-router'
 import { MenuPlaceholderPage } from '@/entities/menu'
 
 import { AppInfoPage } from './app-info-page'
-import { DocumentsPage } from './documents-page'
 import { FaqPage } from './faq-page'
 import { InterestFreePage } from './interest-free-page'
 import { MerchantInfoPage } from './merchant-info-page'
@@ -21,7 +20,6 @@ import { TermsPage } from './terms-page'
 const PAGES = new Map<string, ReactNode>([
   ['merchant-info', <MerchantInfoPage />],
   ['settlement-account', <SettlementAccountPage />],
-  ['documents', <DocumentsPage />],
   ['notifications', <NotificationsPage />],
   ['notices', <NoticesPage />],
   ['interest-free', <InterestFreePage />],

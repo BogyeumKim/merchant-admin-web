@@ -9,7 +9,6 @@ import {
   monthKeyOf,
   monthRange,
   periodRange,
-  recentMonthKeys,
   toDateKey,
   todayKey,
 } from './date'
@@ -177,13 +176,6 @@ describe('달력용 Date ↔ 키', () => {
 describe('달 키', () => {
   it('monthKeyOf', () => {
     expect(monthKeyOf('2026-12-07')).toBe('2026-12')
-  })
-
-  it('recentMonthKeys: 이번 달부터 거슬러, 연을 넘는다', () => {
-    expect(recentMonthKeys(3, '2026-01-31')).toEqual(['2026-01', '2025-12', '2025-11'])
-    const thirteen = recentMonthKeys(13, '2026-12-07')
-    expect(thirteen).toHaveLength(13)
-    expect(thirteen.at(-1)).toBe('2025-12')
   })
 
   it('monthRange: 1일~말일, 진행 중인 달은 오늘까지', () => {

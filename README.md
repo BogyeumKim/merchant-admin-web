@@ -152,10 +152,9 @@ WebView에서 여는 주소(개발): iOS 시뮬레이터 `http://localhost:5173/
 - 옛 메뉴 주소(`/settlement/calendar`, `/settlement/calendar/<id>`)를 브라우저 기록으로 다시 열면 `resolveNavPath`의 별칭으로 지금 주소에 replace한다(항목 id·쿼리 유지).
 - 입금 리포트(`/settlement/deposit-report`)는 월별 입금 추이 차트다(2026-12-06): [범위] → [6개월 | 12개월](화면 상태) → 합계 카드(지난 N개월 합계·월 평균·지난달 증감) → 월별 입금 막대(가장 큰 달만 강조, 요약 문장 "지난 6개월 중 11월 입금이 가장 많았어요", 표 보기). 끝난 달(지난달까지)만 담는다. `GET /api/deposits/monthly`→ `{ months: [{ month, depositAmount, depositCount }] }`(합계·평균·증감은 웹이 계산).
 - 부가세 신고 자료(`/settlement/vat-report`)는 사업자 단위라 여러 곳 계정은 가맹점(mid) 하나를 고르기 전까지 "가맹점을 골라 주세요" 안내와 고르기 알약(`ScopePicker merchantOnly`)만 보인다. 1곳 계정은 바로 보인다.
-- 전체메뉴: 가맹점(가맹점 정보, 정산 계좌·수수료, 서류 발급) / 고객지원(알림, 공지사항, 무이자 할부, 자주 묻는 질문, 약관, 카카오톡 상담) / 계정(설정, 앱 정보, 로그아웃).
+- 전체메뉴: 가맹점(가맹점 정보, 정산 계좌·수수료) / 고객지원(알림, 공지사항, 무이자 할부, 자주 묻는 질문, 약관, 카카오톡 상담) / 계정(설정, 앱 정보, 로그아웃).
   - 알림(`/menu/notifications`): 앱 홈 종 아이콘이 `nav.open`(또는 전체메뉴 탭 첫 주소)으로 연다. 토스 알림 패턴: 큰 제목 "알림 ∨"을 누르면 팝오버로 분류(전체·결제·정산·공지·보안)를 고르고(화면 상태, URL에 두지 않음) 최신순 평평한 목록에 "결제 · 51분 전"(하루 지나면 "12월 4일", 한국 시간) + 제목 + 본문. 안 읽은 줄은 연빨강 면 + 점 + 스크린리더 "읽지 않음", 누르면 읽음 처리. 공지 알림은 이 탭의 공지 상세로, 결제 알림은 `/transactions/history/<id>`, 정산 알림은 `/settlement/history/<id>`로 `nav.openTab`(`entities/menu`의 `openInTab`)을 보내 앱이 그 탭에서 연다. 제목 줄 오른쪽 "모두 읽음"(고른 분류만, 안 읽은 게 없으면 숨김). 머리 오른쪽 톱니("알림 설정")는 `nav.openNative { screen: 'settings' }`로 앱 설정을 연다. 서버 계약(`GET /api/notifications?category=&cursor=&size=` → `{ items, nextCursor?, hasNext }`, `GET /api/notifications/unread-count`, `POST /api/notifications/{id}/read`, `POST /api/notifications/read-all { category?, upToId }`, 보관 90일, 400 `NOTIFICATION_NOT_FOUND`)에 맞춘 더미(`entities/notification`)를 쓴다. `createdAt`은 오프셋 없는 한국 시각이라 `shared/lib/format`의 `toDate`가 +09:00으로 읽는다.
   - 정산 계좌·수수료(`/menu/settlement-account`)는 보기 전용이고 변경은 고객센터 안내만 둔다. 가맹점마다 달라 가맹점 정보와 같은 틀(`pages/menu/ui/merchant-scoped-page.tsx`: 1곳이면 바로, 여러 곳이면 목록 → `/:mid`)을 쓴다. `GET /api/merchants/{mid}/settlement-info`가 은행 코드와 계좌 끝 4자리만 주고, 계좌·주기·수수료는 없을 수 있다(없으면 고객센터 안내).
-  - 서류 발급(`/menu/documents`, `/menu/documents/<sales-slip|settlement-statement|transaction-confirmation>`): 종류·달·가맹점을 고르면 "발급 완료" 미리보기와 최근 발급 목록에 남는다(더미, 파일 없음). WebView는 내려받을 수 없어 저장·공유 버튼은 두지 않는다(엑셀 내보내기와 같은 결정).
   - 앱 정보(`/menu/app-info`): 웹 버전과 오픈소스 라이선스(`/menu/app-info/licenses`: 빌드 때 `rollup-plugin-license`가 번들에 실제로 들어간 패키지(+ `index.css`가 `@import`한 CSS 패키지)만 모아 `dist/open-source-licenses.json`으로 쓰고(이메일·주소는 지움, `vite-plugins/open-source-licenses.ts`) 화면이 같은 출처에서 받는다. 개발 서버는 마지막 `npm run build` 결과를, 없으면 빈 목록을 준다). 앱 버전·알림 설정은 앱 네이티브 설정에 있다.
 
 ## 바텀시트
@@ -183,7 +182,7 @@ WebView에서 여는 주소(개발): iOS 시뮬레이터 `http://localhost:5173/
   - 묶음 안 이동은 `history.state.usr.split = { key, depth }`(라우터가 만든 키, 경로 없음)로 표시한다. `RootLayout`은 화면 키(`screenKeyOf`)로 다시 그려 목록을 다시 마운트하지 않고(스크롤·필터·무한 목록 유지) 전체를 미끄러뜨리지 않는다. 상세 칸만 옅게 나타난다. `ScrollRestoration`도 같은 키를 쓴다.
   - 목록 조건(쿼리)은 상세 주소에 이어 붙고, 두 칸에서 조건을 바꾸면 상세를 닫고 목록 항목으로 되감은 뒤 바꾼다.
   - 접기·펼치기·회전은 주소를 그대로 두고 배치만 바꾼다(전환 효과 없음).
-  - **전체메뉴 탭**도 같은 틀이다(Android 12L 설정 두 칸): 탭 루트 `/menu`의 메뉴 목록이 왼쪽, 메뉴 화면이 오른쪽. `/menu/...` 라우트는 모두 `/menu`의 자식이라 칸 안에서 더 들어가는 화면(공지 → 공지 상세, 가맹점 목록 → `/:mid`, 서류 → 발급)도 오른쪽 칸 안에서 열리고 칸 안 [뒤로]·앱 뒤로가기로 한 칸씩 돌아간다.
+  - **전체메뉴 탭**도 같은 틀이다(Android 12L 설정 두 칸): 탭 루트 `/menu`의 메뉴 목록이 왼쪽, 메뉴 화면이 오른쪽. `/menu/...` 라우트는 모두 `/menu`의 자식이라 칸 안에서 더 들어가는 화면(공지 → 공지 상세, 가맹점 목록 → `/:mid`)도 오른쪽 칸 안에서 열리고 칸 안 [뒤로]·앱 뒤로가기로 한 칸씩 돌아간다.
     - 아무것도 고르지 않은 `/menu`는 카탈로그 첫 화면 항목(가맹점 정보)을 오른쪽에 보여 주고 그 행을 선택 표시한다. 주소는 `/menu` 그대로라 `nav.state`는 `canGoBack: false`다. 그 행을 다시 눌러도 히스토리를 쌓지 않는다.
     - 기본 상태에서 처음 고르면 push, 다른 항목으로 바꾸면 replace(칸 안에서 더 들어가 있었으면 항목 첫 화면까지 되감은 뒤). 그래서 뒤로가기는 칸 안 화면 → 기본 상태(`/menu`) → 앱 순서다.
     - 설정(`nav.openNative`)·로그아웃(`auth.signOutRequest`)·카카오톡 상담(외부 링크)은 목록에서 바로 실행되고 오른쪽 칸을 바꾸지 않는다.
