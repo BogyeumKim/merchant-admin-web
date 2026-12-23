@@ -1,20 +1,34 @@
 // @vitest-environment jsdom
-import { render } from '@testing-library/react'
-import { afterEach, expect, it, vi } from 'vitest'
+import { cleanup, render } from '@testing-library/react'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { RemoveScrollBar } from './remove-scroll-bar'
 
-afterEach(() => vi.unstubAllGlobals())
+const root = document.documentElement
+const setHeight = (value: number) => Object.defineProperty(root, 'scrollHeight', { value, configurable: true })
+const move = (y: number) => {
+  vi.stubGlobal('scrollY', y)
+  window.dispatchEvent(new Event('scroll'))
+}
+/** 브라우저처럼 닿을 수 있는 곳까지만 옮긴다. */
+const scrollTo = vi.fn((_x: number, y: number) =>
+  vi.stubGlobal('scrollY', Math.max(0, Math.min(y, root.scrollHeight - window.innerHeight))),
+)
+
+beforeEach(() => {
+  scrollTo.mockClear()
+  vi.stubGlobal('scrollTo', scrollTo)
+  vi.stubGlobal('innerHeight', 598)
+})
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+  Reflect.deleteProperty(root, 'scrollHeight')
+})
 
 it('잠긴 동안 문서가 움직이면 되돌리고, 풀리면 그대로 둔다', () => {
+  setHeight(2000)
   vi.stubGlobal('scrollY', 627)
-  const scrollTo = vi.fn((_x: number, y: number) => vi.stubGlobal('scrollY', y))
-  vi.stubGlobal('scrollTo', scrollTo)
-  const move = (y: number) => {
-    vi.stubGlobal('scrollY', y)
-    window.dispatchEvent(new Event('scroll'))
-  }
-
   const { unmount } = render(<RemoveScrollBar />)
   move(813)
   expect(window.scrollY).toBe(627)
@@ -23,4 +37,27 @@ it('잠긴 동안 문서가 움직이면 되돌리고, 풀리면 그대로 둔�
   move(100)
   expect(window.scrollY).toBe(100)
   expect(scrollTo).toHaveBeenCalledTimes(1)
+})
+
+it('기기 기록: 키보드가 닫혀 문서가 짧아지면 닿을 수 없는 위치로 되풀이해 부르지 않는다', () => {
+  setHeight(1221)
+  vi.stubGlobal('scrollY', 518)
+  render(<RemoveScrollBar />)
+
+  setHeight(905)
+  for (const y of [307, 307, 306.6, 307.4, 307]) move(y)
+  expect(scrollTo).not.toHaveBeenCalled()
+
+  // 짧아진 뒤에도 문서가 움직이면 닿을 수 있는 끝으로 되돌린다
+  move(120)
+  expect(window.scrollY).toBe(307)
+  expect(scrollTo).toHaveBeenCalledTimes(1)
+})
+
+it('문서가 창보다 짧게 재어져도 되풀이하지 않는다', () => {
+  setHeight(590)
+  vi.stubGlobal('scrollY', 0)
+  render(<RemoveScrollBar />)
+  move(0)
+  expect(scrollTo).not.toHaveBeenCalled()
 })

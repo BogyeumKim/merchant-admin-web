@@ -21,7 +21,10 @@ function useKeepDocumentScroll() {
   useLayoutEffect(() => {
     const { scrollX, scrollY } = window
     const restore = () => {
-      if (window.scrollY !== scrollY) window.scrollTo(scrollX, scrollY)
+      // 키보드가 닫혀 문서가 짧아지면 기억한 위치에 닿을 수 없다. 그대로 부르면 iOS가 scroll 이벤트를 계속 보내
+      // 끝없이 되풀이되고 시트의 누름(click)이 사라진다. iOS의 scrollY는 소수라 1px 미만 차이는 같은 위치로 본다.
+      const top = Math.max(0, Math.min(scrollY, document.documentElement.scrollHeight - window.innerHeight))
+      if (Math.abs(window.scrollY - top) >= 1) window.scrollTo(scrollX, top)
     }
     window.addEventListener('scroll', restore)
     return () => window.removeEventListener('scroll', restore)
