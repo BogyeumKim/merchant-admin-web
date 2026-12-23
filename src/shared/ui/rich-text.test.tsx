@@ -37,3 +37,8 @@ it('https·tel이 아닌 주소는 링크로 만들지 않고 글자만 남긴�
 it('모르는 태그는 받지 않는다', () => {
   expect(richTextSchema.safeParse([{ tag: 'script', children: ['x'] }]).success).toBe(false)
 })
+
+it('취소선 글은 옛 값임을 화면 읽기 프로그램에도 알린다', () => {
+  render(<RichText nodes={richTextSchema.parse([{ tag: 'p', children: [{ tag: 's', children: ['3%'] }, ' 2%'] }])} />)
+  expect(screen.getByText('3%', { selector: 's' }).textContent).toBe('취소선: 3%')
+})

@@ -11,6 +11,7 @@ const RICH_TEXT_TAGS = [
   'ol',
   'li',
   'strong',
+  's',
   'br',
   'a',
   'table',

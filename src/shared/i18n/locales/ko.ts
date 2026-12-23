@@ -468,6 +468,7 @@ export const ko: Messages = {
   'appInfo.openSourceIntro': '이 화면에 쓰인 오픈소스 소프트웨어와 라이선스예요.',
 
   'richText.table': '표',
+  'richText.struck': '취소선:',
   'notice.empty': '아직 등록된 공지가 없어요',
   'notice.imageUnsupported': '이 공지의 사진은 아직 여기에서 볼 수 없어요',
   'notice.notFound': '없거나 삭제된 공지예요',
@@ -500,7 +501,8 @@ export const ko: Messages = {
   'interestFree.period': '{from} ~ {to}',
   'interestFree.openPeriod': '{from}부터',
   'interestFree.minAmount': '{amount} 이상 결제할 때',
-  'interestFree.upcoming': '시작 전',
+  'interestFree.running': { other: '진행 중인 카드사 {count}곳' },
+  'interestFree.upcoming': '곧 시작해요',
 
   'support.center.question': '원하는 답이 없나요?',
   'support.center.title': '고객센터',

@@ -475,6 +475,7 @@ export const en = {
   'appInfo.openSourceIntro': 'Open-source software used in these screens and their licenses.',
 
   'richText.table': 'Table',
+  'richText.struck': 'Struck out:',
   'notice.empty': 'No notices yet',
   'notice.imageUnsupported': 'This notice has a picture that can’t be shown here yet',
   'notice.notFound': 'This notice doesn’t exist or was removed',
@@ -510,7 +511,8 @@ export const en = {
   'interestFree.period': '{from} – {to}',
   'interestFree.openPeriod': 'From {from}',
   'interestFree.minAmount': 'On payments of {amount} or more',
-  'interestFree.upcoming': 'Not started',
+  'interestFree.running': { one: '{count} card issuer now', other: '{count} card issuers now' },
+  'interestFree.upcoming': 'Starting soon',
 
   'support.center.question': 'Didn’t find your answer?',
   'support.center.title': 'Customer center',

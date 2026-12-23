@@ -34,6 +34,14 @@ function RichElement({ element }: { element: RichTextElement }) {
       return <ul className="flex list-disc flex-col gap-1 pl-5">{children}</ul>
     case 'ol':
       return <ol className="flex list-decimal flex-col gap-1 pl-5">{children}</ol>
+    case 's':
+      // 화면 읽기 프로그램은 취소선을 대개 읽지 않아 "3% 2%"처럼 옛 값이 지금 값으로 들린다.
+      return (
+        <s>
+          <span className="sr-only">{t('richText.struck')} </span>
+          {children}
+        </s>
+      )
     case 'a':
       if (href === undefined) return children
       return (

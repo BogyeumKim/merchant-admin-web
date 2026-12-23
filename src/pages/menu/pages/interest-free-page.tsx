@@ -3,7 +3,7 @@ import { useT } from '@/shared/i18n'
 import { todayKey } from '@/shared/lib/date'
 import { formatDate, formatMonthDay, formatWon } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
-import { Card } from '@/shared/ui/card'
+import { Card, Section } from '@/shared/ui/card'
 import { creditCardIcon } from '@/shared/ui/color-icons'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { ListRow, RowList } from '@/shared/ui/list-row'
@@ -11,7 +11,6 @@ import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { RefreshStatus } from '@/shared/ui/refresh-status'
 import { ListSkeleton } from '@/shared/ui/skeleton'
-import { StatusMark } from '@/shared/ui/status-mark'
 import { ValueUnavailableRows } from '@/shared/ui/value-unavailable'
 
 import { monthRanges } from '../lib/month-ranges'
@@ -40,25 +39,51 @@ export function InterestFreePage() {
             />
             <ValueUnavailableRows />
           </>
-        ) : query.data.items.length === 0 ? (
-          <Card padding="none">
-            <EmptyState icon={creditCardIcon} title={t('interestFree.empty')} />
-          </Card>
         ) : (
-          <Card padding="list">
-            <RowList>
-              {query.data.items.map((event) => (
-                <li key={event.id}>
-                  <EventRow event={event} />
-                </li>
-              ))}
-            </RowList>
-          </Card>
+          <EventSections events={query.data.items} />
         )}
       </PageContent>
     </Page>
   )
 }
+
+/** 진행 중 → 시작 전. 카드사 수는 앱 홈 "카드사 무이자 할부 N곳"과 같은 기준이다(오늘 되는 것만, 같은 카드사는 한 곳). */
+function EventSections({ events }: { events: readonly InterestFreeEvent[] }) {
+  const t = useT()
+  const today = todayKey()
+  const running = events.filter((event) => event.from <= today)
+  const upcoming = events.filter((event) => event.from > today)
+  const issuers = new Set(running.map((event) => event.issuerName)).size
+
+  return (
+    <>
+      {running.length > 0 ? (
+        <Section title={t('interestFree.running', { count: issuers })} padding="list">
+          <EventList events={running} />
+        </Section>
+      ) : (
+        <Card padding="none">
+          <EmptyState icon={creditCardIcon} title={t('interestFree.empty')} />
+        </Card>
+      )}
+      {upcoming.length > 0 && (
+        <Section title={t('interestFree.upcoming')} padding="list">
+          <EventList events={upcoming} />
+        </Section>
+      )}
+    </>
+  )
+}
+
+const EventList = ({ events }: { events: readonly InterestFreeEvent[] }) => (
+  <RowList>
+    {events.map((event) => (
+      <li key={event.id}>
+        <EventRow event={event} />
+      </li>
+    ))}
+  </RowList>
+)
 
 function EventRow({ event }: { event: InterestFreeEvent }) {
   const t = useT()
@@ -78,7 +103,6 @@ function EventRow({ event }: { event: InterestFreeEvent }) {
         event.minAmount ? t('interestFree.minAmount', { amount: formatWon(event.minAmount, locale) }) : undefined
       }
       value={t('interestFree.months', { months: monthRanges(event.months) })}
-      valueDescription={event.from > today ? <StatusMark label={t('interestFree.upcoming')} /> : undefined}
     />
   )
 }
