@@ -1,10 +1,7 @@
 import { Link } from 'react-router'
 
-import { useMerchantScope } from '@/entities/merchant'
 import { useT } from '@/shared/i18n'
 import { usePaneLink } from '@/shared/ui/list-detail'
-import { SkeletonText } from '@/shared/ui/skeleton'
-import { ValueUnavailable } from '@/shared/ui/value-unavailable'
 
 /** 고객센터 안내(전화·운영 시간)가 있는 화면. 카탈로그 고객지원 묶음의 "자주 묻는 질문" 맨 아래에 있다. */
 const CUSTOMER_CENTER_PATH = '/menu/faq'
@@ -26,20 +23,9 @@ const SEPARATED_CLASS =
   "flex min-w-0 max-w-full before:mx-1.5 before:my-auto before:h-4 before:w-px before:shrink-0 before:bg-border before:content-['']"
 
 /**
- * 전체메뉴 탭 머리(토스 전체 탭): 맨 위 자기 줄 오른쪽에 회색 글자 링크 "고객센터 | 설정", 그 아래 계정 표시 이름(굵게).
- * 이름은 범위 데이터의 `displayName`(대표 상호나 사업자명, 1곳이면 그 상호) 하나다. 고른 범위와 상관없이 "누구의 계정인지"를 보인다.
- * 가맹점 수·건수는 쓰지 않는다(메뉴 화면 규칙).
- * 머리는 범위 응답 전에도 실제 그대로 그리고 이름 자리만 바꾼다(응답 전 글자 줄 자리표시, 실패 "-"). 링크는 응답과 상관없다.
- *
- * 배치(폰·넓은 창 왼쪽 칸·큰 글씨·영어 모두 같고 폭·배율 문턱이 없다):
- * 1. 링크 줄을 이름 위 자기 줄에 둔다. 링크 자리가 이름 길이와 상관없어 응답·실패 뒤 바뀌는 것은 이름 자기 줄 수뿐이다
- *    (이름 줄 오른쪽에 두면 이름 길이에 따라 링크가 같은 줄에 남거나 다음 줄로 내려가 아래 내용이 한 줄 넘게 움직였다).
- * 2. 이름은 그 아래 전체 폭을 쓰고 줄이지 않는다(말줄임 없음). 줄보다 길면 보통 글처럼 다음 줄로 꺾는다.
- * 3. 링크 묶음이 칸보다 넓으면(넓은 창 왼쪽 칸·큰 글씨·영어) 링크끼리 줄을 바꾸고, 그래도 넓은 링크는 글자를 꺾는다.
- *    링크와 누르는 영역은 늘 자기 칸 안에 있다(`max-w-full`, 칸 밖으로 넘치지 않음).
- * 위 여백: 링크는 누르는 높이 44 안에 글자가 가운데라 글자 위아래가 이미 10px 안팎 비어 있어 바깥 위 여백은 8로 두고
- * 링크 줄과 이름 사이에 따로 간격을 두지 않는다(눈에 보이는 간격: 위 18, 링크 글자와 이름 글자 사이 16 안팎).
- * DOM 순서도 보이는 순서와 같게 링크 → 이름이다(포커스·읽기 순서가 화면과 어긋나지 않게 `order`로 바꾸지 않는다).
+ * 전체메뉴 탭 머리: 맨 위 자기 줄 오른쪽에 회색 글자 링크 "고객센터 | 설정", 그 아래 큰 제목(다른 탭 루트와 같은 크기).
+ * 누구의 계정인지는 바로 아래 가맹점 카드(`MerchantCard`)가 보인다.
+ * 링크 묶음이 칸보다 넓으면(넓은 창 왼쪽 칸·큰 글씨·영어) 링크끼리 줄을 바꾸고, 그래도 넓은 링크는 글자를 꺾는다.
  */
 export function MenuTabHeader({ onOpenSettings }: { onOpenSettings: () => void }) {
   const t = useT()
@@ -61,21 +47,9 @@ export function MenuTabHeader({ onOpenSettings }: { onOpenSettings: () => void }
           </span>
         </div>
       </nav>
-      <h1 tabIndex={-1} className="min-w-0 px-1 text-2xl font-bold tracking-tight outline-none">
-        <AccountName />
+      <h1 tabIndex={-1} className="min-w-0 px-1 text-3xl font-bold tracking-tight outline-none">
+        {t('tab.menu')}
       </h1>
     </header>
   )
-}
-
-/**
- * 머리 이름 자리: 계정 표시 이름. 응답 전은 이름 한 줄 자리표시(머리 높이 = 이름 한 줄일 때), 못 받았으면 "-"(값 자리 규칙).
- * 탭 루트에는 실패 줄을 두지 않는다(메뉴 목록은 카탈로그 그대로, `TabMenuList`). 다시 불러오기는 메뉴에서 연 화면
- * (`FeatureGate`·가맹점 범위 화면)의 "불러오지 못했어요 ↻"가 맡고, 같은 쿼리라 거기서 받으면 이 이름도 채워진다.
- */
-function AccountName() {
-  const { scope, error } = useMerchantScope()
-  if (scope) return scope.displayName
-  if (error) return <ValueUnavailable />
-  return <SkeletonText size="2xl" className="w-40 max-w-full" />
 }

@@ -5,15 +5,19 @@ import type { ChartConfig } from './chart'
  * - `primary`: 주 계열(이번 기간). 막대 차트에서는 강조 막대.
  * - `primaryMuted`: 같은 계열의 덜 강조된 막대.
  * - `comparison`: 비교 계열(이전 기간). 색만으로 구분하지 않도록 선은 점선, 범례도 점선 모양으로 그린다.
- * 범주 계열(3개 이상)이 필요해지면 `--chart-3`…을 검사 스크립트로 확인한 뒤 여기 역할로 더한다(순서 고정, 돌려 쓰지 않음).
+ * - `third`·`fourth`: 구성 차트의 셋째·넷째 범주. 범주 순서는 `primary → comparison → third → fourth`로 고정한다(돌려 쓰지 않음).
+ * - `other`: 다섯째부터 묶는 무채색 "그 외".
  */
-export type ChartTone = 'primary' | 'primaryMuted' | 'comparison'
+export type ChartTone = 'primary' | 'primaryMuted' | 'comparison' | 'third' | 'fourth' | 'other'
 
 /** HTML 표식(범례 네모·읽기 줄 점)용 배경 클래스 */
 export const TONE_FILL: Record<ChartTone, string> = {
   primary: 'bg-chart-1',
   primaryMuted: 'bg-chart-1-muted',
   comparison: 'bg-chart-2',
+  third: 'bg-chart-3',
+  fourth: 'bg-chart-4',
+  other: 'bg-chart-other',
 }
 
 /** HTML 안 작은 SVG 표식(범례·읽기 줄의 짧은 선)용 선 클래스 */
@@ -21,6 +25,9 @@ export const TONE_STROKE: Record<ChartTone, string> = {
   primary: 'stroke-chart-1',
   primaryMuted: 'stroke-chart-1-muted',
   comparison: 'stroke-chart-2',
+  third: 'stroke-chart-3',
+  fourth: 'stroke-chart-4',
+  other: 'stroke-chart-other',
 }
 
 /**
@@ -33,6 +40,9 @@ const TONE_COLOR: Record<ChartTone, string> = {
   primary: 'var(--chart-1)',
   primaryMuted: 'var(--chart-1-muted)',
   comparison: 'var(--chart-2)',
+  third: 'var(--chart-3)',
+  fourth: 'var(--chart-4)',
+  other: 'var(--chart-other)',
 }
 
 export const toneColor = (tone: ChartTone) => TONE_COLOR[tone]

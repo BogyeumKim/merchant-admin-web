@@ -1,3 +1,5 @@
+import { MessageCircle, MessageSquareText, type LucideIcon } from 'lucide-react'
+
 import type { FeatureKey } from '@/entities/merchant'
 import type { PaymentRequestChannel } from '@/entities/payment-request'
 import type { MessageKey } from '@/shared/i18n'
@@ -10,6 +12,7 @@ export const CHANNEL_CONFIG: Record<
   PaymentRequestChannel,
   {
     feature: FeatureKey
+    icon: LucideIcon
     requestTitleKey: MessageKey
     historyTitleKey: MessageKey
     sendKey: MessageKey
@@ -20,6 +23,7 @@ export const CHANNEL_CONFIG: Record<
 > = {
   sms: {
     feature: 'smsRequest',
+    icon: MessageSquareText,
     requestTitleKey: 'menu.smsRequest',
     historyTitleKey: 'menu.smsHistory',
     sendKey: 'paylink.form.send.sms',
@@ -28,6 +32,7 @@ export const CHANNEL_CONFIG: Record<
   },
   kakao: {
     feature: 'kakaoRequest',
+    icon: MessageCircle,
     requestTitleKey: 'menu.kakaoRequest',
     historyTitleKey: 'menu.kakaoHistory',
     sendKey: 'paylink.form.send.kakao',

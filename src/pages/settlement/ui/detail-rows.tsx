@@ -1,13 +1,15 @@
 import type { ReactNode } from 'react'
-import { SearchX } from 'lucide-react'
+import { Banknote, SearchX, type LucideIcon } from 'lucide-react'
 
 import { useT } from '@/shared/i18n'
 import { cn } from '@/shared/lib/utils'
 import { Amount } from '@/shared/ui/amount'
 import { Card } from '@/shared/ui/card'
 import { EmptyState } from '@/shared/ui/empty-state'
+import { IconBadge, type IconBadgeTone } from '@/shared/ui/icon-badge'
+import { SampleBadge } from '@/shared/ui/sample-badge'
 import { Separator } from '@/shared/ui/separator'
-import { SkeletonText } from '@/shared/ui/skeleton'
+import { Skeleton, SkeletonText } from '@/shared/ui/skeleton'
 import { ValueUnavailable } from '@/shared/ui/value-unavailable'
 
 /** 이름–값 목록(`dl`). 카드(`Card`) 안에 둔다. 큰 글씨에서 값이 넘치면 다음 줄로 내려간다(가로 스크롤 없음). */
@@ -53,6 +55,8 @@ export function DetailDivider() {
 type DetailHeroProps = {
   /** 큰 금액 위 작은 이름(예: "입금액") */
   label: string
+  /** 이름 위 그림 배지(목록 줄과 같은 상태 아이콘·색). 못 불러왔으면 상태를 몰라 중립 아이콘. */
+  look?: { icon: LucideIcon; tone?: IconBadgeTone }
   /** 못 불러왔으면 없음("-") */
   amount: number | undefined
   /** 금액 아래 상태(`SettlementStatusBadge` 등: 평상 상태는 회색 글자, 예외는 배지). 못 불러왔으면 없음. */
@@ -67,10 +71,15 @@ type DetailHeroProps = {
  * 상세 첫 카드(토스·SOL 상세): 이름 → 큰 금액 → 상태, 구분선 아래 이름–값 줄.
  * 정산 상세·선지급 상세가 같이 쓴다. 증빙·서류·계좌 같은 줄은 이 카드 아래 따로 이어서 둔다.
  */
-export function DetailHero({ label, amount, status, retry, children }: DetailHeroProps) {
+export function DetailHero({ label, look = { icon: Banknote }, amount, status, retry, children }: DetailHeroProps) {
   return (
     <Card>
       <div className="flex flex-col items-start gap-1">
+        <div className="mb-3 flex items-start justify-between gap-4 self-stretch">
+          <IconBadge icon={look.icon} tone={look.tone} size="lg" />
+          {/* 정산·선지급 상세는 아직 서버 계약 전 더미 값이다. */}
+          <SampleBadge />
+        </div>
         <p className="text-sm font-medium text-muted-foreground">{label}</p>
         {amount === undefined ? <Amount unavailable size="hero" /> : <Amount value={amount} size="hero" />}
         {status && <div className="self-stretch pt-1">{status}</div>}
@@ -93,6 +102,7 @@ export function DetailHeroSkeleton({ rows = 3 }: { rows?: number }) {
       <span className="sr-only">{t('common.loading')}</span>
       <Card aria-hidden>
         <div className="flex flex-col gap-1">
+          <Skeleton className="mb-3 size-12" />
           <SkeletonText size="sm" className="w-16" />
           <SkeletonText size="3xl" className="w-1/2 leading-tight" />
           {/* 상태 글자(sm)는 블록 칸 안의 inline이라 줄 높이가 그 칸의 base 줄을 따른다. 그래서 자리표시도 base 줄. */}

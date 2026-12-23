@@ -89,6 +89,9 @@ function HistoryBody({ channel }: { channel: PaymentRequestChannel }) {
       renderRow={(item) => (
         <ListRow
           to={detailPath(channel, item.id)}
+          icon={CHANNEL_CONFIG[channel].icon}
+          iconTone="violet"
+          chevron={false}
           title={item.productName}
           description={
             <span className="flex flex-col gap-1">

@@ -4,13 +4,14 @@ import { University } from 'lucide-react'
 import { usePrepaymentDetailData, type PrepaymentDetail } from '@/entities/settlement'
 import { useT } from '@/shared/i18n'
 import { formatDayHeading } from '@/shared/lib/format'
-import { useLocale } from '@/shared/model/prefs-store'
+import { useHideAmounts, useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
 import { Section } from '@/shared/ui/card'
-import { ListRow, RowList } from '@/shared/ui/list-row'
+import { ListRow } from '@/shared/ui/list-row'
 import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { LoadFailedRetry } from '@/shared/ui/load-failed-retry'
+import { Timeline } from '@/shared/ui/timeline'
 
 import { accountText, formatMonthDayUnbroken } from '../lib/settlement-format'
 import {
@@ -21,6 +22,7 @@ import {
   DetailNotFound,
   DetailRow,
 } from '../ui/detail-rows'
+import { PREPAYMENT_LOOK } from '../lib/status-look'
 import { PrepaymentStatusBadge } from '../ui/status-badges'
 
 /** `/settlement/prepayments/:itemId`: 선지급 한 건. 금액·이용료·상환 진행과 정산금 차감 일정. */
@@ -61,6 +63,7 @@ export function PrepaymentDetailPage({ id }: { id: string }) {
 function DetailBody({ detail, retry }: { detail: PrepaymentDetail; retry: ReactNode }) {
   const t = useT()
   const locale = useLocale()
+  const hideAmounts = useHideAmounts()
   const account = accountText(detail.account, t)
   const remaining = detail.repayTotal - detail.repaidAmount
   const percent = detail.repayTotal > 0 ? Math.round((detail.repaidAmount / detail.repayTotal) * 100) : 0
@@ -70,12 +73,13 @@ function DetailBody({ detail, retry }: { detail: PrepaymentDetail; retry: ReactN
       <DetailHero
         retry={retry}
         label={t('settle.pre.detail.amount')}
+        look={PREPAYMENT_LOOK[detail.status]}
         amount={detail.amount}
         status={
           <div className="flex flex-col gap-3">
             <PrepaymentStatusBadge status={detail.status} />
-            {detail.status !== 'requested' && (
-              // 상환 진행 막대. 아래 "상환한 금액"·"남은 금액" 글자가 같은 정보를 알려 주므로 막대는 보조다.
+            {detail.status !== 'requested' && !hideAmounts && (
+              // 상환 진행 막대(금액 숨김이면 비율이 드러나므로 뺀다). 아래 "상환한 금액"·"남은 금액" 글자가 같은 정보를 알려 주므로 막대는 보조다.
               <div
                 role="progressbar"
                 aria-label={t('settle.pre.detail.repaid')}
@@ -84,7 +88,7 @@ function DetailBody({ detail, retry }: { detail: PrepaymentDetail; retry: ReactN
                 aria-valuenow={percent}
                 className="h-2 overflow-hidden rounded-full bg-muted"
               >
-                <div className="h-full rounded-full bg-success" style={{ width: `${percent}%` }} />
+                <div className="h-full rounded-full bg-chart-3" style={{ width: `${percent}%` }} />
               </div>
             )}
           </div>
@@ -104,19 +108,17 @@ function DetailBody({ detail, retry }: { detail: PrepaymentDetail; retry: ReactN
         <DetailRow strong label={t('settle.pre.detail.remaining')} value={<Amount value={remaining} />} />
       </DetailHero>
 
-      <Section title={t('settle.pre.detail.schedule')} padding={detail.repayments.length > 0 ? 'list' : 'default'}>
+      <Section title={t('settle.pre.detail.schedule')}>
         {detail.repayments.length > 0 ? (
-          <RowList inset="none">
-            {detail.repayments.map((entry) => (
-              <li key={entry.date}>
-                <ListRow
-                  title={formatDayHeading(entry.date, locale)}
-                  value={<Amount value={-entry.amount} />}
-                  valueDescription={t(entry.done ? 'settle.pre.detail.done' : 'settle.pre.detail.upcoming')}
-                />
-              </li>
-            ))}
-          </RowList>
+          <Timeline
+            items={detail.repayments.map((entry) => ({
+              key: entry.date,
+              title: formatDayHeading(entry.date, locale),
+              description: t(entry.done ? 'settle.pre.detail.done' : 'settle.pre.detail.upcoming'),
+              value: <Amount value={-entry.amount} />,
+              state: entry.done ? 'done' : 'upcoming',
+            }))}
+          />
         ) : (
           // 비어 있는 게 아니라 아직 정해지지 않은 것이라 빈 상태(굵은 한 줄) 대신 회색 안내 한 줄로 둔다.
           <p className="text-base text-muted-foreground">{t('settle.pre.detail.noSchedule')}</p>

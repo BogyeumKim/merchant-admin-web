@@ -1,3 +1,5 @@
+import { ReceiptText } from 'lucide-react'
+
 import {
   DetailError,
   DetailList,
@@ -14,9 +16,11 @@ import { formatDateTime } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
 import { Card } from '@/shared/ui/card'
+import { IconBadge } from '@/shared/ui/icon-badge'
 import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { LoadFailedRetry } from '@/shared/ui/load-failed-retry'
+import { SampleBadge } from '@/shared/ui/sample-badge'
 import { StatusMark } from '@/shared/ui/status-mark'
 
 type ReceiptQuery = ReturnType<typeof useTransactionReceiptData>
@@ -63,6 +67,10 @@ function Receipt({ receipt, query }: { receipt: TransactionReceipt; query: Recei
       <Card padding="none" className="divide-y divide-dashed divide-separator">
         <div className="pt-4 pb-2">
           <div className="flex flex-col items-start gap-1 px-6 pt-2 pb-1">
+            <div className="mb-3 flex items-start justify-between gap-4 self-stretch">
+              <IconBadge icon={ReceiptText} tone="violet" size="lg" />
+              <SampleBadge />
+            </div>
             <h2 className="text-lg font-bold break-words">{receipt.merchantName}</h2>
             {/* 완료는 쓰지 않고 취소·부분 취소만 보인다(영수증의 평상 상태는 완료). */}
             {receipt.status !== 'completed' && <StatusMark label={t(status.label)} tone={status.tone} />}
@@ -96,7 +104,7 @@ function Receipt({ receipt, query }: { receipt: TransactionReceipt; query: Recei
               { label: t('tx.detail.vat'), value: <Amount value={receipt.vatAmount} /> },
               {
                 label: t('tx.receipt.total'),
-                value: <Amount value={receipt.amount} canceled={canceled} className="text-lg font-bold" />,
+                value: <Amount value={receipt.amount} canceled={canceled} className="text-2xl font-bold" />,
               },
             ]}
           />

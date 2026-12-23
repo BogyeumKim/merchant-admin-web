@@ -6,7 +6,7 @@ import { enUS, ko } from 'react-day-picker/locale'
 import type { SettlementCalendar } from '@/entities/settlement'
 import { useT, type MessageKey } from '@/shared/i18n'
 import { calendarDateToKey, dateKeyToCalendarDate } from '@/shared/lib/date'
-import { formatCompactApprox, formatDayHeading, formatMonthDay } from '@/shared/lib/format'
+import { formatCompactApprox, formatDayHeading, formatMonthDay, formatWeekday } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
 import { useHideAmounts, useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
@@ -28,13 +28,14 @@ export type DepositMarkKind = 'held' | 'scheduled' | 'paid'
 const markOf = (day: CalendarDay): DepositMarkKind => (day.held > 0 ? 'held' : day.scheduled > 0 ? 'scheduled' : 'paid')
 
 /**
- * 종류마다 모양이 다르다(색만으로 나누지 않음): 완료 = 꽉 찬 원, 예정 = 빈 원, 보류 = 마름모(주의색, 목록의 보류 배지와 같은 색).
+ * 종류마다 모양과 색이 다르다(색만으로 나누지 않음): 완료 = 꽉 찬 원(청록), 예정 = 빈 원(파랑), 보류 = 마름모(주황).
+ * 색은 이번 달 입금 흐름 막대(`DepositFlowCard`)와 같은 차트 토큰이다.
  * 합계 카드의 이름 앞에도 같은 표시를 둬서 범례를 따로 두지 않는다.
  */
 const MARK_CLASS: Record<DepositMarkKind, string> = {
-  paid: 'rounded-full bg-foreground',
-  scheduled: 'rounded-full border-[1.5px] border-foreground',
-  held: 'rotate-45 bg-warning',
+  paid: 'rounded-full bg-chart-3',
+  scheduled: 'rounded-full border-2 border-chart-1',
+  held: 'rotate-45 bg-chart-2',
 }
 
 /** 칸 안 짧은 금액 색. 예정은 아직 들어오지 않은 돈이라 한 단계 흐리게, 보류는 주의색. */
@@ -56,12 +57,12 @@ const markLabelOf = (kind: DepositMarkKind, isToday: boolean): MessageKey =>
 
 /** `kind`가 `null`이면 같은 크기의 빈 자리(날짜 칸이 입금 없는 날에도 표시 자리를 지킨다). */
 function DepositMark({ kind }: { kind: DepositMarkKind | null }) {
-  return <span aria-hidden className={cn('inline-block size-1.5 shrink-0', kind && MARK_CLASS[kind])} />
+  return <span aria-hidden className={cn('inline-block size-2 shrink-0', kind && MARK_CLASS[kind])} />
 }
 
-/** 응답 전 표시 자리(표시와 같은 6px 원을 자리표시 색으로). 글자 칸 안이라 `span`. */
+/** 응답 전 표시 자리(표시와 같은 8px 원을 자리표시 색으로). 글자 칸 안이라 `span`. */
 function PendingMark() {
-  return <span aria-hidden className="inline-block size-1.5 shrink-0 rounded-full bg-muted motion-safe:animate-pulse" />
+  return <span aria-hidden className="inline-block size-2 shrink-0 rounded-full bg-muted motion-safe:animate-pulse" />
 }
 
 const LEGEND_KINDS: readonly DepositMarkKind[] = ['paid', 'scheduled', 'held']
@@ -117,7 +118,7 @@ const PENDING_AMOUNT = 1_000_000
 
 /**
  * 날짜 칸 = 날짜 + 표시(●완료 ○예정 ◆보류) + 그날 어림 금액 하나(ko "1901만", en "19M").
- * - 칸은 입금이 있든 없든·응답 전이든·못 불러왔든 늘 같은 세 자리(날짜 원 · 표시 6px · 금액 xs 한 줄)를 둔다.
+ * - 칸은 입금이 있든 없든·응답 전이든·못 불러왔든 늘 같은 세 자리(날짜 원 · 표시 8px · 금액 xs 한 줄)를 둔다.
  *   없는 값은 보이지 않는 빈 자리로 높이만 지킨다: 응답이 오거나 실패해도 달력 높이가 그대로라 아래 탭·목록이 움직이지 않는다
  *   (실패 때 칸이 날짜만 남아 1.0배 14px, 큰 글씨 폰 50px 줄었다). 응답 전에는 평일 칸의 두 자리를 자리표시로 칠한다(입금은 평일에 있다).
  * - 어림 금액은 칸 자기 폭(컨테이너 쿼리, rem)이 가장 긴 표기("9999만" 약 2.45rem)에 양옆 틈을 더한 2.75rem 이상일 때만 보인다.
@@ -167,6 +168,10 @@ function DepositDayButton({ day, modifiers, className, ...props }: DayButtonProp
         isFocus && 'bg-secondary hover:bg-secondary',
       )}
     >
+      {/* 한 주가 두 줄로 나뉘면 요일 머리 줄과 어긋나므로 칸이 요일을 말한다(`CALENDAR_CLASS_NAMES.week`). */}
+      <span className="hidden text-xs text-muted-foreground @max-[9.5rem]/month:block">
+        {formatWeekday(date, locale, 'narrow')}
+      </span>
       <span
         className={cn(
           // 원 지름은 28px이되 칸보다 넓어지지 않는다(큰 글씨 360px에서 칸이 원보다 좁아 옆 칸을 덮었다).
@@ -279,15 +284,17 @@ const CALENDAR_COMPONENTS: ComponentProps<typeof Calendar>['components'] = {
 
 /** 원본 Calendar 모양(정사각 칸·가운데 정렬 w-fit)을 이 달력에 맞게 덮는다. 원본 파일은 고치지 않는다. */
 const CALENDAR_CLASS_NAMES: ComponentProps<typeof Calendar>['classNames'] = {
-  root: 'w-full',
+  root: '@container/month w-full',
   months: 'flex flex-col',
   month: 'flex w-full flex-col',
   // 달 이름은 위 "◀ 12월 ▶"가 보여 주므로 화면에서는 숨기고 표 이름으로만 남긴다.
   month_caption: 'sr-only',
   month_grid: 'w-full border-collapse',
-  weekdays: 'flex',
+  weekdays: 'flex @max-[9.5rem]/month:hidden',
   weekday: 'flex-1 pb-1 text-xs font-medium text-muted-foreground select-none',
-  week: 'mt-1 flex w-full',
+  // 한 줄 7칸이 두 자리 날짜 폭(약 1.1rem)에 틈을 더한 1.36rem보다 좁으면(좁은 폰·가장 큰 글씨) 숫자가 옆 날짜와 붙는다.
+  // 그때는 한 주를 4칸 + 3칸 두 줄로 나눈다. 접힌 달력에서 숨긴 주(`hidden` 속성)는 그대로 숨긴다.
+  week: 'mt-1 flex w-full @max-[9.5rem]/month:[&:not([hidden])]:grid @max-[9.5rem]/month:grid-cols-4',
   day: 'min-w-0 flex-1 p-0 text-center align-top select-none',
   today: '',
   selected: '',
@@ -305,7 +312,8 @@ type MonthCalendarProps = {
    */
   days: readonly CalendarDay[] | undefined | 'pending'
   expanded: boolean
-  onExpandedChange: (expanded: boolean) => void
+  /** 없으면 접고 펼치는 버튼을 두지 않는다(정산 탭 첫 화면은 늘 펼친 달력). */
+  onExpandedChange?: (expanded: boolean) => void
   /** 날짜를 눌렀을 때(필터가 아니라 아래 목록의 그 날짜로 이동). */
   onSelect: (date: string) => void
   /** 접힌 달력에서 방향키로 다른 주의 날짜로 옮겼을 때(그 날을 고른 날로 바꿔 그 주가 보이게, 스크롤은 하지 않는다). */
@@ -365,19 +373,21 @@ export function MonthCalendar({
         isToday={focus === today}
         day={days === 'pending' ? days : loaded ? (context.byDate.get(focus) ?? null) : undefined}
       />
-      <div className="mt-1 flex items-center justify-between gap-2 pl-3">
+      <div className="mt-1 flex min-h-11 items-center justify-between gap-2 pl-3">
         <CalendarLegend />
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={() => onExpandedChange(!expanded)}
-          aria-expanded={expanded}
-          aria-label={t(expanded ? 'settle.cal.collapse' : 'settle.cal.expand')}
-          className="text-muted-foreground"
-        >
-          {/* 도구 아이콘은 무채색 24px(사용자 지시 2026-12-06) */}
-          {expanded ? <ChevronUp aria-hidden className="size-6" /> : <ChevronDown aria-hidden className="size-6" />}
-        </Button>
+        {onExpandedChange && (
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => onExpandedChange(!expanded)}
+            aria-expanded={expanded}
+            aria-label={t(expanded ? 'settle.cal.collapse' : 'settle.cal.expand')}
+            className="text-muted-foreground"
+          >
+            {/* 도구 아이콘은 무채색 24px(사용자 지시 2026-12-06) */}
+            {expanded ? <ChevronUp aria-hidden className="size-6" /> : <ChevronDown aria-hidden className="size-6" />}
+          </Button>
+        )}
       </div>
     </CalendarCellContext>
   )

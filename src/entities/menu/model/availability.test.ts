@@ -26,11 +26,7 @@ const ids = (tab: TabId, value: AccountScope | undefined) =>
     ...items.map(({ item }) => item.id),
   ])
 
-const WITHOUT_PAYMENT_REQUEST = [
-  ['inquiry', 'history', 'failed', 'cancel-requests'],
-  ['sent-history', 'cash-receipts'],
-  ['reports', 'sales-report'],
-]
+const WITHOUT_PAYMENT_REQUEST = [['inquiry', 'history', 'failed', 'cancel-requests', 'cash-receipts', 'sales-report']]
 
 describe('resolveSections', () => {
   it('계정이 쓸 수 있으면 가맹점 기능이 꺼진 메뉴도 빼지 않는다', () => {

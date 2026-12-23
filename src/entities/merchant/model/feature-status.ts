@@ -100,7 +100,8 @@ export function combineFeatureStatuses(statuses: readonly FeatureStatus[]): Feat
 
 /**
  * TODO(서버 계약 변경 예정): 계정 종류(userType)별 API(me/features·summary) 응답을 합치는 이전 경로.
- * 화면은 지금 범위 데이터(`AccountScope.features`, 더미)만 본다. 새 계약이 나오면 이 함수와 아래 타입을 지운다.
+ * 화면은 범위 데이터(`AccountScope.features`)만 보고, 그중 결제 요청 기능 상태를 `fetchAccountAccess`가 이 함수로 만든다.
+ * 새 계약이 나오면 이 함수와 아래 타입을 지운다.
  */
 export function resolveAccountFeature(source: AccountFeatureSource, key: FeatureKey): AccountFeature {
   if (source.kind === 'single') return { status: source.data.features[key], availableCount: null }

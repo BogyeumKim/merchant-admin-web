@@ -21,6 +21,7 @@ import { useLocale } from '@/shared/model/prefs-store'
 import { Section } from '@/shared/ui/card'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { StatusMark } from '@/shared/ui/status-mark'
+import { Timeline, type TimelineItem } from '@/shared/ui/timeline'
 
 import { CHANNEL_CONFIG, historyPath } from '../payment-request/channel'
 
@@ -71,12 +72,56 @@ function DetailContent({ request, query }: { request: PaymentRequestDetail; quer
   const { delivery, payment } = request
   const linkStatus = LINK_STATUS_BADGE[request.linkStatus]
 
+  // 보냄 → (전달 실패) → 결과(결제·취소·만료). 결과가 아직이면 만료 시각을 앞으로 올 일로 둔다.
+  // 결제 서버가 만료 시각을 주는지 미정(docs/pending-decisions.md 17번)이라 없으면 그 줄을 그리지 않는다.
+  const steps: TimelineItem[] = [
+    {
+      key: 'sent',
+      title: t('paylink.detail.sent'),
+      description: formatDateTime(request.sentAt, locale),
+      state: 'done',
+    },
+  ]
+  if (delivery.status === 'failed')
+    steps.push({ key: 'delivery', title: t('paylink.delivery.status.failed'), state: 'attention' })
+  if (payment)
+    steps.push({
+      key: 'paid',
+      title: t('paylink.status.paid'),
+      description: formatDateTime(payment.paidAt, locale),
+      state: 'done',
+    })
+  else if (request.canceledAt !== null)
+    steps.push({
+      key: 'canceled',
+      title: t('paylink.status.canceled'),
+      description: formatDateTime(request.canceledAt, locale),
+      state: 'attention',
+    })
+  else if (request.expiresAt !== null)
+    steps.push({
+      key: 'expires',
+      title: t('paylink.detail.expired'),
+      description: formatDateTime(request.expiresAt, locale),
+      state: request.linkStatus === 'expired' ? 'attention' : 'upcoming',
+    })
+
   return (
     <>
-      <DetailHero caption={request.productName} amount={request.amount} query={query}>
+      <DetailHero
+        caption={request.productName}
+        amount={request.amount}
+        look={{ icon: config.icon, tone: 'violet' }}
+        sample
+        query={query}
+      >
         <StatusMark label={t(linkStatus.label)} tone={linkStatus.tone} />
         <DeliveryNote channel={request.channel} delivery={delivery} />
       </DetailHero>
+
+      <Section title={t('paylink.detail.progress')}>
+        <Timeline items={steps} />
+      </Section>
 
       <Section title={t('paylink.detail.request')} padding="list">
         <DetailList
@@ -84,16 +129,6 @@ function DetailContent({ request, query }: { request: PaymentRequestDetail; quer
             { label: t('paylink.detail.customerName'), value: request.maskedCustomerName },
             { label: t('paylink.detail.phone'), value: request.maskedPhone },
             { label: t('paylink.detail.channel'), value: t(config.channelLabelKey) },
-            { label: t('paylink.detail.sentAt'), value: formatDateTime(request.sentAt, locale) },
-            // 결제 서버가 만료 시각을 주는지 미정(docs/pending-decisions.md 17번). 없으면 행을 그리지 않는다.
-            request.expiresAt !== null && {
-              label: t('paylink.detail.expiresAt'),
-              value: formatDateTime(request.expiresAt, locale),
-            },
-            request.canceledAt !== null && {
-              label: t('paylink.detail.canceledAt'),
-              value: formatDateTime(request.canceledAt, locale),
-            },
           ]}
         />
       </Section>
@@ -120,7 +155,6 @@ function DetailContent({ request, query }: { request: PaymentRequestDetail; quer
         <Section title={t('paylink.detail.payment')} padding="list">
           <DetailList
             items={[
-              { label: t('paylink.detail.paidAt'), value: formatDateTime(payment.paidAt, locale) },
               {
                 label: t('paylink.detail.approvalNumber'),
                 value: <CopyableValue value={payment.approvalNumber} label={t('paylink.detail.approvalNumber')} />,

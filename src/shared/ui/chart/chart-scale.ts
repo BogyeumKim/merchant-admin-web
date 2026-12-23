@@ -31,3 +31,7 @@ export function tickPriority(index: number, { every, roomyEvery }: TickStep): Ti
   if (roomyEvery !== undefined && index % roomyEvery === 0) return 'roomy'
   return 'never'
 }
+
+/** 금액 숨김 때 모든 막대·선이 쓰는 값과 축 위 끝(그림 높이의 절반). */
+export const HIDDEN_VALUE = 1
+export const HIDDEN_TOP = 2

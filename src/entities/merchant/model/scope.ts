@@ -23,22 +23,22 @@ export const toScopeFilter = (selected: ScopeSelection | null): ScopeFilter | un
   selected ? { level: selected.level, id: selected.id } : undefined
 
 /**
- * 계정 범위 응답(서버 계약 전, 지금은 더미). 기능 상태는 계정 전체 기준이다(메뉴가 쓴다).
+ * 계정 범위 응답(서버 계약 전, 실제 값과 더미가 섞여 있다: `fetchAccountScope`). 기능 상태는 계정 전체 기준이다(메뉴가 쓴다).
  * - paymentTypes: 범위 안 가맹점의 결제 유형(중복 없음). "이용 불가" 이유 문구("단말기 가맹점은 쓸 수 없어요")에 쓴다.
  */
 export type AccountScope = {
   /**
-   * 계정 표시 이름(대표 상호나 사업자명, 서버가 정함). 전체메뉴 머리에 쓴다. 1곳이면 그 상호.
-   * 서버 계약 후보(2026-12-06 사용자 승인): 지금은 더미만 준다.
+   * 계정 표시 이름. 전체메뉴 머리에 쓴다. 가맹점 계정이면 그 상호, 여러 곳을 보는 계정은 서버에 대표 이름이 없어 `null`이고
+   * 화면이 앱 홈과 같은 "전체 가맹점"으로 보여 준다.
    */
-  displayName: string
+  displayName: string | null
   levels: readonly ScopeLevel[]
   merchantCount: number
   paymentTypes: readonly PaymentType[]
   features: Record<FeatureKey, FeatureStatus>
 } & AccountPermissions
 
-/** 계정 권한(가맹점의 기능 상태와 별개). 서버가 정한 값만 쓴다(지금 이 두 값만 실제 API). 계정 종류로 판단하지 않는다. */
+/** 계정 권한(가맹점의 기능 상태와 별개). 서버가 정한 값만 쓴다. 계정 종류로 판단하지 않는다. */
 export type AccountPermissions = {
   /** 결제 요청(문자·카카오톡·키인)과 그 발송 내역. */
   paymentRequestAllowed: boolean
@@ -56,7 +56,7 @@ export function accessStatus(scope: AccountScope, feature?: FeatureKey, permissi
 /** 화면이 받는 범위 모양. */
 export type MerchantScope = {
   /** 계정 표시 이름(`AccountScope.displayName`). */
-  displayName: string
+  displayName: string | null
   levels: readonly ScopeLevel[]
   merchantCount: number
   /** 가맹점이 2곳 이상이어야 범위를 고를 수 있다. */

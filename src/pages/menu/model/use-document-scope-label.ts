@@ -9,6 +9,7 @@ import { useT } from '@/shared/i18n'
 export function useDocumentScopeLabel(): (scopeName: string | null) => string {
   const t = useT()
   const { scope } = useMerchantScope()
-  const wholeScope = scope?.merchantCount === 1 ? scope.displayName : t('doc.allMerchants')
+  const onlyName = scope?.merchantCount === 1 ? scope.displayName : null
+  const wholeScope = onlyName ?? t('doc.allMerchants')
   return (scopeName) => scopeName ?? wholeScope
 }

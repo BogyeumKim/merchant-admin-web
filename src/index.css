@@ -84,6 +84,9 @@
   --color-chart-1: var(--chart-1);
   --color-chart-1-muted: var(--chart-1-muted);
   --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-other: var(--chart-other);
   --color-chart-grid: var(--chart-grid);
   /* 메뉴·서비스 아이콘 범주색(`IconBadge tone`). 아이콘 전용: 글자·링크·선택 상태·상태 표시에 쓰지 않는다. */
   --color-category-violet: var(--category-violet);
@@ -218,12 +221,21 @@
    *   강조 막대와 한 색상의 순서 단계로 검사(--ordinal: 밝기 차 0.06 이상 통과). 밝은 바탕에서는 진한 쪽이 강조.
    * - chart-2: 비교 계열(이전 기간). 주황 어두운 단계, 3.32:1. 점선·범례·표 보기도 함께 둔다(색만으로 구분하지 않음).
    *   chart-1·2 쌍: 색약 ΔE 25.8, 일반 ΔE 35.4.
+   * - chart-3·chart-4: 구성 차트의 셋째·넷째 범주(청록·보라). 순서 고정이고 다섯째부터는 chart-other("그 외").
+   *   네 색 검사(validate_palette.js, 흰 카드): 색약 최저 ΔE 9.6, 일반 26.2, 모두 3:1 이상. 앱 colors.ts와 같은 값.
+   * - chart-other: 무채색 "그 외". 흰 카드 위 3.06:1.
    * - chart-grid: 기준선·눈금선(hairline). 행 구분선과 같은 값.
    */
   --chart-1: #1b64be;
   --chart-1-muted: #338ced;
   --chart-2: #e76624;
+  --chart-3: #0d9276;
+  --chart-4: #8b5cd6;
+  --chart-other: #8a94a6;
   --chart-grid: #d3d9e2;
+  /* 대표 카드(`HeroCard`) 그러데이션. 앱 홈 대표 카드와 같은 값이고 위에는 흰 글자만 둔다(대비 최저 라이트 4.94, 다크 6.67). */
+  --hero-start: #e10033;
+  --hero-end: #8e1550;
 
   /*
    * 메뉴·서비스 아이콘 범주색(결정됨 2026-12-06, 앱 colors.ts와 같은 값). 연한 범주 면 + 진한 글리프(`IconBadge tone`).
@@ -296,11 +308,17 @@
   /*
    * 차트 다크 단계(card #1D2433 기준, 어두운 바탕에서는 밝은 쪽이 강조): chart-1 파랑 350 5.42:1,
    * chart-1-muted 파랑 500 3.16:1(--ordinal 통과), chart-2 4.68:1. chart-1·2 쌍 색약 ΔE 27.0, 일반 ΔE 30.9.
+   * 네 범주색: 색약 최저 ΔE 13.1, 일반 24.6. chart-other 4.38:1.
    */
   --chart-1: #519ced;
   --chart-1-muted: #2370cd;
   --chart-2: #e76624;
+  --chart-3: #1fa588;
+  --chart-4: #a07be8;
+  --chart-other: #7d88a3;
   --chart-grid: #3a4560;
+  --hero-start: #b5173b;
+  --hero-end: #7a1240;
   /*
    * 범주색 다크(앱과 같은 값). 글리프/면 · 글리프/card(#1D2433): violet 6.99·8.41, indigo 6.24·7.79,
    * teal 7.85·10.50, amber 8.53·10.77, green 8.27·11.06.
@@ -352,7 +370,12 @@
     --chart-1: #519ced;
     --chart-1-muted: #2370cd;
     --chart-2: #e76624;
+    --chart-3: #1fa588;
+    --chart-4: #a07be8;
+    --chart-other: #7d88a3;
     --chart-grid: #3a4560;
+    --hero-start: #b5173b;
+    --hero-end: #7a1240;
     --category-violet: #c4b5fd;
     --category-violet-surface: #352b55;
     --category-indigo: #a5b4fc;
@@ -368,6 +391,29 @@
 
 :root[data-theme='light'] {
   color-scheme: light;
+}
+
+/*
+ * 대표 카드 면(`HeroCard`). 안에 놓는 공용 부품(글자·자리표시·↻ 버튼·막대 차트)이 색 토큰만 보므로 토큰을 흰색 계열로 바꿔 준다:
+ * 부품마다 "대표 카드 안" 분기를 두지 않는다. 글자는 모두 흰색(흐린 흰색은 대비 미달)이고 위계는 크기·굵기로만 준다.
+ */
+@utility hero-surface {
+  --foreground: #ffffff;
+  --card-foreground: #ffffff;
+  --muted-foreground: #ffffff;
+  --muted: rgb(255 255 255 / 0.18);
+  --secondary: rgb(255 255 255 / 0.18);
+  --border: rgb(255 255 255 / 0.3);
+  --separator: rgb(255 255 255 / 0.3);
+  --ring: #ffffff;
+  --chart-1: #ffffff;
+  --chart-1-muted: rgb(255 255 255 / 0.5);
+  --chart-other: rgb(255 255 255 / 0.5);
+  --chart-grid: rgb(255 255 255 / 0.3);
+  color: #ffffff;
+  background-image: linear-gradient(135deg, var(--hero-start), var(--hero-end));
+  /* Android WebView(124·133): 이 면 안에 증감 화살표 SVG가 있으면 카드 위쪽 화면이 다시 그려지지 않는다. 카드를 제 레이어로 올리면 사라진다. */
+  will-change: transform;
 }
 
 @layer base {

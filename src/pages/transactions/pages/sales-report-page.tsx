@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { ChartColumn, Equal, TrendingDown, TrendingUp, type LucideIcon } from 'lucide-react'
+import { ChartColumn } from 'lucide-react'
 
 import { toScopeFilter, useMerchantScope } from '@/entities/merchant'
 import {
@@ -20,10 +20,10 @@ import { ScopePicker } from '@/widgets/scoped-list'
 import { Message, useT, type Translate } from '@/shared/i18n'
 import type { Locale } from '@/shared/bridge'
 import { addDays, todayKey } from '@/shared/lib/date'
-import { formatMonthDay, formatMonthName, formatPercent, formatWeekday, formatYearMonth } from '@/shared/lib/format'
+import { formatMonthDay, formatMonthName, formatWeekday, formatYearMonth } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
 import { useLocale } from '@/shared/model/prefs-store'
-import { Amount } from '@/shared/ui/amount'
+import { Amount, Percent } from '@/shared/ui/amount'
 import { Card, CardGrid } from '@/shared/ui/card'
 import {
   BarChart,
@@ -31,6 +31,8 @@ import {
   ChartCardSkeleton,
   ChartLegend,
   LineChart,
+  SHARE_TONES,
+  ShareChart,
   useAmountFormat,
   type ChartFormat,
 } from '@/shared/ui/chart'
@@ -41,7 +43,10 @@ import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { PeriodPickerSheet, type PeriodPickerGroup } from '@/shared/ui/period-picker-sheet'
 import { PeriodStepper } from '@/shared/ui/period-stepper'
 import { RefreshStatus } from '@/shared/ui/refresh-status'
+import { SampleBadge } from '@/shared/ui/sample-badge'
 import { SkeletonText } from '@/shared/ui/skeleton'
+
+import { ChangeLine } from '../ui/change-line'
 
 /** 요일 눈금을 만들 기준 월요일(어느 월요일이든 같다). */
 const REFERENCE_MONDAY = '2024-01-01'
@@ -203,11 +208,7 @@ export function SalesReportPage() {
         ) : (
           <CardGrid>
             {query.isError ? (
-              <Card className="col-span-full gap-1">
-                <p className="text-sm font-medium text-muted-foreground">{t('report.total', { period: name })}</p>
-                <Amount unavailable size="hero" />
-                {refresh}
-              </Card>
+              <SummaryCard periodName={name} total={<Amount unavailable size="hero" />} refresh={refresh} />
             ) : (
               <>
                 {/*
@@ -217,12 +218,18 @@ export function SalesReportPage() {
                 <Card role="status" className="col-span-full gap-1">
                   <span className="sr-only">{t('common.loading')}</span>
                   <SkeletonText size="sm" className="w-24" />
-                  <SkeletonText size="3xl" className="w-1/2 leading-tight" />
-                  <SkeletonText className="w-16" />
-                  <SkeletonText size="sm" className="w-3/5" />
-                  <SkeletonText size="sm" className="w-1/3" />
-                  <div className="flex min-h-6 items-center">
-                    <SkeletonText size="sm" className="w-28" />
+                  <div className="flex flex-wrap items-end gap-x-6 gap-y-1">
+                    <div className="flex min-w-0 flex-[1_1_16rem] flex-col gap-1">
+                      <SkeletonText size="3xl" className="w-4/5 leading-tight" />
+                      <SkeletonText className="w-16" />
+                    </div>
+                    <div className="flex min-w-0 flex-[1_1_16rem] flex-col gap-1">
+                      <SkeletonText size="sm" className="w-4/5" />
+                      <SkeletonText size="sm" className="w-1/2" />
+                      <div className="flex min-h-6 items-center">
+                        <SkeletonText size="sm" className="w-28" />
+                      </div>
+                    </div>
                   </div>
                 </Card>
                 {/* 늘 오는 첫 줄 차트 둘(최근 7일·결제수단, 넓으면 나란히) 자리: 데이터가 오면 그 자리에 그대로 들어간다. */}
@@ -236,6 +243,43 @@ export function SalesReportPage() {
         <Notice>{t('report.basis')}</Notice>
       </PageContent>
     </Page>
+  )
+}
+
+/**
+ * 합계 카드: [합계·건수 | 증감·기준 시각]. 넓으면 나란히, 좁으면 위아래(카드 자기 폭).
+ * 값 묶음만 알림 영역이다("HH:mm 기준 ↻" 줄은 자기 알림 영역이 있어 함께 두면 두 번 읽힌다).
+ */
+function SummaryCard({
+  periodName: name,
+  total,
+  change,
+  refresh,
+}: {
+  periodName: string
+  total: ReactNode
+  change?: ReactNode
+  refresh: ReactNode
+}) {
+  const t = useT()
+  return (
+    <Card className="col-span-full gap-1">
+      <p className="flex flex-wrap items-center justify-between gap-2 text-sm font-medium text-muted-foreground">
+        {t('report.total', { period: name })}
+        <SampleBadge />
+      </p>
+      <div className="flex flex-wrap items-end gap-x-6 gap-y-1">
+        <div aria-live="polite" aria-atomic className="flex min-w-0 flex-[1_1_16rem] flex-col gap-1">
+          {total}
+        </div>
+        <div className="flex min-w-0 flex-[1_1_16rem] flex-col gap-1">
+          <div aria-live="polite" aria-atomic className="flex flex-col gap-1 empty:hidden">
+            {change}
+          </div>
+          {refresh}
+        </div>
+      </div>
+    </Card>
   )
 }
 
@@ -262,24 +306,29 @@ function ReportBody({ report, periodName: name, offset, busy, refresh }: ReportB
 
   return (
     <CardGrid aria-busy={busy} className={cn('transition-opacity motion-reduce:transition-none', busy && 'opacity-60')}>
-      <Card className="col-span-full gap-1">
-        {/* 값 묶음만 알림 영역이다("HH:mm 기준 ↻" 줄은 자기 알림 영역이 있어 함께 두면 두 번 읽힌다). 간격은 카드와 같은 gap-1. */}
-        <div aria-live="polite" aria-atomic className="flex flex-col gap-1">
-          <p className="text-sm font-medium text-muted-foreground">{t('report.total', { period: name })}</p>
-          <Amount size="hero" value={report.total} />
-          <p className="text-base font-semibold tabular-nums">{t('tx.count', { count: report.count })}</p>
-          <ChangeLine change={change} basis={basis} />
-          {report.asOf === todayKey() && <p className="text-sm text-muted-foreground">{t('report.asOfToday')}</p>}
-        </div>
-        {refresh}
-      </Card>
+      <SummaryCard
+        periodName={name}
+        total={
+          <>
+            <Amount size="hero" value={report.total} />
+            <p className="text-base font-semibold tabular-nums">{t('tx.count', { count: report.count })}</p>
+          </>
+        }
+        change={
+          <>
+            <ChangeLine change={change} basis={basis} />
+            {report.asOf === todayKey() && <p className="text-sm text-muted-foreground">{t('report.asOfToday')}</p>}
+          </>
+        }
+        refresh={refresh}
+      />
 
       {/* 최근 7일은 기간 경계와 상관없이 늘 7칸이라 이 기간 매출이 0원이어도 보여 준다(앞 기간 추이). */}
       <RecentChart key={`recent-${chartKey}`} report={report} format={format} offset={offset} />
 
       {report.total > 0 ? (
         <>
-          <MethodChart key={`method-${chartKey}`} report={report} format={format} />
+          <MethodChart key={`method-${chartKey}`} report={report} />
           <HourChart
             key={`hour-${chartKey}`}
             className={cn(!showWeekday && 'col-span-full')}
@@ -307,50 +356,6 @@ function ReportBody({ report, periodName: name, offset, busy, refresh }: ReportB
   )
 }
 
-const CHANGE_ICON: Record<SalesChange['type'], LucideIcon | null> = {
-  up: TrendingUp,
-  down: TrendingDown,
-  same: Equal,
-  noPrevious: null,
-}
-
-/**
- * 증감 한 줄: [아이콘] "전주 같은 기간 대비 12.3% 늘었어요". 아이콘은 글자 흐름 안의 첫 글자처럼 두어(내어쓰기 없음)
- * 큰 글씨에서 문장이 꺾여도 둘째 줄이 카드 왼쪽 끝에서 시작하고, 수치("23.9%")는 한 덩어리로 묶어 중간에서 떨어지지 않는다.
- * 방향은 아이콘 모양과 글자로 알린다(색 없음):
- * 국내 금융 관습(빨강 = 상승)과 앱 색 의미(빨강 = 오류·주 버튼)가 반대라 색을 쓰면 어느 쪽으로든 오해가 생긴다.
- */
-function ChangeLine({ change, basis }: { change: SalesChange; basis: string }) {
-  const t = useT()
-  const locale = useLocale()
-  const Icon = CHANGE_ICON[change.type]
-
-  return (
-    <p className="text-sm text-muted-foreground tabular-nums">
-      {Icon && <Icon className="mr-1.5 inline-block size-4 align-[-0.1875rem] text-foreground" aria-hidden />}
-      <span>
-        {change.type === 'up' || change.type === 'down' ? (
-          <Message
-            k={`report.change.${change.type}`}
-            vars={{
-              basis,
-              percent: (
-                <span className="font-semibold whitespace-nowrap text-foreground">
-                  {formatPercent(change.ratio, locale)}
-                </span>
-              ),
-            }}
-          />
-        ) : change.type === 'same' ? (
-          t('report.change.same', { basis })
-        ) : (
-          t('report.change.noPrevious')
-        )}
-      </span>
-    </p>
-  )
-}
-
 type ChartProps = { report: SalesReport; format: ChartFormat }
 
 /**
@@ -367,6 +372,8 @@ function RecentChart({ report, format, offset }: ChartProps & { offset: number }
 
   return (
     <ChartCard
+      // 넓은 창에서 옆 결제수단 카드와 높이를 맞춘다.
+      className="self-stretch"
       title={
         offset === 0
           ? t('report.recent.title')
@@ -392,43 +399,35 @@ function RecentChart({ report, format, offset }: ChartProps & { offset: number }
   )
 }
 
-/**
- * 결제수단별 매출(전체에서 차지하는 몫). 수단이 4개뿐이라 원형 차트 대신 같은 막대로 크기를 비교하고,
- * 비중(%)은 요약 문장·읽기 줄("120만원 신용카드 · 62%")·표 보기가 맡는다. 막대 순서는 고정(값이 바뀌어도 자리가 움직이지 않게).
- * TODO: 범주 비중은 가로 막대 + 막대 끝 % 글자가 더 맞다(dataviz "Part-to-whole: ranked horizontal bars").
- *   공용 차트(`shared/ui/chart`)에 가로 막대가 생기면 바꾼다. 세로 막대 4칸은 눈금 칸이 좁아 % 글자를 눈금에 붙이지 않는다.
- */
-function MethodChart({ report, format }: ChartProps) {
+/** 결제수단 구성(전체에서 차지하는 몫). 색·순서는 `SALES_METHODS` 순서로 고정이고 비율·금액은 옆 줄에 늘 보인다. */
+function MethodChart({ report }: { report: SalesReport }) {
   const t = useT()
-  const locale = useLocale()
-  const peak = peakIndex(report.byMethod.map((item) => item.amount)) ?? 0
-  const share = (amount: number) => formatPercent(report.total > 0 ? amount / report.total : 0, locale)
-  const peakItem = report.byMethod[peak]
+  const peakItem = report.byMethod[peakIndex(report.byMethod.map((item) => item.amount)) ?? 0]
+  if (!peakItem) return null
+  const method = t(`tx.method.${peakItem.method}`)
+  const percent = <Percent value={report.total > 0 ? peakItem.amount / report.total : 0} />
 
   return (
     <ChartCard
+      className="self-stretch"
       title={t('report.method.title')}
-      takeaway={
-        peakItem &&
-        t('report.method.peak', { method: t(`tx.method.${peakItem.method}`), percent: share(peakItem.amount) })
-      }
-      table={{
-        columns: [t('report.method.column'), t('report.salesColumn'), t('report.method.share')],
-        rows: report.byMethod.map((item) => ({
-          key: item.method,
-          cells: [t(`tx.method.${item.method}`), format.value(item.amount), share(item.amount)],
-        })),
-      }}
+      takeaway={<Message k="report.method.peak" vars={{ method, percent }} />}
     >
-      <BarChart
-        data={report.byMethod.map((item) => ({
+      <ShareChart
+        shape="donut"
+        center={
+          <>
+            <span className="text-2xl font-bold tabular-nums">{percent}</span>
+            <span className="text-xs text-muted-foreground">{method}</span>
+          </>
+        }
+        data={report.byMethod.map((item, index) => ({
           key: item.method,
-          tick: t(`tx.method.${item.method}`),
-          label: t('report.method.readout', { method: t(`tx.method.${item.method}`), percent: share(item.amount) }),
+          label: t(`tx.method.${item.method}`),
           value: item.amount,
+          tone: SHARE_TONES[index] ?? 'other',
         }))}
-        highlightIndex={peak}
-        format={format}
+        renderValue={(value) => <Amount value={value} />}
       />
     </ChartCard>
   )

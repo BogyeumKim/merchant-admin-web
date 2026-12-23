@@ -6,11 +6,12 @@ import { getToken, getUserType } from '@/shared/auth'
 import {
   FEATURE_STATUSES,
   MERCHANT_STATUSES,
+  resolveAccountFeature,
   type AccountFeatureSource,
   type FeatureSummary,
   type MyFeatures,
 } from '../model/feature-status'
-import type { AccountPermissions } from '../model/scope'
+import type { AccountPermissions, AccountScope } from '../model/scope'
 
 /**
  * 모르는 상태 값(서버에 새 상태가 생긴 경우)은 화면 전체를 실패시키지 않고 `unavailable`(흐리게 + 문의 안내)로 받는다.
@@ -105,8 +106,33 @@ export async function fetchAccountFeatureSource(signal?: AbortSignal): Promise<A
   }
 }
 
-/** 계정 권한(결제 요청·선지급). 서버가 정한 값만 쓴다(계정 종류로 판단하지 않는다). */
-export async function fetchAccountPermissions(signal?: AbortSignal): Promise<AccountPermissions> {
-  const { data } = await fetchAccountFeatureSource(signal)
-  return { paymentRequestAllowed: data.paymentRequestAllowed, prepayAllowed: data.prepayAllowed }
+/** 계정 범위 중 실제 서버 값으로 쓰는 부분. 나머지(`AccountScope`)는 서버 계약 전이라 더미다. */
+export type AccountAccess = AccountPermissions &
+  Pick<AccountScope, 'displayName' | 'merchantCount' | 'paymentTypes'> & {
+    features: Pick<AccountScope['features'], 'smsRequest' | 'kakaoRequest' | 'keyinRequest'>
+  }
+
+/**
+ * 계정 권한·가맹점 수·이름과 결제 요청 기능 상태. 서버가 정한 값만 쓴다(계정 종류로 판단하지 않는다).
+ * 서버는 가맹점 고르기 목록(`fetchMerchants`)과 같은 규칙으로 세므로, 여기서 쓸 수 있는 채널은 고를 가맹점이 있다.
+ */
+export async function fetchAccountAccess(signal?: AbortSignal): Promise<AccountAccess> {
+  const source = await fetchAccountFeatureSource(signal)
+  const { paymentRequestAllowed, prepayAllowed } = source.data
+  const own = source.kind === 'single' ? source.data : null
+  const paymentType = own?.paymentType
+  return {
+    // 상호가 비었으면 앱 홈처럼 MID를 이름으로 쓴다.
+    displayName: own && (own.merchantName?.trim() ? own.merchantName : own.merchantId),
+    merchantCount: source.kind === 'single' ? 1 : source.data.totalCount,
+    paymentRequestAllowed,
+    prepayAllowed,
+    // 여러 곳의 결제 유형은 응답에 없다. 비워 두면 "이용 불가" 안내가 유형을 말하지 않는 문구가 된다.
+    paymentTypes: paymentType === undefined ? [] : [paymentType],
+    features: {
+      smsRequest: resolveAccountFeature(source, 'smsRequest').status,
+      kakaoRequest: resolveAccountFeature(source, 'kakaoRequest').status,
+      keyinRequest: resolveAccountFeature(source, 'keyinRequest').status,
+    },
+  }
 }

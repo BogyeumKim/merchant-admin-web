@@ -110,6 +110,9 @@ export default defineConfig(() => {
                   String.raw`node_modules[\\/](?!(?:${CHART_LIBS})[\\/])|src[\\/]shared[\\/]config[\\/]zod-jitless\.ts$`,
                 ),
               },
+              // 차트 색 역할표와 구성 막대의 줄(`ShareChart`)은 라이브러리를 쓰지 않는다. 따로 묶지 않으면 recharts를 부르는 차트 청크에 섞여, 구성 막대의
+              // 이름·금액 줄만 먼저 그리는 정산 탭 첫 화면이 라이브러리까지 받는다.
+              { name: 'share-chart', test: /src[\\/]shared[\\/]ui[\\/]chart[\\/](chart-tone\.ts|share-chart\.tsx)$/ },
               { name: 'charts', test: new RegExp(String.raw`node_modules[\\/](?:${CHART_LIBS})[\\/]`) },
             ],
           },

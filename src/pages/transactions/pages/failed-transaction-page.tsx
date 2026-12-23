@@ -11,6 +11,7 @@ import {
   formatInstallment,
   issuerLabelKey,
   PAYMENT_METHOD_LABEL,
+  PAYMENT_METHOD_LOOK,
   useFailedTransactionData,
   type FailedTransaction,
 } from '@/entities/transaction'
@@ -47,7 +48,13 @@ export function FailedTransactionPage({ id }: { id: string }) {
     const reason = FAILURE_REASON_TEXT[item.reason]
     return (
       <>
-        <DetailHero caption={item.merchantName} amount={item.amount} query={query}>
+        <DetailHero
+          caption={item.merchantName}
+          amount={item.amount}
+          look={PAYMENT_METHOD_LOOK[item.method]}
+          sample
+          query={query}
+        >
           <Badge tone="warning">{t('tx.failed.badge')}</Badge>
         </DetailHero>
 

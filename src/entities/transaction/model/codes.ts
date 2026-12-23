@@ -1,7 +1,8 @@
-import { CalendarDays, CreditCard, Globe, Keyboard, Smartphone, type LucideIcon } from 'lucide-react'
+import { CalendarDays, CreditCard, Globe, Keyboard, Smartphone, WalletCards, type LucideIcon } from 'lucide-react'
 
 import type { MessageKey } from '@/shared/i18n'
 import type { BadgeTone } from '@/shared/ui/badge'
+import type { IconBadgeTone } from '@/shared/ui/icon-badge'
 
 /**
  * 거래 도메인의 코드 값과 화면 표기. 거래내역(상태·결제 유형·이력 종류)은 서버 enum 값 그대로다.
@@ -19,6 +20,16 @@ export const PAYMENT_METHOD_LABEL: Record<PaymentMethod, MessageKey> = {
   keyIn: 'tx.method.keyIn',
 }
 
+type MethodLook = { icon: LucideIcon; tone: IconBadgeTone }
+
+/** 실패·취소 요청 행의 결제수단 아이콘과 색. 같은 뜻이면 결제 유형(`PAY_TYPE_LOOK`)과 같은 색이다. */
+export const PAYMENT_METHOD_LOOK: Record<PaymentMethod, MethodLook> = {
+  creditCard: { icon: CreditCard, tone: 'indigo' },
+  checkCard: { icon: WalletCards, tone: 'teal' },
+  easyPay: { icon: Smartphone, tone: 'green' },
+  keyIn: { icon: Keyboard, tone: 'amber' },
+}
+
 /** 서버 거래내역의 결제 유형(`payType`, 목록 필터 값과 같다). 단말기·키인·온라인·정기결제·간편결제. */
 export const PAY_TYPES = ['terminal', 'keyIn', 'online', 'billing', 'easyPay'] as const
 export type PayType = (typeof PAY_TYPES)[number]
@@ -32,15 +43,15 @@ export const PAY_TYPE_LABEL: Record<PayType, MessageKey> = {
 }
 
 /**
- * 거래 행 왼쪽 아이콘(무채색 `IconBadge`). 채운 글리프로 그려지므로 닫힌 모양 위에 뜻이 파이는 것을 골랐다
- * (정기결제는 화살표 아이콘이 채우면 사라져 달력). 장식이고 뜻은 행의 결제 유형 글자가 전한다.
+ * 거래 행 왼쪽 아이콘과 색. 채운 글리프로 그려지므로 닫힌 모양 위에 뜻이 파이는 것을 골랐다
+ * (정기결제는 화살표 아이콘이 채우면 사라져 달력). 색은 훑어보기를 돕는 장식이고 뜻은 행의 결제 유형 글자가 전한다.
  */
-export const PAY_TYPE_ICON: Record<PayType, LucideIcon> = {
-  terminal: CreditCard,
-  keyIn: Keyboard,
-  online: Globe,
-  billing: CalendarDays,
-  easyPay: Smartphone,
+export const PAY_TYPE_LOOK: Record<PayType, MethodLook> = {
+  terminal: { icon: CreditCard, tone: 'indigo' },
+  keyIn: { icon: Keyboard, tone: 'amber' },
+  online: { icon: Globe, tone: 'teal' },
+  billing: { icon: CalendarDays, tone: 'violet' },
+  easyPay: { icon: Smartphone, tone: 'green' },
 }
 
 /**
