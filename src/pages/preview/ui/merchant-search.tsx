@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
-import { Check, Store } from 'lucide-react'
+import { BuildingShop24Regular } from '@fluentui/react-icons/headless/svg/building-shop'
+import { Checkmark24Filled } from '@fluentui/react-icons/headless/svg/checkmark'
 
 import { useDebouncedValue } from '@/shared/lib/use-debounced-value'
 import { cn } from '@/shared/lib/utils'
@@ -150,19 +151,17 @@ function MerchantRow({
   )
 
   if (action.kind === 'link') {
-    return <ListRow icon={Store} title={title} description={description} to={action.to(merchant)} />
+    return <ListRow icon={BuildingShop24Regular} title={title} description={description} to={action.to(merchant)} />
   }
   const selected = action.selectedMid === merchant.mid
   return (
     <ListRow
-      icon={Store}
+      icon={BuildingShop24Regular}
       title={title}
       description={description}
       onClick={() => action.onSelect(merchant)}
       aria-label={`${merchant.name}, ${merchant.mid}${selected ? ', 선택됨' : ''}`}
-      trailing={
-        selected ? <Check className="size-5 shrink-0 text-foreground" strokeWidth={2.5} aria-hidden /> : undefined
-      }
+      trailing={selected ? <Checkmark24Filled className="size-5 shrink-0 text-foreground" aria-hidden /> : undefined}
     />
   )
 }

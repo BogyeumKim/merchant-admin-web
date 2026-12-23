@@ -1,7 +1,7 @@
 import type { FeatureKey } from '@/entities/merchant'
 import type { PaymentRequestChannel } from '@/entities/payment-request'
 import type { MessageKey } from '@/shared/i18n'
-import { chatIcon, commentIcon } from '@/shared/ui/color-icons'
+import { chatIcon, kakaoTalkIcon } from '@/shared/ui/color-icons'
 import type { BadgeIcon } from '@/shared/ui/icon-badge'
 
 /**
@@ -32,7 +32,7 @@ export const CHANNEL_CONFIG: Record<
   },
   kakao: {
     feature: 'kakaoRequest',
-    icon: commentIcon,
+    icon: kakaoTalkIcon,
     requestTitleKey: 'menu.kakaoRequest',
     historyTitleKey: 'menu.kakaoHistory',
     sendKey: 'paylink.form.send.kakao',

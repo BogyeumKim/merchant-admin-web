@@ -1,5 +1,5 @@
 import { useCallback, type ReactNode } from 'react'
-import { ChevronLeft } from 'lucide-react'
+import { ChevronLeft24Regular } from '@fluentui/react-icons/headless/svg/chevron-left'
 import { useNavigate } from 'react-router'
 
 import { useT } from '@/shared/i18n'
@@ -76,7 +76,7 @@ export function PageHeader({ title, backTo, trailing }: PageHeaderProps) {
       <span aria-hidden />
     ) : (
       <Button variant="ghost" size="icon" onClick={goBack} aria-label={t('common.back')} className="justify-self-start">
-        <ToolIcon icon={ChevronLeft} />
+        <ToolIcon icon={ChevronLeft24Regular} />
       </Button>
     )
 

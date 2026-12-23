@@ -1,4 +1,4 @@
-import { CircleAlert } from 'lucide-react'
+import { ErrorCircle24Regular } from '@fluentui/react-icons/headless/svg/error-circle'
 
 import { useT, type MessageKey } from '@/shared/i18n'
 
@@ -24,7 +24,7 @@ export function DeliveryNote({
   if (delivery.status === 'failed') {
     return (
       <span className="inline-flex items-start gap-1 text-sm font-medium text-destructive">
-        <CircleAlert className="size-4 h-text-line shrink-0" aria-hidden />
+        <ErrorCircle24Regular className="size-4 h-text-line shrink-0" aria-hidden />
         {t(FAILED_KEY[channel])}
       </span>
     )

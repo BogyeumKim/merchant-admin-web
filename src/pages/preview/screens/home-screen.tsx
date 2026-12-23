@@ -1,13 +1,11 @@
-import {
-  CircleHelp,
-  CircleX,
-  ExternalLink,
-  HandCoins,
-  Megaphone,
-  MessageCircle,
-  ReceiptText,
-  Store,
-} from 'lucide-react'
+import { BuildingShop24Regular } from '@fluentui/react-icons/headless/svg/building-shop'
+import { Chat24Regular } from '@fluentui/react-icons/headless/svg/chat'
+import { DismissCircle24Regular } from '@fluentui/react-icons/headless/svg/dismiss-circle'
+import { Megaphone24Regular } from '@fluentui/react-icons/headless/svg/megaphone'
+import { MoneyHand24Regular } from '@fluentui/react-icons/headless/svg/money-hand'
+import { Open24Regular } from '@fluentui/react-icons/headless/svg/open'
+import { QuestionCircle24Regular } from '@fluentui/react-icons/headless/svg/question-circle'
+import { Receipt24Regular } from '@fluentui/react-icons/headless/svg/receipt'
 
 import { Amount } from '@/shared/ui/amount'
 import { Badge } from '@/shared/ui/badge'
@@ -52,7 +50,7 @@ export function HomeScreen({ scenario }: ScreenProps) {
       </p>
       {/* 상단 바 제목 자리에 범위 이름(1곳이면 가맹점 이름, 여러 곳이면 "전체 가맹점 · N곳"). */}
       <header className="flex min-h-14 items-center gap-2 px-gutter pt-4 pb-2">
-        <Store className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+        <BuildingShop24Regular className="size-5 shrink-0 text-muted-foreground" aria-hidden />
         <h1 className="min-w-0 text-lg font-semibold tabular-nums">
           {name}
           {count}
@@ -72,7 +70,7 @@ export function HomeScreen({ scenario }: ScreenProps) {
           {failedToday > 0 && (
             <div className="border-t border-border">
               <ListRow
-                icon={CircleX}
+                icon={DismissCircle24Regular}
                 title="오늘 결제 실패"
                 value={`${failedToday.toLocaleString('ko-KR')}건`}
                 to={previewPath('transactions', scenario.id)}
@@ -93,7 +91,7 @@ export function HomeScreen({ scenario }: ScreenProps) {
 
         {scenario.home.prepayBanner && (
           <Card className="flex-row items-center gap-4">
-            <HandCoins className="size-6 shrink-0 text-ink" aria-hidden />
+            <MoneyHand24Regular className="size-6 shrink-0 text-ink" aria-hidden />
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
               <p className="flex flex-wrap items-center gap-2 text-base font-semibold">
                 정산 전에 먼저 받아 보세요
@@ -115,16 +113,16 @@ export function HomeScreen({ scenario }: ScreenProps) {
         <Section title="고객지원" padding="list">
           <RowList>
             <li>
-              <ListRow icon={Megaphone} title="공지사항" chevron />
+              <ListRow icon={Megaphone24Regular} title="공지사항" chevron />
             </li>
             <li>
-              <ListRow icon={CircleHelp} title="자주 묻는 질문" chevron />
+              <ListRow icon={QuestionCircle24Regular} title="자주 묻는 질문" chevron />
             </li>
             <li>
               <ListRow
-                icon={MessageCircle}
+                icon={Chat24Regular}
                 title="카카오톡 상담"
-                trailing={<ExternalLink className="size-5 shrink-0 text-muted-foreground" aria-hidden />}
+                trailing={<Open24Regular className="size-5 shrink-0 text-muted-foreground" aria-hidden />}
               />
             </li>
           </RowList>
@@ -149,7 +147,7 @@ function RecentTransactions({ scope }: ScreenProps & { todayAmount: number }) {
           return (
             <li key={row.time}>
               <ListRow
-                icon={ReceiptText}
+                icon={Receipt24Regular}
                 title={`샘플 상품 ${String.fromCharCode(65 + index)}`}
                 description={`${row.time} · 승인`}
                 caption={scope.merchants.length > 1 ? merchant?.name : undefined}

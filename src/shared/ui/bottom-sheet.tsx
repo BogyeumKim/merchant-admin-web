@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
-import { X } from 'lucide-react'
+import { Dismiss24Regular } from '@fluentui/react-icons/headless/svg/dismiss'
 
 import { useT } from '@/shared/i18n'
 import { useKeepFocusedFieldVisible } from '@/shared/lib/use-keep-focused-field-visible'
@@ -229,7 +229,7 @@ export function SheetCloseButton() {
         aria-label={t('common.close')}
         className="-mr-2 shrink-0 text-muted-foreground"
       >
-        <ToolIcon icon={X} />
+        <ToolIcon icon={Dismiss24Regular} />
       </Button>
     </SheetClose>
   )

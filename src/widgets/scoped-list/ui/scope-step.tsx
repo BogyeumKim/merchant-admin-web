@@ -1,5 +1,6 @@
 import { useRef, useState, type RefObject } from 'react'
-import { Check, ChevronLeft } from 'lucide-react'
+import { Checkmark24Filled } from '@fluentui/react-icons/headless/svg/checkmark'
+import { ChevronLeft24Regular } from '@fluentui/react-icons/headless/svg/chevron-left'
 
 import {
   merchantDisplayName,
@@ -147,7 +148,7 @@ export function ScopeStep({ levels, value, titleRef, onBack, onDone }: ScopeStep
             aria-label={t('txList.scope.back')}
             onClick={onBack}
           >
-            <ToolIcon icon={ChevronLeft} />
+            <ToolIcon icon={ChevronLeft24Regular} />
           </Button>
         )}
         <SheetTitle ref={titleRef} tabIndex={-1} className={SHEET_TITLE_CLASS}>
@@ -317,9 +318,7 @@ function ScopeOption({ name, sub, selected, drill = false, onPress }: ScopeOptio
       onClick={onPress}
       aria-label={[name, sub, selected ? t('txList.scope.selected') : undefined].filter(Boolean).join(', ')}
       chevron={drill}
-      trailing={
-        selected ? <Check className="size-5 shrink-0 text-foreground" strokeWidth={2.5} aria-hidden /> : undefined
-      }
+      trailing={selected ? <Checkmark24Filled className="size-5 shrink-0 text-foreground" aria-hidden /> : undefined}
     />
   )
 }

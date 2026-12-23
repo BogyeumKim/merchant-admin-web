@@ -1,5 +1,5 @@
 import type { MouseEvent, ReactNode } from 'react'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight24Regular } from '@fluentui/react-icons/headless/svg/chevron-right'
 import { Link } from 'react-router'
 
 import { tryAcquireNavigation } from '@/shared/lib/navigation-lock'
@@ -146,7 +146,7 @@ export function ListRow({
         )}
       </div>
       {trailing && <ItemActions>{trailing}</ItemActions>}
-      {showChevron && <ToolIcon icon={ChevronRight} className="-mr-1 text-muted-foreground" />}
+      {showChevron && <ToolIcon icon={ChevronRight24Regular} className="-mr-1 text-muted-foreground" />}
     </>
   )
 

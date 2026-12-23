@@ -1,5 +1,7 @@
 import { useId, type ReactNode } from 'react'
-import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronDown24Regular } from '@fluentui/react-icons/headless/svg/chevron-down'
+import { ChevronLeft24Regular } from '@fluentui/react-icons/headless/svg/chevron-left'
+import { ChevronRight24Regular } from '@fluentui/react-icons/headless/svg/chevron-right'
 
 import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
@@ -56,7 +58,7 @@ export function PeriodStepper({
     <div className="@container">
       <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 [grid-template-areas:'prev_label_next'] @max-[calc(11rem+104px)]:[grid-template-areas:'prev_._next'_'label_label_label']">
         <StepButton label={prevLabel} enabled={canPrev} onClick={onPrev} className="[grid-area:prev]">
-          <ToolIcon icon={ChevronLeft} />
+          <ToolIcon icon={ChevronLeft24Regular} />
         </StepButton>
         <div className="flex min-w-0 justify-center text-center [grid-area:label]">
           {onPick ? (
@@ -68,7 +70,7 @@ export function PeriodStepper({
               className="inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-lg font-semibold tabular-nums transition-colors outline-none hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50 active:bg-muted"
             >
               <span>{label}</span>
-              <ToolIcon icon={ChevronDown} className="text-muted-foreground" />
+              <ToolIcon icon={ChevronDown24Regular} className="text-muted-foreground" />
             </button>
           ) : (
             <h2 className="text-lg font-semibold tabular-nums">{label}</h2>
@@ -81,7 +83,7 @@ export function PeriodStepper({
           describedBy={showNote ? noteId : undefined}
           className="[grid-area:next]"
         >
-          <ToolIcon icon={ChevronRight} />
+          <ToolIcon icon={ChevronRight24Regular} />
         </StepButton>
       </div>
       <span aria-live="polite" className="sr-only">

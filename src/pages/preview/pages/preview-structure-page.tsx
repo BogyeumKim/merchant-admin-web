@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { ArrowDown } from 'lucide-react'
+import { ArrowDown24Regular } from '@fluentui/react-icons/headless/svg/arrow-down'
 import { Link } from 'react-router'
 
 import { Badge } from '@/shared/ui/badge'
@@ -214,7 +214,7 @@ function FlowBox({ step, title, children }: { step: string; title: string; child
 function Arrow() {
   return (
     <li aria-hidden className="flex justify-center">
-      <ArrowDown className="size-5 text-muted-foreground" />
+      <ArrowDown24Regular className="size-5 text-muted-foreground" />
     </li>
   )
 }

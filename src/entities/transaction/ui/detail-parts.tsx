@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Check, Copy } from 'lucide-react'
+import { Checkmark24Filled } from '@fluentui/react-icons/headless/svg/checkmark'
+import { Copy24Regular } from '@fluentui/react-icons/headless/svg/copy'
 
 import type { ApiError } from '@/shared/api'
 import { useT } from '@/shared/i18n'
@@ -142,7 +143,7 @@ export function CopyableValue({ value, label }: { value: string; label: string }
         aria-label={copied ? t('tx.detail.copied') : t('tx.detail.copy', { label })}
         onClick={() => void copy()}
       >
-        <ToolIcon icon={copied ? Check : Copy} className="size-5" />
+        <ToolIcon icon={copied ? Checkmark24Filled : Copy24Regular} className="size-5" />
       </Button>
       <span className="sr-only" aria-live="polite">
         {copied ? t('tx.detail.copied') : ''}

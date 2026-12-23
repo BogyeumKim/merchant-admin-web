@@ -1,4 +1,4 @@
-import { ExternalLink } from 'lucide-react'
+import { Open24Regular } from '@fluentui/react-icons/headless/svg/open'
 
 import type { FeatureStatus } from '@/entities/merchant'
 import { useT } from '@/shared/i18n'
@@ -56,7 +56,7 @@ export function MenuRow({ item, status, to, onPress }: MenuRowProps) {
         title={title}
         description={keywords}
         href={item.href}
-        trailing={<ToolIcon icon={ExternalLink} className="text-muted-foreground" />}
+        trailing={<ToolIcon icon={Open24Regular} className="text-muted-foreground" />}
         aria-label={t('menu.externalLinkLabel', { title })}
       />
     )

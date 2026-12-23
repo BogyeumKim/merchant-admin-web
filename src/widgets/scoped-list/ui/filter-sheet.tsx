@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef, useState, type RefObject } from 'react'
-import { CalendarDays, ChevronRight, CircleAlert } from 'lucide-react'
+import { CalendarLtr24Regular } from '@fluentui/react-icons/headless/svg/calendar-ltr'
+import { ChevronRight24Regular } from '@fluentui/react-icons/headless/svg/chevron-right'
+import { ErrorCircle24Regular } from '@fluentui/react-icons/headless/svg/error-circle'
 
 import type { MerchantScope } from '@/entities/merchant'
 import { SORT_ORDERS } from '@/shared/api'
@@ -137,7 +139,7 @@ function FilterBody({ kind, applied, merchantScope, titleRef, onApply }: FilterB
               aria-label={t('txList.scope.pick', { name: scopeName })}
             >
               <span className="min-w-0 break-words">{scopeName}</span>
-              <ToolIcon icon={ChevronRight} className="text-muted-foreground" />
+              <ToolIcon icon={ChevronRight24Regular} className="text-muted-foreground" />
             </Button>
           </section>
         )}
@@ -179,7 +181,7 @@ function FilterBody({ kind, applied, merchantScope, titleRef, onApply }: FilterB
               aria-label={customRange === null ? undefined : t('txList.period.customApplied', { range: customRange })}
               onClick={() => setStep('period')}
             >
-              <ToolIcon icon={CalendarDays} />
+              <ToolIcon icon={CalendarLtr24Regular} />
               {customRange ?? t('txList.period.custom')}
             </ToggleGroupItem>
           </ToggleGroup>
@@ -413,7 +415,7 @@ function AmountRange({ min, max, invalid, onMin, onMax }: AmountRangeProps) {
       <div id={messageId} aria-live="polite">
         {invalid ? (
           <p className="flex items-start gap-1.5 text-sm text-destructive">
-            <CircleAlert className="size-4 h-text-line shrink-0" aria-hidden />
+            <ErrorCircle24Regular className="size-4 h-text-line shrink-0" aria-hidden />
             {t('txList.amount.error')}
           </p>
         ) : (

@@ -16,7 +16,7 @@ import {
   buildingStoreIcon,
   chatIcon,
   clipboardTextEditIcon,
-  commentIcon,
+  kakaoTalkIcon,
   documentTextIcon,
   numberSymbolSquareIcon,
   vaultIcon,
@@ -33,7 +33,7 @@ import { MerchantHeading, MerchantHeadingSkeleton } from './merchant-heading'
 /** 결제 서비스 그림: 같은 서비스를 여는 메뉴(카탈로그)와 같다. */
 const FEATURE_ICON: Record<FeatureKey, BadgeIcon> = {
   smsRequest: chatIcon,
-  kakaoRequest: commentIcon,
+  kakaoRequest: kakaoTalkIcon,
   keyinRequest: numberSymbolSquareIcon,
   cashReceipt: documentTextIcon,
   cancelRequest: clipboardTextEditIcon,

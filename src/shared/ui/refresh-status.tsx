@@ -1,4 +1,4 @@
-import { RotateCw } from 'lucide-react'
+import { ArrowClockwise24Regular } from '@fluentui/react-icons/headless/svg/arrow-clockwise'
 
 import { isNotReady, type ApiError } from '@/shared/api'
 import { useT } from '@/shared/i18n'
@@ -56,7 +56,11 @@ export function RefreshStatus({ updatedAt, refreshing, failed, onRefresh, classN
           }}
           className="-my-2.5 text-muted-foreground"
         >
-          <ToolIcon icon={RotateCw} size="sm" className={cn(refreshing && 'animate-spin motion-reduce:animate-none')} />
+          <ToolIcon
+            icon={ArrowClockwise24Regular}
+            size="sm"
+            className={cn(refreshing && 'animate-spin motion-reduce:animate-none')}
+          />
         </Button>
       )}
     </div>

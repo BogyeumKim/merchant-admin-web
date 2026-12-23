@@ -1,5 +1,5 @@
 import { useState, type ReactNode, type RefObject } from 'react'
-import { Check } from 'lucide-react'
+import { Checkmark24Filled } from '@fluentui/react-icons/headless/svg/checkmark'
 
 import { Message, useT } from '@/shared/i18n'
 import { formatNumber } from '@/shared/lib/format'
@@ -270,7 +270,7 @@ function MerchantRow({
       aria-label={[name, merchant.merchantId, typeLabel, selected ? t('merchant.search.selected') : null]
         .filter(Boolean)
         .join(', ')}
-      trailing={selected ? <ToolIcon icon={Check} className="text-foreground" /> : undefined}
+      trailing={selected ? <ToolIcon icon={Checkmark24Filled} className="text-foreground" /> : undefined}
     />
   )
 }

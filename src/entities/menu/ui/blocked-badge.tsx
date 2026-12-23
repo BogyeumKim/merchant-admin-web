@@ -1,4 +1,4 @@
-import { Lock } from 'lucide-react'
+import { LockClosed24Regular } from '@fluentui/react-icons/headless/svg/lock-closed'
 
 import { Badge, type BadgeTone } from '@/shared/ui/badge'
 
@@ -17,7 +17,7 @@ const TONE: Record<BlockedReason, BadgeTone> = {
 export function BlockedBadge({ reason, label }: { reason: BlockedReason; label: string }) {
   return (
     <Badge tone={TONE[reason]}>
-      {reason === 'notApplicable' && <Lock aria-hidden />}
+      {reason === 'notApplicable' && <LockClosed24Regular aria-hidden />}
       {label}
     </Badge>
   )

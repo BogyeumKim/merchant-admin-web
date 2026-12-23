@@ -1,5 +1,4 @@
 import { useRef, useState, type ReactNode } from 'react'
-import { CircleCheck } from 'lucide-react'
 import { useNavigate, useParams } from 'react-router'
 
 import {
@@ -22,7 +21,7 @@ import { BottomActionBar } from '@/shared/ui/bottom-action-bar'
 import { Button } from '@/shared/ui/button'
 import { Card, Section } from '@/shared/ui/card'
 import { ChipGroup } from '@/shared/ui/chip-group'
-import { magnifyingGlassIcon } from '@/shared/ui/color-icons'
+import { checkmarkCircleIcon, magnifyingGlassIcon } from '@/shared/ui/color-icons'
 import { DetailList } from '@/shared/ui/detail-list'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { ListRow, RowList } from '@/shared/ui/list-row'
@@ -200,7 +199,7 @@ function IssuedView({ document }: { document: IssuedDocument }) {
     <>
       <PageContent>
         <Card className="items-center gap-2 text-center" role="status">
-          <CircleCheck className="size-10 text-success" strokeWidth={1.75} aria-hidden />
+          <img src={checkmarkCircleIcon} alt="" className="size-10" />
           <p className="text-2xl font-bold">{t('doc.done.title')}</p>
           <p className="text-base text-muted-foreground">{t(`doc.type.${document.type}`)}</p>
         </Card>
