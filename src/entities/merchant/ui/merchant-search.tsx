@@ -1,5 +1,5 @@
 import { useState, type ReactNode, type RefObject } from 'react'
-import { Check, SearchX, Store } from 'lucide-react'
+import { Check } from 'lucide-react'
 
 import { Message, useT } from '@/shared/i18n'
 import { formatNumber } from '@/shared/lib/format'
@@ -8,6 +8,7 @@ import { cn } from '@/shared/lib/utils'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Badge } from '@/shared/ui/badge'
 import { Card } from '@/shared/ui/card'
+import { buildingStoreIcon, magnifyingGlassIcon } from '@/shared/ui/color-icons'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { ListRow, RowList } from '@/shared/ui/list-row'
 import { LoadMoreFooter } from '@/shared/ui/load-more-footer'
@@ -184,7 +185,7 @@ export function MerchantResults({
       {total === 0 ? (
         <Card padding="none">
           <EmptyState
-            icon={SearchX}
+            icon={magnifyingGlassIcon}
             title={
               searching ? t('merchant.search.noMatch', { keyword: shownKeyword }) : t('merchant.search.emptyTitle')
             }
@@ -251,7 +252,7 @@ function MerchantRow({
 
   return (
     <ListRow
-      icon={Store}
+      icon={buildingStoreIcon}
       title={<Highlight text={name} part={keyword} />}
       // 상태 배지는 예외(이용 정지)에만 단다.
       badge={merchant.status === 'suspended' && <Badge tone="warning">{t('merchant.status.suspended')}</Badge>}

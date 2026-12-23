@@ -1,4 +1,3 @@
-import { FileQuestion } from 'lucide-react'
 import { useParams } from 'react-router'
 
 import { useTermsDetailData } from '@/entities/support'
@@ -6,6 +5,7 @@ import { useT } from '@/shared/i18n'
 import { formatDate } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Card } from '@/shared/ui/card'
+import { questionCircleIcon } from '@/shared/ui/color-icons'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { SampleNotice } from '@/shared/ui/sample-badge'
@@ -46,7 +46,7 @@ export function TermsDetailPage() {
           </Card>
         ) : query.isError && query.error.status === 404 ? (
           <Card padding="none">
-            <EmptyState icon={FileQuestion} title={t('terms.notFound')} />
+            <EmptyState icon={questionCircleIcon} title={t('terms.notFound')} />
           </Card>
         ) : query.isError ? (
           // 못 불러와도 같은 머리 모양: 제목·시행일 자리는 "-", 머리 아래 "불러오지 못했어요 [다시 시도]".

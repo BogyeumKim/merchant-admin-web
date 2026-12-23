@@ -9,6 +9,7 @@ import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
+import { magnifyingGlassIcon } from '@/shared/ui/color-icons'
 import { DayGroupedList } from '@/shared/ui/day-grouped-list'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { LoadMoreFooter } from '@/shared/ui/load-more-footer'
@@ -234,7 +235,7 @@ export function ListBody<T>({
         <Card padding="none" aria-busy={busy} className={cn(busy && 'opacity-60')}>
           {searching ? (
             <EmptyState
-              icon={Search}
+              icon={magnifyingGlassIcon}
               title={t('txList.empty.search', { query: search.query ?? '' })}
               description={t('txList.empty.searchScope', { conditions: parts.join(', ') })}
               action={

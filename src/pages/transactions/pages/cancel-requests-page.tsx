@@ -4,7 +4,7 @@ import {
   CANCEL_REQUEST_STATUSES,
   formatShortDate,
   PAYMENT_METHOD_LABEL,
-  PAYMENT_METHOD_LOOK,
+  PAYMENT_METHOD_ICON,
   PAYMENT_METHODS,
   useCancelRequestsData,
   type CancelRequest,
@@ -53,8 +53,7 @@ export function CancelRequestsPage() {
     return (
       <ListRow
         to={`/transactions/cancel-requests/${encodeURIComponent(item.id)}`}
-        icon={PAYMENT_METHOD_LOOK[item.method].icon}
-        iconTone={PAYMENT_METHOD_LOOK[item.method].tone}
+        icon={PAYMENT_METHOD_ICON[item.method]}
         chevron={false}
         // 거래 줄과 같은 규칙: 여러 가맹점이면 가맹점명, 아니면 카드사.
         title={showMerchant ? item.merchantName : payer}

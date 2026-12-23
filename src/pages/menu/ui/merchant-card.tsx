@@ -1,9 +1,10 @@
-import { ChevronRight, Store } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import { Link } from 'react-router'
 
 import { useMerchantScope } from '@/entities/merchant'
 import { useT } from '@/shared/i18n'
 import { Card } from '@/shared/ui/card'
+import { buildingStoreIcon } from '@/shared/ui/color-icons'
 import { IconBadge } from '@/shared/ui/icon-badge'
 import { usePaneLink } from '@/shared/ui/list-detail'
 import { SkeletonText } from '@/shared/ui/skeleton'
@@ -26,7 +27,7 @@ export function MerchantCard() {
         aria-current={undefined}
         className="flex items-center gap-4 rounded-lg p-6 transition-colors outline-none hover:bg-muted/60 active:bg-muted"
       >
-        <IconBadge icon={Store} tone="violet" size="lg" />
+        <IconBadge icon={buildingStoreIcon} size="lg" />
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="text-lg font-bold wrap-anywhere">
             {scope ? (

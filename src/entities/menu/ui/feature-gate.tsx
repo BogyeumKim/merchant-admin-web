@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react'
-import { Ban, CirclePause, Lock, type LucideIcon } from 'lucide-react'
 
 import { useFeatureGate, type AccountPermission, type FeatureKey, type FeatureStatus } from '@/entities/merchant'
 import { useT } from '@/shared/i18n'
 import { Card } from '@/shared/ui/card'
+import { lockClosedIcon, warningIcon } from '@/shared/ui/color-icons'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { RefreshStatus } from '@/shared/ui/refresh-status'
@@ -16,10 +16,10 @@ import { useBlockedText } from '../model/use-blocked-text'
 
 import { AccountNotAllowedNotice } from './account-not-allowed-notice'
 
-const ICON: Record<BlockedReason, LucideIcon> = {
-  unavailable: Ban,
-  suspended: CirclePause,
-  notApplicable: Lock,
+const ICON: Record<BlockedReason, string> = {
+  unavailable: lockClosedIcon,
+  suspended: warningIcon,
+  notApplicable: lockClosedIcon,
 }
 
 /**

@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react'
-import { Check, SearchX, Store } from 'lucide-react'
+import { Check, Store } from 'lucide-react'
 
 import { useDebouncedValue } from '@/shared/lib/use-debounced-value'
 import { cn } from '@/shared/lib/utils'
 import { Card } from '@/shared/ui/card'
+import { magnifyingGlassIcon } from '@/shared/ui/color-icons'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { ListRow, RowList } from '@/shared/ui/list-row'
 import { LoadMoreFooter } from '@/shared/ui/load-more-footer'
@@ -91,7 +92,7 @@ export function MerchantResults({ filters, keyword, action, leadingRow }: Mercha
       {total === 0 ? (
         <Card padding="none">
           <EmptyState
-            icon={SearchX}
+            icon={magnifyingGlassIcon}
             title={searching ? `‘${debounced}’에 맞는 가맹점이 없어요` : '고를 수 있는 가맹점이 없어요'}
             description={
               searching

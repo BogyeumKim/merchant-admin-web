@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react'
-import { Banknote, SearchX, type LucideIcon } from 'lucide-react'
 
 import { useT } from '@/shared/i18n'
 import { cn } from '@/shared/lib/utils'
 import { Amount } from '@/shared/ui/amount'
 import { Card } from '@/shared/ui/card'
+import { coinMultipleIcon, magnifyingGlassIcon } from '@/shared/ui/color-icons'
 import { EmptyState } from '@/shared/ui/empty-state'
-import { IconBadge, type IconBadgeTone } from '@/shared/ui/icon-badge'
+import { IconBadge, type BadgeIcon } from '@/shared/ui/icon-badge'
 import { SampleBadge } from '@/shared/ui/sample-badge'
 import { Separator } from '@/shared/ui/separator'
 import { Skeleton, SkeletonText } from '@/shared/ui/skeleton'
@@ -55,8 +55,8 @@ export function DetailDivider() {
 type DetailHeroProps = {
   /** 큰 금액 위 작은 이름(예: "입금액") */
   label: string
-  /** 이름 위 그림 배지(목록 줄과 같은 상태 아이콘·색). 못 불러왔으면 상태를 몰라 중립 아이콘. */
-  look?: { icon: LucideIcon; tone?: IconBadgeTone }
+  /** 이름 위 그림 배지(목록 줄과 같은 상태 그림). 못 불러왔으면 상태를 몰라 동전. */
+  icon?: BadgeIcon
   /** 못 불러왔으면 없음("-") */
   amount: number | undefined
   /** 금액 아래 상태(`SettlementStatusBadge` 등: 평상 상태는 회색 글자, 예외는 배지). 못 불러왔으면 없음. */
@@ -71,12 +71,12 @@ type DetailHeroProps = {
  * 상세 첫 카드(토스·SOL 상세): 이름 → 큰 금액 → 상태, 구분선 아래 이름–값 줄.
  * 정산 상세·선지급 상세가 같이 쓴다. 증빙·서류·계좌 같은 줄은 이 카드 아래 따로 이어서 둔다.
  */
-export function DetailHero({ label, look = { icon: Banknote }, amount, status, retry, children }: DetailHeroProps) {
+export function DetailHero({ label, icon = coinMultipleIcon, amount, status, retry, children }: DetailHeroProps) {
   return (
     <Card>
       <div className="flex flex-col items-start gap-1">
         <div className="mb-3 flex items-start justify-between gap-4 self-stretch">
-          <IconBadge icon={look.icon} tone={look.tone} size="lg" />
+          <IconBadge icon={icon} size="lg" />
           {/* 정산·선지급 상세는 아직 서버 계약 전 더미 값이다. */}
           <SampleBadge />
         </div>
@@ -154,7 +154,11 @@ export function DetailNotFound() {
   const t = useT()
   return (
     <Card padding="none">
-      <EmptyState icon={SearchX} title={t('settle.detail.notFound')} description={t('settle.detail.notFoundBody')} />
+      <EmptyState
+        icon={magnifyingGlassIcon}
+        title={t('settle.detail.notFound')}
+        description={t('settle.detail.notFoundBody')}
+      />
     </Card>
   )
 }

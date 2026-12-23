@@ -1,5 +1,3 @@
-import { ReceiptText } from 'lucide-react'
-
 import {
   DetailError,
   DetailList,
@@ -16,6 +14,7 @@ import { formatDateTime } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
 import { Card } from '@/shared/ui/card'
+import { receiptIcon } from '@/shared/ui/color-icons'
 import { IconBadge } from '@/shared/ui/icon-badge'
 import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
@@ -68,7 +67,7 @@ function Receipt({ receipt, query }: { receipt: TransactionReceipt; query: Recei
         <div className="pt-4 pb-2">
           <div className="flex flex-col items-start gap-1 px-6 pt-2 pb-1">
             <div className="mb-3 flex items-start justify-between gap-4 self-stretch">
-              <IconBadge icon={ReceiptText} tone="violet" size="lg" />
+              <IconBadge icon={receiptIcon} size="lg" />
               <SampleBadge />
             </div>
             <h2 className="text-lg font-bold break-words">{receipt.merchantName}</h2>

@@ -11,7 +11,7 @@ import {
   formatInstallment,
   issuerLabelKey,
   PAYMENT_METHOD_LABEL,
-  PAYMENT_METHOD_LOOK,
+  PAYMENT_METHOD_ICON,
   useFailedTransactionData,
   type FailedTransaction,
 } from '@/entities/transaction'
@@ -51,7 +51,7 @@ export function FailedTransactionPage({ id }: { id: string }) {
         <DetailHero
           caption={item.merchantName}
           amount={item.amount}
-          look={PAYMENT_METHOD_LOOK[item.method]}
+          icon={PAYMENT_METHOD_ICON[item.method]}
           sample
           query={query}
         >

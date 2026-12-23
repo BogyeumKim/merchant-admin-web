@@ -1,10 +1,9 @@
-import { ScrollText } from 'lucide-react'
-
 import { useTermsListData } from '@/entities/support'
 import { useT } from '@/shared/i18n'
 import { formatDate } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Card } from '@/shared/ui/card'
+import { bookIcon } from '@/shared/ui/color-icons'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { ListRow, RowList } from '@/shared/ui/list-row'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
@@ -40,7 +39,7 @@ export function TermsPage() {
           </>
         ) : query.data.items.length === 0 ? (
           <Card padding="none">
-            <EmptyState icon={ScrollText} title={t('terms.empty')} />
+            <EmptyState icon={bookIcon} title={t('terms.empty')} />
           </Card>
         ) : (
           <Card padding="list">

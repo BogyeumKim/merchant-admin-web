@@ -90,7 +90,6 @@ function HistoryBody({ channel }: { channel: PaymentRequestChannel }) {
         <ListRow
           to={detailPath(channel, item.id)}
           icon={CHANNEL_CONFIG[channel].icon}
-          iconTone="violet"
           chevron={false}
           title={item.productName}
           description={

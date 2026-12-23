@@ -1,7 +1,6 @@
-import { Construction } from 'lucide-react'
-
 import { useT } from '@/shared/i18n'
 import { Card } from '@/shared/ui/card'
+import { wrenchScrewdriverIcon } from '@/shared/ui/color-icons'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 
@@ -17,7 +16,7 @@ export function MenuPlaceholderPage({ tab, itemId }: { tab: TabId; itemId: strin
       <PageHeader title={item ? t(item.titleKey) : t('error.notFound')} backTo={tabRootPath(tab)} />
       <PageContent>
         <Card padding="none">
-          <EmptyState icon={Construction} title={item ? t('common.preparing') : t('error.notFound')} />
+          <EmptyState icon={wrenchScrewdriverIcon} title={item ? t('common.preparing') : t('error.notFound')} />
         </Card>
       </PageContent>
     </Page>

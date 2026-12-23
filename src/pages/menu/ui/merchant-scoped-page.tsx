@@ -1,5 +1,4 @@
 import { useState, type ComponentType } from 'react'
-import { Store } from 'lucide-react'
 import { NavigationType, useNavigationType, useParams } from 'react-router'
 
 import {
@@ -12,6 +11,7 @@ import {
 import { useT } from '@/shared/i18n'
 import { tryAcquireNavigation } from '@/shared/lib/navigation-lock'
 import { Card } from '@/shared/ui/card'
+import { buildingStoreIcon } from '@/shared/ui/color-icons'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { BELOW_PAGE_HEADER_CLASS, Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { usePaneNavigate } from '@/shared/ui/list-detail'
@@ -133,7 +133,7 @@ function OnlyMerchant({ Detail, DetailSkeleton }: Pick<MerchantScopedPageProps, 
   if (!only) {
     return (
       <Card padding="none">
-        <EmptyState icon={Store} title={t('merchantInfo.empty')} />
+        <EmptyState icon={buildingStoreIcon} title={t('merchantInfo.empty')} />
       </Card>
     )
   }

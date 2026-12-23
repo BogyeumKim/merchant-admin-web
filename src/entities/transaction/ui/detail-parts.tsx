@@ -1,13 +1,14 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Check, Copy, SearchX, type LucideIcon } from 'lucide-react'
+import { Check, Copy } from 'lucide-react'
 
 import type { ApiError } from '@/shared/api'
 import { useT } from '@/shared/i18n'
 import { Amount } from '@/shared/ui/amount'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
+import { magnifyingGlassIcon } from '@/shared/ui/color-icons'
 import { EmptyState } from '@/shared/ui/empty-state'
-import { IconBadge, type IconBadgeTone } from '@/shared/ui/icon-badge'
+import { IconBadge, type BadgeIcon } from '@/shared/ui/icon-badge'
 import { LoadFailedRetry } from '@/shared/ui/load-failed-retry'
 import { ValueUnavailable } from '@/shared/ui/value-unavailable'
 import { DetailSectionSkeleton } from '@/shared/ui/detail-list'
@@ -56,18 +57,18 @@ type DetailHeroProps = {
   /** 금액 아래 줄(상태 배지, 부분취소 금액 등) */
   children?: ReactNode
   /** 이름 위 그림 배지. 목록 줄과 같은 아이콘·색이라 방금 누른 건임을 알아본다(장식). */
-  look: { icon: LucideIcon; tone?: IconBadgeTone }
+  icon: BadgeIcon
   /** 서버 계약 전 더미 값이면 "예시 자료" */
   sample?: boolean
   /** 실패하면 맨 아래 다시 시도 줄. */
   query: DetailQuery
 }
 
-export function DetailHero({ caption, amount, canceled = false, children, look, sample, query }: DetailHeroProps) {
+export function DetailHero({ caption, amount, canceled = false, children, icon, sample, query }: DetailHeroProps) {
   return (
     <Card className="gap-2">
       <div className="mb-2 flex items-start justify-between gap-4">
-        <IconBadge icon={look.icon} tone={look.tone} size="lg" />
+        <IconBadge icon={icon} size="lg" />
         {sample && <SampleBadge />}
       </div>
       <p className="text-sm text-muted-foreground">{caption}</p>
@@ -191,7 +192,7 @@ export function DetailError({ error, query, notFound }: DetailErrorProps) {
     return (
       <Card padding="none">
         <EmptyState
-          icon={SearchX}
+          icon={magnifyingGlassIcon}
           title={notFound?.title ?? t('tx.detail.notFound')}
           description={notFound ? notFound.description : t('tx.detail.notFoundBody')}
         />

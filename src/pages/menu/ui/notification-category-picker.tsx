@@ -7,7 +7,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/popover'
 import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group'
 import { ToolIcon } from '@/shared/ui/tool-icon'
 
-import { NOTIFICATION_CHOICES, NOTIFICATION_LOOK, type NotificationChoice } from './notification-look'
+import { NOTIFICATION_CHOICES, NOTIFICATION_ICON, type NotificationChoice } from './notification-icon'
 
 /** 팝오버 안 선택 줄: 원본 토글(h-9·가운데 정렬·글자 14)을 목록 줄(44 이상·왼쪽 정렬·글자 16)로 바꾼다. 선택은 회색 면 + 체크. */
 const ITEM_CLASS =
@@ -80,7 +80,7 @@ export function NotificationCategoryPicker({
               ref={choice === value ? selectedRef : undefined}
               className={ITEM_CLASS}
             >
-              <IconBadge icon={NOTIFICATION_LOOK[choice].icon} tone={NOTIFICATION_LOOK[choice].tone} />
+              <IconBadge icon={NOTIFICATION_ICON[choice]} />
               <span className="min-w-0 flex-1 text-left">{t(`notification.category.${choice}`)}</span>
               {choice === value && <ToolIcon icon={Check} />}
             </ToggleGroupItem>

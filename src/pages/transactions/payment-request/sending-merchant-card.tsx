@@ -1,9 +1,8 @@
-import { Store } from 'lucide-react'
-
 import { merchantDisplayName, type MerchantListItem } from '@/entities/merchant'
 import { useT } from '@/shared/i18n'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
+import { buildingStoreIcon } from '@/shared/ui/color-icons'
 import { IconBadge } from '@/shared/ui/icon-badge'
 
 /**
@@ -23,7 +22,7 @@ export function SendingMerchantCard({
   return (
     <Card padding="none" className="@container flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-4">
       <span className="flex row-narrow:hidden">
-        <IconBadge icon={Store} />
+        <IconBadge icon={buildingStoreIcon} />
       </span>
       <div className="flex min-w-0 flex-1 basis-[10rem] flex-col">
         <span className="text-xs text-muted-foreground">{t('paylink.form.merchant')}</span>

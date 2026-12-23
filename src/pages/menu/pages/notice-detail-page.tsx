@@ -1,4 +1,3 @@
-import { FileQuestion } from 'lucide-react'
 import { useParams } from 'react-router'
 
 import { useNoticeDetailData } from '@/entities/support'
@@ -7,6 +6,7 @@ import { formatDateLabel } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
 import { useLocale } from '@/shared/model/prefs-store'
 import { CARD_DIVIDER_CLASS, Card } from '@/shared/ui/card'
+import { questionCircleIcon } from '@/shared/ui/color-icons'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { LoadFailedRetry } from '@/shared/ui/load-failed-retry'
@@ -49,7 +49,7 @@ export function NoticeDetailPage() {
           </Card>
         ) : query.isError && query.error.code === 'NOTICE_NOT_FOUND' ? (
           <Card padding="none">
-            <EmptyState icon={FileQuestion} title={t('notice.notFound')} />
+            <EmptyState icon={questionCircleIcon} title={t('notice.notFound')} />
           </Card>
         ) : query.isError ? (
           // 못 불러와도 같은 머리 모양: 제목·날짜 자리는 "-", 머리 아래 "불러오지 못했어요 [다시 시도]".

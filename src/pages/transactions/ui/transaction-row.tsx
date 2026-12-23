@@ -1,10 +1,9 @@
-import { ReceiptText } from 'lucide-react'
-
+import { receiptIcon } from '@/shared/ui/color-icons'
 import { exceptionBadge } from '@/widgets/scoped-list'
 import {
   formatInstallment,
   PAY_TYPE_LABEL,
-  PAY_TYPE_LOOK,
+  PAY_TYPE_ICON,
   TRANSACTION_STATUS_BADGE,
   type Transaction,
 } from '@/entities/transaction'
@@ -40,7 +39,6 @@ export function TransactionRow({
   const t = useT()
   const locale = useLocale()
   const payType = tx.payType && t(PAY_TYPE_LABEL[tx.payType])
-  const look = tx.payType && PAY_TYPE_LOOK[tx.payType]
   const badge = TRANSACTION_STATUS_BADGE[tx.status]
   const partial = tx.status === 'partiallyCanceled'
   const installment = tx.installmentMonths ?? 0
@@ -48,8 +46,7 @@ export function TransactionRow({
     <ListRow
       to={`/transactions/history/${encodeURIComponent(tx.transactionId)}`}
       // 모르는 결제 유형이면 일반 영수증 아이콘(행 높이·구분선 자리가 다른 행과 같게).
-      icon={look?.icon ?? ReceiptText}
-      iconTone={look?.tone}
+      icon={tx.payType ? PAY_TYPE_ICON[tx.payType] : receiptIcon}
       chevron={false}
       title={tx.productName ?? payType ?? t('tx.row.untitled')}
       description={

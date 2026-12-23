@@ -1,8 +1,7 @@
-import { Package } from 'lucide-react'
-
 import { useOpenSourceLicensesData } from '@/entities/support'
 import { useT } from '@/shared/i18n'
 import { Card } from '@/shared/ui/card'
+import { documentTextIcon } from '@/shared/ui/color-icons'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { ListRow, RowList } from '@/shared/ui/list-row'
 import { MetaLine } from '@/shared/ui/meta-line'
@@ -42,7 +41,7 @@ export function OpenSourceLicensesPage() {
           </>
         ) : query.data.length === 0 ? (
           <Card padding="none">
-            <EmptyState icon={Package} title={t('appInfo.openSourceEmpty')} />
+            <EmptyState icon={documentTextIcon} title={t('appInfo.openSourceEmpty')} />
           </Card>
         ) : (
           <Card padding="list">

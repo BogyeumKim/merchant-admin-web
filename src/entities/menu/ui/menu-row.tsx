@@ -25,7 +25,7 @@ type MenuRowProps = {
 }
 
 /**
- * 메뉴 한 줄: 범주색 아이콘 + 굵은 제목 + 회색 키워드 요약. 정적 카탈로그 + 기능 상태만으로 그린다(건수·"N곳" 같은 데이터 문구를 두지 않는다).
+ * 메뉴 한 줄: 그림 아이콘 + 굵은 제목 + 회색 키워드 요약. 정적 카탈로그 + 기능 상태만으로 그린다(건수·"N곳" 같은 데이터 문구를 두지 않는다).
  * 키워드는 제목 아래 보조 줄이다. 토스 전체 탭은 오른쪽에 두지만 우리 행은 아이콘(40)·화살표·좌우 여백을 늘 가져 360 폭에서
  * 제목 + 키워드 칸이 약 188px뿐이라, 오른쪽에 두면 제목이 짜부라져 꺾인다(값 칸은 줄지 않는 금액용 자리). 아래 줄이면 큰 글씨에서도
  * 말줄임 없이 토큰 단위로 줄바꿈된다.
@@ -53,7 +53,6 @@ export function MenuRow({ item, status, to, onPress }: MenuRowProps) {
     return (
       <ListRow
         icon={item.icon}
-        iconTone={item.tone}
         title={title}
         description={keywords}
         href={item.href}
@@ -64,7 +63,7 @@ export function MenuRow({ item, status, to, onPress }: MenuRowProps) {
   }
 
   if (!reason) {
-    const shared = { icon: item.icon, iconTone: item.tone, title, description: keywords }
+    const shared = { icon: item.icon, title, description: keywords }
     if (to) return <ListRow {...shared} to={to} />
     // 액션은 다른 화면을 여는 것(설정)만 화살표를 단다. 그 자리에서 끝나는 동작(로그아웃)은 화살표 없음.
     const chevron = item.kind === 'action' && MENU_ACTIONS[item.action].opensScreen

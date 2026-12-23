@@ -1,11 +1,10 @@
-import { FileText } from 'lucide-react'
-
 import { DOCUMENT_TYPES, useRecentDocumentsData } from '@/entities/document'
 import { useT } from '@/shared/i18n'
 import { monthKeyOf } from '@/shared/lib/date'
 import { formatDate, formatYearMonth } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Section } from '@/shared/ui/card'
+import { documentTextIcon } from '@/shared/ui/color-icons'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { ListRow, RowList } from '@/shared/ui/list-row'
 import { MetaLine } from '@/shared/ui/meta-line'
@@ -39,8 +38,6 @@ export function DocumentsPage() {
               <li key={type}>
                 <ListRow
                   icon={DOCUMENT_TYPE_ICON[type]}
-                  // 서류는 메뉴 범주색 teal(카탈로그 "서류 발급"과 같다). 아래 최근 발급 목록은 기록이라 무채색.
-                  iconTone="teal"
                   to={`/menu/documents/${type}`}
                   title={t(`doc.type.${type}`)}
                   description={t(`doc.typeHint.${type}`)}
@@ -89,7 +86,7 @@ function RecentDocuments() {
       {query.isPending ? (
         <ListSkeleton rows={3} value={false} />
       ) : query.data.items.length === 0 ? (
-        <EmptyState icon={FileText} title={t('doc.recentEmpty')} />
+        <EmptyState icon={documentTextIcon} title={t('doc.recentEmpty')} />
       ) : (
         <RowList>
           {query.data.items.map((doc) => (

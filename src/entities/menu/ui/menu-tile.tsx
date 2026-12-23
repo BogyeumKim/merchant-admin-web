@@ -40,7 +40,7 @@ export function MenuTile({ item, status, to, onPress }: MenuTileProps) {
 
   const content = (below?: ReactNode) => (
     <>
-      <IconBadge icon={item.icon} tone={item.tone} size="lg" muted={reason !== null || missing} />
+      <IconBadge icon={item.icon} size="lg" muted={reason !== null || missing} />
       <span className="flex min-w-0 flex-col items-center gap-1">
         {title}
         {below}

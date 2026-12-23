@@ -5,6 +5,7 @@ import { useT } from '@/shared/i18n'
 import { tryAcquireNavigation } from '@/shared/lib/navigation-lock'
 import { Button } from '@/shared/ui/button'
 import { Section } from '@/shared/ui/card'
+import { headsetIcon } from '@/shared/ui/color-icons'
 import { IconBadge } from '@/shared/ui/icon-badge'
 import { ToolIcon } from '@/shared/ui/tool-icon'
 
@@ -33,7 +34,7 @@ export function CustomerCenterSection() {
       {/* 좁으면(큰 글씨) 아이콘을 숨겨 글자가 줄 전체 폭을 쓴다(`ListRow`와 같은 `row-narrow` 기준). */}
       <div className="@container flex items-center gap-4">
         <span className="shrink-0 row-narrow:hidden">
-          <IconBadge icon={Phone} />
+          <IconBadge icon={headsetIcon} />
         </span>
         <div className="flex min-w-0 flex-col gap-0.5">
           <p className="text-base font-medium">{t('support.center.title')}</p>

@@ -1,10 +1,9 @@
-import { CreditCard, Megaphone } from 'lucide-react'
-
 import { useNoticesData, type NoticeSummary } from '@/entities/support'
 import { useT } from '@/shared/i18n'
 import { formatDateLabel } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Card } from '@/shared/ui/card'
+import { creditCardIcon, megaphoneLoudIcon } from '@/shared/ui/color-icons'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { ListRow, RowList } from '@/shared/ui/list-row'
 import { LoadMoreFooter } from '@/shared/ui/load-more-footer'
@@ -41,7 +40,7 @@ export function NoticesPage() {
           </>
         ) : notices.length === 0 ? (
           <Card padding="none">
-            <EmptyState icon={Megaphone} title={t('notice.empty')} />
+            <EmptyState icon={megaphoneLoudIcon} title={t('notice.empty')} />
           </Card>
         ) : (
           <div className="flex flex-col gap-2">
@@ -74,8 +73,7 @@ function NoticeRow({ notice }: { notice: NoticeSummary }) {
   return (
     <ListRow
       // 무이자 할부 안내는 카드, 그 밖은 확성기(뜻은 날짜 앞 분류 글자가 전한다).
-      icon={notice.category === 'installment' ? CreditCard : Megaphone}
-      iconTone={notice.category === 'installment' ? 'indigo' : 'amber'}
+      icon={notice.category === 'installment' ? creditCardIcon : megaphoneLoudIcon}
       to={`/menu/notices/${encodeURIComponent(notice.id)}`}
       // 제목은 자르지 않는다: 제목 끝("…변경 안내 (2차)")이 공지를 가르는 경우가 많고, 큰 글씨에서 두 줄 자르기는 뜻을 가린다.
       title={notice.title}

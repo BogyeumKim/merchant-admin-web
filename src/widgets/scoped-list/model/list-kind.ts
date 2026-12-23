@@ -1,5 +1,3 @@
-import type { LucideIcon } from 'lucide-react'
-
 import type { MessageKey } from '@/shared/i18n'
 import type { PeriodPreset } from '@/shared/lib/date'
 
@@ -43,7 +41,7 @@ export type ListKind = {
    */
   amountRange?: boolean
   empty: MessageKey
-  emptyIcon: LucideIcon
+  emptyIcon: string
   /** 합계 카드 아래 안내(있을 때만). */
   notice?: MessageKey
   /** 행에 아이콘 배지가 있으면 `icon`(구분선 시작 위치·추가 로딩 스켈레톤). */

@@ -1,5 +1,3 @@
-import { ReceiptText } from 'lucide-react'
-
 import { useCashReceiptDetailData, type CashReceiptDetail } from '@/entities/cash-receipt'
 import {
   CopyableValue,
@@ -14,13 +12,14 @@ import { formatDateTime } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
 import { Section } from '@/shared/ui/card'
+import { receiptIcon } from '@/shared/ui/color-icons'
 import { ListRow, RowList } from '@/shared/ui/list-row'
 import { MetaLine } from '@/shared/ui/meta-line'
 import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { StatusMark } from '@/shared/ui/status-mark'
 
-import { PAYMENT_METHOD_LABEL, PURPOSE_LABEL, PURPOSE_LOOK, STATUS_BADGE } from '../model/cash-receipt-labels'
+import { PAYMENT_METHOD_LABEL, PURPOSE_LABEL, PURPOSE_ICON, STATUS_BADGE } from '../model/cash-receipt-labels'
 
 const LIST_PATH = '/transactions/cash-receipts'
 
@@ -62,7 +61,7 @@ function CashReceiptDetailContent({ receipt, query }: { receipt: CashReceiptDeta
         caption={t(PURPOSE_LABEL[receipt.purpose])}
         amount={receipt.amount}
         canceled={canceled}
-        look={PURPOSE_LOOK[receipt.purpose]}
+        icon={PURPOSE_ICON[receipt.purpose]}
         sample
         query={query}
       >
@@ -108,7 +107,7 @@ function CashReceiptDetailContent({ receipt, query }: { receipt: CashReceiptDeta
               {/* 거래내역 상세 경로(`/transactions/history/:id`)는 거래내역 화면이 만든다. 취소 요청 상세의 "원거래 보기"와 같은 줄. */}
               <ListRow
                 to={`/transactions/history/${encodeURIComponent(original.id)}`}
-                icon={ReceiptText}
+                icon={receiptIcon}
                 title={t('cashReceipt.original.view')}
                 description={
                   <MetaLine

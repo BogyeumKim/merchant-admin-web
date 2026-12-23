@@ -1,7 +1,12 @@
-import { CircleX, FileText, ReceiptText, Send, Undo2 } from 'lucide-react'
-
 import { CASH_RECEIPT_STATUSES } from '@/entities/cash-receipt'
 import { LINK_STATUSES } from '@/entities/payment-request'
+import {
+  clipboardTextEditIcon,
+  dismissCircleIcon,
+  documentTextIcon,
+  receiptIcon,
+  sendIcon,
+} from '@/shared/ui/color-icons'
 import type { ListKind, ListOption } from '@/widgets/scoped-list'
 import {
   CANCEL_REQUEST_STATUS_BADGE,
@@ -46,7 +51,7 @@ const paylinkKind = (title: MessageKey): ListKind => ({
   amountRange: true,
   empty: 'paylink.empty.title',
   emptySubject: 'paylink.emptySubject',
-  emptyIcon: Send,
+  emptyIcon: sendIcon,
   inset: 'icon',
   searchPlaceholder: 'paylink.searchPlaceholder',
   sortable: true,
@@ -75,7 +80,7 @@ export const LIST_KINDS = {
     },
     empty: 'tx.history.empty',
     emptySubject: 'tx.history.emptySubject',
-    emptyIcon: ReceiptText,
+    emptyIcon: receiptIcon,
     inset: 'icon',
     endLabel: 'tx.list.end',
     searchPlaceholder: 'tx.history.searchPlaceholder',
@@ -98,7 +103,7 @@ export const LIST_KINDS = {
     amountRange: true,
     empty: 'tx.failed.empty',
     emptySubject: 'tx.failed.emptySubject',
-    emptyIcon: CircleX,
+    emptyIcon: dismissCircleIcon,
     notice: 'tx.failed.notice',
     inset: 'icon',
     endLabel: 'tx.list.end',
@@ -121,7 +126,7 @@ export const LIST_KINDS = {
     amountRange: true,
     empty: 'tx.cancel.empty',
     emptySubject: 'tx.cancel.emptySubject',
-    emptyIcon: Undo2,
+    emptyIcon: clipboardTextEditIcon,
     inset: 'icon',
     endLabel: 'tx.list.end',
     searchPlaceholder: 'tx.cancel.searchPlaceholder',
@@ -145,7 +150,7 @@ export const LIST_KINDS = {
     amountRange: true,
     empty: 'cashReceipt.empty',
     emptySubject: 'cashReceipt.emptySubject',
-    emptyIcon: FileText,
+    emptyIcon: documentTextIcon,
     notice: 'cashReceipt.pcOnly',
     inset: 'icon',
     searchPlaceholder: 'cashReceipt.searchPlaceholder',

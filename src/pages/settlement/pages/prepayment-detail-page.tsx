@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import { University } from 'lucide-react'
 
 import { usePrepaymentDetailData, type PrepaymentDetail } from '@/entities/settlement'
 import { useT } from '@/shared/i18n'
@@ -7,6 +6,7 @@ import { formatDayHeading } from '@/shared/lib/format'
 import { useHideAmounts, useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
 import { Section } from '@/shared/ui/card'
+import { vaultIcon } from '@/shared/ui/color-icons'
 import { ListRow } from '@/shared/ui/list-row'
 import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
@@ -22,7 +22,7 @@ import {
   DetailNotFound,
   DetailRow,
 } from '../ui/detail-rows'
-import { PREPAYMENT_LOOK } from '../lib/status-look'
+import { PREPAYMENT_ICON } from '../lib/status-icon'
 import { PrepaymentStatusBadge } from '../ui/status-badges'
 
 /** `/settlement/prepayments/:itemId`: 선지급 한 건. 금액·이용료·상환 진행과 정산금 차감 일정. */
@@ -75,7 +75,7 @@ function DetailBody({ detail, retry }: { detail: PrepaymentDetail; retry: ReactN
       <DetailHero
         retry={retry}
         label={t('settle.pre.detail.amount')}
-        look={PREPAYMENT_LOOK[detail.status]}
+        icon={PREPAYMENT_ICON[detail.status]}
         amount={detail.amount}
         status={
           <div className="flex flex-col gap-3">
@@ -130,8 +130,7 @@ function DetailBody({ detail, retry }: { detail: PrepaymentDetail; retry: ReactN
       {detail.paidDate && (
         <Section title={t('settle.pre.detail.account')} padding="list">
           <ListRow
-            icon={University}
-            iconTone="indigo"
+            icon={vaultIcon}
             title={
               <>
                 <span aria-hidden>{account.text}</span>
