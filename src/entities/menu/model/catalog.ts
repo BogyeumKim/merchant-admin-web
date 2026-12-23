@@ -6,7 +6,6 @@ import type { MessageKey } from '@/shared/i18n'
 import {
   alertIcon,
   bookIcon,
-  buildingGovernmentIcon,
   buildingStoreIcon,
   calendarIcon,
   chatIcon,
@@ -29,6 +28,7 @@ import {
   sendIcon,
   settingsIcon,
   vaultIcon,
+  tableIcon,
 } from '@/shared/ui/color-icons'
 import type { BadgeIcon } from '@/shared/ui/icon-badge'
 
@@ -244,7 +244,7 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
         titleKey: 'section.settlementReport',
         items: [
           { kind: 'page', id: 'deposit-report', titleKey: 'menu.depositReport', icon: coinMultipleIcon },
-          { kind: 'page', id: 'vat-report', titleKey: 'menu.vatReport', icon: buildingGovernmentIcon },
+          { kind: 'page', id: 'vat-report', titleKey: 'menu.vatReport', icon: tableIcon },
         ],
       },
     ],
