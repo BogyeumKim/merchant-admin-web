@@ -96,5 +96,5 @@ export function MerchantRanking({ scope }: { scope: ScopeFilter | undefined }) {
 
 /** 순위 숫자. 10위까지 폭이 같게 글자 폭 기준으로 둔다. */
 function Rank({ value }: { value: number }) {
-  return <span className="w-[1.25rem] shrink-0 text-center text-lg font-bold tabular-nums">{value}</span>
+  return <span className="min-w-[1.5rem] shrink-0 text-center text-lg font-bold tabular-nums">{value}</span>
 }

@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 
 import {
   FEATURE_KEYS,
@@ -147,21 +147,20 @@ function SummaryRows({
   extra?: readonly (readonly [label: string, value: string | undefined])[]
 }) {
   const t = useT()
+  const rows: readonly (readonly [string, ReactNode])[] = [
+    [t('merchantInfo.status'), status],
+    [t('merchantInfo.paymentType'), paymentType],
+    ...extra.filter(([, value]) => value !== undefined),
+  ]
   return (
-    <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 text-base">
-      <dt className="text-muted-foreground">{t('merchantInfo.status')}</dt>
-      <dd className="flex justify-end text-right font-medium">{status}</dd>
-      <dt className="text-muted-foreground">{t('merchantInfo.paymentType')}</dt>
-      <dd className="text-right font-medium">{paymentType}</dd>
-      {extra.map(
-        ([label, value]) =>
-          value !== undefined && (
-            <Fragment key={label}>
-              <dt className="text-muted-foreground">{label}</dt>
-              <dd className="text-right font-medium wrap-anywhere tabular-nums">{value}</dd>
-            </Fragment>
-          ),
-      )}
+    <dl className="flex flex-col gap-3 text-base">
+      {rows.map(([label, value]) => (
+        // 한 줄에 안 들어가면(큰 글씨) 값이 다음 줄 오른쪽으로 내려간다(`DetailList`와 같다).
+        <div key={label} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+          <dt className="text-muted-foreground">{label}</dt>
+          <dd className="ml-auto min-w-0 text-right font-medium wrap-anywhere tabular-nums">{value}</dd>
+        </div>
+      ))}
     </dl>
   )
 }
