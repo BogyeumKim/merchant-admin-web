@@ -9,9 +9,9 @@ import { Section } from '@/shared/ui/card'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { ListRow, RowList } from '@/shared/ui/list-row'
 import { MetaLine } from '@/shared/ui/meta-line'
-import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { RefreshStatus } from '@/shared/ui/refresh-status'
+import { SampleNotice } from '@/shared/ui/sample-badge'
 import { ListSkeleton } from '@/shared/ui/skeleton'
 import { ValueUnavailableRows } from '@/shared/ui/value-unavailable'
 
@@ -31,9 +31,7 @@ export function DocumentsPage() {
       <PageHeader title={t('menu.documents')} backTo="/menu" />
       <PageContent>
         {/* 서버 계약 전이라 실제 서류가 나오지 않는다. 증빙으로 쓰지 않게 맨 위에 알린다. */}
-        <Notice tone="warning" title={t('doc.sample.title')}>
-          {t('doc.sample.body')}
-        </Notice>
+        <SampleNotice title={t('doc.sample.title')}>{t('doc.sample.body')}</SampleNotice>
 
         <Section title={t('doc.types')} padding="list">
           <RowList>
@@ -78,7 +76,7 @@ function RecentDocuments() {
           className="-my-1 px-1"
           updatedAt={query.dataUpdatedAt}
           refreshing={query.isFetching}
-          failed
+          failed={query.error}
           onRefresh={() => void query.refetch()}
         />
         <ValueUnavailableRows />

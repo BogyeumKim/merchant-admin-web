@@ -32,6 +32,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
 })
 
 describe('fetchAccountScope: 결제 요청 권한은 서버 값', () => {
@@ -99,6 +100,20 @@ describe('fetchAccountScope: 결제 요청 기능 상태도 서버 값', () => {
       paymentTypes: [],
       displayName: null,
       merchantCount: 2,
+    })
+  })
+})
+
+describe('fetchAccountScope: 운영 빌드', () => {
+  it('예시 자료 없이 서버 값만으로 만든다(메뉴가 사라지지 않는다)', async () => {
+    vi.stubEnv('PROD', true)
+    signInAs(2)
+    const features = { ...emptyCounts, cashReceipt: { available: 1 }, cancelRequest: { suspended: 2 } }
+    serve({ [SUMMARY]: () => summary({ totalCount: 2, features }) })
+    expect(await fetchAccountScope()).toMatchObject({
+      levels: ['mid'],
+      merchantCount: 2,
+      features: { cashReceipt: 'available', cancelRequest: 'suspended' },
     })
   })
 })

@@ -49,6 +49,23 @@ function cspPlugin(): Plugin {
 }
 
 /**
+ * 운영 빌드에서 예시 자료 생성 파일(`*-dummy.ts`)의 내용을 뺀다. 함수는 부르면 오류가 나는 빈 껍데기만 남으므로,
+ * `dummyResponse`를 거치지 않고 부르는 곳이 생겨도 가짜 값이 화면에 나오지 않는다.
+ */
+function sampleDataPlugin(): Plugin {
+  return {
+    name: 'korpay-no-sample-data',
+    apply: 'build',
+    enforce: 'pre',
+    transform(code, id) {
+      if (!id.endsWith('-dummy.ts')) return null
+      const names = [...code.matchAll(/^export (?:const|function) (\w+)/gm)].map((match) => match[1])
+      return names.map((name) => `export const ${name} = () => { throw new Error('sample data') }`).join('\n')
+    },
+  }
+}
+
+/**
  * 차트 라이브러리(recharts와 그것만 쓰는 의존성). 리포트 화면만 쓰므로 첫 화면 청크(vendor)에 넣지 않는다.
  * recharts 의존성이 바뀌면 빌드 뒤 index·vendor 청크가 charts 청크를 import하지 않는지 확인한다.
  */
@@ -63,7 +80,7 @@ export default defineConfig(() => {
     // worktree들이 node_modules를 심링크로 공유하면 의존성 캐시(.vite)도 공유돼 서로 덮어쓴다(React 두 벌 → Invalid hook call).
     // 보조 개발 서버는 VITE_CACHE_DIR로 캐시를 따로 쓴다. 지정이 없으면 Vite 기본값.
     cacheDir: process.env.VITE_CACHE_DIR ?? undefined,
-    plugins: [react(), tailwindcss(), cspPlugin(), openSourceLicensesPlugin(import.meta.dirname)],
+    plugins: [react(), tailwindcss(), cspPlugin(), sampleDataPlugin(), openSourceLicensesPlugin(import.meta.dirname)],
     define: {
       __WEB_VERSION__: JSON.stringify(pkg.version),
     },

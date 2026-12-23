@@ -111,7 +111,12 @@ function Receipt({ receipt, query }: { receipt: TransactionReceipt; query: Recei
         </div>
         {/* 상세라 "HH:mm 기준 ↻"는 두지 않는다. 다시 받기가 실패했을 때만 다시 시도 줄. */}
         {query.isError && (
-          <LoadFailedRetry className="px-6 py-4" retrying={query.isFetching} onRetry={() => void query.refetch()} />
+          <LoadFailedRetry
+            className="px-6 py-4"
+            error={query.error}
+            retrying={query.isFetching}
+            onRetry={() => void query.refetch()}
+          />
         )}
       </Card>
       <Notice>{t('tx.receipt.notice')}</Notice>

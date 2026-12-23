@@ -107,7 +107,7 @@ export function NotificationsPage() {
           className="-mt-5 px-1"
           updatedAt={query.dataUpdatedAt}
           refreshing={query.isFetching && !query.isFetchingNextPage}
-          failed={query.isError && !query.isFetchNextPageError}
+          failed={query.isFetchNextPageError ? null : query.error}
           onRefresh={() => void query.refetch()}
         />
         {/* [모두 읽음] 실패: 목록이 그대로라 알 길이 없으므로 목록 위에 알린다. 다시 누르면(`isError`가 풀리면) 사라진다. */}
