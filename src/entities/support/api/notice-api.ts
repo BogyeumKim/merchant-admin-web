@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import { ApiError, apiJson, toQueryString, type CursorPage, type CursorPageParams } from '@/shared/api'
 import { isItemId } from '@/shared/lib/item-id'
+import { richTextSchema } from '@/shared/lib/rich-text'
 
 /**
  * 공지 API(서버 계약 main 7888f41). 앱 홈의 공지 줄도 같은 서버 id로 이 상세를 연다.
@@ -37,7 +38,8 @@ const noticePageSchema = z
   }))
 
 /**
- * 본문 `body`는 plain text(빈 줄로 문단을 나눈다)로 그린다. HTML로 해석하지 않는다(dangerouslySetInnerHTML 금지).
+ * 본문은 서버가 허용 태그만 남긴 트리(`bodyNodes`)로 그린다. 없거나 모르는 모양이면 글자만 있는 `body`(빈 줄로 문단을 나눈다)로
+ * 그린다. HTML 문자열은 받지 않는다.
  * `image`는 아직 그리지 않는다: 서버 이미지 주소를 쓰려면 CSP `img-src`를 넓혀야 한다. 화면은 사진이 있다는 것만 글로 알린다.
  */
 const noticeDetailSchema = z.object({
@@ -45,6 +47,7 @@ const noticeDetailSchema = z.object({
   category: noticeCategorySchema,
   title: z.string(),
   body: z.string(),
+  bodyNodes: richTextSchema.optional().catch(undefined),
   image: z.object({ url: z.string(), width: z.number(), height: z.number(), alt: z.string().optional() }).optional(),
   date: z.string(),
 })

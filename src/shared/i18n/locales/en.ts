@@ -492,6 +492,7 @@ export const en = {
   'appInfo.openSourceEmpty': 'No open-source list in this build',
   'appInfo.openSourceIntro': 'Open-source software used in these screens and their licenses.',
 
+  'richText.table': 'Table',
   'notice.category.installment': 'Card installments',
   'notice.empty': 'No notices yet',
   'notice.imageUnsupported': 'This notice has a picture that can’t be shown here yet',

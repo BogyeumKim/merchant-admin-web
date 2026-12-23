@@ -485,6 +485,7 @@ export const ko: Messages = {
   'appInfo.openSourceEmpty': '이 빌드에는 오픈소스 목록이 없어요',
   'appInfo.openSourceIntro': '이 화면에 쓰인 오픈소스 소프트웨어와 라이선스예요.',
 
+  'richText.table': '표',
   'notice.category.installment': '무이자 할부',
   'notice.empty': '아직 등록된 공지가 없어요',
   'notice.imageUnsupported': '이 공지의 사진은 아직 여기에서 볼 수 없어요',
