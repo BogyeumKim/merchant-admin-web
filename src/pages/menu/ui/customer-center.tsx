@@ -1,13 +1,11 @@
 import type { MouseEvent } from 'react'
-import { Call24Regular } from '@fluentui/react-icons/headless/svg/call'
 
 import { useT } from '@/shared/i18n'
 import { tryAcquireNavigation } from '@/shared/lib/navigation-lock'
 import { Button } from '@/shared/ui/button'
 import { Section } from '@/shared/ui/card'
-import { headsetIcon } from '@/shared/ui/color-icons'
+import { callIcon, headsetIcon } from '@/shared/ui/color-icons'
 import { IconBadge } from '@/shared/ui/icon-badge'
-import { ToolIcon } from '@/shared/ui/tool-icon'
 
 /**
  * 고객센터 전화번호: 실제 번호가 정해지지 않아 누가 봐도 예시인 값. 화면은 이 상수 하나만 쓴다
@@ -57,7 +55,7 @@ export function CustomerCenterSection() {
           className="h-auto min-h-12 w-full flex-wrap gap-x-2 gap-y-0 py-3 whitespace-normal"
         >
           <a href={TEL_HREF} onClick={guard}>
-            <ToolIcon icon={Call24Regular} />
+            <img src={callIcon} alt="" className="size-6 shrink-0" />
             <span>{t('support.center.call')}</span>
             {/* 전화번호 한 덩이는 가운데서 꺾지 않는다. */}
             <span className="whitespace-nowrap tabular-nums">{CUSTOMER_CENTER_PHONE}</span>

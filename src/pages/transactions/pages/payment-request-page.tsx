@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { CheckmarkCircle24Regular } from '@fluentui/react-icons/headless/svg/checkmark-circle'
 import { useLocation, useNavigate } from 'react-router'
 
 import { FeatureGate } from '@/entities/menu'
@@ -17,6 +16,7 @@ import { Amount } from '@/shared/ui/amount'
 import { BottomActionBar } from '@/shared/ui/bottom-action-bar'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
+import { checkmarkCircleIcon } from '@/shared/ui/color-icons'
 import { Notice } from '@/shared/ui/notice'
 import { BELOW_PAGE_HEADER_CLASS, Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { RefreshStatus } from '@/shared/ui/refresh-status'
@@ -219,7 +219,7 @@ function SentView({
     <>
       <PageContent>
         <Card className="items-center py-10 text-center" role="status">
-          <CheckmarkCircle24Regular className="size-14 text-success" aria-hidden />
+          <img src={checkmarkCircleIcon} alt="" className="size-14" />
           <p className="text-2xl font-bold">
             <Amount value={sent.amount} />
           </p>

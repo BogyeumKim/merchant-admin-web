@@ -1,7 +1,6 @@
-import { Phone24Regular } from '@fluentui/react-icons/headless/svg/phone'
-
 import { useT } from '@/shared/i18n'
 
+import { phoneIcon } from './color-icons'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from './empty'
 
 /**
@@ -15,7 +14,7 @@ export function OpenInAppScreen() {
       <Empty className="gap-3 p-0">
         <EmptyHeader className="max-w-none gap-3">
           <EmptyMedia className="mb-0">
-            <Phone24Regular className="size-10 text-muted-foreground" aria-hidden />
+            <img src={phoneIcon} alt="" className="size-10" />
           </EmptyMedia>
           <EmptyTitle>
             <h1 className="text-2xl font-bold tracking-normal">{t('openInApp.title')}</h1>

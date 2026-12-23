@@ -1,5 +1,4 @@
 import { useRef, useState } from 'react'
-import { BuildingShop24Regular } from '@fluentui/react-icons/headless/svg/building-shop'
 import { ChevronDown24Regular } from '@fluentui/react-icons/headless/svg/chevron-down'
 
 import { useMerchantScope, useSelectScope, type ScopeLevel } from '@/entities/merchant'
@@ -7,6 +6,7 @@ import { useT } from '@/shared/i18n'
 import { tryAcquireNavigation } from '@/shared/lib/navigation-lock'
 import { BottomSheetContent } from '@/shared/ui/bottom-sheet'
 import { Sheet } from '@/shared/ui/sheet'
+import { buildingStoreIcon } from '@/shared/ui/color-icons'
 import { ToolIcon } from '@/shared/ui/tool-icon'
 
 import { ScopeStep } from './scope-step'
@@ -47,8 +47,8 @@ export function ScopePicker({ levels }: ScopePickerProps) {
         aria-label={picking ? t('txList.scope.pickOne') : t('txList.scope.pick', { name })}
         className="inline-flex min-h-11 w-fit max-w-full items-center gap-2 self-start rounded-full bg-card px-4 py-2 text-left text-sm font-semibold shadow-[0_1px_2px_rgb(25_30_40/0.08)] transition-colors outline-none hover:bg-card/60 active:bg-muted"
       >
-        {/* 알약 안 두 아이콘(가맹점·∨)은 같은 도구 아이콘 규격(24, 무채색)으로 맞춘다. */}
-        <ToolIcon icon={BuildingShop24Regular} className="text-muted-foreground" />
+        {/* 앱 홈 상단 가맹점과 같은 그림. 옆 ∨(도구 아이콘)와 크기를 맞춘다(24). */}
+        <img src={buildingStoreIcon} alt="" className="size-6 shrink-0" />
         <span className="min-w-0 break-words">{picking ? t('txList.scope.pickOne') : name}</span>
         <ToolIcon icon={ChevronDown24Regular} className="text-muted-foreground" />
       </button>
