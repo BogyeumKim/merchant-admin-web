@@ -77,14 +77,14 @@ function cssImportedPackages(root: string): OpenSourceLicense[] {
 }
 
 /** 저장소에 파일로 넣은 그림 아이콘(`src/shared/ui/color-icons`). npm 패키지가 아니라 번들 목록에 잡히지 않는다. */
-function colorIconsLicense(root: string): OpenSourceLicense {
-  const text = readFileSync(path.join(root, 'src/shared/ui/color-icons/LICENSE'), 'utf8')
-  return {
-    name: 'Fluent UI System Icons',
-    version: '1.1.316',
-    license: 'MIT',
-    copyright: copyrightLines(text, undefined),
-  }
+function colorIconsLicenses(root: string): OpenSourceLicense[] {
+  return [
+    { name: 'Fluent UI System Icons', version: '1.1.316', file: 'LICENSE' },
+    { name: 'Fluent Emoji', version: '1.2.6', file: 'LICENSE-emoji' },
+  ].map(({ name, version, file }) => {
+    const text = readFileSync(path.join(root, 'src/shared/ui/color-icons', file), 'utf8')
+    return { name, version, license: 'MIT', copyright: copyrightLines(text, undefined) }
+  })
 }
 
 /**
@@ -118,7 +118,7 @@ export function openSourceLicensesPlugin(root: string): Plugin[] {
         entries = [
           ...bundled,
           ...cssImportedPackages(root).filter((entry) => !seen.has(entry.name)),
-          colorIconsLicense(root),
+          ...colorIconsLicenses(root),
         ].sort((a, b) => a.name.localeCompare(b.name) || a.version.localeCompare(b.version))
       },
     },

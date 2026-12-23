@@ -15,6 +15,7 @@ import {
 } from '@/shared/ui/bottom-sheet'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
+import { magnifyingGlassIcon } from '@/shared/ui/color-icons'
 import { ChipGroup } from '@/shared/ui/chip-group'
 import { DayGroupedList } from '@/shared/ui/day-grouped-list'
 import { EmptyState } from '@/shared/ui/empty-state'
@@ -293,7 +294,7 @@ export function TxFilterScreen({ scope }: ScreenProps) {
         {rows.length === 0 ? (
           <Card padding="none">
             <EmptyState
-              icon={searchActive ? Search : undefined}
+              icon={searchActive ? magnifyingGlassIcon : undefined}
               title={searchActive ? `"${query}" 검색 결과가 없어요` : '조건에 맞는 거래가 없어요'}
             />
           </Card>

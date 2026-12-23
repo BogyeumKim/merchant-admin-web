@@ -1,5 +1,4 @@
-import { CirclePause, HandCoins, Wallet } from 'lucide-react'
-
+import { calendarIcon, clockIcon, savingsIcon } from '@/shared/ui/color-icons'
 import type { ListKind } from '@/widgets/scoped-list'
 import { PAYOUT_HOLD_STATUSES, PREPAYMENT_STATUSES, SETTLEMENT_STATUSES } from '@/entities/settlement'
 
@@ -23,7 +22,7 @@ export const SETTLEMENT_LIST_KINDS = {
     amountRange: true,
     empty: 'settle.history.empty',
     emptySubject: 'settle.history.emptySubject',
-    emptyIcon: Wallet,
+    emptyIcon: calendarIcon,
     // 상태는 화면 위 탭이 고른다: 시트·요약 줄에서는 뺀다.
     statusInTabs: true,
     notice: 'settle.bankNotice',
@@ -43,7 +42,7 @@ export const SETTLEMENT_LIST_KINDS = {
     amountRange: true,
     empty: 'settle.pre.empty',
     emptySubject: 'settle.pre.emptySubject',
-    emptyIcon: HandCoins,
+    emptyIcon: savingsIcon,
     inset: 'icon',
     // 선지급은 건이 드물어 7일로는 대개 비어 보인다(사용자 결정 2026-11-30: 기본 최근 3개월).
     defaultPeriod: 'threeMonths',
@@ -59,7 +58,7 @@ export const SETTLEMENT_LIST_KINDS = {
     amountRange: true,
     empty: 'settle.payoutHold.empty',
     emptySubject: 'settle.payoutHold.emptySubject',
-    emptyIcon: CirclePause,
+    emptyIcon: clockIcon,
     // 묶음 기준 안내는 화면 맨 위 안내 한 줄(+ 자세히 시트)에 합쳤다.
     inset: 'icon',
     // 보류는 드물어 7일로는 대개 비어 보인다(선지급 내역과 같은 이유로 3개월).

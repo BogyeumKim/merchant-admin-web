@@ -1,5 +1,3 @@
-import { SquareArrowRight } from 'lucide-react'
-
 import type { AccountPermission, FeatureKey } from '@/entities/merchant'
 import { env } from '@/shared/config/env'
 import type { MessageKey } from '@/shared/i18n'
@@ -17,6 +15,7 @@ import {
   dataBarVerticalAscendingIcon,
   dismissCircleIcon,
   documentFolderIcon,
+  doorIcon,
   documentTextIcon,
   headsetIcon,
   historyIcon,
@@ -44,7 +43,7 @@ type MenuItemBase = {
   /** URL 조각으로 쓰인다(`/<tab>/<id>`). kebab-case. */
   id: string
   titleKey: MessageKey
-  /** 메뉴는 그림 아이콘(앱 홈과 같은 뜻이면 같은 그림). 맞는 그림이 없는 도구 항목(로그아웃)만 단색 글리프. */
+  /** 메뉴는 그림 아이콘(앱 홈과 같은 뜻이면 같은 그림). */
   icon: BadgeIcon
   /**
    * 회색 키워드 요약(토스 전체 탭 "자동이체 · 더치페이"). 토큰마다 키 하나라 `MetaLine`이 토큰 단위로 줄바꿈하고,
@@ -343,7 +342,7 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
             icon: phoneIcon,
             keywords: ['menuKeyword.webVersion', 'menuKeyword.openSource'],
           },
-          { kind: 'action', id: 'sign-out', titleKey: 'menu.signOut', icon: SquareArrowRight, action: 'signOut' },
+          { kind: 'action', id: 'sign-out', titleKey: 'menu.signOut', icon: doorIcon, action: 'signOut' },
         ],
       },
     ],

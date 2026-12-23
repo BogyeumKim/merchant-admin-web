@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react'
-import { ChartColumn, Equal, TrendingDown, TrendingUp, type LucideIcon } from 'lucide-react'
+import { Equal, TrendingDown, TrendingUp, type LucideIcon } from 'lucide-react'
 
 import { toScopeFilter, useMerchantScope } from '@/entities/merchant'
+import { dataBarVerticalAscendingIcon } from '@/shared/ui/color-icons'
 import { ScopePicker } from '@/widgets/scoped-list'
 import {
   DEPOSIT_TREND_MONTHS,
@@ -142,7 +143,7 @@ function TrendBody({ trend, busy, refresh }: TrendBodyProps) {
         <MonthlyChart key={count} trend={trend} />
       ) : (
         <Card padding="none" className="col-span-full">
-          <EmptyState icon={ChartColumn} title={t('settle.trend.empty', { count })} />
+          <EmptyState icon={dataBarVerticalAscendingIcon} title={t('settle.trend.empty', { count })} />
         </Card>
       )}
     </CardGrid>

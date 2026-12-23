@@ -329,7 +329,7 @@
 
 ### 메뉴·서비스 아이콘 범주색 토큰 (결정됨 2026-12-06, 앱과 같은 값)
 
-> 2026-12-23 바뀜: 메뉴·서비스는 범주색 글리프 대신 여러 색 그림(Microsoft Fluent, MIT, `shared/ui/color-icons`)을 무채색 타일 위에 둔다. `tone`과 범주색 토큰(빈 상태용 indigo만 남김)은 지웠다. 아래는 이전 기록.
+> 2026-12-23 바뀜: 메뉴·서비스는 범주색 글리프 대신 여러 색 그림(Microsoft Fluent, MIT, `shared/ui/color-icons`)을 무채색 타일 위에 둔다. `tone`과 범주색 토큰은 지웠다. 빈 상태·안내 그림도 같은 세트다. 아래는 이전 기록.
 
 - 처음에는 웹이 잠정 토큰으로 두려 했으나, 앱 세션이 앱 `colors.ts`와 같은 값으로 정해 보냈다: `--category-{violet,indigo,teal,amber,green}` + `-surface`(라이트·다크 값과 대비는 `src/index.css` 주석).
 - 쓰는 곳: violet 결제·결제 요청·취소 요청, indigo 정산·입금·선지급, teal 세금·부가세·현금영수증·서류, amber 공지, green 혜택.

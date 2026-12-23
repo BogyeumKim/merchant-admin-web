@@ -1,10 +1,10 @@
 import { useEffect } from 'react'
-import { CircleAlert, RefreshCw, SearchX } from 'lucide-react'
 import { isRouteErrorResponse, useRouteError } from 'react-router'
 
 import { useT } from '@/shared/i18n'
 import { isChunkLoadError, reportError } from '@/shared/lib/report-error'
 import { Button } from '@/shared/ui/button'
+import { arrowSyncIcon, magnifyingGlassIcon, warningIcon } from '@/shared/ui/color-icons'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { Page } from '@/shared/ui/page'
 
@@ -48,17 +48,17 @@ function ErrorScreen({ kind }: { kind: ErrorKind }) {
   // 다른 빈·막힘 안내(EmptyState, 앱에서 열어 주세요 화면)와 같은 모양: 회색 아이콘 + 굵은 한 줄(+ 다시 시도 tonal).
   return (
     <Page className="justify-center px-gutter">
-      {kind === 'notFound' && <EmptyState icon={SearchX} title={t('error.notFound')} />}
+      {kind === 'notFound' && <EmptyState icon={magnifyingGlassIcon} title={t('error.notFound')} />}
       {kind === 'newVersion' && (
         <EmptyState
-          icon={RefreshCw}
+          icon={arrowSyncIcon}
           title={t('error.newVersion')}
           description={t('error.newVersionHint')}
           action={reload(t('error.newVersionAction'))}
         />
       )}
       {kind === 'unknown' && (
-        <EmptyState icon={CircleAlert} title={t('error.UNKNOWN')} action={reload(t('common.retry'))} />
+        <EmptyState icon={warningIcon} title={t('error.UNKNOWN')} action={reload(t('common.retry'))} />
       )}
     </Page>
   )

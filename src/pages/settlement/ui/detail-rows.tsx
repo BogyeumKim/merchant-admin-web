@@ -1,12 +1,11 @@
-import { SearchX } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { useT } from '@/shared/i18n'
 import { cn } from '@/shared/lib/utils'
 import { Amount } from '@/shared/ui/amount'
 import { Card } from '@/shared/ui/card'
+import { coinMultipleIcon, magnifyingGlassIcon } from '@/shared/ui/color-icons'
 import { EmptyState } from '@/shared/ui/empty-state'
-import { coinMultipleIcon } from '@/shared/ui/color-icons'
 import { IconBadge, type BadgeIcon } from '@/shared/ui/icon-badge'
 import { SampleBadge } from '@/shared/ui/sample-badge'
 import { Separator } from '@/shared/ui/separator'
@@ -155,7 +154,11 @@ export function DetailNotFound() {
   const t = useT()
   return (
     <Card padding="none">
-      <EmptyState icon={SearchX} title={t('settle.detail.notFound')} description={t('settle.detail.notFoundBody')} />
+      <EmptyState
+        icon={magnifyingGlassIcon}
+        title={t('settle.detail.notFound')}
+        description={t('settle.detail.notFoundBody')}
+      />
     </Card>
   )
 }

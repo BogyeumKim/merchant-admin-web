@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { BadgePercent, Store } from 'lucide-react'
 
 import { toScopeFilter, useMerchantScope, type ScopeFilter, type ScopeLevel } from '@/entities/merchant'
+import { buildingGovernmentIcon, buildingStoreIcon } from '@/shared/ui/color-icons'
 import { ScopePicker } from '@/widgets/scoped-list'
 import { useVatReportData, VAT_METHODS, type VatAmount, type VatReport } from '@/entities/settlement'
 import { Message, useT } from '@/shared/i18n'
@@ -70,7 +70,7 @@ export function VatReportPage() {
         ) : needsMerchant ? (
           <Card padding="none">
             <EmptyState
-              icon={Store}
+              icon={buildingStoreIcon}
               title={t('settle.vat.pickMerchant.title')}
               description={t('settle.vat.pickMerchant.body')}
             />
@@ -166,7 +166,7 @@ function VatReportContent({ scope }: { scope: ScopeFilter | undefined }) {
         )
       ) : data.months.length === 0 ? (
         <Card padding="none">
-          <EmptyState icon={BadgePercent} title={t('settle.vat.emptyPeriod', { period: periodLabel })} />
+          <EmptyState icon={buildingGovernmentIcon} title={t('settle.vat.emptyPeriod', { period: periodLabel })} />
           <div className="px-6 pb-4">{refresh}</div>
         </Card>
       ) : (

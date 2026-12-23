@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import { Store } from 'lucide-react'
 
 import {
   FEATURE_KEYS,
@@ -14,6 +13,7 @@ import { useT, type MessageKey } from '@/shared/i18n'
 import { Badge, type BadgeTone } from '@/shared/ui/badge'
 import { Card, Section } from '@/shared/ui/card'
 import {
+  buildingStoreIcon,
   chatIcon,
   clipboardTextEditIcon,
   commentIcon,
@@ -59,7 +59,7 @@ export function MerchantDetailContent({ mid }: { mid: string }) {
   if (query.isError && query.error.status === 404) {
     return (
       <Card padding="none">
-        <EmptyState icon={Store} title={t('merchantInfo.notFound')} />
+        <EmptyState icon={buildingStoreIcon} title={t('merchantInfo.notFound')} />
       </Card>
     )
   }

@@ -1,8 +1,10 @@
 /**
- * 메뉴·서비스 그림 아이콘: Microsoft Fluent UI System Icons 컬러판(MIT, 같은 폴더 LICENSE). `IconBadge`에 넘긴다.
+ * 메뉴·서비스 그림 아이콘: Microsoft Fluent UI System Icons 컬러판(MIT, 같은 폴더 LICENSE).
+ * 그 세트에 없는 카드·돋보기·문은 Fluent Emoji Flat(MIT, LICENSE-emoji)이다. `IconBadge`·`EmptyState`에 넘긴다.
  * 주소로 불러와 `<img>`로 그린다: 인라인 SVG로 여러 번 그리면 그러데이션 id가 겹친다.
  */
 export { default as alertIcon } from './alert.svg'
+export { default as arrowSyncIcon } from './arrow-sync.svg'
 export { default as bookIcon } from './book.svg'
 export { default as briefcaseIcon } from './briefcase.svg'
 export { default as buildingGovernmentIcon } from './building-government.svg'
@@ -15,13 +17,17 @@ export { default as clipboardTextEditIcon } from './clipboard-text-edit.svg'
 export { default as clockIcon } from './clock.svg'
 export { default as coinMultipleIcon } from './coin-multiple.svg'
 export { default as commentIcon } from './comment.svg'
+export { default as creditCardIcon } from './credit-card.svg'
 export { default as dataBarVerticalAscendingIcon } from './data-bar-vertical-ascending.svg'
 export { default as dismissCircleIcon } from './dismiss-circle.svg'
 export { default as documentFolderIcon } from './document-folder.svg'
 export { default as documentTextIcon } from './document-text.svg'
+export { default as doorIcon } from './door.svg'
 export { default as globeIcon } from './globe.svg'
 export { default as headsetIcon } from './headset.svg'
 export { default as historyIcon } from './history.svg'
+export { default as lockClosedIcon } from './lock-closed.svg'
+export { default as magnifyingGlassIcon } from './magnifying-glass.svg'
 export { default as megaphoneLoudIcon } from './megaphone-loud.svg'
 export { default as numberSymbolSquareIcon } from './number-symbol-square.svg'
 export { default as phoneIcon } from './phone.svg'
@@ -32,3 +38,5 @@ export { default as sendIcon } from './send.svg'
 export { default as settingsIcon } from './settings.svg'
 export { default as shieldCheckmarkIcon } from './shield-checkmark.svg'
 export { default as vaultIcon } from './vault.svg'
+export { default as warningIcon } from './warning.svg'
+export { default as wrenchScrewdriverIcon } from './wrench-screwdriver.svg'

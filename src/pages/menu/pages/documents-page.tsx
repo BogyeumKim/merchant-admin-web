@@ -1,11 +1,10 @@
-import { FileText } from 'lucide-react'
-
 import { DOCUMENT_TYPES, useRecentDocumentsData } from '@/entities/document'
 import { useT } from '@/shared/i18n'
 import { monthKeyOf } from '@/shared/lib/date'
 import { formatDate, formatYearMonth } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Section } from '@/shared/ui/card'
+import { documentTextIcon } from '@/shared/ui/color-icons'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { ListRow, RowList } from '@/shared/ui/list-row'
 import { MetaLine } from '@/shared/ui/meta-line'
@@ -89,7 +88,7 @@ function RecentDocuments() {
       {query.isPending ? (
         <ListSkeleton rows={3} value={false} />
       ) : query.data.items.length === 0 ? (
-        <EmptyState icon={FileText} title={t('doc.recentEmpty')} />
+        <EmptyState icon={documentTextIcon} title={t('doc.recentEmpty')} />
       ) : (
         <RowList>
           {query.data.items.map((doc) => (

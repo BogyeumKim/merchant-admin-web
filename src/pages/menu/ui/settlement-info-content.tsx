@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import { Store } from 'lucide-react'
 
 import { useSettlementInfoData, type FeeMethod, type SettlementInfo } from '@/entities/merchant'
 import { useT } from '@/shared/i18n'
@@ -7,6 +6,7 @@ import { bankName } from '@/shared/lib/bank'
 import { formatFeeRate } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Card, Section } from '@/shared/ui/card'
+import { buildingStoreIcon } from '@/shared/ui/color-icons'
 import { DetailList, DetailSectionSkeleton } from '@/shared/ui/detail-list'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { Notice } from '@/shared/ui/notice'
@@ -35,7 +35,7 @@ export function SettlementInfoContent({ mid }: { mid: string }) {
   if (query.isError && query.error.status === 404) {
     return (
       <Card padding="none">
-        <EmptyState icon={Store} title={t('merchantInfo.notFound')} />
+        <EmptyState icon={buildingStoreIcon} title={t('merchantInfo.notFound')} />
       </Card>
     )
   }

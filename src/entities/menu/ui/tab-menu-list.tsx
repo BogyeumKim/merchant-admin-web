@@ -1,8 +1,7 @@
-import { SearchX } from 'lucide-react'
-
 import { useAccountScopeData } from '@/entities/merchant'
 import { useT } from '@/shared/i18n'
 import { Card, CardGrid, Section } from '@/shared/ui/card'
+import { magnifyingGlassIcon } from '@/shared/ui/color-icons'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { RowList } from '@/shared/ui/list-row'
 import { LoadFailedRetry } from '@/shared/ui/load-failed-retry'
@@ -80,7 +79,7 @@ export function TabMenuList({ tab, query = '', onAction }: TabMenuListProps) {
       ) : (
         <Card padding="none" className="col-span-full">
           <EmptyState
-            icon={SearchX}
+            icon={magnifyingGlassIcon}
             title={t('menuSearch.empty', { query: query.trim() })}
             description={t('menuSearch.emptyHint')}
           />

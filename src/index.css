@@ -88,9 +88,6 @@
   --color-chart-4: var(--chart-4);
   --color-chart-other: var(--chart-other);
   --color-chart-grid: var(--chart-grid);
-  /* 빈 상태 그림 배지(`EmptyState`) 색. */
-  --color-category-indigo: var(--category-indigo);
-  --color-category-indigo-surface: var(--category-indigo-surface);
 
   /*
    * 반경(앱 `radius.ts`와 같은 값, px: 큰 글씨에서도 그대로): md 12 = 작은 버튼·칩·입력, lg 16 = 카드(`Card`, 앱 설정 카드 16dp와 같음)·오류 박스,
@@ -228,10 +225,6 @@
   /* 대표 카드(`HeroCard`) 그러데이션. 앱 홈 대표 카드와 같은 값이고 위에는 흰 글자만 둔다(대비 최저 라이트 4.94, 다크 6.67). */
   --hero-start: #e10033;
   --hero-end: #8e1550;
-
-  /* 빈 상태 그림 배지(`EmptyState`) 색. */
-  --category-indigo: #4338ca;
-  --category-indigo-surface: #eceefe;
 }
 
 /*
@@ -293,8 +286,6 @@
   --chart-grid: #3a4560;
   --hero-start: #b5173b;
   --hero-end: #7a1240;
-  --category-indigo: #a5b4fc;
-  --category-indigo-surface: #283062;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -338,8 +329,6 @@
     --chart-grid: #3a4560;
     --hero-start: #b5173b;
     --hero-end: #7a1240;
-    --category-indigo: #a5b4fc;
-    --category-indigo-surface: #283062;
   }
 }
 

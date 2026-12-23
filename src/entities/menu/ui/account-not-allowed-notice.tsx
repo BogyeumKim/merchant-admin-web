@@ -1,4 +1,3 @@
-import { Lock } from 'lucide-react'
 import { useNavigate } from 'react-router'
 
 import type { AccountPermission } from '@/entities/merchant'
@@ -6,6 +5,7 @@ import { useT } from '@/shared/i18n'
 import { tryAcquireNavigation } from '@/shared/lib/navigation-lock'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
+import { lockClosedIcon } from '@/shared/ui/color-icons'
 import { EmptyState } from '@/shared/ui/empty-state'
 
 /** 대신 볼 수 있는 화면. */
@@ -21,7 +21,7 @@ export function AccountNotAllowedNotice({ permission }: { permission: AccountPer
   return (
     <Card padding="none">
       <EmptyState
-        icon={Lock}
+        icon={lockClosedIcon}
         title={t(`noAccess.${permission}.title`)}
         description={t(`noAccess.${permission}.body`)}
         action={

@@ -1,5 +1,4 @@
 import { useRef, useState } from 'react'
-import { BellOff } from 'lucide-react'
 
 import { openInTab, type TabId } from '@/entities/menu'
 import {
@@ -17,6 +16,7 @@ import { cn } from '@/shared/lib/utils'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
+import { alertIcon } from '@/shared/ui/color-icons'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { usePaneNavigate } from '@/shared/ui/list-detail'
 import { ListRow, RowList } from '@/shared/ui/list-row'
@@ -122,7 +122,7 @@ export function NotificationsPage() {
           <UnavailableRows />
         ) : notifications.length === 0 ? (
           <Card padding="none">
-            <EmptyState icon={BellOff} title={t(`notification.empty.${choice}`)} description={retention} />
+            <EmptyState icon={alertIcon} title={t(`notification.empty.${choice}`)} description={retention} />
           </Card>
         ) : (
           <div className="flex flex-col gap-2">

@@ -1,5 +1,4 @@
 import { useState, type ReactNode } from 'react'
-import { ChartColumn } from 'lucide-react'
 
 import { toScopeFilter, useMerchantScope } from '@/entities/merchant'
 import {
@@ -16,6 +15,7 @@ import {
   type SalesChange,
   type SalesReport,
 } from '@/entities/sales-report'
+import { dataBarVerticalAscendingIcon } from '@/shared/ui/color-icons'
 import { ScopePicker } from '@/widgets/scoped-list'
 import { Message, useT, type Translate } from '@/shared/i18n'
 import type { Locale } from '@/shared/bridge'
@@ -349,7 +349,7 @@ function ReportBody({ report, periodName: name, offset, busy, refresh }: ReportB
         </>
       ) : (
         <Card padding="none" className="col-span-full">
-          <EmptyState icon={ChartColumn} title={t('report.empty')} />
+          <EmptyState icon={dataBarVerticalAscendingIcon} title={t('report.empty')} />
         </Card>
       )}
     </CardGrid>

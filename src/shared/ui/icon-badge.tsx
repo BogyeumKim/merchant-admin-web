@@ -2,7 +2,7 @@ import type { LucideIcon } from 'lucide-react'
 
 import { cn } from '@/shared/lib/utils'
 
-/** 그림 아이콘 주소(`color-icons`) 또는 맞는 그림이 없는 도구 항목의 단색 글리프. */
+/** 그림 아이콘 주소(`color-icons`). 단색 글리프는 예전 시안(`/preview`)만 쓴다. */
 export type BadgeIcon = string | LucideIcon
 
 /** md: 목록 줄(40) / lg: 메뉴 칸·상세 머리(48). */
@@ -12,7 +12,7 @@ const SIZE_CLASS = {
 } as const
 
 /**
- * 무채색 타일(둥근 사각) 위의 아이콘. 메뉴·서비스는 여러 색 그림(토스·SOL·당근과 같은 꼴), 도구 항목은 단색 글리프다.
+ * 무채색 타일(둥근 사각) 위의 아이콘. 여러 색 그림이다.
  * 크기는 px라 큰 글씨에서도 그대로다(`ToolIcon`과 같은 규칙). 장식이므로 스크린리더에서 숨긴다(뜻은 옆의 제목·배지가 전한다).
  * - muted(막힌 메뉴): 그림의 색을 빼고 흐리게(색이 남으면 쓸 수 있어 보인다).
  * 넓은 창에서 선택한 행(`aria-current="page"`)과 고른 토글 줄(`data-state="on"`, 알림 분류 팝오버)은 바탕이 muted라 타일이 사라지므로

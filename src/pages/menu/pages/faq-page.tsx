@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react'
-import { SearchX } from 'lucide-react'
 import { useSearchParams } from 'react-router'
 
 import { FAQ_CATEGORIES, useFaqsData, type FaqCategory, type FaqItem } from '@/entities/support'
@@ -8,6 +7,7 @@ import { cn } from '@/shared/lib/utils'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/shared/ui/accordion'
 import { Card } from '@/shared/ui/card'
 import { ChipGroup } from '@/shared/ui/chip-group'
+import { magnifyingGlassIcon } from '@/shared/ui/color-icons'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { RefreshStatus } from '@/shared/ui/refresh-status'
@@ -112,7 +112,7 @@ export function FaqPage() {
         ) : filtered.length === 0 ? (
           <Card padding="none">
             <EmptyState
-              icon={SearchX}
+              icon={magnifyingGlassIcon}
               // 검색어가 있으면 무엇으로 찾았는지 문장에 넣는다(조건 이름을 넣는 빈 상태 규칙).
               title={keyword.trim() === '' ? t('faq.empty') : t('faq.emptyQuery', { query: keyword.trim() })}
               description={t('faq.emptyHint')}

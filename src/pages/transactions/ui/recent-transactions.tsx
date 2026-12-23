@@ -1,4 +1,4 @@
-import { ChevronRight, ReceiptText } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import { Link } from 'react-router'
 
 import { useMerchantScope } from '@/entities/merchant'
@@ -7,6 +7,7 @@ import { useT } from '@/shared/i18n'
 import { periodRange } from '@/shared/lib/date'
 import { tryAcquireNavigation } from '@/shared/lib/navigation-lock'
 import { Card } from '@/shared/ui/card'
+import { receiptIcon } from '@/shared/ui/color-icons'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { RowList } from '@/shared/ui/list-row'
 import { RefreshStatus } from '@/shared/ui/refresh-status'
@@ -62,7 +63,7 @@ export function RecentTransactions() {
       ) : items.length === 0 ? (
         <Card padding="none">
           <EmptyState
-            icon={ReceiptText}
+            icon={receiptIcon}
             title={t('txList.empty.title', {
               period: t('txList.period.summary.week'),
               subject: t('tx.history.emptySubject'),

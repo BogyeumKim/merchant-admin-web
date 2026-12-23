@@ -1,11 +1,12 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Check, Copy, SearchX } from 'lucide-react'
+import { Check, Copy } from 'lucide-react'
 
 import type { ApiError } from '@/shared/api'
 import { useT } from '@/shared/i18n'
 import { Amount } from '@/shared/ui/amount'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
+import { magnifyingGlassIcon } from '@/shared/ui/color-icons'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { IconBadge, type BadgeIcon } from '@/shared/ui/icon-badge'
 import { LoadFailedRetry } from '@/shared/ui/load-failed-retry'
@@ -183,7 +184,7 @@ export function DetailError({ error, query, notFound }: DetailErrorProps) {
     return (
       <Card padding="none">
         <EmptyState
-          icon={SearchX}
+          icon={magnifyingGlassIcon}
           title={notFound?.title ?? t('tx.detail.notFound')}
           description={notFound ? notFound.description : t('tx.detail.notFoundBody')}
         />

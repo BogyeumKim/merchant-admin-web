@@ -1,11 +1,11 @@
 import { createContext, use, type MouseEvent, type ReactNode } from 'react'
-import { PanelLeft } from 'lucide-react'
 import { useLocation, useNavigate, useOutlet, useResolvedPath, type To } from 'react-router'
 
 import { useT } from '@/shared/i18n'
 import { goBackAndWait, splitEntryOf, type SplitEntry } from '@/shared/lib/history'
 import { tryAcquireNavigation } from '@/shared/lib/navigation-lock'
 import { useIsExpandedLayout } from '@/shared/lib/use-expanded-layout'
+import { documentTextIcon } from '@/shared/ui/color-icons'
 
 import { EmptyState } from './empty-state'
 
@@ -265,7 +265,7 @@ function DetailPlaceholder() {
   return (
     <div className="flex h-full items-center justify-center">
       <EmptyState
-        icon={PanelLeft}
+        icon={documentTextIcon}
         title={t('listDetail.placeholderTitle')}
         description={t('listDetail.placeholderBody')}
       />

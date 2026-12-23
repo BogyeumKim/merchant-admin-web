@@ -1,6 +1,6 @@
 import type { MessageKey } from '@/shared/i18n'
 import type { BadgeTone } from '@/shared/ui/badge'
-import { calendarIcon, globeIcon, numberSymbolSquareIcon, phoneIcon, receiptIcon } from '@/shared/ui/color-icons'
+import { calendarIcon, creditCardIcon, globeIcon, numberSymbolSquareIcon, phoneIcon } from '@/shared/ui/color-icons'
 import type { BadgeIcon } from '@/shared/ui/icon-badge'
 
 /**
@@ -19,10 +19,10 @@ export const PAYMENT_METHOD_LABEL: Record<PaymentMethod, MessageKey> = {
   keyIn: 'tx.method.keyIn',
 }
 
-/** 실패·취소 요청 행의 결제수단 그림. 같은 뜻이면 결제 유형(`PAY_TYPE_ICON`)과 같다. 카드 그림은 세트에 없어 영수증이다. */
+/** 실패·취소 요청 행의 결제수단 그림. 같은 뜻이면 결제 유형(`PAY_TYPE_ICON`)과 같다. */
 export const PAYMENT_METHOD_ICON: Record<PaymentMethod, BadgeIcon> = {
-  creditCard: receiptIcon,
-  checkCard: receiptIcon,
+  creditCard: creditCardIcon,
+  checkCard: creditCardIcon,
   easyPay: phoneIcon,
   keyIn: numberSymbolSquareIcon,
 }
@@ -41,7 +41,7 @@ export const PAY_TYPE_LABEL: Record<PayType, MessageKey> = {
 
 /** 거래 행 왼쪽 그림. 훑어보기를 돕는 장식이고 뜻은 행의 결제 유형 글자가 전한다. */
 export const PAY_TYPE_ICON: Record<PayType, BadgeIcon> = {
-  terminal: receiptIcon,
+  terminal: creditCardIcon,
   keyIn: numberSymbolSquareIcon,
   online: globeIcon,
   billing: calendarIcon,

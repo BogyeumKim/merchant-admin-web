@@ -1,5 +1,5 @@
 import { useState, type ReactNode, type RefObject } from 'react'
-import { Check, SearchX } from 'lucide-react'
+import { Check } from 'lucide-react'
 
 import { Message, useT } from '@/shared/i18n'
 import { formatNumber } from '@/shared/lib/format'
@@ -8,7 +8,7 @@ import { cn } from '@/shared/lib/utils'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Badge } from '@/shared/ui/badge'
 import { Card } from '@/shared/ui/card'
-import { buildingStoreIcon } from '@/shared/ui/color-icons'
+import { buildingStoreIcon, magnifyingGlassIcon } from '@/shared/ui/color-icons'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { ListRow, RowList } from '@/shared/ui/list-row'
 import { LoadMoreFooter } from '@/shared/ui/load-more-footer'
@@ -185,7 +185,7 @@ export function MerchantResults({
       {total === 0 ? (
         <Card padding="none">
           <EmptyState
-            icon={SearchX}
+            icon={magnifyingGlassIcon}
             title={
               searching ? t('merchant.search.noMatch', { keyword: shownKeyword }) : t('merchant.search.emptyTitle')
             }
