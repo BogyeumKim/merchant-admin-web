@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { NavigationType, Outlet, ScrollRestoration, useLocation, useNavigationType } from 'react-router'
 
 import { UnavailableSheetHost } from '@/entities/menu'
@@ -6,6 +6,7 @@ import { lastPopHadUAVisualTransition, screenKeyOf } from '@/shared/lib/history'
 import { useIsExpandedLayout } from '@/shared/lib/use-expanded-layout'
 import { cn } from '@/shared/lib/utils'
 
+import { ScrollTopBeforeSwap } from './scroll-top-before-swap'
 import { scrollKeyOf } from './scroll-key'
 import { useBridgeNavigation } from './use-bridge-navigation'
 import { useScreenFocus } from './use-screen-focus'
@@ -26,7 +27,7 @@ function pageAnimation(navigationType: NavigationType): string {
  * 효과는 주소와 화면이 함께 바뀐 이동에만 준다. 접기·펼치기·회전으로 배치만 바뀌면(주소 그대로) 움직이지 않는다.
  * 이동한 뒤 포커스는 새 화면 제목(뒤로가기면 보던 행)으로 옮긴다(`useScreenFocus`).
  * 스크롤 위치는 `ScrollRestoration`이 화면·배치별로 되돌린다(`scrollKeyOf`). 넓은 창 목록·상세에서 상세를 바꾸거나 닫아도
- * 목록(창 스크롤)이 제자리에 있다. 이동 없이 배치만 바뀌어 다른 화면이 되면 맨 위에서 시작한다.
+ * 목록(창 스크롤)이 제자리에 있다. 이동 없이 배치만 바뀌어 다른 화면이 되면 맨 위에서 시작한다(`ScrollTopBeforeSwap`).
  */
 export function RootLayout() {
   useBridgeNavigation()
@@ -35,28 +36,22 @@ export function RootLayout() {
   const screenKey = screenKeyOf(location, useIsExpandedLayout())
 
   // 직전에 그린 주소·화면을 기억해 이번 변화가 "이동해서 새 화면"인지 가린다(렌더 중 상태 조정, effect 없이 한 번에 그린다).
-  const [shown, setShown] = useState({ locationKey: location.key, screenKey, animation: '', layoutOnly: false })
+  const [shown, setShown] = useState({ locationKey: location.key, screenKey, animation: '' })
   if (shown.locationKey !== location.key || shown.screenKey !== screenKey) {
     const moved = shown.locationKey !== location.key && shown.screenKey !== screenKey
     setShown({
       locationKey: location.key,
       screenKey,
       animation: moved ? pageAnimation(navigationType) : '',
-      layoutOnly: shown.locationKey === location.key,
     })
   }
-
-  // 접기·펼치기로 주소는 그대로인데 다른 화면이 되면(넓은 창 목록·상세 묶음 ↔ 좁은 창 상세) 창 스크롤은 이전 배치에서
-  // 다른 화면이 쓰던 값이다(묶음의 목록 위치가 상세 화면에 남는다). 이동이 아니라 라우터가 복원하지 않으므로 여기서 맨 위로 둔다.
-  useLayoutEffect(() => {
-    if (shown.layoutOnly) window.scrollTo(0, 0)
-  }, [shown])
 
   const screen = useRef<HTMLDivElement>(null)
   useScreenFocus(screen, screenKey)
 
   return (
     <>
+      <ScrollTopBeforeSwap screenKey={screenKey} />
       {/*
         전환 애니메이션(translateX)이 끝난 뒤에도 브라우저가 넘침 영역을 늦게 갱신해 문서 폭이 24px 넓게 남을 수 있다
         (헤드리스 Chrome 375px에서 399px, 그 상태에서 연 시트가 오른쪽으로 밀림). 움직이는 화면의 바깥 틀에서 가로만 잘라 둔다

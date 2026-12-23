@@ -15,7 +15,7 @@ const isEditing = () => {
 }
 
 export type KeyboardInset = {
-  /** 화면 키보드가 떠 있다(입력칸에 포커스가 있고 보이는 영역이 키보드에 줄었다). */
+  /** 화면 키보드가 떠 있다(입력칸에 포커스가 가며 보이는 영역이 줄었고, 아직 되돌아오지 않았다). */
   keyboardOpen: boolean
   /**
    * `sticky bottom-0` 요소를 보이는 영역 아래 끝(키보드와 iOS 입력 액세서리 바 위)으로 올릴 px.
@@ -52,7 +52,9 @@ const CLOSED: KeyboardInset = { keyboardOpen: false, lift: 0, covered: 0, visibl
  * 키보드가 열린 채 둘 사이를 오가도(iOS가 줄였던 WebView를 되돌림: 401→669) window `resize`에서 다시 판정한다.
  * 어느 쪽이든 키보드가 열려 있으면 `keyboardOpen`.
  * "줄었다"는 지금 폭에서 본 가장 큰 `innerHeight`보다 지금 값이 작다는 뜻이다. 핀치 확대(scale > 1)도
- * visualViewport를 줄이므로 입력칸에 포커스가 있고 확대하지 않았을 때만 키보드로 본다.
+ * visualViewport를 줄이므로 입력칸에 포커스가 있고 확대하지 않았을 때만 키보드가 열렸다고 본다.
+ * 닫힘은 포커스가 아니라 크기로 본다: 버튼을 누르면 키보드가 내려가기 전에 포커스가 먼저 빠지는데, 그때 닫힌 것으로 보면
+ * 올려 둔 버튼이 손가락 밑에서 내려가 누름이 사라진다(iOS는 mousedown에 포커스를 빼고 같은 자리에 click을 보낸다).
  * 보통은 직접 쓰지 않고 `<KeyboardScrollSpace>`(긴 입력 폼)나 바텀시트(`BottomSheetContent`)로 쓴다.
  */
 export function useKeyboardInset(): KeyboardInset {
@@ -61,22 +63,32 @@ export function useKeyboardInset(): KeyboardInset {
     const viewport = window.visualViewport
     if (!viewport) return
     let fullHeight = window.innerHeight
-    let width = window.innerWidth
+    // 핀치 확대에 바뀌지 않는 레이아웃 폭.
+    const layoutWidth = () => document.documentElement.clientWidth
+    let width = layoutWidth()
+    let open = false
     const update = () => {
       // 폭이 바뀌면(회전·폴더블 펼침) 기준을 새로 잡고, 아니면 지금까지 본 가장 큰 높이를 기준으로 둔다
       // (입력칸 사이를 옮길 때 잠깐 포커스가 빠져도 줄어든 높이를 기준으로 삼지 않게).
-      if (window.innerWidth !== width || window.innerHeight > fullHeight) {
-        width = window.innerWidth
+      const widthChanged = layoutWidth() !== width
+      if (widthChanged || window.innerHeight > fullHeight) {
+        width = layoutWidth()
         fullHeight = window.innerHeight
+      }
+      // 키보드가 뜬 채 폭이 바뀌면 줄어든 높이가 기준이 돼 키보드를 두 번 센다(접는 iPhone: 시트가 100px로 줄었다).
+      // 새 폭의 원래 높이는 키보드가 닫혀야 알 수 있으므로 닫는다. 입력한 값은 그대로 남는다.
+      if (widthChanged && open) {
+        open = false
+        if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
       }
       const resized = window.innerHeight < fullHeight - RESIZE_TOLERANCE_PX
       const covered = resized ? resizedLift(viewport) : Math.max(0, Math.round(window.innerHeight - viewport.height))
       // 줄어든 WebView의 offsetTop은 어긋나므로 쓰지 않는다(덮인 만큼이 곧 올릴 만큼).
       const lift = resized ? covered : Math.max(0, covered - Math.round(viewport.offsetTop))
-      const next =
-        isEditing() && viewport.scale <= 1.01 && (resized || covered > 0)
-          ? { keyboardOpen: true, lift, covered, visibleHeight: Math.round(window.innerHeight) - covered }
-          : CLOSED
+      open = viewport.scale <= 1.01 && (resized || covered > 0) && (open || isEditing())
+      const next = open
+        ? { keyboardOpen: true, lift, covered, visibleHeight: Math.round(window.innerHeight) - covered }
+        : CLOSED
       // 스크롤마다 불리므로 값이 같으면 이전 객체를 그대로 둬 다시 그리지 않는다.
       setState((prev) =>
         prev.keyboardOpen === next.keyboardOpen &&

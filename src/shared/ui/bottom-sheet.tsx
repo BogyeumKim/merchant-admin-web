@@ -115,7 +115,7 @@ const isTextInput = (el: EventTarget | null) => el instanceof HTMLInputElement |
 /**
  * 원본 `SheetContent`를 아래에서 올라오는 모양으로. 원본 X(16px, 이름 "Close")는 끄고 헤더의 [닫기]를 쓴다.
  *
- * 키보드: 시트 안 입력칸(input·textarea)에 포커스가 있는 동안만 키보드가 덮은 만큼 시트를 올린다(`useKeyboardInset`).
+ * 키보드: 시트 안 입력칸(input·textarea)에 포커스가 가면 키보드가 내려갈 때까지 덮은 만큼 시트를 올린다(`useKeyboardInset`).
  * 시트는 화면 아래에 고정(fixed)이라 iOS처럼 키보드가 덮기만 하면 아래쪽(금액 칸, 하단 버튼)이 키보드 뒤에 남는다.
  * - `bottom`은 하단 바와 같은 `lift`(보이는 영역 아래 끝까지): 덮기만 하는 iOS에서는 보이는 영역이 레이아웃 안에서
  *   내려간 만큼(offsetTop)을 빼야 키보드 바로 위에 붙는다. WebView가 줄어드는 경우는 입력 액세서리 바만큼만 올라간다.
@@ -128,21 +128,20 @@ const isTextInput = (el: EventTarget | null) => el instanceof HTMLInputElement |
  *      기준 상자(레이아웃 뷰포트, 시트 조상에 transform 없음) 높이라 레이아웃과 같은 프레임에 다시 계산되고, 옛 `lift`가
  *      크면 높이만 작아질 뿐이라 위 끝 = 100% − lift − 높이 ≥ 위 여백. dvh는 실기기에서 한 프레임 늦어 쓰지 않는다.
  *      평소에는 100% − lift = 보이는 높이 + offsetTop ≥ 2)라 2)가 이긴다.
- * 시트 밖 입력칸(화면의 폼)에 포커스가 있을 때는 올리지 않는다(그쪽은 `BottomActionBar`가 맡는다).
+ * 화면의 폼에서 키보드를 띄운 채 연 시트는 시트 안 입력칸을 누르기 전까지 올리지 않는다.
  */
 export function BottomSheetContent({
   className,
   children,
   style,
   onFocus,
-  onBlur,
   onOpenAutoFocus,
   ...props
 }: Omit<ComponentProps<typeof SheetContent>, 'ref'>) {
   const contentRef = useRef<HTMLDivElement>(null)
-  const [editing, setEditing] = useState(false)
+  const [edited, setEdited] = useState(false)
   const { keyboardOpen, lift, visibleHeight } = useKeyboardInset()
-  const raised = editing && keyboardOpen
+  const raised = edited && keyboardOpen
   // 포커스한 칸이 시트 본문(가장 가까운 스크롤 칸) 안에 보이게 본문만 스크롤한다. 문서·window는 스크롤하지 않는다
   // (시트는 고정 위치라 문서를 움직여도 칸이 따라오지 않고, `scrollIntoView`는 iOS에서 보이는 영역까지 움직인다).
   useKeepFocusedFieldVisible(raised, (field) => {
@@ -179,13 +178,9 @@ export function BottomSheetContent({
           : style
       }
       onFocus={(event) => {
-        // 시트 안에서 포커스가 옮겨 갈 때마다 다시 본다(입력칸 → 버튼이면 내린다).
-        setEditing(isTextInput(event.target))
+        // 포커스가 빠져도 되돌리지 않는다: 내리는 때는 키보드가 닫힐 때다(누르는 중에 버튼이 움직이지 않게).
+        if (isTextInput(event.target)) setEdited(true)
         onFocus?.(event)
-      }}
-      onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setEditing(false)
-        onBlur?.(event)
       }}
       // 열리면 늘 제목에 초점을 둔다(아래 `focusSheetTitle`). 사용처가 직접 정하면(`preventDefault`) 그것을 따른다.
       onOpenAutoFocus={(event) => {
