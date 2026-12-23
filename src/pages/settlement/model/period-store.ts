@@ -3,19 +3,12 @@ import { NavigationType, useNavigationType } from 'react-router'
 import { create } from 'zustand'
 import { combine } from 'zustand/middleware'
 
-import type { DepositReportKind, SettlementStatus } from '@/entities/settlement'
-
-/** 정산 달력 아래 입금 상태 탭. */
-export type CalendarTab = 'all' | SettlementStatus
-
 /**
  * 정산 탭 기간 화면이 보던 기간(메모리만. URL·저장소에 두지 않는다: 기간은 화면 상태라는 규칙).
  * 상세로 들어갔다 뒤로 돌아오면 화면이 다시 마운트되므로, 보던 달을 여기 남겨 두었다가 되돌린다.
- * - 달 키 `YYYY-MM`, 부가세 신고 기간 키 `YYYY-1|2`.
+ * - 부가세 신고 기간 키 `YYYY-1|2`.
  */
 type Remembered = {
-  calendar: { month: string; tab: CalendarTab }
-  depositReport: { month: string; kind: DepositReportKind }
   vatReport: string
 }
 

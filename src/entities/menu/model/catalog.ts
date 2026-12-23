@@ -13,6 +13,7 @@ import {
   clipboardTextEditIcon,
   clockIcon,
   coinMultipleIcon,
+  creditCardIcon,
   dataBarVerticalAscendingIcon,
   dismissCircleIcon,
   documentFolderIcon,
@@ -298,6 +299,7 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
           // 카탈로그에 숨김 장치가 없어(허용 경로도 카탈로그에서 나온다) 목록에도 보인다. 공지 바로 위: 둘 다 "받은 소식".
           { kind: 'page', id: 'notifications', titleKey: 'menu.notifications', icon: alertIcon },
           { kind: 'page', id: 'notices', titleKey: 'menu.notices', icon: megaphoneLoudIcon },
+          { kind: 'page', id: 'interest-free', titleKey: 'menu.interestFree', icon: creditCardIcon },
           {
             kind: 'page',
             id: 'faq',

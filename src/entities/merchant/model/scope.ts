@@ -22,6 +22,9 @@ export type ScopeFilter = { level: ScopeLevel; id: string }
 export const toScopeFilter = (selected: ScopeSelection | null): ScopeFilter | undefined =>
   selected ? { level: selected.level, id: selected.id } : undefined
 
+/** 목록·합계 API의 범위 쿼리. 단계·ID를 둘 다 보내거나 둘 다 뺀다(하나만 보내면 서버가 거절한다). */
+export const scopeParams = (scope: ScopeFilter | undefined) => ({ scopeLevel: scope?.level, scopeId: scope?.id })
+
 /**
  * 계정 범위 응답(서버 계약 전, 실제 값과 더미가 섞여 있다: `fetchAccountScope`). 기능 상태는 계정 전체 기준이다(메뉴가 쓴다).
  * - paymentTypes: 범위 안 가맹점의 결제 유형(중복 없음). "이용 불가" 이유 문구("단말기 가맹점은 쓸 수 없어요")에 쓴다.

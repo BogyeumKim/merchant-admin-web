@@ -7,11 +7,9 @@ import {
   DetailHero,
   DetailList,
   DetailSkeleton,
-  FAILURE_REASON_TEXT,
   formatInstallment,
-  issuerLabelKey,
-  PAYMENT_METHOD_LABEL,
-  PAYMENT_METHOD_ICON,
+  PAY_TYPE_ICON,
+  PAY_TYPE_LABEL,
   useFailedTransactionData,
   type FailedTransaction,
 } from '@/entities/transaction'
@@ -22,6 +20,7 @@ import { useLocale } from '@/shared/model/prefs-store'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Section } from '@/shared/ui/card'
+import { creditCardIcon } from '@/shared/ui/color-icons'
 import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 
@@ -30,7 +29,7 @@ import type { PaymentRequestPrefill } from '../payment-request/prefill'
 
 /**
  * `/transactions/failed/:id`: 실패한 결제 시도 한 건.
- * [상호 + 큰 금액 + "실패"] → [안내: 사유(쉬운 말) + 다음에 할 일] → [결제 정보: 시도 시각 · 응답 코드 · …].
+ * [상호 + 큰 금액 + "실패"] → [안내: 결제사 결과 문구 + 다음에 할 일] → [결제 정보: 시도 시각 · 응답 코드 · …].
  * 사유는 안내 한 곳에만 쓴다(사유 줄·"실패 사유" 묶음을 따로 두면 같은 말이 세 번 나온다).
  * 안내 아래 [다시 결제 요청](화면의 주 버튼 하나): 고객이 다른 카드로 낼 수 있게 결제 요청 화면을 금액·상품명을 채워 연다.
  */
@@ -45,21 +44,19 @@ export function FailedTransactionPage({ id }: { id: string }) {
       if (error) return <DetailError error={error} query={query} />
       return <DetailSkeleton />
     }
-    const reason = FAILURE_REASON_TEXT[item.reason]
     return (
       <>
         <DetailHero
-          caption={item.merchantName}
+          caption={item.merchantName ?? item.merchantId}
           amount={item.amount}
-          icon={PAYMENT_METHOD_ICON[item.method]}
-          sample
+          icon={item.payType ? PAY_TYPE_ICON[item.payType] : creditCardIcon}
           query={query}
         >
           <Badge tone="warning">{t('tx.failed.badge')}</Badge>
         </DetailHero>
 
-        <Notice tone="warning" title={t(reason.title)}>
-          {t(reason.hint)}
+        <Notice tone="warning" title={item.reasonMessage ?? t('tx.failed.noReason')}>
+          {t('tx.failed.hint')}
         </Notice>
         <RetryRequestButton item={item} />
 
@@ -67,13 +64,15 @@ export function FailedTransactionPage({ id }: { id: string }) {
           <DetailList
             items={[
               { label: t('tx.failed.attemptedAt'), value: formatDateTime(item.attemptedAt, locale) },
-              // 응답 코드는 카드사·고객센터 문의용이라 사유 안내(쉬운 말)와 따로 결제 정보에 둔다.
-              { label: t('tx.failed.responseCode'), value: item.responseCode },
-              { label: t('tx.detail.method'), value: t(PAYMENT_METHOD_LABEL[item.method]) },
-              item.issuer !== null && { label: t(issuerLabelKey(item.method)), value: item.issuer },
-              item.maskedCardNumber !== null && { label: t('tx.detail.cardNumber'), value: item.maskedCardNumber },
-              { label: t('tx.detail.installment'), value: formatInstallment(t, item.installmentMonths, locale) },
-              { label: t('tx.detail.product'), value: item.productName },
+              // 응답 코드는 카드사·고객센터 문의용이라 사유 안내와 따로 결제 정보에 둔다.
+              item.responseCode !== undefined && { label: t('tx.failed.responseCode'), value: item.responseCode },
+              item.payType !== undefined && { label: t('tx.detail.payType'), value: t(PAY_TYPE_LABEL[item.payType]) },
+              item.maskedCardNo !== undefined && { label: t('tx.detail.cardLast4'), value: item.maskedCardNo },
+              item.installmentMonths !== undefined && {
+                label: t('tx.detail.installment'),
+                value: formatInstallment(t, item.installmentMonths, locale),
+              },
+              item.productName !== undefined && { label: t('tx.detail.product'), value: item.productName },
             ]}
           />
         </Section>

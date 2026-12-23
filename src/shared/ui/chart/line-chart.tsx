@@ -1,6 +1,6 @@
 import { Line, LineChart as RechartsLineChart, ReferenceDot, ReferenceLine } from 'recharts'
 
-import { HIDDEN_TOP, HIDDEN_VALUE, niceMax, type TickStep } from './chart-scale'
+import { HIDDEN_SCALE, HIDDEN_VALUE, valueScale, type TickStep } from './chart-scale'
 import { TONE_STROKE, toneColor, type ChartTone, type LineStyle } from './chart-tone'
 import { PlotAxes, PlotFrame, PlotSurface, ReadoutValue, type ChartFormat } from './plot-frame'
 
@@ -44,9 +44,9 @@ export function LineChart({ series, ticks, labels, format, tickStep = { every: 1
         values: item.values.map((value) => (value === null ? null : HIDDEN_VALUE)),
       }))
     : series
-  const top = format.hidden
-    ? HIDDEN_TOP
-    : niceMax(Math.max(0, ...series.flatMap((item) => item.values.map((value) => value ?? 0))))
+  const scale = format.hidden
+    ? HIDDEN_SCALE
+    : valueScale(series.flatMap((item) => item.values.map((value) => value ?? 0)))
   const rows: LineRow[] = ticks.map((_, index) => {
     const row: LineRow = { key: String(index) }
     for (const item of shown) row[item.key] = item.values[index] ?? null
@@ -58,7 +58,7 @@ export function LineChart({ series, ticks, labels, format, tickStep = { every: 1
   return (
     <PlotFrame
       count={count}
-      top={top}
+      scale={scale}
       ticks={ticks}
       tickStep={tickStep}
       format={format}
@@ -80,7 +80,7 @@ export function LineChart({ series, ticks, labels, format, tickStep = { every: 1
       {(active) => (
         <PlotSurface>
           <RechartsLineChart data={rows} margin={{ top: 0, right: 0, bottom: 0, left: 0 }} accessibilityLayer={false}>
-            <PlotAxes top={top} />
+            <PlotAxes scale={scale} />
             <ReferenceLine x={String(active)} stroke="var(--color-muted-foreground)" strokeOpacity={0.6} />
             {drawOrder.map((item) => (
               <Line

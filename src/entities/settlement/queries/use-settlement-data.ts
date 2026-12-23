@@ -1,15 +1,12 @@
 import { keepPreviousData, skipToken, useInfiniteQuery, useQuery } from '@tanstack/react-query'
 
-import type { ScopeFilter } from '@/entities/merchant'
-
 import {
-  fetchDepositReport,
   fetchSettlementCalendar,
   fetchSettlementDetail,
-  fetchSettlementHolds,
+  fetchSettlementSummary,
   fetchSettlements,
+  fetchSettlementTransactions,
   fetchVatReport,
-  type DepositReportParams,
   type SettlementCalendarParams,
   type SettlementFilters,
   type VatReportParams,
@@ -23,19 +20,6 @@ const STALE_TIME_MS = 60_000
 /** 지난 신고 기간 자료는 거의 바뀌지 않는다. */
 const VAT_STALE_TIME_MS = 10 * 60_000
 
-/**
- * 보류 배너. 범위는 목록과 같이 쿼리 키 객체에 둔다(범위가 바뀌면 다시 받는다).
- * 범위를 바꾸는 동안 이전 값을 두어(달력과 같음) 배너가 사라졌다 다시 나타나며 아래 배치를 흔들지 않게 한다.
- */
-export function useSettlementHoldsData(scope: ScopeFilter | undefined) {
-  return useQuery({
-    queryKey: [...SETTLEMENT_QUERY_KEYS.holds, { scope }],
-    queryFn: ({ signal }) => fetchSettlementHolds(scope, signal),
-    placeholderData: keepPreviousData,
-    staleTime: STALE_TIME_MS,
-  })
-}
-
 export function useSettlementsData(filters: SettlementFilters) {
   return useInfiniteQuery({
     queryKey: [...SETTLEMENT_QUERY_KEYS.list, filters],
@@ -48,19 +32,31 @@ export function useSettlementsData(filters: SettlementFilters) {
   })
 }
 
-export function useSettlementDetailData(id: string) {
+/** 목록과 같은 조건의 건수·입금액 합(합계 카드). 정렬은 합계와 무관해 키에서 뺀다. */
+export function useSettlementSummaryData(filters: SettlementFilters) {
+  const summaryFilters: SettlementFilters = { ...filters, sort: undefined }
   return useQuery({
-    queryKey: [...SETTLEMENT_QUERY_KEYS.detail, id],
-    queryFn: ({ signal }) => fetchSettlementDetail(id, { signal }),
+    queryKey: [...SETTLEMENT_QUERY_KEYS.list, 'summary', summaryFilters],
+    queryFn: ({ signal }) => fetchSettlementSummary(summaryFilters, signal),
+    placeholderData: keepPreviousData,
     staleTime: STALE_TIME_MS,
   })
 }
 
-export function useDepositReportData(params: DepositReportParams) {
+export function useSettlementDetailData(id: string) {
   return useQuery({
-    queryKey: [...SETTLEMENT_QUERY_KEYS.depositReport, params],
-    queryFn: ({ signal }) => fetchDepositReport(params, signal),
-    placeholderData: keepPreviousData,
+    queryKey: [...SETTLEMENT_QUERY_KEYS.detail, id],
+    queryFn: ({ signal }) => fetchSettlementDetail(id, signal),
+    staleTime: STALE_TIME_MS,
+  })
+}
+
+export function useSettlementTransactionsData(id: string) {
+  return useInfiniteQuery({
+    queryKey: [...SETTLEMENT_QUERY_KEYS.detail, id, 'transactions'],
+    queryFn: ({ pageParam, signal }) => fetchSettlementTransactions(id, { cursor: pageParam }, signal),
+    initialPageParam: null as string | null,
+    getNextPageParam: (last) => last.nextCursor,
     staleTime: STALE_TIME_MS,
   })
 }

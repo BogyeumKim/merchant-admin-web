@@ -20,7 +20,7 @@ const won = z.number().int()
  * 카드 끝 4자리만 받는다. 다른 모양(더 긴 번호 등)이 오면 목록 전체를 실패시키지 않고 그 값만 버린다:
  * 카드번호가 화면에 더 드러나지 않게 하는 쪽이 안전하다.
  */
-const cardLast4Schema = z
+export const cardLast4Schema = z
   .string()
   .regex(/^\d{4}$/)
   .optional()

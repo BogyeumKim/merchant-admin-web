@@ -3,8 +3,7 @@ import {
   DetailList,
   DetailSkeleton,
   formatInstallment,
-  issuerLabelKey,
-  PAYMENT_METHOD_LABEL,
+  PAY_TYPE_LABEL,
   TRANSACTION_STATUS_BADGE,
   useTransactionReceiptData,
   type TransactionReceipt,
@@ -19,7 +18,6 @@ import { IconBadge } from '@/shared/ui/icon-badge'
 import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { LoadFailedRetry } from '@/shared/ui/load-failed-retry'
-import { SampleBadge } from '@/shared/ui/sample-badge'
 import { StatusMark } from '@/shared/ui/status-mark'
 
 type ReceiptQuery = ReturnType<typeof useTransactionReceiptData>
@@ -44,7 +42,7 @@ export function TransactionReceiptPage({ id }: { id: string }) {
           {query.data ? (
             <Receipt receipt={query.data} query={query} />
           ) : query.isError ? (
-            // 404는 빈 상태 안내, 그 밖의 실패는 값 "-" + "불러오지 못했어요 [다시 시도]"(상세 화면과 같은 규칙).
+            // 없는 거래는 빈 상태 안내, 그 밖의 실패는 값 "-" + "불러오지 못했어요 [다시 시도]"(상세 화면과 같은 규칙).
             <DetailError error={query.error} query={query} />
           ) : (
             <DetailSkeleton />
@@ -66,44 +64,80 @@ function Receipt({ receipt, query }: { receipt: TransactionReceipt; query: Recei
       <Card padding="none" className="divide-y divide-dashed divide-separator">
         <div className="pt-4 pb-2">
           <div className="flex flex-col items-start gap-1 px-6 pt-2 pb-1">
-            <div className="mb-3 flex items-start justify-between gap-4 self-stretch">
+            <div className="mb-3">
               <IconBadge icon={receiptIcon} size="lg" />
-              <SampleBadge />
             </div>
-            <h2 className="text-lg font-bold break-words">{receipt.merchantName}</h2>
+            {receipt.merchantName !== undefined && (
+              <h2 className="text-lg font-bold wrap-anywhere">{receipt.merchantName}</h2>
+            )}
             {/* 완료는 쓰지 않고 취소·부분 취소만 보인다(영수증의 평상 상태는 완료). */}
             {receipt.status !== 'completed' && <StatusMark label={t(status.label)} tone={status.tone} />}
           </div>
           <DetailList
             items={[
-              { label: t('tx.receipt.businessNumber'), value: receipt.maskedBusinessNumber },
-              { label: t('tx.receipt.representative'), value: receipt.maskedRepresentative },
-            ]}
-          />
-        </div>
-        <div className="py-2">
-          <DetailList
-            items={[
-              { label: t('tx.receipt.paidAt'), value: formatDateTime(receipt.approvedAt, locale) },
-              { label: t('tx.detail.method'), value: t(PAYMENT_METHOD_LABEL[receipt.method]) },
-              receipt.issuer !== null && { label: t(issuerLabelKey(receipt.method)), value: receipt.issuer },
-              receipt.maskedCardNumber !== null && {
-                label: t('tx.detail.cardNumber'),
-                value: receipt.maskedCardNumber,
+              receipt.maskedBusinessNumber !== undefined && {
+                label: t('tx.receipt.businessNumber'),
+                value: receipt.maskedBusinessNumber,
               },
-              { label: t('tx.detail.installment'), value: formatInstallment(t, receipt.installmentMonths, locale) },
-              { label: t('tx.detail.approvalNumber'), value: receipt.approvalNumber },
+              receipt.maskedRepresentative !== undefined && {
+                label: t('tx.receipt.representative'),
+                value: receipt.maskedRepresentative,
+              },
             ]}
           />
         </div>
         <div className="py-2">
           <DetailList
             items={[
-              { label: t('tx.detail.supplyAmount'), value: <Amount value={receipt.supplyAmount} /> },
-              { label: t('tx.detail.vat'), value: <Amount value={receipt.vatAmount} /> },
+              receipt.approvedAt !== undefined && {
+                label: t('tx.receipt.paidAt'),
+                value: formatDateTime(receipt.approvedAt, locale),
+              },
+              receipt.lastCanceledAt !== undefined && {
+                label: t('tx.detail.canceledAt'),
+                value: formatDateTime(receipt.lastCanceledAt, locale),
+              },
+              receipt.productName !== undefined && { label: t('tx.detail.product'), value: receipt.productName },
+              receipt.payType !== undefined && {
+                label: t('tx.detail.payType'),
+                value: t(PAY_TYPE_LABEL[receipt.payType]),
+              },
+              receipt.issuerName !== undefined && { label: t('tx.detail.issuer'), value: receipt.issuerName },
+              receipt.maskedCardNo !== undefined && { label: t('tx.detail.cardLast4'), value: receipt.maskedCardNo },
+              receipt.installmentMonths !== undefined && {
+                label: t('tx.detail.installment'),
+                value: formatInstallment(t, receipt.installmentMonths, locale),
+              },
+              receipt.approvalNo !== undefined && {
+                label: t('tx.detail.approvalNumber'),
+                value: receipt.approvalNo,
+              },
+            ]}
+          />
+        </div>
+        <div className="py-2">
+          <DetailList
+            items={[
+              receipt.supplyAmount !== undefined && {
+                label: t('tx.detail.supplyAmount'),
+                value: <Amount value={receipt.supplyAmount} />,
+              },
+              receipt.vatAmount !== undefined && {
+                label: t('tx.detail.vat'),
+                value: <Amount value={receipt.vatAmount} />,
+              },
+              receipt.serviceAmount !== undefined &&
+                receipt.serviceAmount !== 0 && {
+                  label: t('tx.receipt.service'),
+                  value: <Amount value={receipt.serviceAmount} />,
+                },
               {
                 label: t('tx.receipt.total'),
                 value: <Amount value={receipt.amount} canceled={canceled} className="text-2xl font-bold" />,
+              },
+              receipt.status === 'partiallyCanceled' && {
+                label: t('tx.detail.canceledAmount'),
+                value: <Amount value={-receipt.canceledAmount} />,
               },
             ]}
           />

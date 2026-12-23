@@ -15,8 +15,8 @@ const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 
  * `sandbox`가 무시된다(CSP3 §3.3 https://www.w3.org/TR/CSP3/#meta-element).
  * - script-src 'self': 인라인 스크립트·eval 없음. zod의 eval 시험은 `shared/config/zod-jitless.ts`가 끈다.
  * - style-src 'self'('unsafe-inline' 없음): React `style` prop은 CSSOM이라 허용된다. `<style>` 요소·style 속성 문자열은 막힌다.
- *   shadcn 차트의 `ChartStyle`은 빈 설정으로 그리지 않고(`chart-tone.ts`), 시트 스크롤 잠금 `<style>`(react-remove-scroll-bar)은
- *   막히는 대신 같은 규칙을 `index.css`에 둔다(시트를 열 때 위반 보고 한 번, 동작은 같다).
+ *   shadcn 차트의 `ChartStyle`은 빈 설정으로 그리지 않고(`chart-tone.ts`), 시트 스크롤 잠금은 `<style>`을 넣지 않는 부품으로
+ *   바꾼다(아래 `react-remove-scroll-bar` alias, 규칙은 `index.css`).
  * - API는 같은 출처 `/api`뿐이라 connect-src 'self'. 폼은 서버로 제출하지 않지만 혹시 생겨도 같은 출처만.
  * - base-uri 'none': `<base>`를 쓰지 않는다(상대 주소를 다른 출처로 돌리는 주입 차단).
  * - Trusted Types: 문자열을 DOM XSS 싱크(innerHTML 등)에 넣지 못하게 하고 정책도 만들지 않는다('none').
@@ -91,9 +91,13 @@ export default defineConfig(() => {
       __WEB_VERSION__: JSON.stringify(pkg.version),
     },
     resolve: {
-      alias: {
-        '@': path.resolve(import.meta.dirname, './src'),
-      },
+      alias: [
+        { find: '@', replacement: path.resolve(import.meta.dirname, './src') },
+        {
+          find: /^react-remove-scroll-bar$/,
+          replacement: path.resolve(import.meta.dirname, './src/shared/lib/remove-scroll-bar.ts'),
+        },
+      ],
     },
     server: {
       port: 5173,

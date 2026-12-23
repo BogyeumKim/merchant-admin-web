@@ -4,6 +4,7 @@ export { createSeededRandom, dummyNowMs, dummyResponse, dummySeed, DUMMY_DELAY_M
 export { staticJson } from './static-json'
 export { ApiError, asApiError, isApiError, isClientError, isNotReady, type ErrorCode } from './errors'
 export {
+  countAmountSchema,
   cursorPageSchema,
   cursorPageWithTotalSchema,
   DEFAULT_PAGE_SIZE,

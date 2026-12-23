@@ -16,7 +16,14 @@ export type CursorPageParams = {
 export type CursorPage<T> = { items: T[]; nextCursor: string | null }
 
 export const cursorPageSchema = <T extends z.ZodType>(item: T) =>
-  z.object({ items: z.array(item), nextCursor: z.string().nullable() })
+  z.object({
+    items: z.array(item),
+    // 서버는 값이 없는 항목을 빼고 보내므로 마지막 페이지에는 `nextCursor`가 없다.
+    nextCursor: z
+      .string()
+      .nullish()
+      .transform((cursor) => cursor ?? null),
+  })
 
 /**
  * 조회 조건 전체 기준 요약(받은 페이지만이 아님). 목록 화면 위 합계 카드가 쓴다. 서버는 페이지마다 같은 값을 준다.
@@ -30,6 +37,11 @@ export const listTotalSchema = z.object({
   canceledCount: z.number().int().min(0),
 })
 export type ListTotal = z.infer<typeof listTotalSchema>
+
+/** 합계를 따로 주는 서버 API(`/summary`)의 `{ count, amount }`. 취소를 나누지 않는 목록이라 취소 건수는 0이다. */
+export const countAmountSchema = listTotalSchema
+  .pick({ count: true, amount: true })
+  .transform((total): ListTotal => ({ ...total, canceledCount: 0 }))
 
 /** 커서 페이지 + 요약(`{ items, nextCursor, total }`). */
 export const cursorPageWithTotalSchema = <T extends z.ZodType>(item: T) =>

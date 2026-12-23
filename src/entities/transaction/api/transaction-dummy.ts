@@ -20,10 +20,9 @@ import {
 } from '@/shared/api'
 import { addDays, todayKey } from '@/shared/lib/date'
 
-import { CANCEL_REJECT_REASONS, FAILURE_REASONS, type FailureReason, type PaymentMethod } from '../model/codes'
+import { CANCEL_REJECT_REASONS, type PaymentMethod } from '../model/codes'
 
 import type { CancelRequest, CancelRequestFilters } from './cancel-request-api'
-import type { FailedTransaction, FailedTransactionFilters } from './failed-transaction-api'
 
 /**
  * 더미 거래 한 건. 거래내역 화면은 서버 API를 쓰고, 이 값은 서버 계약 전인 취소 요청·알림 더미의 원거래로만 쓴다
@@ -43,7 +42,7 @@ export type DummyTransaction = {
 }
 
 /**
- * 거래 탭 더미 데이터(실패 내역·취소 요청과 그 원거래). 서버가 생기면 이 파일을 지운다.
+ * 거래 탭 더미 데이터(취소 요청과 그 원거래). 서버가 생기면 이 파일을 지운다.
  * 값은 모두 가짜다: 상점명 "테스트 가맹점 n호점", 상품명 "샘플 상품 A", 카드사 "샘플카드 A",
  * 카드번호 앞자리는 실제 발급사 번호(BIN)로 쓰이지 않는 9999로 시작한다.
  * 첫 호출 때 오늘 기준 100일 치를 한 번 만들고 그 뒤로는 같은 목록을 자른다(커서가 겹치거나 빠지지 않게. 날짜가 바뀌면 다시 만든다).
@@ -82,21 +81,8 @@ const METHODS: PaymentMethod[] = [
 ]
 const INSTALLMENTS = [0, 0, 0, 0, 0, 0, 2, 3, 6]
 
-/** 응답 코드는 형식만 흉내 낸 가짜 값이다. */
-const RESPONSE_CODE: Record<FailureReason, string> = {
-  insufficientBalance: 'T051',
-  limitExceeded: 'T061',
-  expiredCard: 'T054',
-  wrongCardInfo: 'T014',
-  suspendedCard: 'T043',
-  installmentNotAllowed: 'T057',
-  issuerUnavailable: 'T091',
-  declined: 'T005',
-}
-
 type Store = {
   transactions: DummyTransaction[]
-  failed: FailedTransaction[]
   cancelRequests: CancelRequest[]
 }
 
@@ -130,7 +116,6 @@ function cardFields(random: SeededRandom, method: PaymentMethod) {
 function buildStore(today: string): Store {
   const nowIso = new Date(dummyNowMs(today)).toISOString()
   const transactions: DummyTransaction[] = []
-  const failed: FailedTransaction[] = []
   // 가맹점 수와 상관없이 앞 30곳만 쓴다(대리점 1,284곳을 날마다 다시 복사하지 않게 한 번만 자른다).
   const merchants = dummyMerchants().slice(0, MAX_TRANSACTION_MERCHANTS)
 
@@ -186,28 +171,6 @@ function buildStore(today: string): Store {
         canceledAmount: amount - net,
       })
     })
-
-    for (const merchant of merchants) {
-      const failedCount = random.chance(0.45) ? random.int(1, 2) : 0
-      for (let index = 0; index < failedCount; index += 1) {
-        const attemptedAt = timeOn(dateKey, random)
-        const method = random.pick(METHODS)
-        const reason = random.pick(FAILURE_REASONS)
-        const item: FailedTransaction = {
-          id: `FL${dateKey.replaceAll('-', '')}${merchant.id.slice(-4)}${pad(index)}`,
-          merchantId: merchant.id,
-          merchantName: merchant.name,
-          attemptedAt,
-          method,
-          ...cardFields(random, method),
-          productName: random.pick(PRODUCTS),
-          amount: random.int(10, 3000) * 100,
-          reason,
-          responseCode: RESPONSE_CODE[reason],
-        }
-        if (attemptedAt <= nowIso) failed.push(item)
-      }
-    }
   }
 
   const byTimeDesc =
@@ -215,7 +178,6 @@ function buildStore(today: string): Store {
     (a: T, b: T) =>
       time(b).localeCompare(time(a))
   transactions.sort(byTimeDesc((item) => item.approvedAt))
-  failed.sort(byTimeDesc((item) => item.attemptedAt))
 
   // 취소 요청은 거래에서 만든다: 취소된 거래 → 취소 완료, 승인 상태 일부 → 요청됨·처리 중(최근)·거절.
   const cancelRequests: CancelRequest[] = []
@@ -261,7 +223,7 @@ function buildStore(today: string): Store {
   }
   cancelRequests.sort(byTimeDesc((item) => item.requestedAt))
 
-  return { transactions, failed, cancelRequests }
+  return { transactions, cancelRequests }
 }
 
 function getStore(): Store {
@@ -306,34 +268,7 @@ const plainTotal = <T>(rows: readonly T[], amount: (item: T) => number): ListTot
   canceledCount: 0,
 })
 
-/** 검색용 카드 끝 4자리("1234"). 마스킹 번호 전체로 찾으면 "****"가 모든 거래에 맞는다. */
-const cardLast4 = ({ maskedCardNumber }: { maskedCardNumber: string | null }) => maskedCardNumber?.slice(-4) ?? null
-
 const notFound = () => new ApiError({ status: 404, code: 'UNKNOWN' })
-
-export function buildFailedTransactionPage(filters: FailedTransactionFilters, page: CursorPageParams) {
-  const common = commonFilter(filters)
-  const rows = getStore().failed.filter(
-    (item) =>
-      common(item.attemptedAt, item.merchantId, item.amount) &&
-      (filters.method === undefined || item.method === filters.method) &&
-      matchesDummyAny(filters.reasons, item.reason) &&
-      matchesDummyQuery(filters.query, [
-        item.merchantName,
-        item.responseCode,
-        item.issuer,
-        item.productName,
-        cardLast4(item),
-      ]),
-  )
-  return { ...paginateDummy(sortDummy(rows, filters.sort), page), total: plainTotal(rows, (item) => item.amount) }
-}
-
-export function buildFailedTransaction(id: string): FailedTransaction {
-  const found = getStore().failed.find((item) => item.id === id)
-  if (!found) throw notFound()
-  return found
-}
 
 export function buildCancelRequestPage(filters: CancelRequestFilters, page: CursorPageParams) {
   const common = commonFilter(filters)

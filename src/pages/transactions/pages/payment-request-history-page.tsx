@@ -6,7 +6,9 @@ import {
   LINK_STATUSES,
   LINK_STATUS_BADGE,
   usePaymentRequestListData,
+  usePaymentRequestSummaryData,
   type PaymentRequestChannel,
+  type PaymentRequestFilters,
   type PaymentRequestSummary,
 } from '@/entities/payment-request'
 import { exceptionBadge, ListBody, useListConditions } from '@/widgets/scoped-list'
@@ -16,7 +18,7 @@ import { tryAcquireNavigation } from '@/shared/lib/navigation-lock'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
 import { Button } from '@/shared/ui/button'
-import { ListRow } from '@/shared/ui/list-row'
+import { ListRow, RowName } from '@/shared/ui/list-row'
 import { MetaLine } from '@/shared/ui/meta-line'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { StatusMark } from '@/shared/ui/status-mark'
@@ -56,7 +58,7 @@ function HistoryBody({ channel }: { channel: PaymentRequestChannel }) {
   const kind = KIND[channel]
   const state = useListConditions(kind)
   const { conditions } = state
-  const query = usePaymentRequestListData({
+  const filters: PaymentRequestFilters = {
     channel,
     ...state.range,
     scope: state.scopeFilter,
@@ -65,13 +67,16 @@ function HistoryBody({ channel }: { channel: PaymentRequestChannel }) {
     maxAmount: conditions.max ?? undefined,
     sort: conditions.sort,
     query: state.search.query,
-  })
+  }
+  const query = usePaymentRequestListData(filters)
+  const summary = usePaymentRequestSummaryData(filters)
 
   return (
     <ListBody
       kind={kind}
       state={state}
       query={query}
+      totalQuery={summary}
       getTime={getSentAt}
       getKey={getId}
       // 아무 조건 없이 비었으면 보내기로 안내한다(조건을 바꿨다면 틀이 [조건 초기화]를 준다).
@@ -86,12 +91,12 @@ function HistoryBody({ channel }: { channel: PaymentRequestChannel }) {
         </Button>
       }
       // 큰 글씨에서 금액·배지가 제목 아래로 내려가는 처리는 공용 ListRow(컨테이너 쿼리)가 맡는다.
-      renderRow={(item) => (
+      renderRow={(item, { showMerchant }) => (
         <ListRow
           to={detailPath(channel, item.id)}
           icon={CHANNEL_CONFIG[channel].icon}
           chevron={false}
-          title={item.productName}
+          title={<RowName>{item.productName}</RowName>}
           description={
             <span className="flex flex-col gap-1">
               {/*
@@ -100,11 +105,15 @@ function HistoryBody({ channel }: { channel: PaymentRequestChannel }) {
               */}
               <MetaLine
                 className="tabular-nums"
-                items={[formatTime(item.sentAt, locale), `${item.maskedCustomerName} ${item.maskedPhone}`]}
+                items={[
+                  formatTime(item.sentAt, locale),
+                  [item.maskedCustomerName, item.maskedPhone].filter(Boolean).join(' '),
+                ]}
               />
               <DeliveryNote channel={channel} delivery={item.delivery} />
             </span>
           }
+          caption={showMerchant ? <RowName>{item.merchantName ?? item.merchantId}</RowName> : undefined}
           value={<Amount value={item.amount} />}
           // 링크 상태가 이 목록의 정보라 모든 줄에 둔다(평상은 회색 글자, 만료만 배지).
           valueDescription={exceptionBadge(

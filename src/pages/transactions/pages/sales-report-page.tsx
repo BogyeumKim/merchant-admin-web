@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 
 import { toScopeFilter, useMerchantScope } from '@/entities/merchant'
+import { PAY_TYPE_LABEL, PAY_TYPES, type PayType } from '@/entities/transaction'
 import {
   cumulative,
   daysOf,
@@ -43,7 +44,6 @@ import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { PeriodPickerSheet, type PeriodPickerGroup } from '@/shared/ui/period-picker-sheet'
 import { PeriodStepper } from '@/shared/ui/period-stepper'
 import { RefreshStatus } from '@/shared/ui/refresh-status'
-import { SampleBadge } from '@/shared/ui/sample-badge'
 import { SkeletonText } from '@/shared/ui/skeleton'
 
 import { ChangeLine } from '../ui/change-line'
@@ -116,12 +116,12 @@ function monthGroups(t: Translate, locale: Locale, today: string): PeriodPickerG
 
 /**
  * `/transactions/sales-report`: 매출 리포트(차트 메뉴 1호).
- * [범위] [주간|월간] [< 기간 >](넓으면 한 줄) → 격자(합계·증감 카드 + "HH:mm 기준 ↻" / 최근 7일 / 결제수단별 / 시간대별 / 요일별(월간만) / 전 기간 비교) → 기준 안내.
+ * [범위] [주간|월간] [< 기간 >](넓으면 한 줄) → 격자(합계·증감 카드 + "HH:mm 기준 ↻" / 최근 7일 / 결제 유형별 / 시간대별 / 요일별(월간만) / 전 기간 비교) → 기준 안내.
  * 월간은 가운데 달을 누르면 월 선택 시트가 열린다(정산 "◀ 12월 ▶"과 같음). 주간은 시트를 두지 않는다: 주 이름(날짜 범위)이 길어
  * 시트의 4.5rem 칸에 들어가지 않고, 볼 수 있는 주가 13개뿐이라 ◀▶로 충분하다.
  * 기간은 URL에 두지 않는다(앱이 쿼리 없이 이 경로로 바로 연다, nav.open 허용 쿼리를 늘리지 않음): 화면 안 상태로만 둔다.
  * 범위는 목록과 같은 메모리 store(`ScopePicker`)라 거래·정산 목록에서 고른 범위가 그대로 적용된다.
- * 펼친 폴더블(`CardGrid` 2칸)은 대시보드 표준 배치: 합계 카드가 맨 위 전체 폭, 높이가 비슷한 막대 차트가 둘씩(최근 7일·결제수단, 시간대·요일)
+ * 펼친 폴더블(`CardGrid` 2칸)은 대시보드 표준 배치: 합계 카드가 맨 위 전체 폭, 높이가 비슷한 막대 차트가 둘씩(최근 7일·결제 유형, 시간대·요일)
  * 나란히, 누적 비교 선 차트는 아래 전체 폭. 짧은 합계 카드를 차트 옆에 두면 큰 빈칸이 생기고, 선 차트는 짝이 없어서다.
  * 폰이나 글씨가 커져 격자가 한 칸이면 한 열(`col-span-full`은 한 칸이면 아무것도 바꾸지 않는다).
  */
@@ -232,7 +232,7 @@ export function SalesReportPage() {
                     </div>
                   </div>
                 </Card>
-                {/* 늘 오는 첫 줄 차트 둘(최근 7일·결제수단, 넓으면 나란히) 자리: 데이터가 오면 그 자리에 그대로 들어간다. */}
+                {/* 늘 오는 첫 줄 차트 둘(최근 7일·결제 유형, 넓으면 나란히) 자리: 데이터가 오면 그 자리에 그대로 들어간다. */}
                 <ChartCardSkeleton />
                 <ChartCardSkeleton />
               </>
@@ -264,10 +264,7 @@ function SummaryCard({
   const t = useT()
   return (
     <Card className="col-span-full gap-1">
-      <p className="flex flex-wrap items-center justify-between gap-2 text-sm font-medium text-muted-foreground">
-        {t('report.total', { period: name })}
-        <SampleBadge />
-      </p>
+      <p className="text-sm font-medium text-muted-foreground">{t('report.total', { period: name })}</p>
       <div className="flex flex-wrap items-end gap-x-6 gap-y-1">
         <div aria-live="polite" aria-atomic className="flex min-w-0 flex-[1_1_16rem] flex-col gap-1">
           {total}
@@ -326,7 +323,8 @@ function ReportBody({ report, periodName: name, offset, busy, refresh }: ReportB
       {/* 최근 7일은 기간 경계와 상관없이 늘 7칸이라 이 기간 매출이 0원이어도 보여 준다(앞 기간 추이). */}
       <RecentChart key={`recent-${chartKey}`} report={report} format={format} offset={offset} />
 
-      {report.total > 0 ? (
+      {/* 취소가 더 많아 합계가 0 이하여도 거래가 있으면 차트를 보인다. */}
+      {report.count > 0 || report.total !== 0 ? (
         <>
           <MethodChart key={`method-${chartKey}`} report={report} />
           <HourChart
@@ -365,21 +363,22 @@ type ChartProps = { report: SalesReport; format: ChartFormat }
 function RecentChart({ report, format, offset }: ChartProps & { offset: number }) {
   const t = useT()
   const locale = useLocale()
-  const peak = peakIndex(report.recent.map((day) => day.amount)) ?? 0
+  const peakDay = peakIndex(report.recent.map((day) => day.amount))
+  const peak = peakDay ?? 0
   const label = (date: string) =>
     t('report.recent.dayLabel', { date: formatMonthDay(date, locale), weekday: formatWeekday(date, locale) })
   const peakDate = report.recent[peak]?.date ?? report.asOf
 
   return (
     <ChartCard
-      // 넓은 창에서 옆 결제수단 카드와 높이를 맞춘다.
+      // 넓은 창에서 옆 결제 유형 카드와 높이를 맞춘다.
       className="self-stretch"
       title={
         offset === 0
           ? t('report.recent.title')
           : t('report.recent.titleUntil', { date: formatMonthDay(report.asOf, locale) })
       }
-      takeaway={t('report.recent.peak', { date: label(peakDate) })}
+      takeaway={peakDay === null ? t('report.empty') : t('report.recent.peak', { date: label(peakDate) })}
       table={{
         columns: [t('report.recent.column'), t('report.salesColumn')],
         rows: report.recent.map((day) => ({ key: day.date, cells: [label(day.date), format.value(day.amount)] })),
@@ -399,34 +398,40 @@ function RecentChart({ report, format, offset }: ChartProps & { offset: number }
   )
 }
 
-/** 결제수단 구성(전체에서 차지하는 몫). 색·순서는 `SALES_METHODS` 순서로 고정이고 비율·금액은 옆 줄에 늘 보인다. */
+/**
+ * 결제 유형 구성(전체에서 차지하는 몫). 색·순서는 `PAY_TYPES` 순서로 고정이고 비율·금액은 옆 줄에 늘 보인다.
+ * 취소가 더 많아 0 이하인 유형은 몫이 없다(줄에 금액만).
+ */
 function MethodChart({ report }: { report: SalesReport }) {
   const t = useT()
-  const peakItem = report.byMethod[peakIndex(report.byMethod.map((item) => item.amount)) ?? 0]
+  const order = (payType: PayType | undefined) => (payType ? PAY_TYPES.indexOf(payType) : PAY_TYPES.length)
+  const data = report.byMethod
+    .toSorted((a, b) => order(a.payType) - order(b.payType))
+    .map(({ payType, amount }) => ({
+      key: payType ?? 'unknown',
+      label: t(payType ? PAY_TYPE_LABEL[payType] : 'report.method.other'),
+      value: amount,
+      tone: SHARE_TONES[order(payType)] ?? ('other' as const),
+    }))
+  const peakItem = data[peakIndex(data.map((item) => item.value)) ?? -1]
   if (!peakItem) return null
-  const method = t(`tx.method.${peakItem.method}`)
-  const percent = <Percent value={report.total > 0 ? peakItem.amount / report.total : 0} />
+  const percent = <Percent value={peakItem.value / data.reduce((sum, item) => sum + Math.max(0, item.value), 0)} />
 
   return (
     <ChartCard
       className="self-stretch"
       title={t('report.method.title')}
-      takeaway={<Message k="report.method.peak" vars={{ method, percent }} />}
+      takeaway={<Message k="report.method.peak" vars={{ method: peakItem.label, percent }} />}
     >
       <ShareChart
         shape="donut"
         center={
           <>
             <span className="text-2xl font-bold tabular-nums">{percent}</span>
-            <span className="text-xs text-muted-foreground">{method}</span>
+            <span className="text-xs text-muted-foreground">{peakItem.label}</span>
           </>
         }
-        data={report.byMethod.map((item, index) => ({
-          key: item.method,
-          label: t(`tx.method.${item.method}`),
-          value: item.amount,
-          tone: SHARE_TONES[index] ?? 'other',
-        }))}
+        data={data}
         renderValue={(value) => <Amount value={value} />}
       />
     </ChartCard>

@@ -62,7 +62,7 @@ export const featureSummarySchema = z.object({
 
 /**
  * MID 계정의 자기 가맹점 1곳과 기능 상태: `GET /api/merchants/me/features`(MID 계정 전용, 다른 계정은 403 FORBIDDEN,
- * 가맹점 없음은 400 MERCHANT_NOT_FOUND). 가맹점 검색(`fetchMerchants`)이 403이면 이것으로 1곳 목록을 만든다.
+ * 가맹점 없음은 400 MERCHANT_NOT_FOUND). MID 계정의 가맹점 검색(`fetchMerchants`)은 이것으로 1곳 목록을 만든다.
  */
 export function fetchMyFeatures(signal?: AbortSignal): Promise<MyFeatures> {
   return apiJson('/api/merchants/me/features', myFeaturesSchema, { signal })
@@ -73,37 +73,41 @@ export function fetchFeatureSummary(signal?: AbortSignal): Promise<FeatureSummar
   return apiJson('/api/merchants/features/summary', featureSummarySchema, { signal })
 }
 
-export const isForbidden = (error: unknown) => isApiError(error) && error.status === 403 && error.code === 'FORBIDDEN'
-
-const single = async (signal?: AbortSignal): Promise<AccountFeatureSource> => ({
-  kind: 'single',
-  data: await fetchMyFeatures(signal),
-})
-const group = async (signal?: AbortSignal): Promise<AccountFeatureSource> => ({
-  kind: 'group',
-  data: await fetchFeatureSummary(signal),
-})
+const isForbidden = (error: unknown) => isApiError(error) && error.status === 403 && error.code === 'FORBIDDEN'
 
 /**
- * 계정 유형에 맞는 기능 상태 API를 고르는 함수. 근거는 액세스 토큰의 userType 클레임(`getUserType`)이다.
+ * MID 계정용 API와 그 밖의 계정용 API 중 맞는 것을 부른다. 근거는 액세스 토큰의 userType 클레임(`getUserType`)이다.
  * 서버 의견: "액세스 토큰은 관례상 클라이언트에게 불투명한 값이라 이 클레임은 화면 분기용 보조 수단이다.
  * 권한은 서버가 판단하고, 어긋나면 403 폴백으로 맞춘다."
- * - 클레임 1(MID) → me/features, 그 밖의 유효한 값 → summary. 클레임이 없거나 읽을 수 없으면 me/features부터.
+ * - 클레임 1(MID) → `single`, 그 밖의 유효한 값 → `group`. 클레임이 없거나 읽을 수 없으면 `single`부터.
  * - 고른 API가 403 FORBIDDEN이면 반대쪽으로 **한 번만** 넘어간다(양방향). 두 번째 실패는 그대로 오류 상태.
  * - 이 403은 정상 분기라 오류 보고가 나가지 않는다(`apiJson`이 앱에 넘기는 403은 UPDATE_REQUIRED뿐이고,
  *   여기서 잡은 오류는 쿼리 오류가 되지 않는다).
  */
-export async function fetchAccountFeatureSource(signal?: AbortSignal): Promise<AccountFeatureSource> {
+export async function callByAccount<T>(
+  single: () => Promise<T>,
+  group: () => Promise<T>,
+  signal?: AbortSignal,
+): Promise<T> {
   // 클레임은 토큰에서 읽는다. 토큰 전에 읽으면 늘 null이다.
   await getToken(signal)
   const userType = getUserType()
   const [first, fallback] = userType === null || userType === 1 ? [single, group] : [group, single]
   try {
-    return await first(signal)
+    return await first()
   } catch (error) {
     if (!isForbidden(error)) throw error
-    return fallback(signal)
+    return fallback()
   }
+}
+
+/** 계정에 맞는 기능 상태: MID는 me/features, 그 밖은 summary. */
+export function fetchAccountFeatureSource(signal?: AbortSignal): Promise<AccountFeatureSource> {
+  return callByAccount<AccountFeatureSource>(
+    async () => ({ kind: 'single', data: await fetchMyFeatures(signal) }),
+    async () => ({ kind: 'group', data: await fetchFeatureSummary(signal) }),
+    signal,
+  )
 }
 
 /** 계정 범위 중 실제 서버 값으로 쓰는 부분. 탐색 단계는 서버 계약 전이라 더미다. */

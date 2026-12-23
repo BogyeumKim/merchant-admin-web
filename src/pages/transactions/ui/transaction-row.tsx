@@ -11,7 +11,7 @@ import { Message, useT } from '@/shared/i18n'
 import { formatDateTimeLabel, formatTime } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
-import { ListRow } from '@/shared/ui/list-row'
+import { ListRow, RowName } from '@/shared/ui/list-row'
 import { MetaLine } from '@/shared/ui/meta-line'
 import { StatusMark } from '@/shared/ui/status-mark'
 
@@ -48,7 +48,7 @@ export function TransactionRow({
       // 모르는 결제 유형이면 일반 영수증 아이콘(행 높이·구분선 자리가 다른 행과 같게).
       icon={tx.payType ? PAY_TYPE_ICON[tx.payType] : receiptIcon}
       chevron={false}
-      title={tx.productName ?? payType ?? t('tx.row.untitled')}
+      title={<RowName>{tx.productName ?? payType ?? t('tx.row.untitled')}</RowName>}
       description={
         <MetaLine
           items={[
@@ -71,7 +71,7 @@ export function TransactionRow({
           ]}
         />
       }
-      caption={showMerchant ? (tx.merchantName ?? tx.merchantId) : undefined}
+      caption={showMerchant ? <RowName>{tx.merchantName ?? tx.merchantId}</RowName> : undefined}
       value={<Amount value={partial ? tx.remainingAmount : tx.amount} canceled={tx.status === 'canceled'} />}
       valueDescription={exceptionBadge(
         LIST_KINDS.history,

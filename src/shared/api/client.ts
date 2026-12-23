@@ -42,10 +42,12 @@ function toApiError(response: Response, json: unknown): ApiError {
   return new ApiError({ status: response.status, code: toErrorCode(code), message: detail, extras: data ?? {} })
 }
 
-async function readJson(response: Response, timeout: AbortSignal): Promise<unknown> {
+async function readJson(response: Response, timeout: AbortSignal, signal?: AbortSignal): Promise<unknown> {
   try {
     return await response.json()
-  } catch {
+  } catch (error) {
+    // 본문을 받는 중에 화면이 요청을 취소한 것은 서버 잘못이 아니다(계약 위반·점검으로 알리지 않는다).
+    if (signal?.aborted) throw error
     if (timeout.aborted) throw new ApiError({ status: 0, code: 'TIMEOUT' })
     return null
   }
@@ -53,7 +55,6 @@ async function readJson(response: Response, timeout: AbortSignal): Promise<unkno
 
 const pickString = (value: unknown) => (typeof value === 'string' ? value : undefined)
 
-/** 점검·필수 업데이트는 웹이 그리지 않고 앱의 차단 화면 흐름으로 넘긴다. 필요한 표시 값만 골라 보낸다. */
 /** 서버 쪽 잘못(5xx, 점검 제외)과 응답 계약 위반만 앱 Sentry로 보낸다. 4xx·네트워크·타임아웃은 사용자 쪽 상황이라 보내지 않는다. */
 function reportServerFault(error: ApiError): void {
   if (error.code === 'INVALID_RESPONSE' || (error.status >= 500 && error.code !== 'MAINTENANCE')) {
@@ -61,6 +62,7 @@ function reportServerFault(error: ApiError): void {
   }
 }
 
+/** 점검·필수 업데이트는 웹이 그리지 않고 앱의 차단 화면 흐름으로 넘긴다. 필요한 표시 값만 골라 보낸다. */
 function forwardBlocking(error: ApiError): void {
   const isBlocking =
     (error.status === 503 && error.code === 'MAINTENANCE') || (error.status === 403 && error.code === 'UPDATE_REQUIRED')
@@ -112,7 +114,7 @@ async function send(path: string, options: RequestOptions): Promise<Sent> {
   }
 
   if (!response.ok) {
-    const error = toApiError(response, await readJson(response, timeout))
+    const error = toApiError(response, await readJson(response, timeout, options.signal))
     // 401만 세션을 끝낸다(재시도 없음). 403 FORBIDDEN, 503 SESSION_STORE_UNAVAILABLE은 토큰을 유지한다.
     if (response.status === 401) reportUnauthorized(error.code, generation)
     forwardBlocking(error)
@@ -127,7 +129,7 @@ async function send(path: string, options: RequestOptions): Promise<Sent> {
 /** `path`는 같은 출처 루트 기준 `/api/...` 형태. 200 본문을 `schema`로 검증해 돌려준다(200 외 2xx·스키마 불일치는 `INVALID_RESPONSE`). */
 export async function apiJson<T>(path: string, schema: z.ZodType<T>, options: RequestOptions = {}): Promise<T> {
   const { response, timeout } = await send(path, options)
-  const parsed = response.status === 200 ? schema.safeParse(await readJson(response, timeout)) : null
+  const parsed = response.status === 200 ? schema.safeParse(await readJson(response, timeout, options.signal)) : null
   if (!parsed?.success) {
     const error = new ApiError({ status: response.status, code: 'INVALID_RESPONSE' })
     reportServerFault(error)

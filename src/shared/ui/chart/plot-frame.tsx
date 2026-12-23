@@ -11,7 +11,7 @@ import { CartesianGrid, XAxis, YAxis } from 'recharts'
 import { cn } from '@/shared/lib/utils'
 
 import { useChartCardIds } from './chart-card'
-import { tickPriority, valueTicks, type TickPriority, type TickStep } from './chart-scale'
+import { tickPriority, valueTicks, type TickPriority, type TickStep, type ValueScale } from './chart-scale'
 import { ChartContainer } from './chart'
 import { NO_STYLE_CHART_CONFIG } from './chart-tone'
 
@@ -63,7 +63,7 @@ export type PlotFrameProps = {
   /** 칸 수(시간대 24, 요일 7, 날짜 28~31 …) */
   count: number
   /** 값 축 위 끝(`niceMax`로 맞춘 값) */
-  top: number
+  scale: ValueScale
   /** 칸마다 가로 눈금 글자(짧게: "12", "월") */
   ticks: readonly string[]
   tickStep: TickStep
@@ -82,7 +82,7 @@ export type PlotFrameProps = {
 
 export function PlotFrame({
   count,
-  top,
+  scale,
   ticks,
   tickStep,
   format,
@@ -137,7 +137,7 @@ export function PlotFrame({
             compact ? 'hidden' : 'flex',
           )}
         >
-          {valueTicks(top).map((value) => (
+          {valueTicks(scale).map((value) => (
             <span key={value}>{format.axis(value)}</span>
           ))}
         </div>
@@ -194,10 +194,9 @@ export function PlotFrame({
 /** 읽기 줄 한 계열: 짧은 표식 + 굵은 값 + 이름. */
 export function ReadoutValue({ marker, value, label }: { marker?: ReactNode; value: string; label: string }) {
   return (
-    // 표식·값은 붙여 두고(nowrap), 이름은 넘치면 다음 줄로(큰 글씨 영어에서 카드 밖으로 나가지 않게).
     <span className="inline-flex flex-wrap items-center gap-x-1.5">
       {marker}
-      <span className="font-semibold whitespace-nowrap text-foreground">{value}</span>
+      <span className="font-semibold text-foreground">{value}</span>
       <span className="text-muted-foreground">{label}</span>
     </span>
   )
@@ -223,15 +222,15 @@ export function PlotSurface({ children }: { children: ComponentProps<typeof Char
 }
 
 /**
- * 그림 영역 공통 축·눈금선. 축은 숨긴다(글자는 `PlotFrame`의 HTML). 값 범위는 HTML 값 축과 같은 [0, top]이고
+ * 그림 영역 공통 축·눈금선. 축은 숨긴다(글자는 `PlotFrame`의 HTML). 값 범위는 HTML 값 축과 같은 `scale`이고
  * 가로 칸은 band 축이라 칸 폭이 HTML 눈금 격자(`repeat(count, 1fr)`)와 같다(선 차트도 band로 둬 점이 칸 가운데에 온다).
  */
-export function PlotAxes({ top, grid = true }: { top: number; grid?: boolean }) {
+export function PlotAxes({ scale, grid = true }: { scale: ValueScale; grid?: boolean }) {
   return (
     <>
       <XAxis dataKey="key" hide scale="band" allowDuplicatedCategory={false} />
-      <YAxis hide domain={[0, top]} />
-      {grid && <CartesianGrid vertical={false} horizontalValues={[...valueTicks(top)]} stroke="var(--chart-grid)" />}
+      <YAxis hide domain={[scale.bottom, scale.top]} />
+      {grid && <CartesianGrid vertical={false} horizontalValues={[...valueTicks(scale)]} stroke="var(--chart-grid)" />}
     </>
   )
 }

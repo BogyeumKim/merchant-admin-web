@@ -177,7 +177,7 @@ export function ScopeStep({ levels, value, titleRef, onBack, onDone }: ScopeStep
             375px 화면에서 기본(100%)은 23.4rem, 112.5%부터 22rem 아래.
           */}
           <div className="top-0 z-[5] flex flex-col gap-3 bg-card px-6 pb-3 @min-[22rem]:sticky">
-            <p className="text-sm break-words text-muted-foreground" aria-live="polite">
+            <p className="text-sm wrap-anywhere text-muted-foreground" aria-live="polite">
               {t('txList.scope.current', { name: draft?.name ?? t('txList.scope.all') })}
             </p>
             <MerchantSearchField value={keyword} onChange={setKeyword} />
@@ -324,7 +324,7 @@ function ScopeOption({ icon, name, sub, selected, drill = false, onPress }: Scop
   return (
     <ListRow
       icon={icon}
-      title={<span className={cn('break-words', selected && 'font-bold')}>{name}</span>}
+      title={<span className={cn('wrap-anywhere', selected && 'font-bold')}>{name}</span>}
       description={sub}
       onClick={onPress}
       aria-label={[name, sub, selected ? t('txList.scope.selected') : undefined].filter(Boolean).join(', ')}

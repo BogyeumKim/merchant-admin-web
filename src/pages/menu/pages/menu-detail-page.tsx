@@ -6,6 +6,7 @@ import { MenuPlaceholderPage } from '@/entities/menu'
 import { AppInfoPage } from './app-info-page'
 import { DocumentsPage } from './documents-page'
 import { FaqPage } from './faq-page'
+import { InterestFreePage } from './interest-free-page'
 import { MerchantInfoPage } from './merchant-info-page'
 import { NoticesPage } from './notices-page'
 import { NotificationsPage } from './notifications-page'
@@ -23,6 +24,7 @@ const PAGES = new Map<string, ReactNode>([
   ['documents', <DocumentsPage />],
   ['notifications', <NotificationsPage />],
   ['notices', <NoticesPage />],
+  ['interest-free', <InterestFreePage />],
   ['faq', <FaqPage />],
   ['terms', <TermsPage />],
   ['app-info', <AppInfoPage />],

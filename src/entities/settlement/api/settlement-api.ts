@@ -1,92 +1,51 @@
 import { z } from 'zod'
 
-import type { ScopeFilter } from '@/entities/merchant'
+import { scopeParams, type ScopeFilter } from '@/entities/merchant'
 import {
   ApiError,
-  cursorPageWithTotalSchema,
+  apiJson,
+  countAmountSchema,
+  cursorPageSchema,
   dummyResponse,
+  toQueryString,
+  type CursorPage,
   type CursorPageParams,
-  type CursorPageWithTotal,
+  type ListTotal,
   type SortOrder,
 } from '@/shared/api'
+import { isInApp } from '@/shared/bridge'
 import { isItemId } from '@/shared/lib/item-id'
 
-import {
-  buildDepositReport,
-  buildSettlementCalendar,
-  buildSettlementDetail,
-  buildSettlementHolds,
-  buildSettlementPage,
-  buildVatReport,
-} from './settlement-dummy'
+import { buildSettlementCalendar, buildVatReport } from './settlement-dummy'
 
 /**
- * 정산(입금) API. 서버 계약 전이라 몸통은 `dummyResponse` 한 줄이다.
- * 서버가 생기면 각 함수의 그 줄을 `apiJson(\`/api/settlements...${toQueryString(...)}\`, schema, { signal })`로 바꾸고
- * `settlement-dummy.ts`를 지운다. 날짜는 모두 한국 날짜 키(YYYY-MM-DD), 금액은 원 단위 정수.
+ * 정산(입금) API(서버 `/api/settlements/**`). 날짜는 모두 한국 날짜 키(YYYY-MM-DD), 금액은 원 단위 정수.
+ * 서버는 값이 없는 항목을 빼고 보낸다. 취소만 있는 날은 입금액·수수료가 음수일 수 있다.
+ * 부가세 신고 자료만 아직 더미다.
  */
 
-const dateKeySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+export const dateKeySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 const monthKeySchema = z.string().regex(/^\d{4}-\d{2}$/)
-const won = z.number().int()
+export const won = z.number().int()
+const count = z.number().int().nonnegative()
 
-/** 입금예정(오늘 입금 포함) / 입금완료 / 보류. 중간 상태(이체 중)는 두지 않는다(docs/references.md 7절). */
-export const SETTLEMENT_STATUSES = ['scheduled', 'paid', 'held'] as const
+/**
+ * 입금일로 나눈 상태: 예정(오늘 입금 포함) / 정산 완료(입금일 지남). 실제 이체 결과는 서버에 없으므로
+ * 화면은 "입금 완료"라고 단정하지 않는다. 지급보류는 정산과 따로 있는 목록이다(`settlement-hold-api`).
+ */
+export const SETTLEMENT_STATUSES = ['scheduled', 'settled'] as const
 export type SettlementStatus = (typeof SETTLEMENT_STATUSES)[number]
 
-/**
- * 보류 사유(docs/references.md 6절). 서버 코드가 정해지면 맞춘다(docs/pending-decisions.md).
- * `accountError`(입금 계좌 오류로 입금 실패)와 `garnishment`(채권 압류·가압류)는 미입금·지급보류 내역과 함께 더했다.
- */
-export const HOLD_REASONS = [
-  'limitExceeded',
-  'insuranceExpired',
-  'cardReviewPending',
-  'accountError',
-  'garnishment',
-] as const
-export type HoldReason = (typeof HOLD_REASONS)[number]
-
-export const PAYMENT_METHODS = ['card', 'easyPay', 'transfer'] as const
+export const PAYMENT_METHODS = ['card', 'easyPay', 'transfer', 'virtualAccount', 'phone', 'billing', 'other'] as const
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number]
 
-/**
- * 입금 계좌. 계좌번호는 끝 4자리만 받는다(전체 번호를 웹에 내리지 않는다).
- * 은행은 코드로 받고 이름은 화면 언어로 붙인다(`shared/lib/bank.ts`).
- */
+/** 입금 계좌. 계좌번호는 끝 4자리만 받는다(전체 번호를 웹에 내리지 않는다). 은행 이름은 화면이 붙인다(`shared/lib/bank.ts`). */
 export const depositAccountSchema = z.object({ bankCode: z.string(), last4: z.string().regex(/^\d{4}$/) })
 export type DepositAccount = z.infer<typeof depositAccountSchema>
 
-// ---- 보류 ----
-
-/**
- * 보류된 입금(기간과 상관없이 아직 풀리지 않은 것). 목록 맨 위 경고 배너가 쓴다.
- * 범위를 고르면 그 범위 안 가맹점의 보류만 준다(목록과 같은 범위).
- */
-const settlementHoldsSchema = z.object({
-  holds: z.array(
-    z.object({
-      id: z.string(),
-      merchantName: z.string(),
-      depositDate: dateKeySchema,
-      amount: won,
-      reason: z.enum(HOLD_REASONS),
-    }),
-  ),
-})
-export type SettlementHolds = z.infer<typeof settlementHoldsSchema>
-
-/** 서버가 생기면 `apiJson(\`/api/settlements/holds${toQueryString({ scopeLevel, scopeId })}\`, ...)`로 바꾼다. */
-export function fetchSettlementHolds(scope: ScopeFilter | undefined, signal?: AbortSignal): Promise<SettlementHolds> {
-  return dummyResponse(settlementHoldsSchema, () => buildSettlementHolds(scope), { signal })
-}
-
 // ---- 목록 ----
 
-/**
- * 목록 조건. 기간은 입금일 기준(양 끝 포함 한국 날짜 키). 범위·상태·금액은 거래 목록과 같은 공용 필터 틀에서 온다.
- * 매출일 기준 조회는 공용 틀로 옮기며 뺐다(docs/pending-decisions.md 25번).
- */
+/** 목록 조건. 기간은 입금일 기준(양 끝 포함 한국 날짜 키). */
 export type SettlementFilters = {
   from: string
   to: string
@@ -104,92 +63,101 @@ export type SettlementFilters = {
 const settlementItemSchema = z.object({
   id: z.string(),
   merchantId: z.string(),
-  merchantName: z.string(),
+  merchantName: z.string().optional(),
   depositDate: dateKeySchema,
   salesFrom: dateKeySchema,
   salesTo: dateKeySchema,
   amount: won,
   status: z.enum(SETTLEMENT_STATUSES),
-  holdReason: z.enum(HOLD_REASONS).nullable(),
 })
 export type SettlementItem = z.infer<typeof settlementItemSchema>
 
-/** `total`: count = 건수, amount = 입금액 합(입금예정·보류 포함), canceledCount = 0. */
-const settlementPageSchema = cursorPageWithTotalSchema(settlementItemSchema)
+const settlementPageSchema = cursorPageSchema(settlementItemSchema)
 
-/**
- * 기본은 최근 입금일 순(앞으로 들어올 돈이 맨 위), `sort: 'oldest'`면 오래된 입금일부터. 서버가 생기면
- * `apiJson(\`/api/settlements${toQueryString({ from, to, scopeLevel: scope?.level, scopeId: scope?.id, status, minAmount,
- * maxAmount, sort, cursor, size })}\`, ...)`로 바꾼다.
- */
+const settlementParams = ({ from, to, scope, statuses, minAmount, maxAmount }: SettlementFilters) => ({
+  from,
+  to,
+  ...scopeParams(scope),
+  status: statuses?.join(','),
+  minAmount,
+  maxAmount,
+})
+
+/** `GET /api/settlements`: 최근 입금일 순(`sort: 'oldest'`면 오래된 순). */
 export function fetchSettlements(
   filters: SettlementFilters,
-  page: CursorPageParams,
+  { cursor, size }: CursorPageParams,
   signal?: AbortSignal,
-): Promise<CursorPageWithTotal<SettlementItem>> {
-  return dummyResponse(settlementPageSchema, () => buildSettlementPage(filters, page), { signal })
+): Promise<CursorPage<SettlementItem>> {
+  const sort = filters.sort === 'oldest' ? 'oldest' : undefined
+  return apiJson(
+    `/api/settlements${toQueryString({ ...settlementParams(filters), sort, cursor, size })}`,
+    settlementPageSchema,
+    { signal },
+  )
+}
+
+/** `GET /api/settlements/summary`: 목록과 같은 조건의 건수·입금액 합. */
+export function fetchSettlementSummary(filters: SettlementFilters, signal?: AbortSignal): Promise<ListTotal> {
+  return apiJson(`/api/settlements/summary${toQueryString(settlementParams(filters))}`, countAmountSchema, { signal })
 }
 
 // ---- 상세 ----
 
-const breakdownSchema = z.object({ amount: won, count: z.number().int().nonnegative() })
+const breakdownSchema = z.object({ amount: won, count })
 
+/** 입금액 = 매출 − 취소 − 수수료 − 수수료 부가세 − 선지급 금액 − 선지급 이용료 − 기타 차감 */
 const settlementDetailSchema = settlementItemSchema.extend({
   /** 매출 합계(결제 완료 금액) */
   grossSales: won,
   /** 취소 금액(양수) */
   cancelAmount: won,
-  /** PG 수수료(부가세 제외, 양수) */
+  /** PG 수수료(부가세 제외). 취소만 있는 날은 돌려받아 음수다. */
   fee: won,
-  /** 수수료 부가세(양수) */
   feeVat: won,
-  /** 조정·상계. 차감이면 음수. 입금액 = 매출 - 취소 - 수수료 - 수수료 부가세 + 조정 */
-  adjustment: won,
-  transactionCount: z.number().int().nonnegative(),
-  byMethod: z.array(breakdownSchema.extend({ method: z.enum(PAYMENT_METHODS) })),
-  byCardIssuer: z.array(breakdownSchema.extend({ issuer: z.string() })),
-  account: depositAccountSchema,
+  /** 먼저 받아 이번 입금에서 빠진 선지급 금액과 그 이용료. 없으면 0. */
+  prepaidAmount: won.default(0),
+  prepaidFee: won.default(0),
+  /** 위 항목으로 설명되지 않는 차액이 있을 때만 온다(양수 = 더 빠진 금액). */
+  otherDeduction: won.default(0),
+  transactionCount: count,
+  byMethod: z.array(breakdownSchema.extend({ method: z.enum(PAYMENT_METHODS).catch('other') })).default([]),
+  byCardIssuer: z.array(breakdownSchema.extend({ issuer: z.string() })).default([]),
+  account: depositAccountSchema.optional(),
 })
 export type SettlementDetail = z.infer<typeof settlementDetailSchema>
 
-export function fetchSettlementDetail(
-  id: string,
-  { signal }: { signal?: AbortSignal } = {},
-): Promise<SettlementDetail> {
-  if (!isItemId(id)) return Promise.reject(new ApiError({ status: 404, code: 'UNKNOWN' }))
-  return dummyResponse(settlementDetailSchema, () => buildSettlementDetail(id), { signal })
+export function fetchSettlementDetail(id: string, signal?: AbortSignal): Promise<SettlementDetail> {
+  if (!isItemId(id)) return Promise.reject(new ApiError({ status: 400, code: 'SETTLEMENT_NOT_FOUND' }))
+  return apiJson(`/api/settlements/${encodeURIComponent(id)}`, settlementDetailSchema, { signal })
 }
 
-// ---- 입금 리포트 ----
-
-export const DEPOSIT_REPORT_KINDS = ['scheduled', 'completed'] as const
-export type DepositReportKind = (typeof DEPOSIT_REPORT_KINDS)[number]
-
-export type DepositReportParams = { month: string; kind: DepositReportKind }
-
-const depositReportSchema = z.object({
-  month: monthKeySchema,
-  kind: z.enum(DEPOSIT_REPORT_KINDS),
-  total: won,
-  /** 예정은 가까운 날짜순, 완료는 최근순. */
-  days: z.array(
-    z.object({
-      date: dateKeySchema,
-      amount: won,
-      /** 그날 입금에 포함된 결제 건수 */
-      transactionCount: z.number().int().nonnegative(),
-      /** 예정 중 보류된 입금이 있는지 */
-      held: z.boolean(),
-      /** 그날 입금이 한 건이면 그 정산 id(상세로 이동). */
-      settlementId: z.string().nullable(),
-    }),
-  ),
+/** 정산에 든 거래 한 줄. 취소는 금액이 모두 음수다. */
+const settlementTransactionSchema = z.object({
+  transactionId: z.string(),
+  type: z.enum(['approval', 'cancel']),
+  transactedAt: z.string(),
+  /** 거래 금액 */
+  amount: won,
+  /** 수수료를 뺀 입금액 */
+  depositAmount: won,
 })
-export type DepositReport = z.infer<typeof depositReportSchema>
+export type SettlementTransaction = z.infer<typeof settlementTransactionSchema>
 
-/** 한 달치라 페이지를 나누지 않는다(평일 최대 23행). */
-export function fetchDepositReport(params: DepositReportParams, signal?: AbortSignal): Promise<DepositReport> {
-  return dummyResponse(depositReportSchema, () => buildDepositReport(params), { signal })
+const settlementTransactionPageSchema = cursorPageSchema(settlementTransactionSchema)
+
+/** 최근 거래 순. */
+export function fetchSettlementTransactions(
+  id: string,
+  { cursor, size }: CursorPageParams,
+  signal?: AbortSignal,
+): Promise<CursorPage<SettlementTransaction>> {
+  if (!isItemId(id)) return Promise.reject(new ApiError({ status: 400, code: 'SETTLEMENT_NOT_FOUND' }))
+  return apiJson(
+    `/api/settlements/${encodeURIComponent(id)}/transactions${toQueryString({ cursor, size })}`,
+    settlementTransactionPageSchema,
+    { signal },
+  )
 }
 
 // ---- 정산 달력 ----
@@ -197,34 +165,36 @@ export function fetchDepositReport(params: DepositReportParams, signal?: AbortSi
 /** 한 달 달력. 범위는 목록과 같은 메모리 store 값(없으면 계정 전체). */
 export type SettlementCalendarParams = { month: string; scope?: ScopeFilter }
 
-/** 입금 상태별 금액(원). 입금예정은 오늘 입금 포함. */
-const calendarAmountsSchema = z.object({ paid: won, scheduled: won, held: won })
-export type SettlementCalendarAmounts = z.infer<typeof calendarAmountsSchema>
-
 const settlementCalendarSchema = z.object({
   month: monthKeySchema,
   /** 달 합계(입금일 기준). */
-  totals: calendarAmountsSchema,
-  /** 입금이 있는 날만, 날짜순. `count`는 그날 입금 건수(가맹점별 정산 건). */
-  days: z.array(calendarAmountsSchema.extend({ date: dateKeySchema, count: z.number().int().nonnegative() })),
+  totals: z.object({ settled: won, scheduled: won }),
+  /** 입금이 있는 날만, 날짜순. `count`는 그날 정산 건수(가맹점별). */
+  days: z.array(z.object({ date: dateKeySchema, status: z.enum(SETTLEMENT_STATUSES), amount: won, count })),
   /**
-   * 범위 안 입금 예정 중 가장 늦은 입금일(달과 상관없다, 없으면 null). 화면이 "◀ 12월 ▶"를 어느 달까지 열지 정한다:
-   * 월말에 다음 달 초 입금 예정이 있으면 다음 달까지 연다. 정산 주기·영업일·공휴일은 서버가 판단한다(웹은 계산하지 않음).
-   * 서버 필드 후보(서버 계약 전).
+   * 범위 안 입금 예정 중 가장 늦은 입금일(달과 상관없다, 없으면 빠진다). 화면이 "◀ 12월 ▶"를 어느 달까지 열지 정한다.
+   * 정산 주기·영업일·공휴일은 서버가 판단한다(웹은 계산하지 않음).
    */
-  scheduledUntil: dateKeySchema.nullable(),
+  scheduledUntil: dateKeySchema.optional(),
+  /** 며칠 거래까지 정산에 들었는지. 정산은 새벽에 전날 거래까지 만들어 오늘 거래는 아직 없다. */
+  salesThrough: dateKeySchema.optional(),
 })
 export type SettlementCalendar = z.infer<typeof settlementCalendarSchema>
 
-/**
- * 한 달치라 페이지를 나누지 않는다(평일 최대 23칸). 그날 내역은 목록 API(`fetchSettlements`, from = to = 그날)를 쓴다.
- * 서버가 생기면 `apiJson(\`/api/settlements/calendar${toQueryString({ month, scopeLevel, scopeId })}\`, ...)`로 바꾼다.
- */
+/** 한 달치라 페이지를 나누지 않는다. 그날 내역은 목록 API(`fetchSettlements`)를 쓴다. */
 export function fetchSettlementCalendar(
-  params: SettlementCalendarParams,
+  { month, scope }: SettlementCalendarParams,
   signal?: AbortSignal,
 ): Promise<SettlementCalendar> {
-  return dummyResponse(settlementCalendarSchema, () => buildSettlementCalendar(params), { signal })
+  // 앱 밖 개발 브라우저의 가짜 토큰은 서버가 401로 끊어 모든 탭이 빈 화면이 된다(`fetchAccountScope`와 같은 이유, 운영 빌드에서는 빠진다).
+  if (import.meta.env.DEV && !isInApp()) {
+    return dummyResponse(settlementCalendarSchema, () => buildSettlementCalendar(month), { signal })
+  }
+  return apiJson(
+    `/api/settlements/calendar${toQueryString({ month, ...scopeParams(scope) })}`,
+    settlementCalendarSchema,
+    { signal },
+  )
 }
 
 // ---- 부가세 신고 자료 ----

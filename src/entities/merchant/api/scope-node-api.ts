@@ -1,10 +1,8 @@
 import { z } from 'zod'
 
-import { dummyResponse } from '@/shared/api'
+import { apiJson, toQueryString } from '@/shared/api'
 
 import { SCOPE_LEVELS, type ScopeFilter, type ScopeLevel } from '../model/scope'
-
-import { buildScopeNodes } from './merchant-dummy'
 
 /** 한 번에 그리는 단계 항목 수 상한. 넘으면 화면이 "검색으로 찾아 주세요"를 안내한다(1,284곳 칩을 모두 그리지 않게). */
 export const SCOPE_NODE_MAX_SIZE = 50
@@ -33,13 +31,13 @@ export type ScopeNodeParams = {
   size: number
 }
 
-/**
- * 필터 시트의 가맹점 단계 목록. 서버 계약 전이라 더미다.
- * TODO(서버 계약): `GET /api/merchants/scope-nodes?level&parentLevel&parentId&size` 같은 API가 정해지면 아래 한 줄을
- * `apiJson(\`/api/...${toQueryString({ level, parentLevel: parent?.level, parentId: parent?.id, size })}\`, scopeNodePageSchema, { signal })`로
- * 바꾸고 `buildScopeNodes`(merchant-dummy.ts)를 지운다(docs/pending-decisions.md "범위 단계 목록 API").
- */
+/** `GET /api/merchants/scope-nodes`: 필터 시트의 가맹점 단계 목록(가맹점이 많은 순). 범위 밖 부모는 빈 목록이다. */
 export function fetchScopeNodes(params: ScopeNodeParams, signal?: AbortSignal): Promise<ScopeNodePage> {
+  const { level, parent } = params
   const size = Math.min(params.size, SCOPE_NODE_MAX_SIZE)
-  return dummyResponse(scopeNodePageSchema, () => buildScopeNodes({ ...params, size }), { signal })
+  return apiJson(
+    `/api/merchants/scope-nodes${toQueryString({ level, parentLevel: parent?.level, parentId: parent?.id, size })}`,
+    scopeNodePageSchema,
+    { signal },
+  )
 }

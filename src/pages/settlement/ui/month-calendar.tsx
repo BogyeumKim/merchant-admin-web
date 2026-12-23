@@ -20,36 +20,29 @@ import { ValueUnavailable } from '@/shared/ui/value-unavailable'
 type CalendarDay = SettlementCalendar['days'][number]
 
 /**
- * 날짜 칸 표시 종류. 한 날에 여럿이면 보류 → 예정 → 완료 순으로 하나만 고른다(손이 가야 하는 것을 먼저).
- * 칸 안 금액도 이 종류의 금액만 쓴다: 보류 표시 칸에 그날 전체 입금을 적으면 보류 탭의 합계 금액과 어긋난다
- * (같은 날 다른 가맹점은 입금 완료). 그날의 나머지 입금은 아래 목록의 그날 묶음에 있다.
+ * 날짜 칸 표시 종류. 입금일로 정해지므로 하루에 하나다.
  */
-export type DepositMarkKind = 'held' | 'scheduled' | 'paid'
-
-const markOf = (day: CalendarDay): DepositMarkKind => (day.held > 0 ? 'held' : day.scheduled > 0 ? 'scheduled' : 'paid')
+export type DepositMarkKind = CalendarDay['status']
 
 /**
- * 종류마다 모양과 색이 다르다(색만으로 나누지 않음): 완료 = 꽉 찬 원(청록), 예정 = 빈 원(파랑), 보류 = 마름모(주황).
+ * 종류마다 모양과 색이 다르다(색만으로 나누지 않음): 완료 = 꽉 찬 원(청록), 예정 = 빈 원(파랑).
  * 색은 이번 달 입금 흐름 막대(`DepositFlowCard`)와 같은 차트 토큰이다.
  * 합계 카드의 이름 앞에도 같은 표시를 둬서 범례를 따로 두지 않는다.
  */
 const MARK_CLASS: Record<DepositMarkKind, string> = {
-  paid: 'rounded-full bg-chart-3',
+  settled: 'rounded-full bg-chart-3',
   scheduled: 'rounded-full border-2 border-chart-1',
-  held: 'rotate-45 bg-chart-2',
 }
 
-/** 칸 안 짧은 금액 색. 예정은 아직 들어오지 않은 돈이라 한 단계 흐리게, 보류는 주의색. */
+/** 칸 안 짧은 금액 색. 예정은 아직 들어오지 않은 돈이라 한 단계 흐리게. */
 const AMOUNT_CLASS: Record<DepositMarkKind, string> = {
-  paid: 'text-foreground',
+  settled: 'text-foreground',
   scheduled: 'text-muted-foreground',
-  held: 'text-warning',
 }
 
 const MARK_LABEL: Record<DepositMarkKind, MessageKey> = {
-  paid: 'settle.cal.paid',
+  settled: 'settle.cal.settled',
   scheduled: 'settle.cal.scheduled',
-  held: 'settle.cal.held',
 }
 
 /** 오늘 칸의 입금예정은 정산 상태 글자와 같이 "오늘 입금 예정"으로 읽는다(아직 들어오지 않은 돈이라 표시는 ○ 그대로). */
@@ -66,7 +59,7 @@ function PendingMark() {
   return <span aria-hidden className="inline-block size-2 shrink-0 rounded-full bg-muted motion-safe:animate-pulse" />
 }
 
-const LEGEND_KINDS: readonly DepositMarkKind[] = ['paid', 'scheduled', 'held']
+const LEGEND_KINDS: readonly DepositMarkKind[] = ['settled', 'scheduled']
 
 /** 표시 + 이름. 달력 아래 범례에 쓴다. */
 export function DepositMarkLabel({ kind }: { kind: DepositMarkKind }) {
@@ -118,7 +111,7 @@ function FocusWeek({ week, ...props }: WeekProps) {
 const PENDING_AMOUNT = 1_000_000
 
 /**
- * 날짜 칸 = 날짜 + 표시(●완료 ○예정 ◆보류) + 그날 어림 금액 하나(ko "1901만", en "19M").
+ * 날짜 칸 = 날짜 + 표시(●완료 ○예정) + 그날 어림 금액 하나(ko "1901만", en "19M").
  * - 칸은 입금이 있든 없든·응답 전이든·못 불러왔든 늘 같은 세 자리(날짜 원 · 표시 8px · 금액 xs 한 줄)를 둔다.
  *   없는 값은 보이지 않는 빈 자리로 높이만 지킨다: 응답이 오거나 실패해도 달력 높이가 그대로라 아래 탭·목록이 움직이지 않는다
  *   (실패 때 칸이 날짜만 남아 1.0배 14px, 큰 글씨 폰 50px 줄었다). 응답 전에는 평일 칸의 두 자리를 자리표시로 칠한다(입금은 평일에 있다).
@@ -150,7 +143,7 @@ function DepositDayButton({ day, modifiers, className, ...props }: DayButtonProp
   }, [modifiers.focused, weekShown, onFocusDay, date])
 
   const entry = byDate.get(date)
-  const mark = entry ? markOf(entry) : null
+  const mark = entry?.status ?? null
   const isToday = date === today
   const isFocus = date === focus
   const heading = formatDayHeading(date, locale)
@@ -194,8 +187,8 @@ function DepositDayButton({ day, modifiers, className, ...props }: DayButtonProp
         >
           {placeholder ? (
             <SkeletonInline>{formatCompactApprox(PENDING_AMOUNT, locale)}</SkeletonInline>
-          ) : entry && mark ? (
-            formatCompactApprox(entry[mark], locale)
+          ) : entry ? (
+            formatCompactApprox(entry.amount, locale)
           ) : (
             // 빈 자리도 글자 한 줄 높이를 갖게(빈 칸은 높이가 0이 된다).
             '\u00a0'
@@ -206,10 +199,8 @@ function DepositDayButton({ day, modifiers, className, ...props }: DayButtonProp
   )
 }
 
-const DAY_LINE_KINDS: readonly DepositMarkKind[] = ['held', 'scheduled', 'paid']
-
 /**
- * 고른 날 한 줄: "12월 7일 · 입금 예정 2,940,000원"(그날 있는 종류마다, 손이 가야 하는 보류부터). 칸 안 어림 금액은 좁은 칸·큰 글씨에서
+ * 고른 날 한 줄: "12월 7일 · 입금 예정 2,940,000원". 칸 안 어림 금액은 좁은 칸·큰 글씨에서
  * 숨으므로 고른 날의 정확한 금액은 늘 여기서 읽는다. 금액 숨김은 `Amount`가 따른다.
  * `day`: 입금 없는 날은 `null`("이날은 입금이 없어요"), 달력을 못 불러왔으면 `undefined`(값 자리 "-"),
  * 응답 전이면 `'pending'`(같은 줄에 값 자리만 자리표시, `PendingDayToken`).
@@ -225,7 +216,6 @@ function FocusDayLine({
 }) {
   const t = useT()
   const locale = useLocale()
-  const kinds = day && day !== 'pending' ? DAY_LINE_KINDS.filter((kind) => day[kind] > 0) : []
   // 여백은 바깥 칸에 둔다: MetaLine은 자기 상자 밖으로 첫 점을 밀어 잘라내므로 자기에게 여백이 있으면 첫 점이 보인다.
   return (
     <div className="px-3 pt-3">
@@ -239,19 +229,19 @@ function FocusDayLine({
             ? [<PendingDayToken key="pending" isToday={isToday} />]
             : day === undefined
               ? [<ValueUnavailable key="unavailable" />]
-              : day === null || kinds.length === 0
+              : day === null
                 ? [
                     <span key="empty" className="text-muted-foreground">
                       {t('settle.cal.dayEmpty')}
                     </span>,
                   ]
-                : kinds.map((kind) => (
-                    <span key={kind} className="inline-flex flex-wrap items-center gap-x-1.5">
-                      <DepositMark kind={kind} />
-                      <span className="text-muted-foreground">{t(markLabelOf(kind, isToday))}</span>
-                      <Amount value={day[kind]} className="font-semibold" />
-                    </span>
-                  ))),
+                : [
+                    <span key="deposit" className="inline-flex flex-wrap items-center gap-x-1.5">
+                      <DepositMark kind={day.status} />
+                      <span className="text-muted-foreground">{t(markLabelOf(day.status, isToday))}</span>
+                      <Amount value={day.amount} className="font-semibold" />
+                    </span>,
+                  ]),
         ]}
       />
     </div>
@@ -263,14 +253,14 @@ function FocusDayLine({
  * (`SkeletonInline`). 이름은 정해진 글 그대로, 금액은 실제와 같은 `Amount`(같은 굵기·숫자 폭·금액 숨김)에 흔한 자릿수 값을 넣는다.
  * 글자 폭을 막대 길이(em)로 어림하면 글꼴마다 실제 글자와 몇 px씩 어긋나 칸 끝에서 자리표시만 다음 줄로 꺾였다
  * (411px 실기기 2.0배에서 자리표시만 두 줄 → 응답 뒤 아래가 40px 올라감). 같은 글자를 그리면 어느 글꼴·배율에서도 꺾이는 자리가 같다.
- * 종류는 가장 흔한 것으로 둔다: 오늘이면 입금 예정, 지난날이면 입금 완료(그날 입금이 없거나 여러 종류·다른 자릿수면 응답 뒤 줄 길이가 달라질 수 있다).
+ * 종류는 가장 흔한 것으로 둔다: 오늘이면 입금 예정, 지난날이면 입금 완료(그날 입금이 없거나 다른 자릿수면 응답 뒤 줄 길이가 달라질 수 있다).
  */
 function PendingDayToken({ isToday }: { isToday: boolean }) {
   const t = useT()
   return (
     <span aria-hidden className="inline-flex flex-wrap items-center gap-x-1.5">
       <PendingMark />
-      <SkeletonInline>{t(markLabelOf(isToday ? 'scheduled' : 'paid', isToday))}</SkeletonInline>
+      <SkeletonInline>{t(markLabelOf(isToday ? 'scheduled' : 'settled', isToday))}</SkeletonInline>
       <SkeletonInline>
         <Amount value={PENDING_AMOUNT} className="font-semibold" />
       </SkeletonInline>

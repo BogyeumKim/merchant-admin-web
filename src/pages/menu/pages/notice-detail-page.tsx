@@ -9,6 +9,7 @@ import { CARD_DIVIDER_CLASS, Card } from '@/shared/ui/card'
 import { questionCircleIcon } from '@/shared/ui/color-icons'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
+import { RichText } from '@/shared/ui/rich-text'
 import { LoadFailedRetry } from '@/shared/ui/load-failed-retry'
 import { SkeletonText } from '@/shared/ui/skeleton'
 import { ValueUnavailable } from '@/shared/ui/value-unavailable'
@@ -16,7 +17,7 @@ import { ValueUnavailable } from '@/shared/ui/value-unavailable'
 import { TextWithPhoneLink } from '../ui/customer-center'
 
 /**
- * `/menu/notices/:noticeId`. 본문 `body`는 plain text를 빈 줄로 나눠 `<p>`로만 그린다(HTML 해석 금지).
+ * `/menu/notices/:noticeId`. 본문은 서버가 준 글 트리(`RichText`)로 그리고, 트리가 없으면 `body` 글자를 빈 줄로 나눠 `<p>`로 그린다.
  * 제목·본문 글자는 기본 흐름을 따르고, 한 줄보다 긴 끊김 없는 글자만 칸 안에서 끊는다(`wrap-anywhere`): 큰 글씨에서
  * 긴 글자가 카드 밖으로 넘치지 않게(알림 줄 `ListRow` 부제와 같음).
  * 계약의 `image`는 CSP `img-src`를 정한 뒤 그린다. 그때까지 사진이 있다는 것을 글로 알린다(본문 없이 사진만 있는 공지가 빈 글로 보이지 않게). 이전/다음 글·첨부는 계약에 없다.
@@ -78,12 +79,16 @@ export function NoticeDetailPage() {
                 )}
               >
                 {query.data.image && <p className="text-muted-foreground">{t('notice.imageUnsupported')}</p>}
-                {query.data.body.split(/\n{2,}/).map((paragraph, index) => (
-                  // 문단은 순서만 있고 id가 없다. 목록이 바뀌지 않으므로 인덱스 키로 충분하다.
-                  <p key={index}>
-                    <TextWithPhoneLink text={paragraph} />
-                  </p>
-                ))}
+                {query.data.bodyNodes?.length ? (
+                  <RichText nodes={query.data.bodyNodes} />
+                ) : (
+                  query.data.body.split(/\n{2,}/).map((paragraph, index) => (
+                    // 문단은 순서만 있고 id가 없다. 목록이 바뀌지 않으므로 인덱스 키로 충분하다.
+                    <p key={index}>
+                      <TextWithPhoneLink text={paragraph} />
+                    </p>
+                  ))
+                )}
               </div>
             </article>
           </Card>

@@ -8,7 +8,7 @@ import type { BadgeIcon } from '@/shared/ui/icon-badge'
  * 표기(번역 키)와 배지 색은 여기 한 곳에서 정해 세 목록과 상세가 같은 말을 쓰게 한다.
  */
 
-/** 실패·취소 요청·영수증(서버 계약 전 더미)의 결제수단. 서버 거래내역은 결제 유형(`PAY_TYPES`)을 쓴다. */
+/** 취소 요청·영수증(서버 계약 전 더미)의 결제수단. 서버 거래내역은 결제 유형(`PAY_TYPES`)을 쓴다. */
 export const PAYMENT_METHODS = ['creditCard', 'checkCard', 'easyPay', 'keyIn'] as const
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number]
 
@@ -19,7 +19,7 @@ export const PAYMENT_METHOD_LABEL: Record<PaymentMethod, MessageKey> = {
   keyIn: 'tx.method.keyIn',
 }
 
-/** 실패·취소 요청 행의 결제수단 그림. 같은 뜻이면 결제 유형(`PAY_TYPE_ICON`)과 같다. */
+/** 취소 요청 행의 결제수단 그림. 같은 뜻이면 결제 유형(`PAY_TYPE_ICON`)과 같다. */
 export const PAYMENT_METHOD_ICON: Record<PaymentMethod, BadgeIcon> = {
   creditCard: creditCardIcon,
   checkCard: creditCardIcon,
@@ -80,62 +80,6 @@ export const TRANSACTION_EVENT_LABEL: Record<TransactionEventType, MessageKey> =
  * 4자 이상은 주문·단말기 거래·승인 번호 앞부분 또는 상품명 낱말 앞부분, 2~3자는 상품명만 찾는다.
  */
 export const TRANSACTION_SEARCH_LENGTH = { min: 2, max: 50 } as const
-
-/**
- * 승인 실패 사유 묶음. 카드사·VAN 응답 코드는 수백 개라 서버가 이 묶음으로 나눠 주고 원래 코드(`responseCode`)를 함께 준다
- * (임시 결정, docs/pending-decisions.md "거래 실패 사유 분류").
- */
-export const FAILURE_REASONS = [
-  'insufficientBalance',
-  'limitExceeded',
-  'expiredCard',
-  'wrongCardInfo',
-  'suspendedCard',
-  'installmentNotAllowed',
-  'issuerUnavailable',
-  'declined',
-] as const
-export type FailureReason = (typeof FAILURE_REASONS)[number]
-
-/** title: 행·상세 제목(쉬운 문장), short: 빈 상태 문장에 넣는 짧은 이름("잔액 부족"), hint: 다음에 할 일. */
-export const FAILURE_REASON_TEXT: Record<FailureReason, { title: MessageKey; short: MessageKey; hint: MessageKey }> = {
-  insufficientBalance: {
-    title: 'tx.failure.insufficientBalance',
-    short: 'tx.failureShort.insufficientBalance',
-    hint: 'tx.failureHint.otherCard',
-  },
-  limitExceeded: {
-    title: 'tx.failure.limitExceeded',
-    short: 'tx.failureShort.limitExceeded',
-    hint: 'tx.failureHint.otherCard',
-  },
-  expiredCard: {
-    title: 'tx.failure.expiredCard',
-    short: 'tx.failureShort.expiredCard',
-    hint: 'tx.failureHint.otherCard',
-  },
-  wrongCardInfo: {
-    title: 'tx.failure.wrongCardInfo',
-    short: 'tx.failureShort.wrongCardInfo',
-    hint: 'tx.failureHint.checkInfo',
-  },
-  suspendedCard: {
-    title: 'tx.failure.suspendedCard',
-    short: 'tx.failureShort.suspendedCard',
-    hint: 'tx.failureHint.otherCard',
-  },
-  installmentNotAllowed: {
-    title: 'tx.failure.installmentNotAllowed',
-    short: 'tx.failureShort.installmentNotAllowed',
-    hint: 'tx.failureHint.lumpSum',
-  },
-  issuerUnavailable: {
-    title: 'tx.failure.issuerUnavailable',
-    short: 'tx.failureShort.issuerUnavailable',
-    hint: 'tx.failureHint.retryLater',
-  },
-  declined: { title: 'tx.failure.declined', short: 'tx.failureShort.declined', hint: 'tx.failureHint.otherCard' },
-}
 
 export const CANCEL_REQUEST_STATUSES = ['requested', 'processing', 'completed', 'rejected'] as const
 export type CancelRequestStatus = (typeof CANCEL_REQUEST_STATUSES)[number]

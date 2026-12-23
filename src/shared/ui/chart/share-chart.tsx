@@ -34,11 +34,11 @@ const SharePlot = lazy(() => import('./share-plot').catch(() => ({ default: () =
  * 구성(전체에서 차지하는 몫) 차트: 그림 + [색 점 · 이름 · 비율 · 금액] 줄. 줄이 범례·값 글자·표를 겸하므로 색만으로 구분하지 않고
  * 따로 [표로 보기]를 두지 않는다. 그림은 줄과 같은 내용이라 스크린리더에서 숨긴다.
  * 차트 라이브러리는 그림(`share-plot`)만 쓴다. 정산 탭은 이 파일을 직접 import한다(`shared/ui/chart` 묶음은 라이브러리를 함께 부른다).
- * 0원 항목은 그림에서 빠지고 줄에는 남는다.
+ * 0원 이하 항목(취소가 더 많음)은 몫이 없어 그림에서 빠지고 줄에는 남는다.
  */
 export function ShareChart({ data, renderValue, shape = 'bar', center }: ShareChartProps) {
   const hidden = useHideAmounts()
-  const total = data.reduce((sum, item) => sum + item.value, 0)
+  const total = data.reduce((sum, item) => sum + Math.max(0, item.value), 0)
   // 금액 숨김이면 조각을 모두 같은 크기의 중립색으로 그린다(몫으로도 크기를 짐작하지 못하게).
   const plotted = hidden ? data.map((item) => ({ ...item, value: 1, tone: 'other' as const })) : data
 
@@ -74,7 +74,7 @@ export function ShareChart({ data, renderValue, shape = 'bar', center }: ShareCh
             />
             <span className="font-medium">{item.label}</span>
             <span className="text-muted-foreground">
-              <Percent value={total > 0 ? item.value / total : 0} />
+              <Percent value={total > 0 ? Math.max(0, item.value) / total : 0} />
             </span>
             <span className="ml-auto font-semibold">{renderValue(item.value)}</span>
             {item.description && <span className="basis-full pl-[18px] text-muted-foreground">{item.description}</span>}

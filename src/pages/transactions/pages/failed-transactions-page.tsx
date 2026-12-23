@@ -1,18 +1,20 @@
 import { ListBody, useListConditions } from '@/widgets/scoped-list'
 import {
-  FAILURE_REASON_TEXT,
-  FAILURE_REASONS,
-  PAYMENT_METHOD_LABEL,
-  PAYMENT_METHOD_ICON,
-  PAYMENT_METHODS,
-  paymentSummaryItems,
+  formatInstallment,
+  PAY_TYPE_ICON,
+  PAY_TYPE_LABEL,
+  PAY_TYPES,
   useFailedTransactionsData,
+  useFailedTransactionSummaryData,
   type FailedTransaction,
+  type FailedTransactionFilters,
 } from '@/entities/transaction'
 import { useT } from '@/shared/i18n'
+import { formatTime } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
-import { ListRow } from '@/shared/ui/list-row'
+import { creditCardIcon } from '@/shared/ui/color-icons'
+import { ListRow, RowName } from '@/shared/ui/list-row'
 import { MetaLine } from '@/shared/ui/meta-line'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 
@@ -24,34 +26,23 @@ const getTime = (item: FailedTransaction) => item.attemptedAt
 const getKey = (item: FailedTransaction) => item.id
 
 /**
- * `/transactions/failed`: 승인이 거절된 결제 시도. 행 제목은 사장님이 이해할 말로 쓴 사유, 보조 줄은
- * "시각 · *끝자리 · 할부"(`MetaLine` 토큰), 여러 가맹점이면 그 아래 가맹점, 오른쪽은 시도 금액. 응답 코드·카드사는 상세에만.
- * 합계 카드는 건수만(돈이 오가지 않음).
+ * `/transactions/failed`: 승인되지 않은 결제 시도. 행 제목은 결제사가 준 결과 문구, 보조 줄은 "시각 · 결제 유형 · *끝자리 · 할부",
+ * 여러 가맹점이면 그 아래 가맹점, 오른쪽은 시도 금액. 응답 코드는 상세에만. 합계 카드는 건수만(돈이 오가지 않음).
  */
 export function FailedTransactionsPage() {
   const t = useT()
   const locale = useLocale()
   const state = useListConditions(KIND)
   const { conditions } = state
-  const query = useFailedTransactionsData({
+  const filters: FailedTransactionFilters = {
     ...state.range,
     scope: state.scopeFilter,
-    method: PAYMENT_METHODS.find((value) => value === conditions.method),
-    reasons: FAILURE_REASONS.filter((value) => conditions.statuses.includes(value)),
-    minAmount: conditions.min ?? undefined,
-    maxAmount: conditions.max ?? undefined,
+    payType: PAY_TYPES.find((value) => value === conditions.method),
     sort: conditions.sort,
     query: state.search.query,
-  })
-
-  // 보조 줄 "22:30 · *1516 · 3개월": 카드면 끝자리만 두고 카드사 이름은 상세에 둔다(좁은 폰에서 할부가 다음 줄로 밀리지 않게).
-  // 카드번호가 없는 간편결제만 결제사 이름("샘플페이 A")으로 무엇으로 냈는지 알린다.
-  const metaItems = (item: FailedTransaction) =>
-    paymentSummaryItems(t, locale, {
-      time: item.attemptedAt,
-      methodText: item.maskedCardNumber === null ? (item.issuer ?? t(PAYMENT_METHOD_LABEL[item.method])) : undefined,
-      ...item,
-    })
+  }
+  const query = useFailedTransactionsData(filters)
+  const summary = useFailedTransactionSummaryData(filters)
 
   return (
     <Page>
@@ -61,17 +52,27 @@ export function FailedTransactionsPage() {
           kind={KIND}
           state={state}
           query={query}
+          totalQuery={summary}
           getTime={getTime}
           getKey={getKey}
           renderRow={(item, { showMerchant }) => (
             <ListRow
               to={`/transactions/failed/${encodeURIComponent(item.id)}`}
-              icon={PAYMENT_METHOD_ICON[item.method]}
+              icon={item.payType ? PAY_TYPE_ICON[item.payType] : creditCardIcon}
               chevron={false}
-              title={t(FAILURE_REASON_TEXT[item.reason].title)}
-              description={<MetaLine items={metaItems(item)} />}
-              caption={showMerchant ? item.merchantName : undefined}
-              // 모든 행이 실패라 "실패" 배지는 소음이고, 문의용 응답 코드는 상세에만 둔다(행을 2줄 × 2열로 유지).
+              title={item.reasonMessage ?? t('tx.failed.noReason')}
+              description={
+                <MetaLine
+                  items={[
+                    formatTime(item.attemptedAt, locale),
+                    item.payType && t(PAY_TYPE_LABEL[item.payType]),
+                    item.maskedCardNo && `*${item.maskedCardNo}`,
+                    (item.installmentMonths ?? 0) >= 2 && formatInstallment(t, item.installmentMonths ?? 0, locale),
+                  ]}
+                />
+              }
+              caption={showMerchant ? <RowName>{item.merchantName ?? item.merchantId}</RowName> : undefined}
+              // 모든 행이 실패라 "실패" 배지는 소음이다(행을 2줄 × 2열로 유지).
               value={<Amount value={item.amount} />}
             />
           )}

@@ -1,97 +1,155 @@
 import { useState, type MouseEvent } from 'react'
 import { Open24Regular } from '@fluentui/react-icons/headless/svg/open'
 
-import { ListBody, useListConditions } from '@/widgets/scoped-list'
+import { ScopePicker } from '@/widgets/scoped-list'
+import { toScopeFilter, useMerchantScope } from '@/entities/merchant'
 import {
-  PAYOUT_HOLD_STATUSES,
-  usePayoutHoldsData,
-  type PayoutHoldFilters,
-  type PayoutHoldItem,
+  HOLD_STATUSES,
+  useSettlementHoldsData,
+  useSettlementHoldSummaryData,
+  type HoldStatus,
+  type SettlementHold,
 } from '@/entities/settlement'
 import { env } from '@/shared/config/env'
-import { useT, type Translate } from '@/shared/i18n'
+import { useT } from '@/shared/i18n'
+import { formatMonthDay } from '@/shared/lib/format'
 import { tryAcquireNavigation } from '@/shared/lib/navigation-lock'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
 import { BottomSheetContent, BottomSheetHeader, SHEET_BODY_CLASS } from '@/shared/ui/bottom-sheet'
 import { Button } from '@/shared/ui/button'
+import { Card } from '@/shared/ui/card'
+import { ChipGroup } from '@/shared/ui/chip-group'
+import { clockIcon } from '@/shared/ui/color-icons'
+import { DayGroupedList } from '@/shared/ui/day-grouped-list'
+import { EmptyState } from '@/shared/ui/empty-state'
 import { ListRow } from '@/shared/ui/list-row'
+import { LoadMoreFooter } from '@/shared/ui/load-more-footer'
 import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
+import { RefreshStatus } from '@/shared/ui/refresh-status'
 import { Sheet, SheetDescription } from '@/shared/ui/sheet'
+import { ListSkeleton, SkeletonText } from '@/shared/ui/skeleton'
+import { ValueUnavailable, ValueUnavailableRows } from '@/shared/ui/value-unavailable'
 
-import type { Locale } from '@/shared/bridge'
+import { HOLD_ICON } from '../lib/status-icon'
+import { HoldStatusBadge } from '../ui/status-badges'
 
-import { SETTLEMENT_LIST_KINDS } from '../list/list-kinds'
-import { formatMonthDayUnbroken } from '../lib/settlement-format'
-import { PAYOUT_HOLD_ICON } from '../lib/status-icon'
-import { PayoutHoldStatusBadge } from '../ui/status-badges'
-
-const KIND = SETTLEMENT_LIST_KINDS.payoutHolds
-
-// 원래 입금 예정일로 묶는다(정산 내역과 같은 기준이라 두 화면을 맞춰 보기 쉽다).
-const getTime = (item: PayoutHoldItem) => item.depositDate
-const getKey = (item: PayoutHoldItem) => item.id
+const getTime = (item: SettlementHold) => item.setDate
+const getKey = (item: SettlementHold) => item.id
 
 /**
- * `/settlement/payout-holds`: [안내 한 줄 + 자세히(시트)] → 정산 내역과 같은 목록 틀
- * ([요약 줄 + 필터] → [금액 합계] → 원래 입금 예정일별 목록). 행을 누르면 그 정산의 상세가 열린다
- * (`/settlement/payout-holds/<정산 id>`, 넓은 창이면 오른쪽 칸).
- * 위험 용어(보류·압류)는 순화하지 않는다(docs/references.md 10절).
+ * `/settlement/payout-holds`: [안내 한 줄 + 자세히(시트)] → [범위] → [보류 중 | 해제됨] → 금액 합계 → 보류한 날별 목록.
+ * 기간 조건을 두지 않는다: 오래전에 걸려 아직 풀리지 않은 보류가 기본 기간에 걸려 빠지면 안 되고, 건수도 많지 않다.
+ * 위험 용어(보류)는 순화하지 않는다(docs/references.md 10절).
  */
 export function PayoutHoldsPage() {
   const t = useT()
-  const state = useListConditions(KIND)
-  const { conditions, range } = state
-  const filters: PayoutHoldFilters = {
-    from: range.from,
-    to: range.to,
-    scope: state.scopeFilter,
-    statuses: PAYOUT_HOLD_STATUSES.filter((value) => conditions.statuses.includes(value)),
-    minAmount: conditions.min ?? undefined,
-    maxAmount: conditions.max ?? undefined,
-  }
-  const query = usePayoutHoldsData(filters)
+  const [status, setStatus] = useState<HoldStatus>('held')
+  const { scope } = useMerchantScope()
+  const selected = toScopeFilter(scope?.selected ?? null)
+  const query = useSettlementHoldsData({ status, scope: selected })
+  const summary = useSettlementHoldSummaryData({ status, scope: selected })
+  const items = query.data?.pages.flatMap((page) => page.items) ?? []
+  const busy = query.isPlaceholderData || summary.isPlaceholderData
+  const failed = query.isError && !query.isFetchNextPageError
+  const showMerchant = (scope?.selectable ?? false) && selected?.level !== 'mid'
 
   return (
     <Page>
-      <PageHeader title={t(KIND.title)} backTo="/settlement" />
+      <PageHeader title={t('menu.payoutHolds')} backTo="/settlement" />
       <PageContent>
         <HoldGuide />
-        <ListBody
-          kind={KIND}
-          state={state}
-          query={query}
-          getTime={getTime}
-          getKey={getKey}
-          renderRow={(item, context) => <PayoutHoldRow item={item} showMerchant={context.showMerchant} />}
-        />
+        <div className="flex flex-col gap-3">
+          <ScopePicker />
+          <ChipGroup<HoldStatus>
+            label={t('txList.section.status')}
+            options={HOLD_STATUSES.map((value) => ({ value, label: t(`settle.payoutHold.status.${value}`) }))}
+            value={status}
+            onValueChange={setStatus}
+          />
+        </div>
+
+        <Card className="gap-1" aria-busy={busy}>
+          <p className="text-sm font-medium text-muted-foreground">{t('settle.payoutHold.total')}</p>
+          {summary.data ? (
+            <Amount value={summary.data.amount} size="hero" />
+          ) : summary.isError ? (
+            <Amount unavailable size="hero" />
+          ) : (
+            <SkeletonText size="3xl" className="w-1/2 leading-tight" />
+          )}
+          {summary.data || summary.isError ? (
+            <p className="text-base font-semibold tabular-nums">
+              {summary.data ? t('tx.count', { count: summary.data.count }) : <ValueUnavailable />}
+            </p>
+          ) : (
+            <SkeletonText className="w-24" />
+          )}
+          <RefreshStatus
+            updatedAt={query.dataUpdatedAt}
+            refreshing={(query.isFetching && !query.isFetchingNextPage) || summary.isFetching}
+            failed={(failed ? query.error : null) ?? summary.error}
+            onRefresh={() => {
+              void query.refetch()
+              void summary.refetch()
+            }}
+          />
+        </Card>
+
+        {query.data ? (
+          items.length === 0 && !query.hasNextPage ? (
+            <Card padding="none">
+              <EmptyState icon={clockIcon} title={t(`settle.payoutHold.empty.${status}`)} />
+            </Card>
+          ) : (
+            <DayGroupedList
+              items={items}
+              getTime={getTime}
+              getKey={getKey}
+              renderRow={(item) => <HoldRow item={item} showMerchant={showMerchant} />}
+              inset="icon"
+              busy={busy}
+              footer={
+                <LoadMoreFooter
+                  hasNextPage={query.hasNextPage}
+                  isFetchingNextPage={query.isFetchingNextPage}
+                  isFetchNextPageError={query.isFetchNextPageError}
+                  onLoadMore={() => void query.fetchNextPage()}
+                  skeletonIcon
+                  pageCount={query.data.pages.length}
+                />
+              }
+            />
+          )
+        ) : failed ? (
+          <ValueUnavailableRows />
+        ) : (
+          <ListSkeleton icon />
+        )}
       </PageContent>
     </Page>
   )
 }
 
-/** 해제일 줄: 해제됨이면 실제 입금일, 아니면 예정일(없으면 미정). */
-function releaseText(item: PayoutHoldItem, t: Translate, locale: Locale): string {
-  if (item.releaseDate === null) return t('settle.payoutHold.releaseUnknown')
-  const date = formatMonthDayUnbroken(item.releaseDate, locale)
-  return t(item.status === 'released' ? 'settle.payoutHold.releasedOn' : 'settle.payoutHold.releaseOn', { date })
-}
-
-/** 행: 사유 / 해제일 / (가맹점) … 금액 + 상태 배지. 원래 입금 예정일은 묶음 제목에 있다. */
-function PayoutHoldRow({ item, showMerchant }: { item: PayoutHoldItem; showMerchant: boolean }) {
+/** 행: 사유 / 해제일 / (가맹점) … 금액 + 상태. 보류한 날은 묶음 제목에 있다. 음수 금액은 뜻을 글로 알린다. */
+function HoldRow({ item, showMerchant }: { item: SettlementHold; showMerchant: boolean }) {
   const t = useT()
   const locale = useLocale()
   return (
     <ListRow
-      to={`/settlement/payout-holds/${item.settlementId}`}
-      icon={PAYOUT_HOLD_ICON[item.status]}
-      chevron={false}
+      icon={HOLD_ICON[item.status]}
       title={t(`settle.hold.${item.reason}`)}
-      description={releaseText(item, t, locale)}
-      caption={showMerchant ? item.merchantName : undefined}
-      value={<Amount value={item.amount} />}
-      valueDescription={<PayoutHoldStatusBadge status={item.status} />}
+      description={
+        item.releaseDate
+          ? t('settle.payoutHold.releasedOn', { date: formatMonthDay(item.releaseDate, locale) })
+          : (item.amount ?? 0) < 0
+            ? t('settle.payoutHold.deduct')
+            : undefined
+      }
+      caption={showMerchant ? (item.merchantName ?? item.merchantId) : undefined}
+      value={item.amount === undefined ? t('settle.payoutHold.full') : <Amount value={item.amount} />}
+      valueDescription={<HoldStatusBadge status={item.status} />}
     />
   )
 }

@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react'
-import { useParams } from 'react-router'
 
-import { useSettlementDetailData, type SettlementDetail } from '@/entities/settlement'
+import { useSettlementDetailData, useSettlementTransactionsData, type SettlementDetail } from '@/entities/settlement'
 import { Message, useT } from '@/shared/i18n'
-import { formatDayHeading } from '@/shared/lib/format'
+import { formatDateTimeLabel, formatDayHeading, formatMonthDayRange } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
 import { Card, CardTitle, Section } from '@/shared/ui/card'
@@ -12,10 +11,12 @@ import { vaultIcon } from '@/shared/ui/color-icons'
 import { ListRow, RowList } from '@/shared/ui/list-row'
 import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
+import { LoadMoreFooter } from '@/shared/ui/load-more-footer'
+import { SkeletonText } from '@/shared/ui/skeleton'
 import { LoadFailedRetry } from '@/shared/ui/load-failed-retry'
 import { Timeline } from '@/shared/ui/timeline'
 
-import { accountText, formatDateRange } from '../lib/settlement-format'
+import { accountText } from '../lib/settlement-format'
 import {
   DetailDivider,
   DetailHero,
@@ -29,13 +30,11 @@ import { SETTLEMENT_ICON } from '../lib/status-icon'
 import { SettlementStatusBadge } from '../ui/status-badges'
 
 /**
- * `/settlement/history/:itemId`: 입금 한 건. [입금액 큰 금액 + 상태 → 이름–값 줄] → 계산식(매출 → 취소 → 수수료 → 조정 = 입금액)
- * → 매출 구성(결제수단·카드사) → 입금 계좌.
- * 정산 내역과 미입금·지급보류 내역(`/settlement/payout-holds/:itemId`)이 같이 쓴다. 기록 없이 열었을 때의 [뒤로]는 연 목록으로.
+ * `/settlement/history/:itemId`: 입금 한 건. [입금액 큰 금액 + 상태 → 이름–값 줄] → 계산식(매출 → 취소 → 수수료 → 선지급 = 입금액)
+ * → 매출 구성(결제수단·카드사) → 입금 계좌 → 거래별 내역.
  */
 export function SettlementHistoryDetailPage({ id }: { id: string }) {
   const t = useT()
-  const { menuId = 'history' } = useParams()
   const query = useSettlementDetailData(id)
   // 상세라 "HH:mm 기준 ↻"는 두지 않는다. 실패하면 같은 배치(값은 "-")에 첫 카드 맨 아래 [다시 시도]만 나타난다.
   const retry = query.isError && (
@@ -44,11 +43,11 @@ export function SettlementHistoryDetailPage({ id }: { id: string }) {
 
   return (
     <Page>
-      <PageHeader title={t('settle.detail.title')} backTo={`/settlement/${menuId}`} />
+      <PageHeader title={t('settle.detail.title')} backTo="/settlement/history" />
       <PageContent>
         {query.data ? (
           <DetailBody detail={query.data} retry={retry} />
-        ) : query.isError && query.error.status === 404 ? (
+        ) : query.isError && query.error.code === 'SETTLEMENT_NOT_FOUND' ? (
           <DetailNotFound />
         ) : query.isError ? (
           <DetailHeroUnavailable
@@ -67,18 +66,23 @@ export function SettlementHistoryDetailPage({ id }: { id: string }) {
 function DetailBody({ detail, retry }: { detail: SettlementDetail; retry: ReactNode }) {
   const t = useT()
   const locale = useLocale()
-  const account = accountText(detail.account, t)
+  const account = detail.account && accountText(detail.account, t)
+  const prepaid = detail.prepaidAmount + detail.prepaidFee
   const feeTotal = detail.fee + detail.feeVat
+  // 취소를 뺀 금액이라 취소만 있는 날은 0 이하다: 비율을 그릴 수 없어 뺀다.
+  // 색은 결제수단 순서로 정한 뒤 뺀다(건이 바뀌어도 같은 수단은 같은 색).
+  const methods = detail.byMethod
+    .map((row, index) => ({
+      key: row.method,
+      label: t(`settle.method.${row.method}`),
+      value: row.amount,
+      tone: SHARE_TONES[index] ?? ('other' as const),
+      description: t('settle.count', { count: row.count }),
+    }))
+    .filter((row) => row.value > 0)
 
   return (
     <>
-      {detail.status === 'held' && detail.holdReason && (
-        <Notice tone="warning" title={t('settle.hold.bannerTitle')}>
-          <p>{t('settle.hold.reason', { reason: t(`settle.hold.${detail.holdReason}`) })}</p>
-          <p>{t('settle.detail.heldBody')}</p>
-        </Notice>
-      )}
-
       <DetailHero
         retry={retry}
         label={t('settle.detail.amount')}
@@ -86,7 +90,7 @@ function DetailBody({ detail, retry }: { detail: SettlementDetail; retry: ReactN
         amount={detail.amount}
         status={<SettlementStatusBadge status={detail.status} depositDate={detail.depositDate} />}
       >
-        <DetailRow label={t('settle.detail.merchant')} value={detail.merchantName} />
+        <DetailRow label={t('settle.detail.merchant')} value={detail.merchantName ?? detail.merchantId} />
         <DetailRow
           label={t('settle.detail.transactions')}
           value={t('settle.count', { count: detail.transactionCount })}
@@ -99,14 +103,14 @@ function DetailBody({ detail, retry }: { detail: SettlementDetail; retry: ReactN
             {
               key: 'sales',
               title: t('settle.detail.salesDone'),
-              description: formatDateRange(detail.salesFrom, detail.salesTo, locale),
+              description: formatMonthDayRange(detail.salesFrom, detail.salesTo, locale),
               state: 'done',
             },
             {
               key: 'deposit',
               title: t(`settle.cal.${detail.status}`),
               description: formatDayHeading(detail.depositDate, locale),
-              state: detail.status === 'paid' ? 'done' : detail.status === 'held' ? 'attention' : 'upcoming',
+              state: detail.status === 'settled' ? 'done' : 'upcoming',
             },
           ]}
         />
@@ -126,59 +130,126 @@ function DetailBody({ detail, retry }: { detail: SettlementDetail; retry: ReactN
                 vars={{ fee: <Amount value={detail.fee} />, vat: <Amount value={detail.feeVat} /> }}
               />
             }
-            value={<Amount value={-feeTotal} />}
+            value={<Amount value={-feeTotal || 0} />}
           />
-          <DetailRow label={t('settle.detail.adjustment')} value={<Amount value={detail.adjustment} signed />} />
+          {prepaid !== 0 && (
+            <DetailRow
+              label={t('settle.detail.prepaid')}
+              hint={
+                <Message
+                  k="settle.detail.prepaidBreakdown"
+                  vars={{ amount: <Amount value={detail.prepaidAmount} />, fee: <Amount value={detail.prepaidFee} /> }}
+                />
+              }
+              value={<Amount value={-prepaid} />}
+            />
+          )}
+          {detail.otherDeduction !== 0 && (
+            <DetailRow label={t('settle.detail.other')} value={<Amount value={-detail.otherDeduction} />} />
+          )}
           <DetailDivider />
           <DetailRow strong label={t('settle.detail.amount')} value={<Amount value={detail.amount} />} />
         </DetailRows>
       </Card>
 
-      <Section title={t('settle.detail.byMethod')}>
-        <ShareChart
-          // 색은 결제수단 순서로 정한 뒤 없는 수단을 뺀다(건이 바뀌어도 같은 수단은 같은 색).
-          data={detail.byMethod
-            .map((row, index) => ({
-              key: row.method,
-              label: t(`settle.method.${row.method}`),
-              value: row.amount,
-              tone: SHARE_TONES[index] ?? ('other' as const),
-              description: t('settle.count', { count: row.count }),
-            }))
-            .filter((row) => row.value > 0)}
-          renderValue={(value) => <Amount value={value} />}
-        />
-      </Section>
+      {methods.length > 0 && (
+        <Section title={t('settle.detail.byMethod')}>
+          <ShareChart data={methods} renderValue={(value) => <Amount value={value} />} />
+        </Section>
+      )}
 
-      <Section title={t('settle.detail.byIssuer')} padding="list">
-        <RowList inset="none">
-          {detail.byCardIssuer
-            .filter((row) => row.count > 0)
-            .map((row) => (
-              <li key={row.issuer}>
+      {detail.byCardIssuer.length > 0 && (
+        <Section title={t('settle.detail.byIssuer')} padding="list">
+          <RowList inset="none">
+            {detail.byCardIssuer
+              .filter((row) => row.count > 0)
+              .map((row) => (
+                <li key={row.issuer}>
+                  <ListRow
+                    title={row.issuer}
+                    description={t('settle.count', { count: row.count })}
+                    value={<Amount value={row.amount} />}
+                  />
+                </li>
+              ))}
+          </RowList>
+        </Section>
+      )}
+
+      {account && (
+        <Section title={t('settle.detail.account')} padding="list">
+          <ListRow
+            icon={vaultIcon}
+            title={
+              <>
+                <span aria-hidden>{account.text}</span>
+                <span className="sr-only">{account.label}</span>
+              </>
+            }
+          />
+        </Section>
+      )}
+
+      <Notice>{t('settle.bankNotice')}</Notice>
+
+      <TransactionsSection id={detail.id} />
+    </>
+  )
+}
+
+/** 이 입금에 든 거래. 끝없이 이어 부르므로 맨 아래에 둔다. 거래 상세는 다른 탭 화면이라 잇지 않는다. */
+function TransactionsSection({ id }: { id: string }) {
+  const t = useT()
+  const locale = useLocale()
+  const query = useSettlementTransactionsData(id)
+  const items = query.data?.pages.flatMap((page) => page.items) ?? []
+  if (query.data && items.length === 0 && !query.hasNextPage) return null
+
+  return (
+    <div className="flex flex-col gap-2">
+      <Section title={t('settle.detail.transactionList')} padding="list">
+        {query.data ? (
+          <RowList inset="none">
+            {items.map((item) => (
+              // 같은 거래의 결제와 취소가 한 정산에 함께 들 수 있다.
+              <li key={`${item.transactionId}-${item.type}-${item.transactedAt}`}>
                 <ListRow
-                  title={row.issuer}
-                  description={t('settle.count', { count: row.count })}
-                  value={<Amount value={row.amount} />}
+                  title={t(`tx.event.${item.type}`)}
+                  description={formatDateTimeLabel(item.transactedAt, locale)}
+                  value={<Amount value={item.amount} />}
+                  valueDescription={
+                    <span>
+                      <Message k="settle.detail.depositOf" vars={{ amount: <Amount value={item.depositAmount} /> }} />
+                    </span>
+                  }
                 />
               </li>
             ))}
-        </RowList>
+          </RowList>
+        ) : query.isError ? (
+          <LoadFailedRetry
+            className="px-6 py-4"
+            error={query.error}
+            retrying={query.isFetching}
+            onRetry={() => void query.refetch()}
+          />
+        ) : (
+          <div role="status" className="flex flex-col gap-4 px-6 py-4">
+            <span className="sr-only">{t('common.loading')}</span>
+            <SkeletonText className="w-full" />
+            <SkeletonText className="w-full" />
+          </div>
+        )}
       </Section>
-
-      <Section title={t('settle.detail.account')} padding="list">
-        <ListRow
-          icon={vaultIcon}
-          title={
-            <>
-              <span aria-hidden>{account.text}</span>
-              <span className="sr-only">{account.label}</span>
-            </>
-          }
+      {query.data && (
+        <LoadMoreFooter
+          hasNextPage={query.hasNextPage}
+          isFetchingNextPage={query.isFetchingNextPage}
+          isFetchNextPageError={query.isFetchNextPageError}
+          onLoadMore={() => void query.fetchNextPage()}
+          pageCount={query.data.pages.length}
         />
-      </Section>
-
-      <Notice>{t('settle.bankNotice')}</Notice>
-    </>
+      )}
+    </div>
   )
 }

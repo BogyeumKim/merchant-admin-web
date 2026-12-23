@@ -1,6 +1,10 @@
-import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query'
+import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
 
-import { fetchFailedTransactions, type FailedTransactionFilters } from '../api/failed-transaction-api'
+import {
+  fetchFailedTransactions,
+  fetchFailedTransactionSummary,
+  type FailedTransactionFilters,
+} from '../api/failed-transaction-api'
 
 import { TRANSACTION_QUERY_KEYS } from './query-keys'
 
@@ -12,6 +16,17 @@ export function useFailedTransactionsData(filters: FailedTransactionFilters) {
     queryFn: ({ pageParam, signal }) => fetchFailedTransactions(filters, { cursor: pageParam }, signal),
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.nextCursor,
+    placeholderData: keepPreviousData,
+    staleTime: STALE_TIME_MS,
+  })
+}
+
+/** 목록과 같은 조건의 건수. 정렬은 합계와 무관해 키에서 뺀다. */
+export function useFailedTransactionSummaryData(filters: FailedTransactionFilters) {
+  const summaryFilters: FailedTransactionFilters = { ...filters, sort: undefined }
+  return useQuery({
+    queryKey: [...TRANSACTION_QUERY_KEYS.failedList, 'summary', summaryFilters],
+    queryFn: ({ signal }) => fetchFailedTransactionSummary(summaryFilters, signal),
     placeholderData: keepPreviousData,
     staleTime: STALE_TIME_MS,
   })

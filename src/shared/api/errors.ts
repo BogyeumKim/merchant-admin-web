@@ -29,6 +29,9 @@ export const ERROR_CODES = [
   'BAD_REQUEST',
   // 거래 상세(400): 없거나 이 계정 범위에서 볼 수 없는 거래. 화면은 "찾을 수 없어요"(404와 같이).
   'TRANSACTION_NOT_FOUND',
+  'SETTLEMENT_NOT_FOUND',
+  'FAILED_TRANSACTION_NOT_FOUND',
+  'PAYMENT_REQUEST_NOT_FOUND',
   // 거래 조회(503): 거래 검색 저장소를 잠시 쓸 수 없음. 점검이 아니라 보통 불러오기 실패다(앱 차단 화면으로 넘기지 않는다).
   'TRANSACTION_SEARCH_UNAVAILABLE',
   // 서버 코드가 아니다: 아직 서버 API가 없는 자료를 운영 빌드에서 부름(`dummyResponse`). 화면은 "준비 중".

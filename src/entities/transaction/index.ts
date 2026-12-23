@@ -8,8 +8,6 @@ export {
   CANCEL_REJECT_REASON_LABEL,
   CANCEL_REQUEST_STATUSES,
   CANCEL_REQUEST_STATUS_BADGE,
-  FAILURE_REASON_TEXT,
-  FAILURE_REASONS,
   PAY_TYPE_LABEL,
   PAY_TYPE_ICON,
   PAY_TYPES,
@@ -21,18 +19,17 @@ export {
   TRANSACTION_STATUS_BADGE,
   TRANSACTION_STATUSES,
   type CancelRequestStatus,
-  type FailureReason,
   type PaymentMethod,
   type PayType,
   type TransactionStatus,
 } from './model/codes'
-export { cardLast4, formatInstallment, formatShortDate, issuerLabelKey, paymentSummaryItems } from './model/text'
+export { formatInstallment, formatShortDate, issuerLabelKey, paymentSummaryItems } from './model/text'
 export { type TransactionFilters } from './model/transaction-query'
 export { TRANSACTION_QUERY_KEYS } from './queries/query-keys'
 export { useCancelRequestData } from './queries/use-cancel-request-data'
 export { useCancelRequestsData } from './queries/use-cancel-requests-data'
 export { useFailedTransactionData } from './queries/use-failed-transaction-data'
-export { useFailedTransactionsData } from './queries/use-failed-transactions-data'
+export { useFailedTransactionsData, useFailedTransactionSummaryData } from './queries/use-failed-transactions-data'
 export { useTransactionData } from './queries/use-transaction-data'
 export { useTransactionReceiptData } from './queries/use-transaction-receipt-data'
 export { useTransactionSummaryData } from './queries/use-transaction-summary-data'

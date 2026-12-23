@@ -21,12 +21,12 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-const notice = { id: '12', category: 'general', title: '테스트 공지', date: '2026-12-01' }
+const notice = { id: '12', title: '테스트 공지', date: '2026-12-01' }
 
 describe('공지 API', () => {
   it('다음 쪽 커서를 그대로 보내고, 마지막 쪽이면 더 부르지 않게 한다', async () => {
     const fetchSpy = respond({ items: [notice], hasNext: false })
-    expect(await fetchNotices({}, { cursor: 'abc' })).toEqual({ items: [notice], nextCursor: null })
+    expect(await fetchNotices({ cursor: 'abc' })).toEqual({ items: [notice], nextCursor: null })
     expect(fetchSpy.mock.calls[0]?.[0]).toBe('/api/notices?cursor=abc')
   })
 

@@ -18,10 +18,10 @@ export function DeliveryNote({
   delivery,
 }: {
   channel: PaymentRequestChannel
-  delivery: PaymentRequestSummary['delivery']
+  delivery: PaymentRequestSummary['delivery'] | undefined
 }) {
   const t = useT()
-  if (delivery.status === 'failed') {
+  if (delivery?.status === 'failed') {
     return (
       <span className="inline-flex items-start gap-1 text-sm font-medium text-destructive">
         <ErrorCircle24Regular className="size-icon-16 h-text-line shrink-0" aria-hidden />
