@@ -61,6 +61,7 @@ export type SettlementFilters = {
   sort?: SortOrder
 }
 
+/** 입금액 = 매출 − 취소 − 수수료 − 수수료 부가세 − 선지급 금액 − 선지급 이용료 − 기타 차감 */
 const settlementItemSchema = z.object({
   id: z.string(),
   merchantId: z.string(),
@@ -77,6 +78,11 @@ const settlementItemSchema = z.object({
   /** PG 수수료(부가세 제외). 취소만 있는 날은 돌려받아 음수다. */
   fee: won,
   feeVat: won,
+  /** 먼저 받아 이번 입금에서 빠진 선지급 금액과 그 이용료. 없으면 0. */
+  prepaidAmount: won.default(0),
+  prepaidFee: won.default(0),
+  /** 위 항목으로 설명되지 않는 차액이 있을 때만 온다(양수 = 더 빠진 금액). */
+  otherDeduction: won.default(0),
 })
 export type SettlementItem = z.infer<typeof settlementItemSchema>
 
@@ -114,16 +120,10 @@ export function fetchSettlementSummary(filters: SettlementFilters, signal?: Abor
 
 const breakdownSchema = z.object({ amount: won, count })
 
-/** 입금액 = 매출 − 취소 − 수수료 − 수수료 부가세 − 선지급 금액 − 선지급 이용료 − 기타 차감 */
 const settlementDetailSchema = settlementItemSchema.extend({
-  /** 먼저 받아 이번 입금에서 빠진 선지급 금액과 그 이용료. 없으면 0. */
-  prepaidAmount: won.default(0),
-  prepaidFee: won.default(0),
-  /** 위 항목으로 설명되지 않는 차액이 있을 때만 온다(양수 = 더 빠진 금액). */
-  otherDeduction: won.default(0),
   transactionCount: count,
   byMethod: z.array(breakdownSchema.extend({ method: z.enum(PAYMENT_METHODS).catch('other') })).default([]),
-  byCardIssuer: z.array(breakdownSchema.extend({ issuer: z.string() })).default([]),
+  byCardIssuer: z.array(breakdownSchema.extend({ issuer: z.string(), cardIssuer: cardFields.cardIssuer })).default([]),
   account: depositAccountSchema.optional(),
 })
 export type SettlementDetail = z.infer<typeof settlementDetailSchema>
