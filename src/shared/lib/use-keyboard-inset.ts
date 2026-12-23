@@ -79,7 +79,7 @@ export function useKeyboardInset(): KeyboardInset {
       // 새 폭의 원래 높이는 키보드가 닫혀야 알 수 있으므로 닫는다. 입력한 값은 그대로 남는다.
       if (widthChanged && open) {
         open = false
-        if (isEditing() && document.activeElement instanceof HTMLElement) document.activeElement.blur()
+        if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
       }
       const resized = window.innerHeight < fullHeight - RESIZE_TOLERANCE_PX
       const covered = resized ? resizedLift(viewport) : Math.max(0, Math.round(window.innerHeight - viewport.height))

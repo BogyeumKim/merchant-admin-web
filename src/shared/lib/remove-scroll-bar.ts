@@ -8,14 +8,13 @@ import { useLockAttribute } from 'react-remove-scroll-bar/dist/es2015/component'
  */
 export function RemoveScrollBar() {
   useLockAttribute()
-  useFocusWithoutScroll()
   useKeepDocumentScroll()
   return null
 }
 
 /**
  * iOS는 고정 위치 시트 안 입력칸에 포커스하면 문서를 직접 스크롤한다. `overflow: hidden`은 이것을 막지 못해
- * 뒤 목록이 밀리고 시트를 닫아도 남는다. 잠긴 동안 문서가 움직이면 되돌린다.
+ * 뒤 목록이 밀리고 시트를 닫아도 남는다. 잠긴 동안 문서가 움직이면 되돌린다(React Aria `usePreventScroll`과 같은 방식).
  */
 function useKeepDocumentScroll() {
   // 레이아웃 이펙트: 시트를 연 채 화면이 바뀌면 새 화면이 스크롤을 정하기 전에 풀려야 한다.
@@ -26,24 +25,5 @@ function useKeepDocumentScroll() {
     }
     window.addEventListener('scroll', restore)
     return () => window.removeEventListener('scroll', restore)
-  }, [])
-}
-
-/**
- * iOS는 입력칸을 누르거나 키보드의 ∧ ∨로 칸을 옮기면 화면 전체를 밀어 칸을 보이게 한다(되돌리는 동안 시트가 흔들린다).
- * 이전 요소의 blur에서 옮겨 갈 칸에 먼저 `preventScroll`로 포커스하면 밀지 않는다. 칸을 보이게 하는 스크롤은 시트 본문이
- * 한다(`useKeepFocusedFieldVisible`). 키보드 [완료]처럼 갈 곳이 없으면 시트에 포커스를 둔다: 문서에 두면 같은 칸을 다시
- * 누를 때 blur가 없어 이 처리를 지나친다. React Aria `usePreventScroll`의 iOS 처리(`handleBlur`)와 같은 방식이다.
- */
-function useFocusWithoutScroll() {
-  useLayoutEffect(() => {
-    const onBlur = ({ target, relatedTarget }: FocusEvent) => {
-      const next =
-        relatedTarget ?? (target instanceof Element ? target.parentElement?.closest<HTMLElement>('[tabindex]') : null)
-      if (relatedTarget && !(next instanceof HTMLInputElement || next instanceof HTMLTextAreaElement)) return
-      if (next instanceof HTMLElement) next.focus({ preventScroll: true })
-    }
-    document.addEventListener('blur', onBlur, true)
-    return () => document.removeEventListener('blur', onBlur, true)
   }, [])
 }
