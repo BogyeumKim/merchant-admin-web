@@ -6,7 +6,7 @@ import { enUS, ko } from 'react-day-picker/locale'
 import type { SettlementCalendar } from '@/entities/settlement'
 import { useT, type MessageKey } from '@/shared/i18n'
 import { calendarDateToKey, dateKeyToCalendarDate } from '@/shared/lib/date'
-import { formatCompactApprox, formatDayHeading, formatMonthDay } from '@/shared/lib/format'
+import { formatCompactApprox, formatDayHeading, formatMonthDay, formatWeekday } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
 import { useHideAmounts, useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
@@ -168,6 +168,10 @@ function DepositDayButton({ day, modifiers, className, ...props }: DayButtonProp
         isFocus && 'bg-secondary hover:bg-secondary',
       )}
     >
+      {/* 한 주가 두 줄로 나뉘면 요일 머리 줄과 어긋나므로 칸이 요일을 말한다(`CALENDAR_CLASS_NAMES.week`). */}
+      <span className="hidden text-xs text-muted-foreground @max-[9.5rem]/month:block">
+        {formatWeekday(date, locale, 'narrow')}
+      </span>
       <span
         className={cn(
           // 원 지름은 28px이되 칸보다 넓어지지 않는다(큰 글씨 360px에서 칸이 원보다 좁아 옆 칸을 덮었다).
@@ -280,15 +284,17 @@ const CALENDAR_COMPONENTS: ComponentProps<typeof Calendar>['components'] = {
 
 /** 원본 Calendar 모양(정사각 칸·가운데 정렬 w-fit)을 이 달력에 맞게 덮는다. 원본 파일은 고치지 않는다. */
 const CALENDAR_CLASS_NAMES: ComponentProps<typeof Calendar>['classNames'] = {
-  root: 'w-full',
+  root: '@container/month w-full',
   months: 'flex flex-col',
   month: 'flex w-full flex-col',
   // 달 이름은 위 "◀ 12월 ▶"가 보여 주므로 화면에서는 숨기고 표 이름으로만 남긴다.
   month_caption: 'sr-only',
   month_grid: 'w-full border-collapse',
-  weekdays: 'flex',
+  weekdays: 'flex @max-[9.5rem]/month:hidden',
   weekday: 'flex-1 pb-1 text-xs font-medium text-muted-foreground select-none',
-  week: 'mt-1 flex w-full',
+  // 한 줄 7칸이 두 자리 날짜 폭(약 1.1rem)에 틈을 더한 1.36rem보다 좁으면(좁은 폰·가장 큰 글씨) 숫자가 옆 날짜와 붙는다.
+  // 그때는 한 주를 4칸 + 3칸 두 줄로 나눈다. 접힌 달력에서 숨긴 주(`hidden` 속성)는 그대로 숨긴다.
+  week: 'mt-1 flex w-full @max-[9.5rem]/month:[&:not([hidden])]:grid @max-[9.5rem]/month:grid-cols-4',
   day: 'min-w-0 flex-1 p-0 text-center align-top select-none',
   today: '',
   selected: '',

@@ -9,7 +9,7 @@ import { buildAccountScope } from './merchant-dummy'
 import { fetchAccountAccess, serverFeaturesSchema } from './merchant-features-api'
 
 const accountScopeSchema = z.object({
-  displayName: z.string().min(1),
+  displayName: z.string().min(1).nullable(),
   levels: z.array(z.enum(SCOPE_LEVELS)).min(1),
   merchantCount: z.number().int().min(0),
   paymentTypes: z.array(z.number().int()),
@@ -20,7 +20,7 @@ const accountScopeSchema = z.object({
 
 /**
  * 계정 범위(단계·가맹점 수·결제 유형·기능 상태·계정 권한). 계정 종류와 상관없이 같은 모양이다.
- * 계정 권한·결제 요청 기능 상태(문자·카카오톡·키인)·결제 유형은 실제 서버 값이고(`fetchAccountAccess`) 나머지는 더미다.
+ * 계정 권한·이름·가맹점 수·결제 요청 기능 상태(문자·카카오톡·키인)·결제 유형은 실제 서버 값이고(`fetchAccountAccess`) 나머지는 더미다.
  * TODO(서버 계약): 범위 API가 생기면 이 값도 같은 이름으로 그 응답에 들어온다(서버와 합의 2026-12-22). 그때 몸통을
  * `apiJson('/api/...', accountScopeSchema, { signal })` 한 줄로 바꾸고 `buildAccountScope`(merchant-dummy.ts)와
  * `merchant-features-api.ts`의 `fetchAccountAccess`를 지운다.

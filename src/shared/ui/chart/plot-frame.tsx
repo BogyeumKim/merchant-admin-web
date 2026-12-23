@@ -173,7 +173,14 @@ export function PlotFrame({
         <div aria-hidden className="@container/plot min-w-0">
           <div className="grid text-xs text-muted-foreground tabular-nums" style={columns}>
             {ticks.map((tick, index) => (
-              <span key={index} className={cn(TICK_CLASS, PRIORITY_CLASS[tickPriority(index, tickStep)])}>
+              <span
+                key={index}
+                className={cn(
+                  TICK_CLASS,
+                  PRIORITY_CLASS[tickPriority(index, tickStep)],
+                  index === active && 'font-bold text-foreground',
+                )}
+              >
                 {tick}
               </span>
             ))}

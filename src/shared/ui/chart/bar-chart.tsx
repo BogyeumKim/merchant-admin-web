@@ -37,7 +37,8 @@ const BAR_SIDE_GAP_PX = 1
 /**
  * 세로 막대(한 계열). 막대는 칸 폭을 다 채우지 않고 최대 24px, 칸 사이 2px 틈, 위 끝만 둥글게(4px), 기준선에서 자란다.
  * 숫자는 막대마다 쓰지 않는다: 요약 문장 + 읽기 줄 + 표 보기가 값을 맡는다.
- * 고른 칸은 칸 전체 옅은 띠(`ReferenceArea`, 막대 뒤)로 표시한다.
+ * 고른 칸은 칸 전체 옅은 띠(`ReferenceArea`, 막대 뒤)로 표시한다. 막대가 없는 칸(0원·값 없음)은 띠가 가장 큰 막대처럼
+ * 보이므로 두지 않고, 틀이 굵게 하는 가로 눈금 글자로만 알린다.
  */
 export function BarChart({
   data: values,
@@ -78,7 +79,7 @@ export function BarChart({
             accessibilityLayer={false}
           >
             <PlotAxes top={top} grid={!compact} />
-            {data[active] && (
+            {data[active]?.value ? (
               <ReferenceArea
                 x1={data[active].key}
                 x2={data[active].key}
@@ -88,7 +89,7 @@ export function BarChart({
                 // 마지막 칸은 끝 좌표가 소수점 오차로 그림 범위를 살짝 넘어 기본값('discard')이면 띠가 사라진다.
                 ifOverflow="visible"
               />
-            )}
+            ) : null}
             <Bar
               dataKey="value"
               maxBarSize={MAX_BAR_PX}

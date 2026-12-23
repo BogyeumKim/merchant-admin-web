@@ -11,7 +11,7 @@ import { ToolIcon } from '@/shared/ui/tool-icon'
 import { ValueUnavailable } from '@/shared/ui/value-unavailable'
 
 /**
- * 전체메뉴 맨 위 가맹점 카드: 계정 표시 이름(범위 데이터 `displayName`)과 가맹점 정보로 가는 길. 고른 범위와 상관없이
+ * 전체메뉴 맨 위 가맹점 카드: 계정 표시 이름(범위 데이터 `displayName`, 없으면 "전체 가맹점")과 가맹점 정보로 가는 길. 고른 범위와 상관없이
  * "누구의 계정인지"를 보인다. 응답 전은 이름 한 줄 자리표시, 못 받았으면 "-"이고 카드는 그대로 누를 수 있다.
  */
 export function MerchantCard() {
@@ -30,7 +30,7 @@ export function MerchantCard() {
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="text-lg font-bold wrap-anywhere">
             {scope ? (
-              scope.displayName
+              (scope.displayName ?? t('doc.allMerchants'))
             ) : error ? (
               <ValueUnavailable />
             ) : (

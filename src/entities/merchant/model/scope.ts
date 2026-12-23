@@ -28,10 +28,10 @@ export const toScopeFilter = (selected: ScopeSelection | null): ScopeFilter | un
  */
 export type AccountScope = {
   /**
-   * 계정 표시 이름(대표 상호나 사업자명, 서버가 정함). 전체메뉴 머리에 쓴다. 1곳이면 그 상호.
-   * 서버 계약 후보(2026-12-06 사용자 승인): 지금은 더미만 준다.
+   * 계정 표시 이름. 전체메뉴 머리에 쓴다. 가맹점 계정이면 그 상호, 여러 곳을 보는 계정은 서버에 대표 이름이 없어 `null`이고
+   * 화면이 앱 홈과 같은 "전체 가맹점"으로 보여 준다.
    */
-  displayName: string
+  displayName: string | null
   levels: readonly ScopeLevel[]
   merchantCount: number
   paymentTypes: readonly PaymentType[]
@@ -56,7 +56,7 @@ export function accessStatus(scope: AccountScope, feature?: FeatureKey, permissi
 /** 화면이 받는 범위 모양. */
 export type MerchantScope = {
   /** 계정 표시 이름(`AccountScope.displayName`). */
-  displayName: string
+  displayName: string | null
   levels: readonly ScopeLevel[]
   merchantCount: number
   /** 가맹점이 2곳 이상이어야 범위를 고를 수 있다. */
