@@ -66,10 +66,3 @@ export const calendarDateToKey = (date: Date): string => format(date, KEY_FORMAT
 
 /** 날짜 키의 달 키(`YYYY-MM`). */
 export const monthKeyOf = (dateKey: string) => dateKey.slice(0, 7)
-
-/** 한 달의 날짜 범위(양 끝 포함). 진행 중인 달은 오늘까지(앞으로의 날짜를 조회·발급하지 않게). */
-export function monthRange(monthKey: string, today: string = todayKey()): DateRange {
-  const from = `${monthKey}-01`
-  const last = toDateKey(lastDayOfMonth(toDate(from), { in: inSeoul }))
-  return { from, to: last < today ? last : today }
-}
