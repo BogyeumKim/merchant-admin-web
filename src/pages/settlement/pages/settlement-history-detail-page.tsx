@@ -69,6 +69,17 @@ function DetailBody({ detail, retry }: { detail: SettlementDetail; retry: ReactN
   const account = detail.account && accountText(detail.account, t)
   const prepaid = detail.prepaidAmount + detail.prepaidFee
   const feeTotal = detail.fee + detail.feeVat
+  // 취소를 뺀 금액이라 취소만 있는 날은 0 이하다: 비율을 그릴 수 없어 뺀다.
+  // 색은 결제수단 순서로 정한 뒤 뺀다(건이 바뀌어도 같은 수단은 같은 색).
+  const methods = detail.byMethod
+    .map((row, index) => ({
+      key: row.method,
+      label: t(`settle.method.${row.method}`),
+      value: row.amount,
+      tone: SHARE_TONES[index] ?? ('other' as const),
+      description: t('settle.count', { count: row.count }),
+    }))
+    .filter((row) => row.value > 0)
 
   return (
     <>
@@ -141,21 +152,9 @@ function DetailBody({ detail, retry }: { detail: SettlementDetail; retry: ReactN
         </DetailRows>
       </Card>
 
-      {detail.byMethod.length > 0 && (
+      {methods.length > 0 && (
         <Section title={t('settle.detail.byMethod')}>
-          <ShareChart
-            // 색은 결제수단 순서로 정한 뒤 없는 수단을 뺀다(건이 바뀌어도 같은 수단은 같은 색).
-            data={detail.byMethod
-              .map((row, index) => ({
-                key: row.method,
-                label: t(`settle.method.${row.method}`),
-                value: row.amount,
-                tone: SHARE_TONES[index] ?? ('other' as const),
-                description: t('settle.count', { count: row.count }),
-              }))
-              .filter((row) => row.value > 0)}
-            renderValue={(value) => <Amount value={value} />}
-          />
+          <ShareChart data={methods} renderValue={(value) => <Amount value={value} />} />
         </Section>
       )}
 

@@ -3,7 +3,7 @@ import type { Locale } from '@/shared/bridge'
 import type { Translate } from '@/shared/i18n'
 import { bankName } from '@/shared/lib/bank'
 import { addMonths, todayKey } from '@/shared/lib/date'
-import { formatMonthDay } from '@/shared/lib/format'
+import { formatMonthDay, formatMonthDayRange } from '@/shared/lib/format'
 
 /** 정산 화면 전용 날짜·계좌 도우미. 날짜 표기는 `shared/lib/format`, 문구 보간은 `shared/i18n`의 `t(key, vars)`를 쓴다. */
 
@@ -14,11 +14,9 @@ import { formatMonthDay } from '@/shared/lib/format'
 export const formatMonthDayUnbroken = (dateKey: string, locale: Locale) =>
   formatMonthDay(dateKey, locale).replaceAll(' ', '\u00a0')
 
-/** 기간: 하루면 날짜 하나, 아니면 "11월 26일 ~ 11월 27일"(날짜 안에서는 꺾이지 않고 "~" 앞뒤에서 꺾인다). */
-export function formatDateRange(from: string, to: string, locale: Locale): string {
-  if (from === to) return formatMonthDayUnbroken(from, locale)
-  return `${formatMonthDayUnbroken(from, locale)} ~ ${formatMonthDayUnbroken(to, locale)}`
-}
+/** 기간: "12월 4일~6일"(같은 달이면 달을 한 번만 쓴다). 하루면 날짜 하나. */
+export const formatDateRange = (from: string, to: string, locale: Locale) =>
+  formatMonthDayRange(from, to, locale).replaceAll(' ', '\u00a0')
 
 export const currentMonthKey = () => todayKey().slice(0, 7)
 
