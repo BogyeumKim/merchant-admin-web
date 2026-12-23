@@ -16,6 +16,8 @@ import { NotFoundPage, RouteErrorPage } from './route-error-page'
 const routes: RouteObject[] = [
   {
     element: <RootLayout />,
+    // 첫 화면 코드를 받는 동안은 비워 둔다. 정하지 않으면 라우터가 열 때마다 경고한다.
+    hydrateFallbackElement: <></>,
     errorElement: <RouteErrorPage />,
     children: [
       { index: true, element: <Navigate to="/transactions" replace /> },

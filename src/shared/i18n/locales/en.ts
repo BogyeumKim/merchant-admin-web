@@ -805,7 +805,7 @@ export const en = {
   'paylink.detail.merchant': 'Sent by',
   'paylink.detail.customerName': 'Customer',
   'paylink.detail.phone': 'Recipient',
-  'paylink.detail.channel': 'Sent by',
+  'paylink.detail.channel': 'Sent via',
   'paylink.detail.delivery': 'Message delivery',
   'paylink.detail.deliveryStatus': 'Status',
   'paylink.detail.failureReason': 'Reason',

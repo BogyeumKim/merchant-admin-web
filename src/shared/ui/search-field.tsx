@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { DismissCircle24Filled } from '@fluentui/react-icons/headless/svg/dismiss-circle'
 import { Search24Regular } from '@fluentui/react-icons/headless/svg/search'
 
@@ -37,6 +37,7 @@ export function SearchField({
   maxLength,
   className,
 }: SearchFieldProps) {
+  const id = useId()
   const inputRef = useRef<HTMLInputElement>(null)
   const [focused, setFocused] = useState(false)
 
@@ -61,6 +62,7 @@ export function SearchField({
       </InputGroupAddon>
       <InputGroupInput
         ref={inputRef}
+        id={id}
         type="search"
         enterKeyHint="search"
         autoComplete="off"
