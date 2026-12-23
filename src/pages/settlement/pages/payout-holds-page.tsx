@@ -1,5 +1,5 @@
 import { useState, type MouseEvent } from 'react'
-import { ExternalLink } from 'lucide-react'
+import { Open24Regular } from '@fluentui/react-icons/headless/svg/open'
 
 import { ListBody, useListConditions } from '@/widgets/scoped-list'
 import {
@@ -154,7 +154,7 @@ function ContactLink() {
         aria-label={t('menu.externalLinkLabel', { title: contactTitle })}
       >
         {contactTitle}
-        <ExternalLink aria-hidden />
+        <Open24Regular aria-hidden />
       </a>
     </Button>
   )

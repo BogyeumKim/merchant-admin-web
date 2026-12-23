@@ -1,5 +1,6 @@
 import { useRef } from 'react'
-import { Search, X } from 'lucide-react'
+import { DismissCircle24Filled } from '@fluentui/react-icons/headless/svg/dismiss-circle'
+import { Search24Regular } from '@fluentui/react-icons/headless/svg/search'
 
 import { cn } from '@/shared/lib/utils'
 
@@ -43,7 +44,7 @@ export function SearchField({
       )}
     >
       <InputGroupAddon className="pl-2 text-muted-foreground">
-        <Search className="size-5" aria-hidden />
+        <Search24Regular className="size-5" aria-hidden />
       </InputGroupAddon>
       <InputGroupInput
         ref={inputRef}
@@ -81,7 +82,7 @@ export function SearchField({
             }}
             className="size-11 rounded-full text-muted-foreground"
           >
-            <X className="size-5" aria-hidden />
+            <DismissCircle24Filled className="size-5" aria-hidden />
           </InputGroupButton>
         </InputGroupAddon>
       )}

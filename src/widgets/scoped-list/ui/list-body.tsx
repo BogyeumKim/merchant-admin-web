@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { InfiniteData, UseInfiniteQueryResult, UseQueryResult } from '@tanstack/react-query'
-import { ChevronDown, Search } from 'lucide-react'
+import { ChevronDown24Regular } from '@fluentui/react-icons/headless/svg/chevron-down'
+import { Search24Regular } from '@fluentui/react-icons/headless/svg/search'
 
 import type { CursorPage, ListTotal } from '@/shared/api'
 import { useT } from '@/shared/i18n'
@@ -163,7 +164,7 @@ export function ListBody<T>({
               scopePending ? parts.map((part, index) => <SkeletonInline key={index}>{part}</SkeletonInline>) : parts
             }
           />
-          <ToolIcon icon={ChevronDown} className="text-muted-foreground" />
+          <ToolIcon icon={ChevronDown24Regular} className="text-muted-foreground" />
         </button>
         {kind.searchPlaceholder && !searchOpen && (
           <Button
@@ -179,7 +180,7 @@ export function ListBody<T>({
               }
             }}
           >
-            <ToolIcon icon={Search} />
+            <ToolIcon icon={Search24Regular} />
           </Button>
         )}
       </div>

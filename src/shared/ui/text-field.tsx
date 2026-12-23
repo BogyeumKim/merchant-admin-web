@@ -1,5 +1,5 @@
 import { useId, type ComponentProps, type ReactNode } from 'react'
-import { CircleAlert } from 'lucide-react'
+import { ErrorCircle24Regular } from '@fluentui/react-icons/headless/svg/error-circle'
 
 import { cn } from '@/shared/lib/utils'
 
@@ -26,7 +26,7 @@ function FieldMessage({ id, hint, error }: { id: string; hint?: string; error?: 
   if (error) {
     return (
       <FieldError id={`${id}-error`} className="flex items-start gap-1.5">
-        <CircleAlert className="size-4 h-text-line shrink-0" aria-hidden />
+        <ErrorCircle24Regular className="size-4 h-text-line shrink-0" aria-hidden />
         {error}
       </FieldError>
     )

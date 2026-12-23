@@ -1,4 +1,4 @@
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight24Regular } from '@fluentui/react-icons/headless/svg/chevron-right'
 import { Link } from 'react-router'
 
 import type { SettlementCalendar } from '@/entities/settlement'
@@ -72,7 +72,7 @@ export function NextDepositHero({ day, updatedAt, refreshing, onRefresh }: NextD
           className="-my-2.5 inline-flex min-h-11 items-center gap-0.5 rounded-md text-sm font-semibold outline-none"
         >
           {t('settleHome.history')}
-          <ToolIcon icon={ChevronRight} size="sm" />
+          <ToolIcon icon={ChevronRight24Regular} size="sm" />
         </Link>
       </div>
     </HeroCard>

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
-import { ChevronLeft, ChevronRight, SlidersHorizontal } from 'lucide-react'
+import { ChevronLeft24Regular } from '@fluentui/react-icons/headless/svg/chevron-left'
+import { ChevronRight24Regular } from '@fluentui/react-icons/headless/svg/chevron-right'
+import { Options24Regular } from '@fluentui/react-icons/headless/svg/options'
 import { useSearchParams } from 'react-router'
 
 import { addDays, addMonths, periodRange, todayKey, toDateKey, type PeriodPreset } from '@/shared/lib/date'
@@ -234,7 +236,7 @@ export function ListScreen({ scenario, scope }: ScreenProps) {
         >
           <span className="min-w-0 flex-1 text-base font-semibold tabular-nums">{summary.join(' · ')}</span>
           <span className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full bg-card px-4 text-sm font-semibold shadow-[0_1px_2px_rgb(25_30_40/0.08)]">
-            <SlidersHorizontal className="size-4" aria-hidden />
+            <Options24Regular className="size-4" aria-hidden />
             필터
             {changedCount > 0 && (
               <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-ink px-1.5 text-xs text-card tabular-nums">
@@ -413,7 +415,7 @@ function FilterBody({ scenario, kind, applied, defaults, titleRef, onApply }: Fi
             aria-label="조회 조건으로 돌아가기"
             onClick={() => setStep('conditions')}
           >
-            <ChevronLeft className="size-6" aria-hidden />
+            <ChevronLeft24Regular className="size-6" aria-hidden />
           </Button>
           <SheetTitle ref={titleRef} tabIndex={-1} className={SHEET_TITLE_CLASS}>
             가맹점
@@ -454,7 +456,7 @@ function FilterBody({ scenario, kind, applied, defaults, titleRef, onApply }: Fi
               aria-label={`가맹점 고르기, 지금 ${draftScope.selected?.name ?? '전체 가맹점'}`}
             >
               <span className="min-w-0">{draftScope.selected?.name ?? '전체 가맹점'}</span>
-              <ChevronRight className="text-muted-foreground" aria-hidden />
+              <ChevronRight24Regular className="text-muted-foreground" aria-hidden />
             </Button>
           </section>
         )}

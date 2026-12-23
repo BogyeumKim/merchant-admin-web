@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { Check } from 'lucide-react'
+import { Checkmark24Filled } from '@fluentui/react-icons/headless/svg/checkmark'
 
 import { MerchantSearch, merchantDisplayName, type ScopeSelection } from '@/entities/merchant'
 import { useT } from '@/shared/i18n'
@@ -52,7 +52,7 @@ export function DocumentMerchantSheet({ open, onOpenChange, value, onChange }: D
                   aria-label={[t('doc.allMerchants'), allSelected ? t('doc.form.selected') : null]
                     .filter(Boolean)
                     .join(', ')}
-                  trailing={allSelected ? <ToolIcon icon={Check} className="text-foreground" /> : undefined}
+                  trailing={allSelected ? <ToolIcon icon={Checkmark24Filled} className="text-foreground" /> : undefined}
                 />
               </li>
             }

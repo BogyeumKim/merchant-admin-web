@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react'
-import { CircleCheck } from 'lucide-react'
+import { CheckmarkCircle24Regular } from '@fluentui/react-icons/headless/svg/checkmark-circle'
 import { useNavigate, useParams } from 'react-router'
 
 import {
@@ -199,7 +199,7 @@ function IssuedView({ document }: { document: IssuedDocument }) {
     <>
       <PageContent>
         <Card className="items-center gap-2 text-center" role="status">
-          <CircleCheck className="size-10 text-success" strokeWidth={1.75} aria-hidden />
+          <CheckmarkCircle24Regular className="size-10 text-success" aria-hidden />
           <p className="text-2xl font-bold">{t('doc.done.title')}</p>
           <p className="text-base text-muted-foreground">{t(`doc.type.${document.type}`)}</p>
         </Card>

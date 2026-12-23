@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Store } from 'lucide-react'
+import { BuildingShop24Regular } from '@fluentui/react-icons/headless/svg/building-shop'
 import { Link, useSearchParams } from 'react-router'
 
 import { tryAcquireNavigation } from '@/shared/lib/navigation-lock'
@@ -140,7 +140,7 @@ function RequestForm({ title, sendLabel, merchant, changeTo, backTo }: RequestFo
         {/* 큰 글씨로 좁아지면 아이콘을 숨기고 [바꾸기]를 아래 줄로 내린다(상호가 한 글자씩 꺾이지 않게). */}
         <Card padding="none" className="@container flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-4">
           <span className="flex @max-[20rem]:hidden">
-            <IconBadge icon={Store} />
+            <IconBadge icon={BuildingShop24Regular} />
           </span>
           <div className="flex min-w-0 flex-1 basis-40 flex-col">
             <span className="text-xs text-muted-foreground">보내는 가맹점</span>

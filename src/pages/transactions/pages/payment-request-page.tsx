@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CircleCheck } from 'lucide-react'
+import { CheckmarkCircle24Regular } from '@fluentui/react-icons/headless/svg/checkmark-circle'
 import { useLocation, useNavigate } from 'react-router'
 
 import { FeatureGate } from '@/entities/menu'
@@ -219,7 +219,7 @@ function SentView({
     <>
       <PageContent>
         <Card className="items-center py-10 text-center" role="status">
-          <CircleCheck className="size-14 text-success" strokeWidth={1.75} aria-hidden />
+          <CheckmarkCircle24Regular className="size-14 text-success" aria-hidden />
           <p className="text-2xl font-bold">
             <Amount value={sent.amount} />
           </p>

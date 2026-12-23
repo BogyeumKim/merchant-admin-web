@@ -1,5 +1,9 @@
 import type { ReactNode } from 'react'
-import { CircleAlert, CircleCheck, Info, TriangleAlert, type LucideIcon } from 'lucide-react'
+import type { FluentIcon } from '@fluentui/react-icons/headless'
+import { CheckmarkCircle24Regular } from '@fluentui/react-icons/headless/svg/checkmark-circle'
+import { ErrorCircle24Regular } from '@fluentui/react-icons/headless/svg/error-circle'
+import { Info24Regular } from '@fluentui/react-icons/headless/svg/info'
+import { Warning24Regular } from '@fluentui/react-icons/headless/svg/warning'
 
 import { cn } from '@/shared/lib/utils'
 
@@ -11,11 +15,11 @@ type NoticeTone = 'info' | 'success' | 'warning' | 'danger'
  * tone별 면·테두리·아이콘 색. `Alert`는 아이콘을 글자색(`currentColor`)으로 칠하므로 아이콘 색을 상자 글자색으로 주고,
  * 제목·본문은 아래에서 기본 글자색으로 되돌린다(어느 tone에서도 본문 대비가 충분하게).
  */
-const TONE: Record<NoticeTone, { box: string; Icon: LucideIcon }> = {
-  info: { box: 'border-border bg-info-surface text-muted-foreground', Icon: Info },
-  success: { box: 'border-success/30 bg-success-surface text-success', Icon: CircleCheck },
-  warning: { box: 'border-warning/30 bg-warning-surface text-warning', Icon: TriangleAlert },
-  danger: { box: 'border-destructive/40 bg-destructive-surface text-destructive', Icon: CircleAlert },
+const TONE: Record<NoticeTone, { box: string; Icon: FluentIcon }> = {
+  info: { box: 'border-border bg-info-surface text-muted-foreground', Icon: Info24Regular },
+  success: { box: 'border-success/30 bg-success-surface text-success', Icon: CheckmarkCircle24Regular },
+  warning: { box: 'border-warning/30 bg-warning-surface text-warning', Icon: Warning24Regular },
+  danger: { box: 'border-destructive/40 bg-destructive-surface text-destructive', Icon: ErrorCircle24Regular },
 }
 
 type NoticeProps = {

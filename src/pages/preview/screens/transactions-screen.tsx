@@ -1,17 +1,15 @@
 import { useState } from 'react'
-import {
-  CircleX,
-  CreditCard,
-  FileText,
-  History,
-  Lock,
-  MessageCircle,
-  MessageSquareText,
-  ReceiptText,
-  Send,
-  CircleArrowLeft,
-  type LucideIcon,
-} from 'lucide-react'
+import type { FluentIcon } from '@fluentui/react-icons/headless'
+import { ArrowCircleLeft24Regular } from '@fluentui/react-icons/headless/svg/arrow-circle-left'
+import { Chat24Regular } from '@fluentui/react-icons/headless/svg/chat'
+import { Comment24Regular } from '@fluentui/react-icons/headless/svg/comment'
+import { DismissCircle24Regular } from '@fluentui/react-icons/headless/svg/dismiss-circle'
+import { DocumentText24Regular } from '@fluentui/react-icons/headless/svg/document-text'
+import { History24Regular } from '@fluentui/react-icons/headless/svg/history'
+import { LockClosed24Regular } from '@fluentui/react-icons/headless/svg/lock-closed'
+import { Payment24Regular } from '@fluentui/react-icons/headless/svg/payment'
+import { Receipt24Regular } from '@fluentui/react-icons/headless/svg/receipt'
+import { Send24Regular } from '@fluentui/react-icons/headless/svg/send'
 import { useSearchParams } from 'react-router'
 
 import { Badge } from '@/shared/ui/badge'
@@ -32,7 +30,7 @@ type ScreenProps = { scenario: Scenario; scope: ScopeData }
 type RowDef = {
   id: string
   title: string
-  icon: LucideIcon
+  icon: FluentIcon
   feature?: PreviewFeature
   /** 쓸 수 있을 때 가는 곳. */
   to: (scenario: Scenario) => string
@@ -52,12 +50,12 @@ const SECTIONS: { title: string; rows: RowDef[] }[] = [
   {
     title: '조회',
     rows: [
-      { id: 'history', title: '거래내역', icon: ReceiptText, to: listTo('sales') },
-      { id: 'failed', title: '거래 실패 내역', icon: CircleX, to: listTo('failed') },
+      { id: 'history', title: '거래내역', icon: Receipt24Regular, to: listTo('sales') },
+      { id: 'failed', title: '거래 실패 내역', icon: DismissCircle24Regular, to: listTo('failed') },
       {
         id: 'cancel-requests',
         title: '거래 취소 요청 내역',
-        icon: CircleArrowLeft,
+        icon: ArrowCircleLeft24Regular,
         feature: 'cancelRequest',
         to: listTo('cancelRequests'),
       },
@@ -66,15 +64,15 @@ const SECTIONS: { title: string; rows: RowDef[] }[] = [
   {
     title: '결제 받기',
     rows: [
-      { id: 'sms', title: '문자로 결제 요청', icon: MessageSquareText, feature: 'smsRequest', to: pickerTo('sms') },
+      { id: 'sms', title: '문자로 결제 요청', icon: Comment24Regular, feature: 'smsRequest', to: pickerTo('sms') },
       {
         id: 'kakao',
         title: '카카오톡으로 결제 요청',
-        icon: MessageCircle,
+        icon: Chat24Regular,
         feature: 'kakaoRequest',
         to: pickerTo('kakao'),
       },
-      { id: 'keyin', title: '카드번호로 결제', icon: CreditCard, feature: 'keyinRequest', to: pickerTo('keyin') },
+      { id: 'keyin', title: '카드번호로 결제', icon: Payment24Regular, feature: 'keyinRequest', to: pickerTo('keyin') },
     ],
   },
   {
@@ -83,21 +81,21 @@ const SECTIONS: { title: string; rows: RowDef[] }[] = [
       {
         id: 'sms-history',
         title: '문자 발송 내역',
-        icon: History,
+        icon: History24Regular,
         feature: 'smsRequest',
         to: listTo('payRequests', { channel: 'sms' }),
       },
       {
         id: 'kakao-history',
         title: '카카오톡 발송 내역',
-        icon: Send,
+        icon: Send24Regular,
         feature: 'kakaoRequest',
         to: listTo('payRequests', { channel: 'kakao' }),
       },
       {
         id: 'cash-receipts',
         title: '현금영수증 발행 내역',
-        icon: FileText,
+        icon: DocumentText24Regular,
         feature: 'cashReceipt',
         to: () => '/transactions/cash-receipts',
       },
@@ -146,7 +144,7 @@ function BlockedBadge({ status }: { status: BlockedStatus }) {
   const blocked = BLOCKED[status]
   return (
     <Badge tone={blocked.tone}>
-      {blocked.lock && <Lock aria-hidden />}
+      {blocked.lock && <LockClosed24Regular aria-hidden />}
       {blocked.badge}
     </Badge>
   )

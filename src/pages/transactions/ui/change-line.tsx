@@ -1,13 +1,16 @@
-import { Equal, TrendingDown, TrendingUp, type LucideIcon } from 'lucide-react'
+import type { FluentIcon } from '@fluentui/react-icons/headless'
+import { ArrowTrending24Regular } from '@fluentui/react-icons/headless/svg/arrow-trending'
+import { ArrowTrendingDown24Regular } from '@fluentui/react-icons/headless/svg/arrow-trending-down'
+import { EqualCircle24Regular } from '@fluentui/react-icons/headless/svg/equal-circle'
 
 import type { SalesChange } from '@/entities/sales-report'
 import { Message, useT } from '@/shared/i18n'
 import { Percent } from '@/shared/ui/amount'
 
-const CHANGE_ICON: Record<SalesChange['type'], LucideIcon | null> = {
-  up: TrendingUp,
-  down: TrendingDown,
-  same: Equal,
+const CHANGE_ICON: Record<SalesChange['type'], FluentIcon | null> = {
+  up: ArrowTrending24Regular,
+  down: ArrowTrendingDown24Regular,
+  same: EqualCircle24Regular,
   noPrevious: null,
 }
 

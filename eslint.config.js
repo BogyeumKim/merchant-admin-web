@@ -7,7 +7,12 @@ import globals from 'globals'
 import tseslint from 'typescript-eslint'
 
 /** 레이어 의존 방향: app → pages → widgets → entities → shared (아래로만). */
-const layerRule = (patterns) => ['error', { patterns }]
+// 기본 경로는 실행 중에 `<style>`을 넣어(griffel) CSP에 막힌다. 아이콘은 스타일이 없는 headless 경로에서만 가져온다.
+const FLUENT_STYLED = {
+  regex: '^@fluentui/react-icons(?!/headless(/svg/|$))',
+  message: "아이콘은 '@fluentui/react-icons/headless/svg/<이름>'에서 가져온다(CSP).",
+}
+const layerRule = (patterns) => ['error', { patterns: [...patterns, FLUENT_STYLED] }]
 
 const FROM_APP = { group: ['@/app', '@/app/*'], message: '아래 레이어는 app을 import하지 않는다.' }
 const FROM_PAGES = { group: ['@/pages', '@/pages/*'], message: 'pages는 app(라우터)에서만 조립한다.' }

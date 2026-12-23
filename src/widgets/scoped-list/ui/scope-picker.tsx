@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
-import { ChevronDown, Store } from 'lucide-react'
+import { BuildingShop24Regular } from '@fluentui/react-icons/headless/svg/building-shop'
+import { ChevronDown24Regular } from '@fluentui/react-icons/headless/svg/chevron-down'
 
 import { useMerchantScope, useSelectScope, type ScopeLevel } from '@/entities/merchant'
 import { useT } from '@/shared/i18n'
@@ -47,9 +48,9 @@ export function ScopePicker({ levels }: ScopePickerProps) {
         className="inline-flex min-h-11 w-fit max-w-full items-center gap-2 self-start rounded-full bg-card px-4 py-2 text-left text-sm font-semibold shadow-[0_1px_2px_rgb(25_30_40/0.08)] transition-colors outline-none hover:bg-card/60 active:bg-muted"
       >
         {/* 알약 안 두 아이콘(가맹점·∨)은 같은 도구 아이콘 규격(24, 무채색)으로 맞춘다. */}
-        <ToolIcon icon={Store} className="text-muted-foreground" />
+        <ToolIcon icon={BuildingShop24Regular} className="text-muted-foreground" />
         <span className="min-w-0 break-words">{picking ? t('txList.scope.pickOne') : name}</span>
-        <ToolIcon icon={ChevronDown} className="text-muted-foreground" />
+        <ToolIcon icon={ChevronDown24Regular} className="text-muted-foreground" />
       </button>
       <Sheet open={open} onOpenChange={setOpen}>
         <BottomSheetContent>

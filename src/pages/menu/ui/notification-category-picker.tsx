@@ -1,5 +1,6 @@
 import { useRef, useState, type Ref } from 'react'
-import { Check, ChevronDown } from 'lucide-react'
+import { Checkmark24Filled } from '@fluentui/react-icons/headless/svg/checkmark'
+import { ChevronDown24Regular } from '@fluentui/react-icons/headless/svg/chevron-down'
 
 import { useT } from '@/shared/i18n'
 import { IconBadge } from '@/shared/ui/icon-badge'
@@ -43,7 +44,7 @@ export function NotificationCategoryPicker({
       >
         {t(`notification.category.${value}`)}
         <ToolIcon
-          icon={ChevronDown}
+          icon={ChevronDown24Regular}
           className="text-muted-foreground transition-transform duration-200 ease-out group-data-[state=open]:rotate-180 motion-reduce:transition-none"
         />
       </PopoverTrigger>
@@ -82,7 +83,7 @@ export function NotificationCategoryPicker({
             >
               <IconBadge icon={NOTIFICATION_ICON[choice]} />
               <span className="min-w-0 flex-1 text-left">{t(`notification.category.${choice}`)}</span>
-              {choice === value && <ToolIcon icon={Check} />}
+              {choice === value && <ToolIcon icon={Checkmark24Filled} />}
             </ToggleGroupItem>
           ))}
         </ToggleGroup>

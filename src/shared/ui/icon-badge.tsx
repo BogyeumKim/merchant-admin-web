@@ -1,9 +1,9 @@
-import type { LucideIcon } from 'lucide-react'
+import type { FluentIcon } from '@fluentui/react-icons/headless'
 
 import { cn } from '@/shared/lib/utils'
 
 /** 그림 아이콘 주소(`color-icons`). 단색 글리프는 예전 시안(`/preview`)만 쓴다. */
-export type BadgeIcon = string | LucideIcon
+export type BadgeIcon = string | FluentIcon
 
 /** md: 목록 줄(40) / lg: 메뉴 칸·상세 머리(48). */
 const SIZE_CLASS = {

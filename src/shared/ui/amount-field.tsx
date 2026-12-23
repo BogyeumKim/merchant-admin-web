@@ -1,5 +1,5 @@
 import { useId, type Ref } from 'react'
-import { CircleAlert } from 'lucide-react'
+import { ErrorCircle24Regular } from '@fluentui/react-icons/headless/svg/error-circle'
 import { NumericFormat, type NumberFormatValues } from 'react-number-format'
 
 import { useT } from '@/shared/i18n'
@@ -147,7 +147,7 @@ export function HeroAmountField({
       {error && (
         // role="alert": 공용 입력칸의 오류(`FieldError`)와 같이 오류가 생기면 스크린리더가 바로 읽게 한다.
         <p id={errorId} role="alert" className="flex items-start gap-1.5 text-sm text-destructive">
-          <CircleAlert className="size-4 h-text-line shrink-0" aria-hidden />
+          <ErrorCircle24Regular className="size-4 h-text-line shrink-0" aria-hidden />
           {error}
         </p>
       )}

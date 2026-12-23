@@ -1,4 +1,4 @@
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight24Regular } from '@fluentui/react-icons/headless/svg/chevron-right'
 import { Link } from 'react-router'
 
 import { useMerchantScope } from '@/entities/merchant'
@@ -44,7 +44,7 @@ export function RecentTransactions() {
           className="-my-3 inline-flex min-h-11 items-center gap-0.5 rounded-md text-sm font-semibold outline-none"
         >
           {t('txRecent.all')}
-          <ToolIcon icon={ChevronRight} size="sm" />
+          <ToolIcon icon={ChevronRight24Regular} size="sm" />
         </Link>
       </div>
       {items === undefined && !query.isError ? (

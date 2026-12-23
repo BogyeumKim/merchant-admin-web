@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ReactNode } from 'react'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight24Regular } from '@fluentui/react-icons/headless/svg/chevron-right'
 import { Link } from 'react-router'
 
 import { salesChange, useSalesOverviewData } from '@/entities/sales-report'
@@ -88,7 +88,7 @@ export function SalesHero() {
           className="-my-2.5 inline-flex min-h-11 items-center gap-0.5 rounded-md text-sm font-semibold outline-none"
         >
           {t('txHero.report')}
-          <ToolIcon icon={ChevronRight} size="sm" />
+          <ToolIcon icon={ChevronRight24Regular} size="sm" />
         </Link>
       </div>
     </HeroCard>

@@ -1,5 +1,5 @@
 import { useState, type ComponentProps, type RefObject } from 'react'
-import { ChevronLeft } from 'lucide-react'
+import { ChevronLeft24Regular } from '@fluentui/react-icons/headless/svg/chevron-left'
 import { enUS, ko } from 'react-day-picker/locale'
 
 import { useT } from '@/shared/i18n'
@@ -91,7 +91,7 @@ export function PeriodStep({ initial, titleRef, onBack, onDone }: PeriodStepProp
           aria-label={t('txList.scope.back')}
           onClick={onBack}
         >
-          <ToolIcon icon={ChevronLeft} />
+          <ToolIcon icon={ChevronLeft24Regular} />
         </Button>
         <SheetTitle ref={titleRef} tabIndex={-1} className={SHEET_TITLE_CLASS}>
           {t('txList.period.stepTitle')}

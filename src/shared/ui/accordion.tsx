@@ -1,7 +1,8 @@
 import type * as React from 'react'
 import { cn } from 'cn'
 import { Accordion as AccordionPrimitive } from 'radix-ui'
-import { ChevronDownIcon, ChevronUpIcon } from 'lucide-react'
+import { ChevronDown24Regular } from '@fluentui/react-icons/headless/svg/chevron-down'
+import { ChevronUp24Regular } from '@fluentui/react-icons/headless/svg/chevron-up'
 
 function Accordion({ className, ...props }: React.ComponentProps<typeof AccordionPrimitive.Root>) {
   return <AccordionPrimitive.Root data-slot="accordion" className={cn('flex w-full flex-col', className)} {...props} />
@@ -25,11 +26,11 @@ function AccordionTrigger({ className, children, ...props }: React.ComponentProp
         {...props}
       >
         {children}
-        <ChevronDownIcon
+        <ChevronDown24Regular
           data-slot="accordion-trigger-icon"
           className="pointer-events-none shrink-0 group-aria-expanded/accordion-trigger:hidden"
         />
-        <ChevronUpIcon
+        <ChevronUp24Regular
           data-slot="accordion-trigger-icon"
           className="pointer-events-none hidden shrink-0 group-aria-expanded/accordion-trigger:inline"
         />

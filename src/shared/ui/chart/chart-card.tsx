@@ -1,5 +1,5 @@
 import { createContext, use, useId, useState, type ReactNode } from 'react'
-import { Table2 } from 'lucide-react'
+import { Table24Regular } from '@fluentui/react-icons/headless/svg/table'
 
 import { useT } from '@/shared/i18n'
 import { cn } from '@/shared/lib/utils'
@@ -69,7 +69,7 @@ export function ChartCard({ title, takeaway, legend, table, children, className 
               aria-controls={tableId}
               onClick={() => setTableOpen((open) => !open)}
             >
-              <Table2 data-icon="inline-start" aria-hidden />
+              <Table24Regular data-icon="inline-start" aria-hidden />
               {t(tableOpen ? 'chart.hideTable' : 'chart.showTable')}
             </Button>
             <div id={tableId} className={cn(!tableOpen && 'sr-only')}>

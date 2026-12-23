@@ -1,5 +1,5 @@
 import type { MouseEvent } from 'react'
-import { Phone } from 'lucide-react'
+import { Call24Regular } from '@fluentui/react-icons/headless/svg/call'
 
 import { useT } from '@/shared/i18n'
 import { tryAcquireNavigation } from '@/shared/lib/navigation-lock'
@@ -49,7 +49,7 @@ export function CustomerCenterSection() {
         className="h-auto min-h-12 w-full flex-wrap gap-x-2 gap-y-0 py-3 whitespace-normal"
       >
         <a href={TEL_HREF} onClick={guard}>
-          <ToolIcon icon={Phone} />
+          <ToolIcon icon={Call24Regular} />
           <span>{t('support.center.call')}</span>
           {/* 전화번호 한 덩이는 가운데서 꺾지 않는다. */}
           <span className="whitespace-nowrap tabular-nums">{CUSTOMER_CENTER_PHONE}</span>

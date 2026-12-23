@@ -1,4 +1,4 @@
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight24Regular } from '@fluentui/react-icons/headless/svg/chevron-right'
 import { Link } from 'react-router'
 
 import { useMerchantScope } from '@/entities/merchant'
@@ -40,7 +40,7 @@ export function MerchantCard() {
           </span>
           <span className="text-sm text-muted-foreground">{t('menuTab.merchantCard')}</span>
         </span>
-        <ToolIcon icon={ChevronRight} className="text-muted-foreground" />
+        <ToolIcon icon={ChevronRight24Regular} className="text-muted-foreground" />
       </Link>
     </Card>
   )

@@ -1,4 +1,4 @@
-import { Smartphone } from 'lucide-react'
+import { Phone24Regular } from '@fluentui/react-icons/headless/svg/phone'
 
 import { useT } from '@/shared/i18n'
 
@@ -15,7 +15,7 @@ export function OpenInAppScreen() {
       <Empty className="gap-3 p-0">
         <EmptyHeader className="max-w-none gap-3">
           <EmptyMedia className="mb-0">
-            <Smartphone className="size-10 text-muted-foreground" aria-hidden />
+            <Phone24Regular className="size-10 text-muted-foreground" aria-hidden />
           </EmptyMedia>
           <EmptyTitle>
             <h1 className="text-2xl font-bold tracking-normal">{t('openInApp.title')}</h1>

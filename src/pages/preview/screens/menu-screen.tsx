@@ -1,14 +1,12 @@
 import { useState } from 'react'
-import {
-  CircleHelp,
-  ExternalLink,
-  SquareArrowRight,
-  Megaphone,
-  MessageCircle,
-  BookText,
-  Settings,
-  Store,
-} from 'lucide-react'
+import { Book24Regular } from '@fluentui/react-icons/headless/svg/book'
+import { BuildingShop24Regular } from '@fluentui/react-icons/headless/svg/building-shop'
+import { Chat24Regular } from '@fluentui/react-icons/headless/svg/chat'
+import { Megaphone24Regular } from '@fluentui/react-icons/headless/svg/megaphone'
+import { Open24Regular } from '@fluentui/react-icons/headless/svg/open'
+import { QuestionCircle24Regular } from '@fluentui/react-icons/headless/svg/question-circle'
+import { Settings24Regular } from '@fluentui/react-icons/headless/svg/settings'
+import { SignOut24Regular } from '@fluentui/react-icons/headless/svg/sign-out'
 
 import { Section } from '@/shared/ui/card'
 import { ListRow, RowList } from '@/shared/ui/list-row'
@@ -33,7 +31,7 @@ export function MenuScreen({ scenario }: { scenario: Scenario; scope: ScopeData 
         <Section title="가맹점" padding="list">
           <RowList>
             <li>
-              <ListRow icon={Store} title="가맹점 정보" to={previewPath('merchant', scenario.id)} />
+              <ListRow icon={BuildingShop24Regular} title="가맹점 정보" to={previewPath('merchant', scenario.id)} />
             </li>
           </RowList>
         </Section>
@@ -41,20 +39,20 @@ export function MenuScreen({ scenario }: { scenario: Scenario; scope: ScopeData 
         <Section title="고객지원" padding="list">
           <RowList>
             <li>
-              <ListRow icon={Megaphone} title="공지사항" chevron />
+              <ListRow icon={Megaphone24Regular} title="공지사항" chevron />
             </li>
             <li>
-              <ListRow icon={CircleHelp} title="자주 묻는 질문" chevron />
+              <ListRow icon={QuestionCircle24Regular} title="자주 묻는 질문" chevron />
             </li>
             <li>
-              <ListRow icon={BookText} title="약관 및 정책" chevron />
+              <ListRow icon={Book24Regular} title="약관 및 정책" chevron />
             </li>
             <li>
               <ListRow
-                icon={MessageCircle}
+                icon={Chat24Regular}
                 title="카카오톡 상담"
                 aria-label="카카오톡 상담, 외부 링크"
-                trailing={<ExternalLink className="size-5 shrink-0 text-muted-foreground" aria-hidden />}
+                trailing={<Open24Regular className="size-5 shrink-0 text-muted-foreground" aria-hidden />}
                 onClick={() => setKakaoTried(true)}
               />
             </li>
@@ -69,10 +67,10 @@ export function MenuScreen({ scenario }: { scenario: Scenario; scope: ScopeData 
         <Section title="계정" padding="list">
           <RowList>
             <li>
-              <ListRow icon={Settings} title="설정" chevron />
+              <ListRow icon={Settings24Regular} title="설정" chevron />
             </li>
             <li>
-              <ListRow icon={SquareArrowRight} title="로그아웃" />
+              <ListRow icon={SignOut24Regular} title="로그아웃" />
             </li>
           </RowList>
         </Section>

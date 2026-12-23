@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { ChevronDown, Search } from 'lucide-react'
+import { ChevronDown24Regular } from '@fluentui/react-icons/headless/svg/chevron-down'
+import { Search24Regular } from '@fluentui/react-icons/headless/svg/search'
 
 import { periodRange, PERIOD_PRESETS, toDateKey, type PeriodPreset } from '@/shared/lib/date'
 import { formatDateTimeLabel, formatTime } from '@/shared/lib/format'
@@ -227,7 +228,7 @@ export function TxFilterScreen({ scope }: ScreenProps) {
               className="-ml-2 flex min-h-12 min-w-0 flex-1 items-start gap-1 rounded-2xl px-2 py-3 text-left transition-colors outline-none hover:bg-card/60 active:bg-card"
             >
               <MetaLine className="min-w-0 text-base font-semibold break-words tabular-nums" items={parts} />
-              <ToolIcon icon={ChevronDown} className="text-muted-foreground" />
+              <ToolIcon icon={ChevronDown24Regular} className="text-muted-foreground" />
             </button>
             {!searchOpen && (
               <Button
@@ -237,7 +238,7 @@ export function TxFilterScreen({ scope }: ScreenProps) {
                 aria-label="검색"
                 onClick={() => setSearchOpen(true)}
               >
-                <ToolIcon icon={Search} />
+                <ToolIcon icon={Search24Regular} />
               </Button>
             )}
           </div>
@@ -252,7 +253,7 @@ export function TxFilterScreen({ scope }: ScreenProps) {
               onClick={() => setSheet('dateType')}
             >
               {DATE_TYPE_LABEL[dateType]} 기준
-              <ToolIcon icon={ChevronDown} size="sm" />
+              <ToolIcon icon={ChevronDown24Regular} size="sm" />
             </Button>
           )}
         </div>

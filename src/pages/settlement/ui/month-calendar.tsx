@@ -1,5 +1,6 @@
 import { createContext, use, useEffect, useRef, type ComponentProps } from 'react'
-import { ChevronDown, ChevronUp } from 'lucide-react'
+import { ChevronDown24Regular } from '@fluentui/react-icons/headless/svg/chevron-down'
+import { ChevronUp24Regular } from '@fluentui/react-icons/headless/svg/chevron-up'
 import type { DayButtonProps, WeekProps } from 'react-day-picker'
 import { enUS, ko } from 'react-day-picker/locale'
 
@@ -385,7 +386,11 @@ export function MonthCalendar({
             className="text-muted-foreground"
           >
             {/* 도구 아이콘은 무채색 24px(사용자 지시 2026-12-06) */}
-            {expanded ? <ChevronUp aria-hidden className="size-6" /> : <ChevronDown aria-hidden className="size-6" />}
+            {expanded ? (
+              <ChevronUp24Regular aria-hidden className="size-6" />
+            ) : (
+              <ChevronDown24Regular aria-hidden className="size-6" />
+            )}
           </Button>
         )}
       </div>

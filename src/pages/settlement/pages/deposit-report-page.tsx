@@ -1,5 +1,8 @@
 import { useState, type ReactNode } from 'react'
-import { Equal, TrendingDown, TrendingUp, type LucideIcon } from 'lucide-react'
+import type { FluentIcon } from '@fluentui/react-icons/headless'
+import { ArrowTrending24Regular } from '@fluentui/react-icons/headless/svg/arrow-trending'
+import { ArrowTrendingDown24Regular } from '@fluentui/react-icons/headless/svg/arrow-trending-down'
+import { EqualCircle24Regular } from '@fluentui/react-icons/headless/svg/equal-circle'
 
 import { toScopeFilter, useMerchantScope } from '@/entities/merchant'
 import { dataBarVerticalAscendingIcon } from '@/shared/ui/color-icons'
@@ -152,10 +155,10 @@ function TrendBody({ trend, busy, refresh }: TrendBodyProps) {
 
 type ChangeType = 'up' | 'down' | 'same' | 'noPrevious'
 
-const CHANGE_ICON: Record<ChangeType, LucideIcon | null> = {
-  up: TrendingUp,
-  down: TrendingDown,
-  same: Equal,
+const CHANGE_ICON: Record<ChangeType, FluentIcon | null> = {
+  up: ArrowTrending24Regular,
+  down: ArrowTrendingDown24Regular,
+  same: EqualCircle24Regular,
   noPrevious: null,
 }
 
