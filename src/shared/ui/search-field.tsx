@@ -44,7 +44,7 @@ export function SearchField({
       )}
     >
       <InputGroupAddon className="pl-2 text-muted-foreground">
-        <Search24Regular className="size-5" aria-hidden />
+        <Search24Regular className="size-icon-20" aria-hidden />
       </InputGroupAddon>
       <InputGroupInput
         ref={inputRef}
@@ -82,7 +82,7 @@ export function SearchField({
             }}
             className="size-11 rounded-full text-muted-foreground"
           >
-            <DismissCircle24Filled className="size-5" aria-hidden />
+            <DismissCircle24Filled className="size-icon-20" aria-hidden />
           </InputGroupButton>
         </InputGroupAddon>
       )}

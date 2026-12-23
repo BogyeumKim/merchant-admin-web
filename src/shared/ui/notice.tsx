@@ -38,8 +38,7 @@ type NoticeProps = {
  * 여백 16·아이콘 20·아이콘과 글자 사이 12·제목과 본문 사이 4로 맞추고, 본문 문단 사이 여백은 두지 않는다(`Alert` 기본은 16).
  * 제목과 본문 사이는 격자 줄 간격이 아니라 본문 위 여백으로 둔다: 아이콘이 두 줄을 차지해 본문만 있어도 빈 둘째 줄의 간격이 생긴다.
  * 줄바꿈은 기본(원본의 `text-balance`는 짧은 안내를 두 줄로 고르게 나눠 높이가 달라진다).
- * 아이콘은 끌어내리기(translate) 대신 위 여백으로 첫 줄 가운데에 둔다: 아이콘(20px)은 글자를 따라 커지지 않으므로 여백을
- *   첫 줄 높이(`1lh`)에서 계산한다(100%면 2, 큰 글씨면 그만큼 더 내려감). 한 줄 안내 높이는 그대로다. `lh`가 없는 옛 WebView는 2.
+ * 아이콘은 칸 높이를 글자 한 줄로 두어 첫 줄 가운데에 맞춘다(끌어내리기 translate를 쓰지 않는다).
  * 본문 링크는 링크 자기 모양을 따른다: 원본의 늘 밑줄·hover 기본 글자색을 끄고 hover도 링크색(action-text)으로 둔다.
  * 링크 모양 버튼(`Button variant="link"`)은 본문처럼 왼쪽 정렬한다: 버튼 기본(가운데)이면 큰 글씨·영어에서 두 줄로 꺾일 때 가운데로 몰린다.
  */
@@ -47,7 +46,7 @@ export function Notice({ tone = 'info', title, children, role, className }: Noti
   const { box, Icon } = TONE[tone]
   return (
     <Alert role={role} className={cn('gap-y-0 p-4 has-[>svg]:gap-x-3 *:[svg]:translate-y-0', box, className)}>
-      <Icon className="mt-0.5 size-5 h-text-line" aria-hidden />
+      <Icon className="size-icon-20 h-text-line" aria-hidden />
       {title && <AlertTitle className="font-semibold text-foreground">{title}</AlertTitle>}
       {children && (
         <AlertDescription className="text-wrap text-foreground md:text-wrap [&_[data-slot=button]]:justify-start [&_[data-slot=button]]:text-left [&_a]:no-underline [&_a]:hover:text-action-text [&_p:not(:last-child)]:mb-0 [[data-slot=alert-title]+&]:mt-1">

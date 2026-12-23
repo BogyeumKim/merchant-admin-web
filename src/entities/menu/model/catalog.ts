@@ -1,3 +1,5 @@
+import { SignOut24Regular } from '@fluentui/react-icons/headless/svg/sign-out'
+
 import type { AccountPermission, FeatureKey } from '@/entities/merchant'
 import { env } from '@/shared/config/env'
 import type { MessageKey } from '@/shared/i18n'
@@ -14,7 +16,6 @@ import {
   dataBarVerticalAscendingIcon,
   dismissCircleIcon,
   documentFolderIcon,
-  doorIcon,
   documentTextIcon,
   kakaoTalkIcon,
   historyIcon,
@@ -341,7 +342,7 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
             icon: phoneIcon,
             keywords: ['menuKeyword.webVersion', 'menuKeyword.openSource'],
           },
-          { kind: 'action', id: 'sign-out', titleKey: 'menu.signOut', icon: doorIcon, action: 'signOut' },
+          { kind: 'action', id: 'sign-out', titleKey: 'menu.signOut', icon: SignOut24Regular, action: 'signOut' },
         ],
       },
     ],

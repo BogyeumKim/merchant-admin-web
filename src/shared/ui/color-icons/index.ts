@@ -1,6 +1,6 @@
 /**
  * 메뉴·서비스 그림 아이콘: Microsoft Fluent UI System Icons 컬러판(MIT, 같은 폴더 LICENSE).
- * 그 세트에 없는 카드·돋보기·문은 Fluent Emoji Flat(MIT, LICENSE-emoji)이다. `IconBadge`·`EmptyState`에 넘긴다.
+ * 그 세트에 없는 카드·돋보기는 Fluent Emoji Flat(MIT, LICENSE-emoji)이다. `IconBadge`·`EmptyState`에 넘긴다.
  * 주소로 불러와 `<img>`로 그린다: 인라인 SVG로 여러 번 그리면 그러데이션 id가 겹친다.
  * 연락 수단은 앱 고객센터 버튼과 같은 색 원이다: 전화 = 초록 원 + Fluent 수화기, 카카오톡 = 노란 원 + 카카오 말풍선(브랜드 고정 색).
  */
@@ -23,7 +23,6 @@ export { default as dataBarVerticalAscendingIcon } from './data-bar-vertical-asc
 export { default as dismissCircleIcon } from './dismiss-circle.svg'
 export { default as documentFolderIcon } from './document-folder.svg'
 export { default as documentTextIcon } from './document-text.svg'
-export { default as doorIcon } from './door.svg'
 export { default as globeIcon } from './globe.svg'
 export { default as headsetIcon } from './headset.svg'
 export { default as historyIcon } from './history.svg'

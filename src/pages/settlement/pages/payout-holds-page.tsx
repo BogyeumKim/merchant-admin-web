@@ -154,7 +154,7 @@ function ContactLink() {
         aria-label={t('menu.externalLinkLabel', { title: contactTitle })}
       >
         {contactTitle}
-        <Open24Regular aria-hidden />
+        <Open24Regular className="size-icon-20" aria-hidden />
       </a>
     </Button>
   )

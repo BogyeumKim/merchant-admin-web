@@ -11,7 +11,7 @@ import { cn } from '@/shared/lib/utils'
  * 회색 글자가 섞이면 "실패한 건"이 "누를 동작"처럼 보였다(2026-12-07 기기 점검).
  */
 const badgeVariants = cva(
-  'inline-flex w-fit shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap [&>svg]:pointer-events-none [&>svg]:size-3',
+  'inline-flex w-fit shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap [&>svg]:pointer-events-none [&>svg]:size-icon-12',
   {
     variants: {
       tone: {

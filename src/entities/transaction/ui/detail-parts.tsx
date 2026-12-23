@@ -143,7 +143,7 @@ export function CopyableValue({ value, label }: { value: string; label: string }
         aria-label={copied ? t('tx.detail.copied') : t('tx.detail.copy', { label })}
         onClick={() => void copy()}
       >
-        <ToolIcon icon={copied ? Checkmark24Filled : Copy24Regular} className="size-5" />
+        <ToolIcon icon={copied ? Checkmark24Filled : Copy24Regular} size="sm" />
       </Button>
       <span className="sr-only" aria-live="polite">
         {copied ? t('tx.detail.copied') : ''}

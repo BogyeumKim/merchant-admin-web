@@ -26,7 +26,7 @@ function FieldMessage({ id, hint, error }: { id: string; hint?: string; error?: 
   if (error) {
     return (
       <FieldError id={`${id}-error`} className="flex items-start gap-1.5">
-        <ErrorCircle24Regular className="size-4 h-text-line shrink-0" aria-hidden />
+        <ErrorCircle24Regular className="size-icon-16 h-text-line shrink-0" aria-hidden />
         {error}
       </FieldError>
     )
