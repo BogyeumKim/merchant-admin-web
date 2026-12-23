@@ -20,12 +20,16 @@ const toListTotal = (summary: TransactionSummary): ListTotal => ({
   canceledCount: summary.canceledCount,
 })
 
-/** 조건이 바뀌는 동안 이전 합계를 흐리게 남긴다(목록과 같은 규칙). 정렬은 합계와 무관해 키에서 뺀다. */
+/**
+ * 금액 조건이 있으면 부르지 않는다: 합계 API가 금액을 받지 않아 목록과 다른 합계가 된다.
+ * 조건이 바뀌는 동안 이전 합계를 흐리게 남긴다(목록과 같은 규칙). 정렬은 합계와 무관해 키에서 뺀다.
+ */
 export function useTransactionSummaryData(filters: TransactionFilters) {
   const summaryFilters: TransactionFilters = { ...filters, sort: undefined }
   return useQuery({
     queryKey: [...TRANSACTION_QUERY_KEYS.summary, summaryFilters],
     queryFn: ({ signal }) => fetchTransactionSummary(summaryFilters, signal),
+    enabled: filters.minAmount === undefined && filters.maxAmount === undefined,
     select: toListTotal,
     placeholderData: keepPreviousData,
     staleTime: STALE_TIME_MS,

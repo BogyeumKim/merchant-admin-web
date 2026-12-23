@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 
 import { useSettlementDetailData, useSettlementTransactionsData, type SettlementDetail } from '@/entities/settlement'
+import { cardTitle, productText } from '@/entities/transaction'
 import { Message, useT } from '@/shared/i18n'
 import { formatDateTimeLabel, formatDayHeading, formatMonthDayRange } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
@@ -8,7 +9,8 @@ import { Amount } from '@/shared/ui/amount'
 import { Card, CardTitle, Section } from '@/shared/ui/card'
 import { SHARE_TONES, ShareChart } from '@/shared/ui/chart/share-chart'
 import { vaultIcon } from '@/shared/ui/color-icons'
-import { ListRow, RowList } from '@/shared/ui/list-row'
+import { ListRow, RowList, RowName } from '@/shared/ui/list-row'
+import { MetaLine } from '@/shared/ui/meta-line'
 import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { LoadMoreFooter } from '@/shared/ui/load-more-footer'
@@ -210,21 +212,34 @@ function TransactionsSection({ id }: { id: string }) {
       <Section title={t('settle.detail.transactionList')} padding="list">
         {query.data ? (
           <RowList inset="none">
-            {items.map((item) => (
+            {items.map((item) => {
+              const card = cardTitle(t, item)
+              const product = productText(t, item)
               // 같은 거래의 결제와 취소가 한 정산에 함께 들 수 있다.
-              <li key={`${item.transactionId}-${item.type}-${item.transactedAt}`}>
-                <ListRow
-                  title={t(`tx.event.${item.type}`)}
-                  description={formatDateTimeLabel(item.transactedAt, locale)}
-                  value={<Amount value={item.amount} />}
-                  valueDescription={
-                    <span>
-                      <Message k="settle.detail.depositOf" vars={{ amount: <Amount value={item.depositAmount} /> }} />
-                    </span>
-                  }
-                />
-              </li>
-            ))}
+              return (
+                <li key={`${item.transactionId}-${item.type}-${item.transactedAt}`}>
+                  <ListRow
+                    // 거래내역 줄과 같은 모양. 취소는 보조 줄 맨 앞 글자와 금액의 "−"로 알린다.
+                    title={<RowName>{card ?? product ?? t(`tx.event.${item.type}`)}</RowName>}
+                    description={
+                      <MetaLine
+                        items={[
+                          item.type === 'cancel' && t('tx.event.cancel'),
+                          formatDateTimeLabel(item.transactedAt, locale),
+                          card !== undefined && product && <RowName key="product">{product}</RowName>,
+                        ]}
+                      />
+                    }
+                    value={<Amount value={item.amount} />}
+                    valueDescription={
+                      <span>
+                        <Message k="settle.detail.depositOf" vars={{ amount: <Amount value={item.depositAmount} /> }} />
+                      </span>
+                    }
+                  />
+                </li>
+              )
+            })}
           </RowList>
         ) : query.isError ? (
           <LoadFailedRetry

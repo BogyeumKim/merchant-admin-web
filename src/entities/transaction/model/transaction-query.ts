@@ -1,7 +1,7 @@
 import type { ScopeFilter } from '@/entities/merchant'
 import type { CursorPageParams, SortOrder } from '@/shared/api'
 
-import { TRANSACTION_SEARCH_LENGTH, type PayType, type TransactionStatus } from './codes'
+import { TRANSACTION_SEARCH_LENGTH, type CardIssuer, type TransactionStatus } from './codes'
 
 /**
  * 거래내역 조회 조건(목록·합계 공용). 서버 `GET /api/transactions`·`/summary`의 쿼리로 바뀐다(`transactionSearchParams`).
@@ -15,8 +15,11 @@ export type TransactionFilters = {
   scope?: ScopeFilter
   /** 지금 상태 여러 개(하나라도 맞으면). 비었으면 전체. */
   statuses: readonly TransactionStatus[]
-  /** 결제 유형 하나. 없으면 전체. */
-  payType?: PayType
+  /** 카드사 하나. 없으면 전체. */
+  cardIssuer?: CardIssuer
+  /** 결제 금액 범위(원, 양 끝 포함, 목록만: 합계 API는 받지 않는다). 부분 취소도 처음 결제한 금액으로 거른다. */
+  minAmount?: number
+  maxAmount?: number
   /** 시각 정렬(목록만). 없으면 최신순. */
   sort?: SortOrder
   /** 검색칸 글자. 화면 메모리에만 있고 주소·로그에 남기지 않는다. 규칙보다 짧으면 보내지 않는다(`transactionSearchTerm`). */
@@ -47,15 +50,17 @@ export function transactionSearchParams(filters: TransactionFilters): QueryParam
     status: filters.statuses.length > 0 ? filters.statuses.join(',') : undefined,
     scopeLevel: filters.scope?.level,
     scopeId: filters.scope?.id,
-    payType: filters.payType,
+    cardIssuer: filters.cardIssuer,
     q: transactionSearchTerm(filters.query),
   }
 }
 
-/** 목록 쿼리: 조건 + 정렬(기본 최신순이라 `oldest`만 보낸다) + 커서·크기. */
+/** 목록 쿼리: 조건 + 금액 + 정렬(기본 최신순이라 `oldest`만 보낸다) + 커서·크기. */
 export function transactionListParams(filters: TransactionFilters, page: CursorPageParams): QueryParams {
   return {
     ...transactionSearchParams(filters),
+    minAmount: filters.minAmount,
+    maxAmount: filters.maxAmount,
     sort: filters.sort === 'oldest' ? 'oldest' : undefined,
     cursor: page.cursor ?? undefined,
     size: page.size,

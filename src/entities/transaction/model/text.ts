@@ -3,11 +3,26 @@ import type { MessageKey, Translate } from '@/shared/i18n'
 import { toDateKey } from '@/shared/lib/date'
 import { formatNumber, formatTime } from '@/shared/lib/format'
 
-import type { PaymentMethod } from './codes'
+import type { CardIssuer, PaymentMethod } from './codes'
 
 /** 0 → "일시불", 3 → "3개월" */
 export const formatInstallment = (t: Translate, months: number, locale: Locale) =>
   months === 0 ? t('tx.installment.lumpSum') : t('tx.installment.months', { count: formatNumber(months, locale) })
+
+/** 응답의 카드 값(모르면 없다). */
+type CardInfo = { cardIssuer?: CardIssuer; cardIssuerName?: string; maskedCardNo?: string }
+
+/** 카드사 이름 "신한카드". 서버 이름은 "신한"처럼 짧아 아는 카드사는 키로 이름을 붙이고, 그 밖은 서버 이름 그대로. */
+export const cardIssuerText = (t: Translate, { cardIssuer, cardIssuerName }: CardInfo) =>
+  cardIssuer && cardIssuer !== 'other' ? t(`tx.issuer.${cardIssuer}`) : cardIssuerName
+
+/** 목록 줄 제목 "신한카드 *1234". 카드사를 모르면 끝자리만, 둘 다 없으면 `undefined`. */
+export const cardTitle = (t: Translate, card: CardInfo) =>
+  [cardIssuerText(t, card), card.maskedCardNo && `*${card.maskedCardNo}`].filter(Boolean).join(' ') || undefined
+
+/** 목록 보조 줄의 상품명. 상품명이 없으면(단말기 결제) 단말기 번호. */
+export const productText = (t: Translate, { productName, terminalNo }: { productName?: string; terminalNo?: string }) =>
+  productName ?? (terminalNo && t('tx.row.terminal', { no: terminalNo }))
 
 /** 마스킹 카드번호의 끝 4자리만 목록에 보인다: "9999-12**-****-1234" → "1234" */
 export const cardLast4 = (masked: string | null) => (masked ? masked.slice(-4) : null)

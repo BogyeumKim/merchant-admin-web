@@ -11,8 +11,7 @@ import type { ListKind, ListOption } from '@/widgets/scoped-list'
 import {
   CANCEL_REQUEST_STATUS_BADGE,
   CANCEL_REQUEST_STATUSES,
-  PAY_TYPE_LABEL,
-  PAY_TYPES,
+  CARD_ISSUERS,
   PAYMENT_METHOD_LABEL,
   PAYMENT_METHODS,
   TRANSACTION_SEARCH_LENGTH,
@@ -24,14 +23,17 @@ import type { MessageKey } from '@/shared/i18n'
 /**
  * 거래 탭 목록 종류 설정(틀은 `widgets/scoped-list`). 모든 목록이 검색(🔍)·정렬(최신순·오래된순)을 쓰고(API가 받음),
  * 빈 상태 문장은 기간 + 고른 상태(`emptyLabel`) 또는 목록 이름(`emptySubject`)으로 만든다("최근 7일 취소 내역이 없어요").
- * 행은 아이콘 없이 텍스트 2줄 × 2열(SOL)이라 구분선은 왼쪽 끝부터(`inset: 'icon'`). 거래내역만 결제 유형 아이콘이 있다.
+ * 거래내역·실패 내역 행은 아이콘 없이 텍스트 2줄 × 2열(SOL)이라 구분선은 왼쪽 끝부터(`inset: 'none'`).
  */
 const methodOptions: readonly ListOption[] = PAYMENT_METHODS.map((value) => ({
   value,
   label: PAYMENT_METHOD_LABEL[value],
 }))
 
-const payTypeOptions: readonly ListOption[] = PAY_TYPES.map((value) => ({ value, label: PAY_TYPE_LABEL[value] }))
+const issuerOptions: readonly ListOption[] = CARD_ISSUERS.map((value) => ({
+  value,
+  label: `tx.issuer.${value}` as const,
+}))
 
 const paylinkStatuses: readonly ListOption[] = LINK_STATUSES.map((value) => ({
   value,
@@ -59,17 +61,17 @@ const paylinkKind = (title: MessageKey): ListKind => ({
 export const LIST_KINDS = {
   /**
    * 서버 거래내역(`GET /api/transactions`): 결제 한 건 = 한 줄, 상태는 지금 상태(완료·취소·부분 취소, 여러 개).
-   * 완료도 회색 글자로 늘 보인다(평상 상태 표기: `plainStatuses` 비움). 결제 유형은 하나만, 금액 범위 조건은 서버가 받지 않아 없다.
+   * 완료도 회색 글자로 늘 보인다(평상 상태 표기: `plainStatuses` 비움). 금액은 처음 결제한 금액 기준이다.
    * 합계는 별도 `/summary`(이 기간 승인 − 취소, 사건 기준)라 건수 줄도 "승인 N건 · 취소 N건"이다.
-   * 행에는 결제 유형 아이콘이 있다(`inset: 'icon'`).
    */
   history: {
     title: 'menu.transactionHistory',
     statusTitle: 'txList.section.status',
     statuses: TRANSACTION_STATUSES.map((value) => ({ value, label: TRANSACTION_STATUS_BADGE[value].label })),
     plainStatuses: [],
-    methods: payTypeOptions,
-    methodTitle: 'txList.section.payType',
+    methods: issuerOptions,
+    methodTitle: 'txList.section.issuer',
+    amountRange: true,
     total: {
       type: 'amount',
       label: 'txList.total.amount',
@@ -80,7 +82,7 @@ export const LIST_KINDS = {
     empty: 'tx.history.empty',
     emptySubject: 'tx.history.emptySubject',
     emptyIcon: receiptIcon,
-    inset: 'icon',
+    inset: 'none',
     endLabel: 'tx.list.end',
     searchPlaceholder: 'tx.history.searchPlaceholder',
     searchLength: TRANSACTION_SEARCH_LENGTH,
@@ -92,15 +94,16 @@ export const LIST_KINDS = {
     statusTitle: 'txList.section.status',
     statuses: [],
     plainStatuses: [],
-    methods: payTypeOptions,
-    methodTitle: 'txList.section.payType',
+    methods: issuerOptions,
+    methodTitle: 'txList.section.issuer',
+    amountRange: true,
     // 돈이 오가지 않은 시도라 금액 합계는 뜻이 없다.
     total: { type: 'count' },
     empty: 'tx.failed.empty',
     emptySubject: 'tx.failed.emptySubject',
     emptyIcon: dismissCircleIcon,
     notice: 'tx.failed.notice',
-    inset: 'icon',
+    inset: 'none',
     endLabel: 'tx.list.end',
     searchPlaceholder: 'tx.history.searchPlaceholder',
     searchLength: TRANSACTION_SEARCH_LENGTH,

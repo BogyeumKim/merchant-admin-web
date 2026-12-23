@@ -3,12 +3,12 @@ import { useNavigate } from 'react-router'
 import { useFeatureGate } from '@/entities/merchant'
 import type { PaymentRequestChannel } from '@/entities/payment-request'
 import {
+  cardIssuerText,
   DetailError,
   DetailHero,
   DetailList,
   DetailSkeleton,
   formatInstallment,
-  PAY_TYPE_ICON,
   PAY_TYPE_LABEL,
   useFailedTransactionData,
   type FailedTransaction,
@@ -44,12 +44,13 @@ export function FailedTransactionPage({ id }: { id: string }) {
       if (error) return <DetailError error={error} query={query} />
       return <DetailSkeleton />
     }
+    const issuer = cardIssuerText(t, item)
     return (
       <>
         <DetailHero
           caption={item.merchantName ?? item.merchantId}
           amount={item.amount}
-          icon={item.payType ? PAY_TYPE_ICON[item.payType] : creditCardIcon}
+          icon={creditCardIcon}
           query={query}
         >
           <Badge tone="warning">{t('tx.failed.badge')}</Badge>
@@ -67,12 +68,14 @@ export function FailedTransactionPage({ id }: { id: string }) {
               // 응답 코드는 카드사·고객센터 문의용이라 사유 안내와 따로 결제 정보에 둔다.
               item.responseCode !== undefined && { label: t('tx.failed.responseCode'), value: item.responseCode },
               item.payType !== undefined && { label: t('tx.detail.payType'), value: t(PAY_TYPE_LABEL[item.payType]) },
+              issuer !== undefined && { label: t('tx.detail.issuer'), value: issuer },
               item.maskedCardNo !== undefined && { label: t('tx.detail.cardLast4'), value: item.maskedCardNo },
               item.installmentMonths !== undefined && {
                 label: t('tx.detail.installment'),
                 value: formatInstallment(t, item.installmentMonths, locale),
               },
               item.productName !== undefined && { label: t('tx.detail.product'), value: item.productName },
+              item.terminalNo !== undefined && { label: t('tx.detail.terminalNo'), value: item.terminalNo },
             ]}
           />
         </Section>

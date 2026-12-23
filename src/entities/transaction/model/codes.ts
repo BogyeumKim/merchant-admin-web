@@ -1,6 +1,6 @@
 import type { MessageKey } from '@/shared/i18n'
 import type { BadgeTone } from '@/shared/ui/badge'
-import { calendarIcon, creditCardIcon, globeIcon, numberSymbolSquareIcon, phoneIcon } from '@/shared/ui/color-icons'
+import { creditCardIcon, numberSymbolSquareIcon, phoneIcon } from '@/shared/ui/color-icons'
 import type { BadgeIcon } from '@/shared/ui/icon-badge'
 
 /**
@@ -19,7 +19,7 @@ export const PAYMENT_METHOD_LABEL: Record<PaymentMethod, MessageKey> = {
   keyIn: 'tx.method.keyIn',
 }
 
-/** 취소 요청 행의 결제수단 그림. 같은 뜻이면 결제 유형(`PAY_TYPE_ICON`)과 같다. */
+/** 취소 요청 행의 결제수단 그림. */
 export const PAYMENT_METHOD_ICON: Record<PaymentMethod, BadgeIcon> = {
   creditCard: creditCardIcon,
   checkCard: creditCardIcon,
@@ -27,7 +27,7 @@ export const PAYMENT_METHOD_ICON: Record<PaymentMethod, BadgeIcon> = {
   keyIn: numberSymbolSquareIcon,
 }
 
-/** 서버 거래내역의 결제 유형(`payType`, 목록 필터 값과 같다). 단말기·키인·온라인·정기결제·간편결제. */
+/** 서버 거래내역의 결제 유형(`payType`, 상세·전표·리포트에서만 보인다). 단말기·키인·온라인·정기결제·간편결제. */
 export const PAY_TYPES = ['terminal', 'keyIn', 'online', 'billing', 'easyPay'] as const
 export type PayType = (typeof PAY_TYPES)[number]
 
@@ -39,14 +39,20 @@ export const PAY_TYPE_LABEL: Record<PayType, MessageKey> = {
   easyPay: 'tx.payType.easyPay',
 }
 
-/** 거래 행 왼쪽 그림. 훑어보기를 돕는 장식이고 뜻은 행의 결제 유형 글자가 전한다. */
-export const PAY_TYPE_ICON: Record<PayType, BadgeIcon> = {
-  terminal: creditCardIcon,
-  keyIn: numberSymbolSquareIcon,
-  online: globeIcon,
-  billing: calendarIcon,
-  easyPay: phoneIcon,
-}
+/** 발급 카드사(서버 `cardIssuer`, 목록 필터 값과 같다). `other` = 나머지 카드사·해외카드·간편결제 회사. */
+export const CARD_ISSUERS = [
+  'shinhan',
+  'kb',
+  'samsung',
+  'hyundai',
+  'lotte',
+  'bc',
+  'hana',
+  'nh',
+  'woori',
+  'other',
+] as const
+export type CardIssuer = (typeof CARD_ISSUERS)[number]
 
 /**
  * 거래의 지금 상태(서버 `status`). 결제 한 건이 한 줄이고 취소되면 그 줄의 상태가 바뀐다.

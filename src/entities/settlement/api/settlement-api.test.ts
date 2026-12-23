@@ -30,6 +30,10 @@ const item = {
   salesTo: '2026-12-23',
   amount: -1200,
   status: 'scheduled',
+  grossSales: 0,
+  cancelAmount: 1300,
+  fee: -91,
+  feeVat: -9,
 }
 
 it('조건을 거래 목록과 같은 이름으로 보내고, 마지막 쪽(nextCursor 없음)이면 더 부르지 않게 한다', async () => {
@@ -46,7 +50,7 @@ it('조건을 거래 목록과 같은 이름으로 보내고, 마지막 쪽(next
 })
 
 it('취소만 있던 날(음수 입금액·수수료)과 선지급이 없는 상세도 받는다', async () => {
-  respond({ ...item, grossSales: 0, cancelAmount: 1300, fee: -91, feeVat: -9, transactionCount: 1 })
+  respond({ ...item, transactionCount: 1 })
   expect(await fetchSettlementDetail(item.id)).toMatchObject({
     amount: -1200,
     fee: -91,

@@ -25,7 +25,7 @@ export const SETTLEMENT_LIST_KINDS = {
     // 상태는 화면 위 탭이 고른다: 시트·요약 줄에서는 뺀다.
     statusInTabs: true,
     notice: 'settle.bankNotice',
-    inset: 'icon',
+    inset: 'none',
     // 정산 달력과 합친 화면: 기본은 이번 달("◀ 12월 ▶" + 달력), 시트에서 직접 설정 기간으로 바꿀 수 있다.
     monthly: true,
     sortable: true,

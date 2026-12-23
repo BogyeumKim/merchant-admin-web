@@ -52,8 +52,9 @@ type ListBodyProps<T> = {
   /**
    * 합계를 목록과 다른 API로 받으면 그 조회(서버 거래내역 `/summary`). 없으면 첫 페이지의 `total`을 쓴다.
    * 합계 카드와 "HH:mm 기준 ↻"가 이 조회도 함께 보고 함께 다시 부른다.
+   * `null`이면 지금 조건으로는 합계를 낼 수 없는 목록이라 카드 대신 그 안내와 시각 줄만 둔다.
    */
-  totalQuery?: TotalQuery
+  totalQuery?: TotalQuery | null
   /** 묶음 기준 시각(ISO). 서버 정렬(최신순)과 같은 값. */
   getTime: (item: T) => string
   getKey: (item: T) => string
@@ -218,7 +219,14 @@ export function ListBody<T>({
         실패해도 배치를 바꾸지 않는다(배너·[다시 시도] 버튼 없음): 합계 카드 값만 "-", 맨 아래 "HH:mm 기준 ↻" 줄이
         "불러오지 못했어요 ↻"가 되고 같은 ↻로 다시 불러온다. 추가 페이지 실패는 목록 끝(`LoadMoreFooter`)이 맡는다.
       */}
-      <TotalCard kind={kind} total={total} busy={busy} refresh={refresh} />
+      {totalQuery === null ? (
+        <div className="flex flex-col px-1 text-sm text-muted-foreground">
+          <p>{t('txList.total.unavailable')}</p>
+          {refresh}
+        </div>
+      ) : (
+        <TotalCard kind={kind} total={total} busy={busy} refresh={refresh} />
+      )}
 
       {kind.notice && <Notice>{t(kind.notice)}</Notice>}
 
@@ -462,7 +470,7 @@ function TotalLabel({ sample, children }: { sample: boolean | undefined; childre
  * 목록을 받은 뒤의 합계: 따로 받는 합계면 그 조회 값(응답 전 `undefined`, 못 받음 `null`), 아니면 첫 페이지의 `total`.
  * 다시 받기가 실패해도 받은 값이 있으면 그대로 둔다(목록과 같은 규칙).
  */
-function readyTotal(firstPage: { total?: ListTotal } | undefined, totalQuery: TotalQuery | undefined) {
+function readyTotal(firstPage: { total?: ListTotal } | undefined, totalQuery: TotalQuery | null | undefined) {
   if (!totalQuery) return firstPage?.total
   if (totalQuery.data) return totalQuery.data
   return totalQuery.isError ? null : undefined

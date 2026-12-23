@@ -1,4 +1,5 @@
 import {
+  cardIssuerText,
   CopyableValue,
   DetailError,
   DetailHero,
@@ -6,7 +7,6 @@ import {
   DetailSkeleton,
   formatInstallment,
   PAY_TYPE_LABEL,
-  PAY_TYPE_ICON,
   TRANSACTION_EVENT_LABEL,
   TRANSACTION_STATUS_BADGE,
   TransactionMemoCard,
@@ -27,7 +27,7 @@ import { Timeline, type TimelineItem } from '@/shared/ui/timeline'
 /**
  * `/transactions/history/:id`: 거래 한 건(서버 거래 상세). 위에서 아래로
  * [상호 + 큰 금액 + 상태(부분 취소면 남은 금액)] → [결제·취소 내역(오래된 것부터)] → [결제 정보] → [메모(더미 저장)] → [증빙: 매출전표].
- * 공급가액·부가세·카드사는 서버가 주지 않아 없다. 마스킹 구매자 정보는 받지 않는다(화면에 쓰지 않는 개인정보).
+ * 공급가액·부가세는 매출전표에 있다. 마스킹 구매자 정보는 받지 않는다(화면에 쓰지 않는 개인정보).
  * 없거나 볼 수 없는 거래(400 `TRANSACTION_NOT_FOUND`)는 "찾을 수 없어요"(`DetailError`).
  * [매출전표]는 웹 영수증 화면(`/transactions/history/:id/receipt`)으로 이어진다.
  * 취소 요청·공유 버튼은 두지 않는다(서버·브리지 계약 없음, docs/pending-decisions.md "거래 상세 동작", 사용자 결정 2026-12-06).
@@ -54,13 +54,14 @@ export function TransactionHistoryItemPage({ id }: { id: string }) {
     }
     const badge = TRANSACTION_STATUS_BADGE[tx.status]
     const installment = tx.installmentMonths
+    const issuer = cardIssuerText(t, tx)
     return (
       <>
         <DetailHero
           caption={tx.merchantName ?? tx.merchantId}
           amount={tx.amount}
           canceled={tx.status === 'canceled'}
-          icon={tx.payType ? PAY_TYPE_ICON[tx.payType] : receiptIcon}
+          icon={receiptIcon}
           query={query}
         >
           <StatusMark label={t(badge.label)} tone={badge.tone} />
@@ -90,6 +91,7 @@ export function TransactionHistoryItemPage({ id }: { id: string }) {
               },
               { label: t('tx.detail.approvedAt'), value: formatDateTime(tx.approvedAt, locale) },
               tx.payType !== undefined && { label: t('tx.detail.payType'), value: t(PAY_TYPE_LABEL[tx.payType]) },
+              issuer !== undefined && { label: t('tx.detail.issuer'), value: issuer },
               tx.maskedCardNo !== undefined && { label: t('tx.detail.cardLast4'), value: tx.maskedCardNo },
               installment !== undefined && {
                 label: t('tx.detail.installment'),

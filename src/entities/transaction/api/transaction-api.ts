@@ -3,14 +3,14 @@ import { z } from 'zod'
 import { ApiError, apiJson, toQueryString, type CursorPage, type CursorPageParams } from '@/shared/api'
 import { isItemId } from '@/shared/lib/item-id'
 
-import { PAY_TYPES, TRANSACTION_EVENT_TYPES, TRANSACTION_STATUSES } from '../model/codes'
+import { CARD_ISSUERS, PAY_TYPES, TRANSACTION_EVENT_TYPES, TRANSACTION_STATUSES } from '../model/codes'
 import { transactionListParams, transactionSearchParams, type TransactionFilters } from '../model/transaction-query'
 
 /**
  * 서버 거래내역 API(같은 출처 `/api/transactions/**`). 결제 한 건이 한 줄이고 상태는 지금 상태다.
  * 서버는 값이 없는 항목을 빼고 보내므로 꼭 있는 값(id·상태·금액·시각·가맹점 id) 밖은 모두 선택 값으로 받는다.
  * 화면에 쓰지 않는 값(카드사 코드·카드 종류 원값·마스킹 구매자 정보)은 스키마에 두지 않는다: zod가 모르는 키를 버려
- * 화면·캐시에 남지 않는다. 카드사 이름은 서버가 코드만 줘서 아직 보이지 않는다.
+ * 화면·캐시에 남지 않는다.
  */
 
 /** 원 단위 정수 */
@@ -25,6 +25,16 @@ export const cardLast4Schema = z
   .regex(/^\d{4}$/)
   .optional()
   .catch(undefined)
+
+/** 거래·실패·정산에 든 거래가 같은 이름으로 주는 카드·상품 값. 모르면 없다. */
+export const cardFields = {
+  cardIssuer: z.enum(CARD_ISSUERS).optional().catch(undefined),
+  cardIssuerName: z.string().optional(),
+  maskedCardNo: cardLast4Schema,
+  /** 상품명이 등록된 단말기 번호일 뿐이면 서버가 뺀다. */
+  productName: z.string().optional(),
+  terminalNo: z.string().optional(),
+}
 
 const transactionSchema = z.object({
   transactionId: z.string(),
@@ -43,11 +53,10 @@ const transactionSchema = z.object({
   merchantName: z.string().optional(),
   /** 모르는 유형이 와도 행은 보이게 값만 버린다(행은 유형 글자·아이콘 없이 그린다). */
   payType: z.enum(PAY_TYPES).optional().catch(undefined),
-  productName: z.string().optional(),
   approvalNo: z.string().optional(),
   /** 0 = 일시불 */
   installmentMonths: z.number().int().min(0).optional(),
-  maskedCardNo: cardLast4Schema,
+  ...cardFields,
 })
 export type Transaction = z.infer<typeof transactionSchema>
 
@@ -108,12 +117,11 @@ const transactionEventSchema = z.object({
 export type TransactionEvent = z.infer<typeof transactionEventSchema>
 
 /**
- * 거래 상세: 목록 한 줄 + 주문번호·단말기 번호·이력. 서버가 주는 마스킹 구매자 이름·전화번호는 받지 않는다
+ * 거래 상세: 목록 한 줄 + 주문번호·이력. 서버가 주는 마스킹 구매자 이름·전화번호는 받지 않는다
  * (화면에 쓰지 않는 개인정보라 스키마에 없어 버려진다).
  */
 const transactionDetailSchema = transactionSchema.extend({
   orderNo: z.string().optional(),
-  terminalNo: z.string().optional(),
   events: z.array(transactionEventSchema).default([]),
 })
 export type TransactionDetail = z.infer<typeof transactionDetailSchema>
