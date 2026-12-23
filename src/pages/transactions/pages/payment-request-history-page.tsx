@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router'
 
-import { FeatureGate } from '@/entities/menu'
+import { useFeatureGate } from '@/entities/merchant'
 import {
   DeliveryNote,
   LINK_STATUSES,
@@ -34,15 +34,11 @@ const getId = (item: PaymentRequestSummary) => item.id
 /** `/transactions/sms-history`, `/transactions/kakao-history`. 같은 화면이고 채널만 다르다. */
 export function PaymentRequestHistoryPage({ channel }: { channel: PaymentRequestChannel }) {
   const t = useT()
-  const config = CHANNEL_CONFIG[channel]
   return (
     <Page>
       <PageHeader title={t(KIND[channel].title)} backTo="/transactions" />
       <PageContent>
-        {/* 기능을 쓸 수 없으면 목록을 부르지 않는다(게이트 안에서만 조회). */}
-        <FeatureGate feature={config.feature}>
-          <HistoryBody channel={channel} />
-        </FeatureGate>
+        <HistoryBody channel={channel} />
       </PageContent>
     </Page>
   )
@@ -56,6 +52,8 @@ function HistoryBody({ channel }: { channel: PaymentRequestChannel }) {
   const locale = useLocale()
   const navigate = useNavigate()
   const kind = KIND[channel]
+  // 내역은 기능이 꺼져도 열리지만 새로 보내기는 쓸 수 있을 때만 권한다.
+  const canSend = useFeatureGate(CHANNEL_CONFIG[channel].feature, 'paymentRequestAllowed').available
   const state = useListConditions(kind)
   const { conditions } = state
   const filters: PaymentRequestFilters = {
@@ -79,16 +77,18 @@ function HistoryBody({ channel }: { channel: PaymentRequestChannel }) {
       totalQuery={summary}
       getTime={getSentAt}
       getKey={getId}
-      // 아무 조건 없이 비었으면 보내기로 안내한다(조건을 바꿨다면 틀이 [조건 초기화]를 준다).
+      // 아무 조건 없이 비었으면 보내기로, 보낼 수 없으면 틀의 [3개월로 보기]로 안내한다(조건을 바꿨다면 틀이 [조건 초기화]를 준다).
       emptyAction={
-        <Button
-          variant="tonal"
-          onClick={() => {
-            if (tryAcquireNavigation()) void navigate(requestPath(channel))
-          }}
-        >
-          {t(CHANNEL_CONFIG[channel].requestTitleKey)}
-        </Button>
+        canSend ? (
+          <Button
+            variant="tonal"
+            onClick={() => {
+              if (tryAcquireNavigation()) void navigate(requestPath(channel))
+            }}
+          >
+            {t(CHANNEL_CONFIG[channel].requestTitleKey)}
+          </Button>
+        ) : undefined
       }
       // 큰 글씨에서 금액·배지가 제목 아래로 내려가는 처리는 공용 ListRow(컨테이너 쿼리)가 맡는다.
       renderRow={(item, { showMerchant }) => (

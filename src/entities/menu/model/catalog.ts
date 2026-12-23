@@ -6,7 +6,6 @@ import type { MessageKey } from '@/shared/i18n'
 import {
   alertIcon,
   bookIcon,
-  buildingGovernmentIcon,
   buildingStoreIcon,
   calendarIcon,
   chatIcon,
@@ -29,6 +28,7 @@ import {
   sendIcon,
   settingsIcon,
   vaultIcon,
+  tableIcon,
 } from '@/shared/ui/color-icons'
 import type { BadgeIcon } from '@/shared/ui/icon-badge'
 
@@ -59,7 +59,7 @@ export type PageMenuItem = MenuItemBase & {
   /**
    * 이 항목이 따르는 가맹점 기능 상태(계정 범위 데이터의 계정 전체 기준 값).
    * 쓸 수 없어도(unavailable·suspended·notApplicable) 숨기지 않는다: 아이콘만 흐리게 + 부제 줄 배지·이유 + 이유 시트.
-   * 요청 기능에 딸린 발송 내역에도 같은 키를 둔다(기능이 꺼지면 내역도 함께 막힌다).
+   * 발송 내역에는 두지 않는다(기능이 꺼진 뒤에도 이미 보낸 요청의 결제·취소를 확인해야 한다, 사용자 결정 2026-12-23).
    * 없으면 늘 사용 가능(거래내역·실패 내역처럼 기능과 무관한 조회).
    */
   requires?: FeatureKey
@@ -196,7 +196,6 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
             id: 'sms-history',
             titleKey: 'menu.smsHistory',
             icon: historyIcon,
-            requires: 'smsRequest',
             permission: 'paymentRequestAllowed',
           },
           {
@@ -204,7 +203,6 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
             id: 'kakao-history',
             titleKey: 'menu.kakaoHistory',
             icon: sendIcon,
-            requires: 'kakaoRequest',
             permission: 'paymentRequestAllowed',
           },
         ],
@@ -246,7 +244,7 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
         titleKey: 'section.settlementReport',
         items: [
           { kind: 'page', id: 'deposit-report', titleKey: 'menu.depositReport', icon: coinMultipleIcon },
-          { kind: 'page', id: 'vat-report', titleKey: 'menu.vatReport', icon: buildingGovernmentIcon },
+          { kind: 'page', id: 'vat-report', titleKey: 'menu.vatReport', icon: tableIcon },
         ],
       },
     ],

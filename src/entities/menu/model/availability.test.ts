@@ -38,6 +38,16 @@ describe('resolveSections', () => {
     }
   })
 
+  it('요청 기능이 꺼져도 발송 내역은 막히지 않는다', () => {
+    const items = resolveSections(
+      MENU_CATALOG.transactions.sections,
+      scope({ paymentRequestAllowed: true, prepayAllowed: true }),
+    ).flatMap((section) => section.items)
+    const status = (id: string) => items.find(({ item }) => item.id === id)?.status
+    expect([status('sms-request'), status('kakao-request')]).toEqual(['unavailable', 'notApplicable'])
+    expect([status('sms-history'), status('kakao-history')]).toEqual(['available', 'available'])
+  })
+
   it('결제 요청을 쓸 수 없는 계정에는 요청·발송 내역을 빼고 빈 묶음도 뺀다', () => {
     const value = scope({ paymentRequestAllowed: false, prepayAllowed: true })
     expect(ids('transactions', value)).toEqual(WITHOUT_PAYMENT_REQUEST)

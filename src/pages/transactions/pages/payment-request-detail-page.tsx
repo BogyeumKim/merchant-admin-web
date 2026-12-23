@@ -1,4 +1,3 @@
-import { FeatureGate } from '@/entities/menu'
 import {
   DeliveryNote,
   LINK_STATUS_BADGE,
@@ -36,9 +35,7 @@ export function PaymentRequestDetailPage({ channel, id }: { channel: PaymentRequ
     <Page>
       <PageHeader title={t('paylink.detail.title')} backTo={historyPath(channel)} />
       <PageContent>
-        <FeatureGate feature={CHANNEL_CONFIG[channel].feature}>
-          <DetailBody channel={channel} id={id} />
-        </FeatureGate>
+        <DetailBody channel={channel} id={id} />
       </PageContent>
     </Page>
   )
