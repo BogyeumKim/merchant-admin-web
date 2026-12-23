@@ -73,6 +73,29 @@ describe('fetchAccountScope: 결제 요청 권한은 서버 값', () => {
   })
 })
 
+describe('fetchAccountScope: 결제 요청 기능 상태도 서버 값', () => {
+  it('MID 계정은 자기 가맹점의 기능 상태와 결제 유형을 쓴다', async () => {
+    signInAs(1)
+    const features = { smsRequest: 'notApplicable', kakaoRequest: 'available', keyinRequest: 'unavailable' }
+    serve({ [ME]: () => json({ merchantId: 'TESTMID0001', status: 'active', paymentType: 4, features }) })
+    expect(await fetchAccountScope()).toMatchObject({ features, paymentTypes: [4] })
+  })
+
+  it('그룹 계정은 쓸 수 있는 가맹점이 한 곳이라도 있는 채널만 쓸 수 있다', async () => {
+    signInAs(2)
+    const features = {
+      ...emptyCounts,
+      smsRequest: { unavailable: 1, notApplicable: 1 },
+      kakaoRequest: { available: 1, notApplicable: 1 },
+    }
+    serve({ [SUMMARY]: () => summary({ totalCount: 2, features }) })
+    expect(await fetchAccountScope()).toMatchObject({
+      features: { smsRequest: 'unavailable', kakaoRequest: 'available' },
+      paymentTypes: [],
+    })
+  })
+})
+
 describe('accessStatus', () => {
   it('계정 권한이 없으면 막히고, 권한과 무관한 화면은 기능 상태를 따른다', async () => {
     signInAs(2)
