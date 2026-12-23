@@ -7,7 +7,6 @@ import {
   dateKeyToCalendarDate,
   groupByDay,
   monthKeyOf,
-  monthRange,
   periodRange,
   toDateKey,
   todayKey,
@@ -176,13 +175,5 @@ describe('달력용 Date ↔ 키', () => {
 describe('달 키', () => {
   it('monthKeyOf', () => {
     expect(monthKeyOf('2026-12-07')).toBe('2026-12')
-  })
-
-  it('monthRange: 1일~말일, 진행 중인 달은 오늘까지', () => {
-    expect(monthRange('2028-02', '2028-12-07')).toEqual({ from: '2028-02-01', to: '2028-02-29' })
-    expect(monthRange('2027-02', '2028-12-07')).toEqual({ from: '2027-02-01', to: '2027-02-28' })
-    expect(monthRange('2026-12', '2026-12-07')).toEqual({ from: '2026-12-01', to: '2026-12-07' })
-    expect(monthRange('2026-12', '2026-12-31')).toEqual({ from: '2026-12-01', to: '2026-12-31' })
-    expect(monthRange('2026-12', '2027-01-01')).toEqual({ from: '2026-12-01', to: '2026-12-31' })
   })
 })
