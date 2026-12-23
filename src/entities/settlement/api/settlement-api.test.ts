@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { adoptToken } from '@/shared/auth'
 
 import { fetchDepositTrend } from './deposit-trend-api'
-import { fetchSettlementDetail, fetchSettlements } from './settlement-api'
+import { fetchSettlementDetail, fetchSettlements, fetchVatReport } from './settlement-api'
 import { fetchSettlementHolds } from './settlement-hold-api'
 
 let gen = 0
@@ -83,4 +83,16 @@ it('월별 입금의 합계·평균·증감을 계산하고, 그 전 달이 0원
   })
   respond({ months: months.slice(0, 2) })
   expect((await fetchDepositTrend({ months: 6 })).summary.previousChangeRate).toBeUndefined()
+})
+
+it('부가세 자료는 가맹점을 늘 보내고, 취소가 더 많은 달(음수)과 끝난 달이 없는 기간도 받는다', async () => {
+  const amount = { total: -1100, supply: -1000, vat: -100, service: 0, approvedCount: 0, canceledCount: 1 }
+  const row = { ...amount, estimated: true }
+  const params = { merchantId: 'testmid001', year: 2026, half: 2 } as const
+  const fetchSpy = respond({ through: '2026-11-30', total: row, byMethod: [], months: [{ month: '2026-11', ...row }] })
+  expect((await fetchVatReport(params)).months[0]?.total).toBe(-1100)
+  expect(fetchSpy.mock.calls[0]?.[0]).toBe('/api/reports/vat?merchantId=testmid001&year=2026&half=2')
+
+  respond({ total: { ...row, total: 0, supply: 0, vat: 0 }, byMethod: [], months: [] })
+  expect((await fetchVatReport(params)).through).toBeUndefined()
 })

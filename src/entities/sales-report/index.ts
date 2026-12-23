@@ -15,5 +15,7 @@ export {
 } from './model/report-period'
 export { cumulative, peakIndex, salesChange, type SalesChange } from './model/sales-insights'
 export { SALES_REPORT_QUERY_KEYS, useSalesReportData } from './queries/use-sales-report-data'
+export { RANKING_PERIODS, type RankingPeriod } from './api/merchant-ranking-api'
+export { useMerchantRankingData } from './queries/use-merchant-ranking-data'
 export { type SalesOverview } from './api/sales-overview-api'
 export { useSalesOverviewData } from './queries/use-sales-overview-data'

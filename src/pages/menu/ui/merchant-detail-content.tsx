@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
 
 import {
   FEATURE_KEYS,
@@ -49,14 +49,14 @@ const FEATURE_BADGE: Record<FeatureStatus, { key: MessageKey; tone: BadgeTone }>
 
 /**
  * 가맹점 상세 본문(헤더 아래). 바로 상세(1곳)와 목록 → 상세(여러 곳)가 같이 쓴다.
- * 상호·MID·상태·결제 유형·결제 서비스 5종만 보여 준다. 사업자번호·연락처·계좌 원문은 두지 않는다.
+ * 사업자등록번호·대표자는 서버가 가린 값이다. 전화·이메일·주소·계좌는 두지 않는다. 서버에 없는 값은 줄을 뺀다.
  */
 export function MerchantDetailContent({ mid }: { mid: string }) {
   const t = useT()
   const query = useMerchantDetailData(mid)
 
   if (query.isPending) return <MerchantDetailSkeleton />
-  if (query.isError && query.error.status === 404) {
+  if (query.isError && query.error.code === 'MERCHANT_NOT_FOUND') {
     return (
       <Card padding="none">
         <EmptyState icon={buildingStoreIcon} title={t('merchantInfo.notFound')} />
@@ -80,6 +80,13 @@ function MerchantDetailView({ merchant }: { merchant: MerchantDetail }) {
   const paymentType = isPaymentTypeCode(merchant.paymentType)
     ? t(PAY_TYPE_LABEL_KEY[merchant.paymentType])
     : t('merchantInfo.paymentType.unknown')
+  const months = merchant.maxInstallmentMonths
+  const installment =
+    months === undefined
+      ? undefined
+      : months === 0
+        ? t('merchantInfo.maxInstallment.none')
+        : t('merchantInfo.maxInstallment.months', { count: months })
 
   return (
     <>
@@ -95,6 +102,13 @@ function MerchantDetailView({ merchant }: { merchant: MerchantDetail }) {
             )
           }
           paymentType={paymentType}
+          extra={[
+            [t('merchantInfo.terminalNo'), merchant.terminalNo],
+            [t('merchantInfo.businessType'), merchant.businessType],
+            [t('merchantInfo.maxInstallment'), installment],
+            [t('merchantInfo.businessNumber'), merchant.maskedBusinessNumber],
+            [t('merchantInfo.representative'), merchant.maskedRepresentative],
+          ]}
         />
       </Card>
 
@@ -122,8 +136,16 @@ function MerchantDetailView({ merchant }: { merchant: MerchantDetail }) {
   )
 }
 
-/** 상태·결제 유형 두 줄(첫 카드 안). */
-function SummaryRows({ status, paymentType }: { status: ReactNode; paymentType: ReactNode }) {
+/** 상태·결제 유형과, 서버가 준 값만 있는 나머지 줄(첫 카드 안). */
+function SummaryRows({
+  status,
+  paymentType,
+  extra = [],
+}: {
+  status: ReactNode
+  paymentType: ReactNode
+  extra?: readonly (readonly [label: string, value: string | undefined])[]
+}) {
   const t = useT()
   return (
     <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 text-base">
@@ -131,6 +153,15 @@ function SummaryRows({ status, paymentType }: { status: ReactNode; paymentType: 
       <dd className="flex justify-end text-right font-medium">{status}</dd>
       <dt className="text-muted-foreground">{t('merchantInfo.paymentType')}</dt>
       <dd className="text-right font-medium">{paymentType}</dd>
+      {extra.map(
+        ([label, value]) =>
+          value !== undefined && (
+            <Fragment key={label}>
+              <dt className="text-muted-foreground">{label}</dt>
+              <dd className="text-right font-medium wrap-anywhere tabular-nums">{value}</dd>
+            </Fragment>
+          ),
+      )}
     </dl>
   )
 }

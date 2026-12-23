@@ -1,13 +1,12 @@
-import { useState } from 'react'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 
-import { toScopeFilter, useMerchantScope, type ScopeFilter, type ScopeLevel } from '@/entities/merchant'
+import { merchantSearchFilters, useMerchantScope, useMerchantSearchData, type ScopeLevel } from '@/entities/merchant'
 import { buildingStoreIcon, tableIcon } from '@/shared/ui/color-icons'
 import { ScopePicker } from '@/widgets/scoped-list'
 import { useVatReportData, VAT_METHODS, type VatAmount, type VatReport } from '@/entities/settlement'
 import { Message, useT } from '@/shared/i18n'
 import { todayKey } from '@/shared/lib/date'
-import { formatYearMonth } from '@/shared/lib/format'
+import { formatMonthDay, formatYearMonth } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/utils'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
@@ -21,7 +20,6 @@ import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { PeriodPickerSheet, type PeriodPickerGroup } from '@/shared/ui/period-picker-sheet'
 import { PeriodStepper } from '@/shared/ui/period-stepper'
 import { RefreshStatus } from '@/shared/ui/refresh-status'
-import { SampleBadge } from '@/shared/ui/sample-badge'
 import { SkeletonText } from '@/shared/ui/skeleton'
 import { ValueUnavailable } from '@/shared/ui/value-unavailable'
 
@@ -51,23 +49,44 @@ const stepHalf = (key: string, step: 1 | -1) => {
  * `/settlement/vat-report`. 부가세는 사업자 단위로 신고하므로 여러 곳 계정은 가맹점(mid) 하나를 골라야 자료가 보인다
  * (사용자 결정 2026-12-06). 고르기 전에는 "가맹점을 골라 주세요" 안내와 고르기 알약만 둔다. 1곳 계정은 바로 보인다.
  * 고른 가맹점은 목록 화면과 같은 메모리 범위 store다(여기서 고르면 다른 목록의 범위도 그 가맹점이 된다).
- * 사업자 단위를 mid로 둔 근거: 더미 계층(l1>l2>l3>gid>mid)에서 사업자등록번호를 가진 단위는 가맹점(mid)뿐이고,
- * 그룹(gid)은 여러 사업자의 가맹점을 묶을 수 있다. 같은 사업자의 여러 mid를 합칠지는 서버 계약에서 정한다.
  */
 export function VatReportPage() {
   const t = useT()
-  const { scope, error } = useMerchantScope()
-  const needsMerchant = scope?.selectable === true && scope.selected?.level !== 'mid'
+  const { scope, error, updatedAt, refreshing, refetch } = useMerchantScope()
+  // 1곳 계정은 범위에 MID가 없어 가맹점 검색(검색어 없음) 첫 줄에서 찾는다(가맹점 정보 화면과 같은 쿼리).
+  const single = scope?.selectable === false
+  const only = useMerchantSearchData(merchantSearchFilters(undefined), { enabled: single })
+  const merchantId = single
+    ? only.data?.pages[0]?.items[0]?.merchantId
+    : scope?.selected?.level === 'mid'
+      ? scope.selected.id
+      : undefined
 
   return (
     <Page>
       <PageHeader title={t('menu.vatReport')} backTo="/settlement" />
       <PageContent>
         <ScopePicker levels={VAT_LEVELS} />
-        {/* 범위를 못 불러왔으면 고를 수 없는 계정처럼 계정 전체 자료를 보여 준다(화면을 막지 않는다). */}
-        {scope === undefined && !error ? (
+        {merchantId !== undefined ? (
+          <VatReportContent merchantId={merchantId} />
+        ) : error ? (
+          <VatUnavailable
+            refresh={<RefreshStatus updatedAt={updatedAt} refreshing={refreshing} failed={error} onRefresh={refetch} />}
+          />
+        ) : only.isError ? (
+          <VatUnavailable
+            refresh={
+              <RefreshStatus
+                updatedAt={only.dataUpdatedAt}
+                refreshing={only.isFetching}
+                failed={only.error}
+                onRefresh={() => void only.refetch()}
+              />
+            }
+          />
+        ) : scope === undefined || (single && only.isPending) ? (
           <VatSkeleton />
-        ) : needsMerchant ? (
+        ) : (
           <Card padding="none">
             <EmptyState
               icon={buildingStoreIcon}
@@ -75,8 +94,6 @@ export function VatReportPage() {
               description={t('settle.vat.pickMerchant.body')}
             />
           </Card>
-        ) : (
-          <VatReportContent scope={toScopeFilter(scope?.selected ?? null)} />
         )}
       </PageContent>
     </Page>
@@ -89,7 +106,7 @@ export function VatReportPage() {
  * 기간은 화면 상태(`useRememberedPeriod`, URL에 두지 않음). 예정·확정(분기) 단위 선택과 파일 내보내기·세무사 전달은
  * 계약이 없어 두지 않는다(docs/pending-decisions.md).
  */
-function VatReportContent({ scope }: { scope: ScopeFilter | undefined }) {
+function VatReportContent({ merchantId }: { merchantId: string }) {
   const t = useT()
   const locale = useLocale()
   const [pickerOpen, setPickerOpen] = useState(false)
@@ -102,9 +119,8 @@ function VatReportContent({ scope }: { scope: ScopeFilter | undefined }) {
   const { year, half } = parseHalf(period)
   const periodLabel = t('settle.vat.period', { year, half })
 
-  const query = useVatReportData({ year, half, scope })
+  const query = useVatReportData({ merchantId, year, half })
   const { data, isPlaceholderData } = query
-  const inProgress = period === current
 
   const pickerGroups: PeriodPickerGroup[] = Array.from({ length: YEARS_BACK + 1 }, (_, index) => {
     const groupYear = thisYear - index
@@ -129,7 +145,7 @@ function VatReportContent({ scope }: { scope: ScopeFilter | undefined }) {
 
   return (
     <>
-      {/* 고정 안내: 다른 단말기·배달앱·현금 매출은 빠져 있다(docs/references.md 8절). */}
+      {/* 고정 안내: 참고 자료이고, 다른 단말기·배달앱·현금 매출은 빠져 있다(docs/references.md 8절). */}
       <Notice tone="warning">{t('settle.vat.notice')}</Notice>
 
       <PeriodStepper
@@ -158,15 +174,21 @@ function VatReportContent({ scope }: { scope: ScopeFilter | undefined }) {
       />
 
       {!data ? (
-        // 실패해도 같은 배치: 결제수단 묶음 이름만 두고 값은 "-"(알림·다시 부르기는 위 "불러오지 못했어요 ↻").
         query.isError ? (
           <VatUnavailable refresh={refresh} />
         ) : (
           <VatSkeleton />
         )
-      ) : data.months.length === 0 ? (
+      ) : data.byMethod.length === 0 ? (
         <Card padding="none">
-          <EmptyState icon={tableIcon} title={t('settle.vat.emptyPeriod', { period: periodLabel })} />
+          <EmptyState
+            icon={tableIcon}
+            title={
+              data.through === undefined
+                ? t('settle.vat.notClosed')
+                : t('settle.vat.emptyPeriod', { period: periodLabel })
+            }
+          />
           <div className="px-6 pb-4">{refresh}</div>
         </Card>
       ) : (
@@ -174,7 +196,11 @@ function VatReportContent({ scope }: { scope: ScopeFilter | undefined }) {
           aria-busy={isPlaceholderData}
           className={cn('flex flex-col gap-6 transition-opacity', isPlaceholderData && 'opacity-60')}
         >
-          {inProgress && <p className="px-1 text-sm text-muted-foreground">{t('settle.vat.inProgress')}</p>}
+          {period === current && data.through && (
+            <p className="px-1 text-sm text-muted-foreground">
+              {t('settle.vat.through', { date: formatMonthDay(data.through, locale) })}
+            </p>
+          )}
           <ReportBody report={data} locale={locale} refresh={refresh} />
         </div>
       )}
@@ -184,54 +210,38 @@ function VatReportContent({ scope }: { scope: ScopeFilter | undefined }) {
   )
 }
 
-/**
- * 첫 로딩: 결제수단 묶음(카드 위 sm 제목, 수단마다 base 이름 + 이름–값 세 줄) 모양 그대로(`VatUnavailable`과 같은 틀).
- * 글자 줄은 `SkeletonText`라 큰 글씨에서도 데이터가 오기 전후 자리가 같다.
- */
-function VatSkeleton() {
+/** 첫 로딩·실패: 어떤 수단이 있는지 모르므로 늘 있는 "전체 합계" 묶음만 같은 모양으로 둔다. 값 자리만 다르다. */
+function VatTotalFrame({ value, footer }: { value: ReactNode; footer?: ReactNode }) {
+  const t = useT()
   return (
-    <div aria-hidden className="flex flex-col gap-2">
-      <SkeletonText size="sm" className="mx-1 w-24" />
-      <Card padding="none">
-        <RowList inset="none">
-          {VAT_METHODS.map((method) => (
-            <li key={method} className="flex flex-col gap-3 p-6">
-              <SkeletonText className="w-24" />
-              <DetailRows className="gap-2">
-                {[0, 1, 2].map((row) => (
-                  <div key={row} className="flex justify-between gap-4">
-                    <SkeletonText className="w-16" />
-                    <SkeletonText className="w-24" />
-                  </div>
-                ))}
-              </DetailRows>
-            </li>
-          ))}
-        </RowList>
-      </Card>
+    <Section title={t('settle.vat.byMethod')} padding="none">
+      <div className="flex flex-col gap-3 p-6">
+        <h3 className="text-base font-bold">{t('settle.vat.grandTotal')}</h3>
+        <DetailRows className="gap-2">
+          <DetailRow label={t('settle.vat.supply')} value={value} />
+          <DetailRow label={t('settle.vat.vat')} value={value} />
+          <DetailRow strong label={t('settle.vat.total')} value={value} />
+        </DetailRows>
+      </div>
+      {footer && <div className="px-6 pb-4">{footer}</div>}
+    </Section>
+  )
+}
+
+function VatSkeleton() {
+  const t = useT()
+  return (
+    <div role="status" aria-busy>
+      <span className="sr-only">{t('common.loading')}</span>
+      <div aria-hidden>
+        <VatTotalFrame value={<SkeletonText className="w-24" />} />
+      </div>
     </div>
   )
 }
 
 function VatUnavailable({ refresh }: { refresh: ReactNode }) {
-  const t = useT()
-  return (
-    <Section title={t('settle.vat.byMethod')} action={<SampleBadge />} padding="none">
-      <RowList inset="none">
-        {VAT_METHODS.map((method) => (
-          <li key={method} className="flex flex-col gap-3 p-6">
-            <h3 className="text-base font-semibold">{t(`settle.vat.method.${method}`)}</h3>
-            <DetailRows className="gap-2">
-              <DetailRow label={t('settle.vat.supply')} value={<ValueUnavailable />} />
-              <DetailRow label={t('settle.vat.vat')} value={<ValueUnavailable />} />
-              <DetailRow label={t('settle.vat.total')} value={<ValueUnavailable />} />
-            </DetailRows>
-          </li>
-        ))}
-      </RowList>
-      <div className="px-6 pb-4">{refresh}</div>
-    </Section>
-  )
+  return <VatTotalFrame value={<ValueUnavailable />} footer={refresh} />
 }
 
 type ReportBodyProps = {
@@ -246,13 +256,14 @@ function ReportBody({ report, locale, refresh }: ReportBodyProps) {
   return (
     <>
       <Card>
-        <CardTitle action={<SampleBadge />}>{t('settle.vat.share')}</CardTitle>
+        <CardTitle>{t('settle.vat.share')}</CardTitle>
         <ShareChart
-          data={report.byMethod.map((row, index) => ({
+          data={report.byMethod.map((row) => ({
             key: row.method,
             label: t(`settle.vat.method.${row.method}`),
             value: row.total,
-            tone: SHARE_TONES[index] ?? 'other',
+            // 색은 받은 순서가 아니라 수단에 고정한다(기간을 바꿔도 같은 색).
+            tone: SHARE_TONES[VAT_METHODS.indexOf(row.method)] ?? 'other',
           }))}
           renderValue={(value) => <Amount value={value} />}
         />
@@ -265,11 +276,7 @@ function ReportBody({ report, locale, refresh }: ReportBodyProps) {
         <RowList inset="none">
           {report.byMethod.map((row) => (
             <li key={row.method} className="p-6">
-              <VatBlock
-                title={t(`settle.vat.method.${row.method}`)}
-                hint={row.method === 'other' ? t('settle.vat.method.otherHint') : undefined}
-                amount={row}
-              />
+              <VatBlock title={t(`settle.vat.method.${row.method}`)} amount={row} />
             </li>
           ))}
           <li className="bg-muted/50 p-6">
@@ -296,41 +303,60 @@ function ReportBody({ report, locale, refresh }: ReportBodyProps) {
                       <span key="vat">
                         <Message k="settle.vat.vatLine" vars={{ amount: <Amount value={row.vat} /> }} />
                       </span>,
+                      row.service !== 0 && (
+                        <span key="service">
+                          <Message k="settle.vat.serviceLine" vars={{ amount: <Amount value={row.service} /> }} />
+                        </span>
+                      ),
                     ]}
                   />
                 }
+                caption={<VatCounts amount={row} />}
                 value={<Amount value={row.total} />}
               />
             </li>
           ))}
         </RowList>
       </Section>
+
+      <Notice>
+        <p>{t('settle.vat.basis')}</p>
+        {report.total.estimated && <p>{t('settle.vat.estimated')}</p>}
+      </Notice>
     </>
   )
 }
 
-function VatBlock({
-  title,
-  hint,
-  amount,
-  strong = false,
-}: {
-  title: string
-  hint?: string
-  amount: VatAmount
-  strong?: boolean
-}) {
+/** "승인 12건 · 취소 1건"(취소가 없으면 승인만). */
+function VatCounts({ amount }: { amount: VatAmount }) {
+  const t = useT()
+  return (
+    <MetaLine
+      items={[
+        t('tx.history.approvedCount', { count: amount.approvedCount }),
+        amount.canceledCount > 0 && t('tx.history.canceledCount', { count: amount.canceledCount }),
+      ]}
+    />
+  )
+}
+
+function VatBlock({ title, amount, strong = false }: { title: string; amount: VatAmount; strong?: boolean }) {
   const t = useT()
   return (
     <div className="flex flex-col gap-3">
-      <h3 className={cn('text-base', strong ? 'font-bold' : 'font-semibold')}>
-        {title}
-        {hint && <span className="block text-sm font-normal text-muted-foreground">{hint}</span>}
-      </h3>
+      <h3 className={cn('text-base', strong ? 'font-bold' : 'font-semibold')}>{title}</h3>
       <DetailRows className="gap-2">
         <DetailRow label={t('settle.vat.supply')} value={<Amount value={amount.supply} />} />
         <DetailRow label={t('settle.vat.vat')} value={<Amount value={amount.vat} />} />
-        <DetailRow strong={strong} label={t('settle.vat.total')} value={<Amount value={amount.total} />} />
+        {amount.service !== 0 && (
+          <DetailRow label={t('settle.vat.service')} value={<Amount value={amount.service} />} />
+        )}
+        <DetailRow
+          strong={strong}
+          label={t('settle.vat.total')}
+          value={<Amount value={amount.total} />}
+          hint={<VatCounts amount={amount} />}
+        />
       </DetailRows>
     </div>
   )
