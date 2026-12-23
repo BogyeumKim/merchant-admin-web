@@ -99,6 +99,8 @@ export default defineConfig(() => {
         },
       ],
     },
+    // 위 alias 파일이 개발 서버의 미리 묶음(`radix-ui.js`)에 들어가면 고쳐도 `--force`로 다시 켜기 전까지 옛 코드가 나간다.
+    optimizeDeps: { exclude: ['react-remove-scroll-bar'] },
     server: {
       port: 5173,
       strictPort: true,
