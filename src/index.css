@@ -412,6 +412,8 @@
   --chart-grid: rgb(255 255 255 / 0.3);
   color: #ffffff;
   background-image: linear-gradient(135deg, var(--hero-start), var(--hero-end));
+  /* Android WebView(124·133): 이 면 안에 증감 화살표 SVG가 있으면 카드 위쪽 화면이 다시 그려지지 않는다. 카드를 제 레이어로 올리면 사라진다. */
+  will-change: transform;
 }
 
 @layer base {
