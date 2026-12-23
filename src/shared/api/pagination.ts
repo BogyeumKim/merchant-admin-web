@@ -38,6 +38,11 @@ export const listTotalSchema = z.object({
 })
 export type ListTotal = z.infer<typeof listTotalSchema>
 
+/** 합계를 따로 주는 서버 API(`/summary`)의 `{ count, amount }`. 취소를 나누지 않는 목록이라 취소 건수는 0이다. */
+export const countAmountSchema = listTotalSchema
+  .pick({ count: true, amount: true })
+  .transform((total): ListTotal => ({ ...total, canceledCount: 0 }))
+
 /** 커서 페이지 + 요약(`{ items, nextCursor, total }`). */
 export const cursorPageWithTotalSchema = <T extends z.ZodType>(item: T) =>
   cursorPageSchema(item).extend({ total: listTotalSchema })

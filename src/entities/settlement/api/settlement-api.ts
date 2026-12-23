@@ -1,14 +1,16 @@
 import { z } from 'zod'
 
-import type { ScopeFilter } from '@/entities/merchant'
+import { scopeParams, type ScopeFilter } from '@/entities/merchant'
 import {
   ApiError,
   apiJson,
+  countAmountSchema,
   cursorPageSchema,
   dummyResponse,
   toQueryString,
   type CursorPage,
   type CursorPageParams,
+  type ListTotal,
   type SortOrder,
 } from '@/shared/api'
 import { isInApp } from '@/shared/bridge'
@@ -40,13 +42,6 @@ export type PaymentMethod = (typeof PAYMENT_METHODS)[number]
 /** 입금 계좌. 계좌번호는 끝 4자리만 받는다(전체 번호를 웹에 내리지 않는다). 은행 이름은 화면이 붙인다(`shared/lib/bank.ts`). */
 export const depositAccountSchema = z.object({ bankCode: z.string(), last4: z.string().regex(/^\d{4}$/) })
 export type DepositAccount = z.infer<typeof depositAccountSchema>
-
-/** 조건 전체의 건수·금액 합(목록 위 합계 카드). */
-export const countAmountSchema = z.object({ count, amount: won })
-export type CountAmount = z.infer<typeof countAmountSchema>
-
-/** 범위는 단계·ID를 둘 다 보내거나 둘 다 뺀다(하나만 보내면 서버가 거절한다). */
-export const scopeParams = (scope: ScopeFilter | undefined) => ({ scopeLevel: scope?.level, scopeId: scope?.id })
 
 // ---- 목록 ----
 
@@ -103,7 +98,7 @@ export function fetchSettlements(
 }
 
 /** `GET /api/settlements/summary`: 목록과 같은 조건의 건수·입금액 합. */
-export function fetchSettlementSummary(filters: SettlementFilters, signal?: AbortSignal): Promise<CountAmount> {
+export function fetchSettlementSummary(filters: SettlementFilters, signal?: AbortSignal): Promise<ListTotal> {
   return apiJson(`/api/settlements/summary${toQueryString(settlementParams(filters))}`, countAmountSchema, { signal })
 }
 

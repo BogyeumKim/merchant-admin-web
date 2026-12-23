@@ -1,29 +1,21 @@
 import { z } from 'zod'
 
-import { dummyResponse } from '@/shared/api'
-
-import { buildFaqList } from './faq-dummy'
-
-/** FAQ 분류. 화면 칩 순서도 이 순서다("전체" 칩은 화면이 앞에 붙인다). */
-export const FAQ_CATEGORIES = ['payment', 'settlement', 'cashReceipt', 'account', 'app'] as const
-export type FaqCategory = (typeof FAQ_CATEGORIES)[number]
+import { apiJson } from '@/shared/api'
+import { richTextSchema } from '@/shared/lib/rich-text'
 
 const faqItemSchema = z.object({
   id: z.string(),
-  category: z.enum(FAQ_CATEGORIES),
   question: z.string(),
-  /** 공지와 같은 이유로 plain text 문단 배열. */
-  answer: z.array(z.string()),
+  /** 글자만 있는 답변. 검색에 쓰고, 트리가 없으면 화면에도 쓴다. */
+  answer: z.string(),
+  /** 표·목록·링크가 있는 답변(공지 `bodyNodes`와 같은 모양). */
+  answerNodes: richTextSchema.optional().catch(undefined),
 })
 export type FaqItem = z.infer<typeof faqItemSchema>
 
 const faqListSchema = z.object({ items: z.array(faqItemSchema) })
-export type FaqList = z.infer<typeof faqListSchema>
 
-/**
- * FAQ는 수십 건이라 한 번에 받고 분류·검색은 화면에서 거른다.
- * 서버: `apiJson('/api/faqs', faqListSchema, { signal })`
- */
-export function fetchFaqs(signal?: AbortSignal): Promise<FaqList> {
-  return dummyResponse(faqListSchema, buildFaqList, { signal })
+/** 수십 건이라 한 번에 받고 검색은 화면에서 거른다. 분류는 서버 자료에 이름표가 없어 두지 않는다. */
+export function fetchFaqs(signal?: AbortSignal): Promise<z.infer<typeof faqListSchema>> {
+  return apiJson('/api/faqs', faqListSchema, { signal })
 }

@@ -1,75 +1,48 @@
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
 
-import { FAQ_CATEGORIES, useFaqsData, type FaqCategory, type FaqItem } from '@/entities/support'
-import { useT, type MessageKey } from '@/shared/i18n'
+import { useFaqsData, type FaqItem } from '@/entities/support'
+import { useT } from '@/shared/i18n'
 import { cn } from '@/shared/lib/utils'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/shared/ui/accordion'
 import { Card } from '@/shared/ui/card'
-import { ChipGroup } from '@/shared/ui/chip-group'
 import { magnifyingGlassIcon } from '@/shared/ui/color-icons'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { RefreshStatus } from '@/shared/ui/refresh-status'
 import { ListSkeleton } from '@/shared/ui/skeleton'
+import { RichText } from '@/shared/ui/rich-text'
 import { SearchField } from '@/shared/ui/search-field'
 import { ValueUnavailableRows } from '@/shared/ui/value-unavailable'
 
 import { CustomerCenterSection } from '../ui/customer-center'
 
-type CategoryFilter = 'all' | FaqCategory
-
-const CATEGORY_LABEL: Record<CategoryFilter, MessageKey> = {
-  all: 'faq.category.all',
-  payment: 'faq.category.payment',
-  settlement: 'faq.category.settlement',
-  cashReceipt: 'faq.category.cashReceipt',
-  account: 'faq.category.account',
-  app: 'faq.category.app',
-}
-
-const isCategory = (value: string | null): value is FaqCategory => FAQ_CATEGORIES.some((category) => category === value)
-
 /** 검색은 띄어쓰기·대소문자를 무시하고 질문과 답변에서 찾는다. */
 const normalize = (text: string) => text.replace(/\s+/g, '').toLowerCase()
 
 /**
- * `/menu/faq`: 검색(클라이언트 필터) + 분류 칩 + 아코디언 + 맨 아래 고객센터 안내.
- * 검색어·분류는 URL(`?q=`, `?category=`)에 둬서 뒤로 돌아와도 유지된다.
+ * `/menu/faq`: 검색(클라이언트 필터) + 아코디언 + 맨 아래 고객센터 안내.
+ * 검색어는 URL(`?q=`)에 둬서 뒤로 돌아와도 유지된다.
  */
 export function FaqPage() {
   const t = useT()
   const query = useFaqsData()
   const [searchParams, setSearchParams] = useSearchParams()
-  const rawCategory = searchParams.get('category')
-  const category: CategoryFilter = isCategory(rawCategory) ? rawCategory : 'all'
   const keyword = searchParams.get('q') ?? ''
 
-  const updateParam = (key: 'q' | 'category', value: string) => {
-    setSearchParams(
-      (previous) => {
-        const next = new URLSearchParams(previous)
-        if (value === '' || (key === 'category' && value === 'all')) next.delete(key)
-        else next.set(key, value)
-        return next
-      },
-      // 글자마다 히스토리가 쌓이면 뒤로가기가 검색어를 한 글자씩 지운다.
-      { replace: true },
-    )
+  const setKeyword = (value: string) => {
+    // 글자마다 히스토리가 쌓이면 뒤로가기가 검색어를 한 글자씩 지운다.
+    setSearchParams(value === '' ? {} : { q: value }, { replace: true })
   }
 
   const items = query.data?.items
   const filtered = useMemo(() => {
     if (!items) return []
     const needle = normalize(keyword)
-    return items.filter(
-      (item) =>
-        (category === 'all' || item.category === category) &&
-        (needle === '' || normalize(`${item.question}${item.answer.join('')}`).includes(needle)),
-    )
-  }, [items, category, keyword])
+    return items.filter((item) => normalize(`${item.question}${item.answer}`).includes(needle))
+  }, [items, keyword])
 
-  // 펼친 질문. 검색·분류로 목록에서 빠진 질문은 닫는다(다시 보여도 닫힌 채로: 질문마다 상태를 들던 때와 같다).
+  // 펼친 질문. 검색으로 목록에서 빠진 질문은 닫는다(다시 보여도 닫힌 채로: 질문마다 상태를 들던 때와 같다).
   const [openIds, setOpenIds] = useState<string[]>([])
   const visibleOpenIds = openIds.filter((id) => filtered.some((item) => item.id === id))
   if (visibleOpenIds.length !== openIds.length) setOpenIds(visibleOpenIds)
@@ -78,20 +51,14 @@ export function FaqPage() {
     <Page>
       <PageHeader title={t('menu.faq')} backTo="/menu" />
       <PageContent>
-        <div role="search" className="flex flex-col gap-4">
+        <div role="search">
           {/* 전체메뉴 탭 검색과 같은 칸(흰 알약 + 돋보기 + 지우기). */}
           <SearchField
             label={t('faq.searchLabel')}
             placeholder={t('faq.searchPlaceholder')}
             clearLabel={t('menuSearch.clear')}
             value={keyword}
-            onValueChange={(value) => updateParam('q', value)}
-          />
-          <ChipGroup
-            label={t('faq.categoryLabel')}
-            options={(['all', ...FAQ_CATEGORIES] as const).map((value) => ({ value, label: t(CATEGORY_LABEL[value]) }))}
-            value={category}
-            onValueChange={(value) => updateParam('category', value)}
+            onValueChange={setKeyword}
           />
         </div>
 
@@ -171,10 +138,7 @@ function FaqAccordionItem({ item }: { item: FaqItem }) {
           </span>
         </AccordionTrigger>
         <AccordionContent className="flex h-auto flex-col gap-2 px-6 pt-0 pb-5 text-sm leading-relaxed break-words whitespace-pre-line text-muted-foreground [&_p:not(:last-child)]:mb-0">
-          {item.answer.map((paragraph, index) => (
-            // 문단은 순서만 있고 id가 없다. 목록이 바뀌지 않으므로 인덱스 키로 충분하다.
-            <p key={index}>{paragraph}</p>
-          ))}
+          {item.answerNodes?.length ? <RichText nodes={item.answerNodes} /> : <p>{item.answer}</p>}
         </AccordionContent>
       </li>
     </AccordionItem>

@@ -16,7 +16,6 @@ export {
 } from './api/settlement-api'
 export {
   PREPAYMENT_STATUSES,
-  type PrepaymentDetail,
   type PrepaymentFilters,
   type PrepaymentItem,
   type PrepaymentStatus,
@@ -39,5 +38,5 @@ export {
   useSettlementsData,
   useVatReportData,
 } from './queries/use-settlement-data'
-export { usePrepaymentDetailData, usePrepaymentsData } from './queries/use-prepayment-data'
+export { usePrepaymentsData, usePrepaymentSummaryData } from './queries/use-prepayment-data'
 export { useSettlementHoldsData, useSettlementHoldSummaryData } from './queries/use-settlement-hold-data'

@@ -1,14 +1,11 @@
 import { keepPreviousData, skipToken, useInfiniteQuery, useQuery } from '@tanstack/react-query'
 
-import type { ListTotal } from '@/shared/api'
-
 import {
   fetchSettlementCalendar,
   fetchSettlementDetail,
   fetchSettlementSummary,
   fetchSettlements,
   fetchVatReport,
-  type CountAmount,
   type SettlementCalendarParams,
   type SettlementFilters,
   type VatReportParams,
@@ -34,15 +31,12 @@ export function useSettlementsData(filters: SettlementFilters) {
   })
 }
 
-const toListTotal = (summary: CountAmount): ListTotal => ({ ...summary, canceledCount: 0 })
-
 /** 목록과 같은 조건의 건수·입금액 합(합계 카드). 정렬은 합계와 무관해 키에서 뺀다. */
 export function useSettlementSummaryData(filters: SettlementFilters) {
   const summaryFilters: SettlementFilters = { ...filters, sort: undefined }
   return useQuery({
     queryKey: [...SETTLEMENT_QUERY_KEYS.list, 'summary', summaryFilters],
     queryFn: ({ signal }) => fetchSettlementSummary(summaryFilters, signal),
-    select: toListTotal,
     placeholderData: keepPreviousData,
     staleTime: STALE_TIME_MS,
   })

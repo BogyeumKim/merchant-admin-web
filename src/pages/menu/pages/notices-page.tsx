@@ -3,11 +3,10 @@ import { useT } from '@/shared/i18n'
 import { formatDateLabel } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Card } from '@/shared/ui/card'
-import { creditCardIcon, megaphoneLoudIcon } from '@/shared/ui/color-icons'
+import { megaphoneLoudIcon } from '@/shared/ui/color-icons'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { ListRow, RowList } from '@/shared/ui/list-row'
 import { LoadMoreFooter } from '@/shared/ui/load-more-footer'
-import { MetaLine } from '@/shared/ui/meta-line'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { RefreshStatus } from '@/shared/ui/refresh-status'
 import { ListSkeleton } from '@/shared/ui/skeleton'
@@ -68,26 +67,14 @@ export function NoticesPage() {
 }
 
 function NoticeRow({ notice }: { notice: NoticeSummary }) {
-  const t = useT()
   const locale = useLocale()
   return (
     <ListRow
-      // 무이자 할부 안내는 카드, 그 밖은 확성기(뜻은 날짜 앞 분류 글자가 전한다).
-      icon={notice.category === 'installment' ? creditCardIcon : megaphoneLoudIcon}
+      icon={megaphoneLoudIcon}
       to={`/menu/notices/${encodeURIComponent(notice.id)}`}
       // 제목은 자르지 않는다: 제목 끝("…변경 안내 (2차)")이 공지를 가르는 경우가 많고, 큰 글씨에서 두 줄 자르기는 뜻을 가린다.
       title={notice.title}
-      description={
-        // 분류는 일반이 아닐 때만 날짜 앞 회색 글자로(토스 공지처럼 필터 없이). 범주색·배지는 쓰지 않는다.
-        <MetaLine
-          items={[
-            notice.category === 'installment' && t('notice.category.installment'),
-            <span key="date" className="tabular-nums">
-              {formatDateLabel(notice.date, locale)}
-            </span>,
-          ]}
-        />
-      }
+      description={<span className="tabular-nums">{formatDateLabel(notice.date, locale)}</span>}
     />
   )
 }

@@ -1,9 +1,17 @@
 import { z } from 'zod'
 
-import type { ScopeFilter } from '@/entities/merchant'
-import { apiJson, cursorPageSchema, toQueryString, type CursorPage, type CursorPageParams } from '@/shared/api'
+import { scopeParams, type ScopeFilter } from '@/entities/merchant'
+import {
+  apiJson,
+  countAmountSchema,
+  cursorPageSchema,
+  toQueryString,
+  type CursorPage,
+  type CursorPageParams,
+  type ListTotal,
+} from '@/shared/api'
 
-import { countAmountSchema, dateKeySchema, scopeParams, won, type CountAmount } from './settlement-api'
+import { dateKeySchema, won } from './settlement-api'
 
 /** 지급보류 API(서버 `/api/settlements/holds`). 보류는 정산 한 건의 상태가 아니라 가맹점에 따로 걸리는 기록이다. */
 
@@ -47,6 +55,6 @@ export function fetchSettlementHolds(
   })
 }
 
-export function fetchSettlementHoldSummary(filters: HoldFilters, signal?: AbortSignal): Promise<CountAmount> {
+export function fetchSettlementHoldSummary(filters: HoldFilters, signal?: AbortSignal): Promise<ListTotal> {
   return apiJson(`/api/settlements/holds/summary${toQueryString(holdParams(filters))}`, countAmountSchema, { signal })
 }

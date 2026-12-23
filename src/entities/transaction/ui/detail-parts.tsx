@@ -179,8 +179,8 @@ type DetailErrorProps = {
   notFound?: { title: string; description?: string }
 }
 
-/** 다시 불러와도 같은 "없음" 응답: 404, 서버 거래 상세의 400 `TRANSACTION_NOT_FOUND`. */
-const isNotFound = (error: ApiError) => error.status === 404 || error.code === 'TRANSACTION_NOT_FOUND'
+/** 다시 불러와도 같은 "없음" 응답: 404, 서버 상세 API의 400 `*_NOT_FOUND`(거래·실패 결제·결제 요청). */
+const isNotFound = (error: ApiError) => error.status === 404 || error.code.endsWith('_NOT_FOUND')
 
 /**
  * 상세 조회 실패. 없는 건(기간이 지났거나 없는 id, 볼 수 없는 거래)은 다시 불러와도 같아서 빈 상태 안내만 한다.

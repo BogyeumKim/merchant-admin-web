@@ -18,6 +18,7 @@ export {
   SCOPE_LEVELS,
   type AccountPermission,
   type AccountScope,
+  scopeParams,
   toScopeFilter,
   type MerchantScope,
   type ScopeFilter,
