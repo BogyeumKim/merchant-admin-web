@@ -117,7 +117,7 @@
 
 - **결정할 내용**: 공지(와 FAQ 답변·약관) 본문을 서버가 어떤 형식으로 줄지, 이미지·첨부·링크를 넣을지.
 - **선택지**: A. plain text 문단 배열 / B. Markdown(웹이 허용 목록 렌더러로 그림) / C. HTML(서버 정제 + 웹에서 다시 정제 필요, CSP `img-src` 확장 필요).
-- **공지 결정(서버 main 7888f41)**: 공지 상세는 `body` plain text(빈 줄 = 문단) + 선택 `image{url,width,height,alt?}`. 웹은 `<p>`로만 그리고 HTML은 해석하지 않는다(`dangerouslySetInnerHTML` 금지). `image`는 CSP `img-src`(서버 이미지 출처)를 정하는 실제 연결 때 그린다(보안 검토 필요). 이전/다음 글·첨부는 계약에 없다. FAQ 답변·약관 본문 형식은 아직 미정.
+- **공지 결정(서버 main 7888f41)**: 공지 상세는 `body` plain text(빈 줄 = 문단) + 선택 `image{url,width,height,alt?}`. 웹은 `<p>`로만 그리고 HTML은 해석하지 않는다(`dangerouslySetInnerHTML` 금지). `image`는 CSP `img-src`(서버 이미지 출처)를 정한 뒤 그린다(보안 검토 필요). 목록·상세는 2026-12-23 실제 API에 연결했고(사용자 결정, 알림은 계속 더미), 그때까지 사진은 글로만 알린다. 이전/다음 글·첨부는 계약에 없다. FAQ 답변·약관 본문 형식은 아직 미정.
 - **영향 범위**: `entities/support/api/*-api.ts` 스키마, `pages/menu/pages/notice-detail-page.tsx`·`terms-detail-page.tsx`·`faq-page.tsx`, CSP(외부 이미지).
 
 ### 19. 공지 읽음 상태
