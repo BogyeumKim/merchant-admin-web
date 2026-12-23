@@ -20,7 +20,7 @@ import {
 /**
  * 화면 확인용 가짜 알림(서버 계약 모양 그대로). 상호·금액은 누가 봐도 가짜, 실명·전화번호·카드번호는 넣지 않는다.
  * 읽음 상태는 메모리(`readIds`)에만 바꾼다: 새로고침하면 처음 값으로 돌아간다.
- * 결제·정산 알림은 거래·정산 더미의 실제 행에서 만든다(대상 id·상호·금액이 상세와 같아야 눌렀을 때 그 상세가 열린다).
+ * 결제·정산 알림은 거래·정산 더미의 행에서 만든다. 이동하는 것은 상세도 더미인 정산뿐이다(id·상호·금액이 그 상세와 같다).
  * 알림 시각보다 이르거나 같은 가장 최근 행을 한 번씩만 쓴다. 서버가 생기면 이 파일과 함께 두 더미 참조도 사라진다.
  */
 
@@ -60,15 +60,14 @@ type Sources = {
   settlementAt: (atMs: number) => SettlementDetail | null
 }
 
-function paymentContent(tx: DummyTransaction): Pick<DummyNotification, 'title' | 'body' | 'target'> {
-  const target = { type: 'payment', id: tx.id }
+/** 거래 상세는 실제 서버 값이라 가짜 거래 id로는 열리지 않는다. 이동할 곳을 두지 않는다. */
+function paymentContent(tx: DummyTransaction): Pick<DummyNotification, 'title' | 'body'> {
   return tx.canceledAt !== null
     ? {
         title: '결제가 취소됐어요',
         body: `${tx.merchantName} 결제 ${won(tx.canceledAmount)}이 취소됐어요.`,
-        target,
       }
-    : { title: '결제가 승인됐어요', body: `${tx.merchantName} 결제 ${won(tx.amount)}이 승인됐어요.`, target }
+    : { title: '결제가 승인됐어요', body: `${tx.merchantName} 결제 ${won(tx.amount)}이 승인됐어요.` }
 }
 
 function settlementContent(row: SettlementDetail): Pick<DummyNotification, 'title' | 'body' | 'target'> {
