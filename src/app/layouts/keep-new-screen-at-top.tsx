@@ -1,8 +1,8 @@
-import { Component } from 'react'
+import { Component, type Key } from 'react'
 
 import { keepAtTop } from './keep-at-top'
 
-type Props = { screenKey: string; locationKey: string }
+type Props = { screenKey: Key; locationKey: string }
 
 /**
  * 이동해서 새 화면이 되면 `keepAtTop`을 건다. `ScrollRestoration` 뒤에 둔다(라우터가 위치를 정한 다음에 본다).

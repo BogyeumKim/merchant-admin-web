@@ -1,7 +1,7 @@
 import { useEffect, useRef, type RefObject } from 'react'
 import { NavigationType, useLocation, useNavigationType } from 'react-router'
 
-type Shown = { key: string; pathname: string; screenKey: string }
+type Shown = { key: string; pathname: string; screenKey: number }
 
 /**
  * 화면을 옮긴 뒤 포커스를 새 화면으로 옮긴다(스크린리더·키보드 사용자가 이전 화면에 남은 포커스나 문서 맨 앞에서 헤매지 않게).
@@ -13,7 +13,7 @@ type Shown = { key: string; pathname: string; screenKey: string }
  *   사용자가 조작하던 칩·시트 단추에서 포커스를 빼앗지 않는다.
  * 스크롤은 `ScrollRestoration`이 맡으므로 포커스는 스크롤을 움직이지 않는다(`preventScroll`).
  */
-export function useScreenFocus(container: RefObject<HTMLElement | null>, screenKey: string) {
+export function useScreenFocus(container: RefObject<HTMLElement | null>, screenKey: number) {
   const location = useLocation()
   const navigationType = useNavigationType()
   const previous = useRef<Shown | null>(null)
