@@ -101,34 +101,31 @@ export function PeriodStep({ initial, titleRef, onBack, onDone }: PeriodStepProp
       </SheetHeader>
 
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4 pt-1 pb-6">
-        {/* 날짜 칸은 숫자라 줄바꿈되지 않는다. 줄 폭이 17rem보다 좁으면(좁은 화면·큰 글씨) 위아래로 쌓는다. */}
-        <div className="@container">
-          <div className="grid grid-cols-1 gap-2 @min-[17rem]:grid-cols-2" aria-live="polite">
-            {(['from', 'to'] as const).map((end) => {
-              const value = end === 'from' ? from : to
-              return (
-                <button
-                  key={end}
-                  type="button"
-                  aria-pressed={active === end}
-                  onClick={() => setActive(end)}
-                  className={cn(
-                    'flex min-h-14 min-w-0 flex-col items-start justify-center gap-0.5 rounded-2xl border-2 px-4 py-2 text-left transition-colors outline-none',
-                    active === end ? 'border-ink bg-card' : 'border-transparent bg-secondary',
-                  )}
+        <div className="flex flex-wrap gap-2 *:flex-1 *:basis-[8rem]" aria-live="polite">
+          {(['from', 'to'] as const).map((end) => {
+            const value = end === 'from' ? from : to
+            return (
+              <button
+                key={end}
+                type="button"
+                aria-pressed={active === end}
+                onClick={() => setActive(end)}
+                className={cn(
+                  'flex min-h-14 min-w-0 flex-col items-start justify-center gap-0.5 rounded-2xl border-2 px-4 py-2 text-left transition-colors outline-none',
+                  active === end ? 'border-ink bg-card' : 'border-transparent bg-secondary',
+                )}
+              >
+                <span className="text-xs text-muted-foreground">
+                  {t(end === 'from' ? 'txList.period.from' : 'txList.period.to')}
+                </span>
+                <span
+                  className={cn('text-base tabular-nums', value === null ? 'text-muted-foreground' : 'font-semibold')}
                 >
-                  <span className="text-xs text-muted-foreground">
-                    {t(end === 'from' ? 'txList.period.from' : 'txList.period.to')}
-                  </span>
-                  <span
-                    className={cn('text-base tabular-nums', value === null ? 'text-muted-foreground' : 'font-semibold')}
-                  >
-                    {value === null ? t('txList.period.notPicked') : formatDate(value, locale)}
-                  </span>
-                </button>
-              )
-            })}
-          </div>
+                  {value === null ? t('txList.period.notPicked') : formatDate(value, locale)}
+                </span>
+              </button>
+            )
+          })}
         </div>
 
         {/* 날짜 칸 = 칸 폭의 1/7(최대 44): 창 폭(100vw)에서 시트 여백을 빼는 셈은 시트 폭·여백이 바뀌면 어긋나 칸 자기 폭(`cqi`)으로 잰다. */}

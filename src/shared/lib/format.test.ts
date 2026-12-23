@@ -6,6 +6,7 @@ import {
   formatDateTimeLabel,
   formatDayHeading,
   formatMonthDay,
+  formatMonthDayRange,
   formatMonthLabel,
   formatMonthName,
   formatWeekday,
@@ -95,4 +96,10 @@ describe('화면 날짜 표기: 한국 자정 근처', () => {
     expect(formatDateTimeLabel('2025-12-31T14:59:00Z', 'ko', now)).toBe('2025년 12월 31일 23:59')
     expect(formatDateTimeLabel('2025-12-31T15:00:00Z', 'ko', now)).toBe('1월 1일 00:00')
   })
+})
+
+it('날짜 기간은 같은 달이면 달을 한 번만, 해를 넘으면 연도까지 쓴다', () => {
+  expect(formatMonthDayRange('2026-12-04', '2026-12-06', 'ko')).toBe('12월 4일~6일')
+  expect(formatMonthDayRange('2026-12-04', '2026-12-04', 'ko')).toBe('12월 4일')
+  expect(formatMonthDayRange('2026-12-31', '2027-01-01', 'ko')).toBe('2026년 12월 31일~2027년 1월 1일')
 })

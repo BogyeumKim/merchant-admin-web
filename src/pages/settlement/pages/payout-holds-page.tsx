@@ -12,6 +12,7 @@ import {
 } from '@/entities/settlement'
 import { env } from '@/shared/config/env'
 import { useT } from '@/shared/i18n'
+import { formatMonthDay } from '@/shared/lib/format'
 import { tryAcquireNavigation } from '@/shared/lib/navigation-lock'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
@@ -31,7 +32,6 @@ import { Sheet, SheetDescription } from '@/shared/ui/sheet'
 import { ListSkeleton, SkeletonText } from '@/shared/ui/skeleton'
 import { ValueUnavailable, ValueUnavailableRows } from '@/shared/ui/value-unavailable'
 
-import { formatMonthDayUnbroken } from '../lib/settlement-format'
 import { HOLD_ICON } from '../lib/status-icon'
 import { HoldStatusBadge } from '../ui/status-badges'
 
@@ -142,7 +142,7 @@ function HoldRow({ item, showMerchant }: { item: SettlementHold; showMerchant: b
       title={t(`settle.hold.${item.reason}`)}
       description={
         item.releaseDate
-          ? t('settle.payoutHold.releasedOn', { date: formatMonthDayUnbroken(item.releaseDate, locale) })
+          ? t('settle.payoutHold.releasedOn', { date: formatMonthDay(item.releaseDate, locale) })
           : (item.amount ?? 0) < 0
             ? t('settle.payoutHold.deduct')
             : undefined

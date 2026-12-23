@@ -52,15 +52,12 @@ export function PeriodStepper({
   const showNote = !canNext && nextBlockedNote !== undefined
 
   return (
-    // 칸 폭으로 배치를 고른다(`@container`): 넓으면 [<] 기간 [>] 한 줄, 좁으면(큰 글씨 폰) 화살표 줄 아래에
-    // 기간 글자를 전체 폭으로 내린다. "11월 30일 ~ 12월 6일"이 화살표 사이 좁은 칸에서 한 낱말씩 다섯 줄로 꺾이지 않게.
-    // 기준: 화살표 두 개와 간격(px 104)을 빼고 기간 글자 칸이 11rem 미만이면. 328px 칸이면 100%는 한 줄, 글자 130% 이상은 두 줄.
-    <div className="@container">
-      <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 [grid-template-areas:'prev_label_next'] @max-[calc(11rem+104px)]:[grid-template-areas:'prev_._next'_'label_label_label']">
-        <StepButton label={prevLabel} enabled={canPrev} onClick={onPrev} className="[grid-area:prev]">
+    <div>
+      <div className="flex items-center gap-2">
+        <StepButton label={prevLabel} enabled={canPrev} onClick={onPrev}>
           <ToolIcon icon={ChevronLeft24Regular} />
         </StepButton>
-        <div className="flex min-w-0 justify-center text-center [grid-area:label]">
+        <div className="flex min-w-0 flex-1 justify-center text-center">
           {onPick ? (
             <button
               type="button"
@@ -76,13 +73,7 @@ export function PeriodStepper({
             <h2 className="text-lg font-semibold tabular-nums">{label}</h2>
           )}
         </div>
-        <StepButton
-          label={nextLabel}
-          enabled={canNext}
-          onClick={onNext}
-          describedBy={showNote ? noteId : undefined}
-          className="[grid-area:next]"
-        >
+        <StepButton label={nextLabel} enabled={canNext} onClick={onNext} describedBy={showNote ? noteId : undefined}>
           <ToolIcon icon={ChevronRight24Regular} />
         </StepButton>
       </div>

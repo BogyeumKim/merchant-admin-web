@@ -4,7 +4,7 @@ import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
 import { ListRow } from '@/shared/ui/list-row'
 
-import { formatDateRange } from '../lib/settlement-format'
+import { formatMonthDayRange } from '@/shared/lib/format'
 import { SETTLEMENT_ICON } from '../lib/status-icon'
 import { SettlementStatusBadge } from './status-badges'
 
@@ -17,7 +17,7 @@ import { SettlementStatusBadge } from './status-badges'
 export function SettlementRow({ item, showMerchant }: { item: SettlementItem; showMerchant: boolean }) {
   const t = useT()
   const locale = useLocale()
-  const sales = t('settle.history.sales', { range: formatDateRange(item.salesFrom, item.salesTo, locale) })
+  const sales = t('settle.history.sales', { range: formatMonthDayRange(item.salesFrom, item.salesTo, locale) })
   return (
     <ListRow
       to={`/settlement/history/${item.id}`}

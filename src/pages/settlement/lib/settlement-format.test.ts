@@ -1,30 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { addMonthKey, formatDateRange, latestOpenMonth } from './settlement-format'
-
-// 날짜 안은 줄바꿈 없는 빈칸, 영어 "–" 앞뒤는 얇은 빈칸이다. 읽기 쉽게 일반 빈칸으로 바꿔 비교한다.
-const plain = (text: string) => text.replaceAll(/\s/g, ' ')
-
-describe('formatDateRange', () => {
-  it('날짜 안에서는 줄이 꺾이지 않는다', () => {
-    expect(formatDateRange('2026-11-26', '2026-11-26', 'en')).toBe('Nov\u00a026')
-  })
-
-  it('하루면 날짜 하나', () => {
-    expect(plain(formatDateRange('2026-11-30', '2026-11-30', 'ko'))).toBe('11월 30일')
-    expect(plain(formatDateRange('2026-11-30', '2026-11-30', 'en'))).toBe('Nov 30')
-  })
-
-  it('기간', () => {
-    expect(plain(formatDateRange('2026-11-26', '2026-11-27', 'ko'))).toBe('11월 26일~27일')
-    expect(plain(formatDateRange('2026-11-26', '2026-11-27', 'en'))).toBe('Nov 26 – 27')
-  })
-
-  it('해를 넘는 기간·윤일', () => {
-    expect(plain(formatDateRange('2026-12-31', '2027-01-01', 'ko'))).toBe('2026년 12월 31일~2027년 1월 1일')
-    expect(plain(formatDateRange('2028-02-28', '2028-02-29', 'en'))).toBe('Feb 28 – 29')
-  })
-})
+import { addMonthKey, latestOpenMonth } from './settlement-format'
 
 describe('addMonthKey', () => {
   it('연을 넘는다', () => {

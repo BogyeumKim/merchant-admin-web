@@ -114,8 +114,7 @@ export function FaqPage() {
 /**
  * 질문 한 줄(shadcn Accordion, Radix: 제목 h3 안 버튼의 `aria-expanded`·`aria-controls`, 답변 `role="region"`, 위아래 화살표·Home·End로
  * 질문 사이 이동). 닫힌 답변은 그리지 않아 스크린리더·Tab 순서에서 빠진다. 받은 원본(accordion.tsx)은 고치지 않고 여기 className으로 덮는다.
- * 배치는 [Q] 질문 [∨] 한 줄이다. 줄이 좁아지면(큰 글씨: 줄 폭에서 여백·간격·∨ 자리 96px을 빼고 Q와 질문 칸이 10rem 미만, `row-narrow`와 같은 셈) Q와 ∨를 위 줄 양 끝으로 올리고 질문은 아래 줄
- * 전체 폭을 쓴다(그대로 두면 질문이 한 글자씩 꺾이고 "?"만 혼자 남는다). Q는 무채색 굵은 글자(빨강은 주 버튼·링크 전용).
+ * 배치는 [Q] 질문 [∨] 한 줄이다. Q는 무채색 굵은 글자(빨강은 주 버튼·링크 전용).
  * ∨는 원본 아이콘을 도구 아이콘 규격(24, 무채색)으로 키운다. 답변 높이는 원본이 연 순간 잰 값으로 고정하므로 `h-auto`로 풀어
  * 연 채로 글씨·창 폭이 바뀌어도 잘리지 않게 한다. 움직임 줄이기에서는 여닫힘 애니메이션을 끈다(`index.css`).
  */
@@ -126,16 +125,14 @@ const TRIGGER_CLASS = cn(
 
 function FaqAccordionItem({ item }: { item: FaqItem }) {
   return (
-    <AccordionItem value={item.id} asChild className="@container not-last:border-b-0">
+    <AccordionItem value={item.id} asChild className="not-last:border-b-0">
       <li>
         <AccordionTrigger className={TRIGGER_CLASS}>
           {/* 질문이 두 줄이면 Q는 첫 줄에 맞춘다(가운데 두면 두 줄 사이에 떠 질문 머리와 어긋난다). ∨는 줄 가운데 그대로. */}
           <span aria-hidden className="self-start font-bold text-foreground">
             Q
           </span>
-          <span className="@max-[calc(10rem+96px)]:col-span-full @max-[calc(10rem+96px)]:row-start-2">
-            {item.question}
-          </span>
+          <span>{item.question}</span>
         </AccordionTrigger>
         <AccordionContent className="flex h-auto flex-col gap-2 px-6 pt-0 pb-5 text-sm leading-relaxed break-words whitespace-pre-line text-muted-foreground [&_p:not(:last-child)]:mb-0">
           {item.answerNodes?.length ? <RichText nodes={item.answerNodes} /> : <p>{item.answer}</p>}

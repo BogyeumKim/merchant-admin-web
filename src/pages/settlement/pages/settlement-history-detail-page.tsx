@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 
 import { useSettlementDetailData, useSettlementTransactionsData, type SettlementDetail } from '@/entities/settlement'
 import { Message, useT } from '@/shared/i18n'
-import { formatDateTimeLabel, formatDayHeading } from '@/shared/lib/format'
+import { formatDateTimeLabel, formatDayHeading, formatMonthDayRange } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
 import { Card, CardTitle, Section } from '@/shared/ui/card'
@@ -16,7 +16,7 @@ import { SkeletonText } from '@/shared/ui/skeleton'
 import { LoadFailedRetry } from '@/shared/ui/load-failed-retry'
 import { Timeline } from '@/shared/ui/timeline'
 
-import { accountText, formatDateRange } from '../lib/settlement-format'
+import { accountText } from '../lib/settlement-format'
 import {
   DetailDivider,
   DetailHero,
@@ -103,7 +103,7 @@ function DetailBody({ detail, retry }: { detail: SettlementDetail; retry: ReactN
             {
               key: 'sales',
               title: t('settle.detail.salesDone'),
-              description: formatDateRange(detail.salesFrom, detail.salesTo, locale),
+              description: formatMonthDayRange(detail.salesFrom, detail.salesTo, locale),
               state: 'done',
             },
             {

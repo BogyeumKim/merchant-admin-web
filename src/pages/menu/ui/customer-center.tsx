@@ -23,17 +23,13 @@ const guard = (event: MouseEvent) => {
 
 /**
  * 고객센터 묶음(FAQ 맨 아래): 아이콘 + 이름·운영 시간 → [전화 걸기 1588-0000]. 토스·당근 고객센터처럼 전화는 버튼 하나로 둔다.
- * 번호는 끊기지 않는 한 덩이(nowrap)라 큰 글씨에서는 버튼 안 줄 단위로 내려간다(가로로 넘치지 않게 버튼은 줄바꿈 허용).
  */
 export function CustomerCenterSection() {
   const t = useT()
   return (
     <Section title={t('support.center.question')}>
-      {/* 좁으면(큰 글씨) 아이콘을 숨겨 글자가 줄 전체 폭을 쓴다(`ListRow`와 같은 `row-narrow` 기준). */}
-      <div className="@container flex items-center gap-4">
-        <span className="shrink-0 row-narrow:hidden">
-          <IconBadge icon={headsetIcon} />
-        </span>
+      <div className="flex items-center gap-4">
+        <IconBadge icon={headsetIcon} />
         <div className="flex min-w-0 flex-col gap-0.5">
           <p className="text-base font-medium">{t('support.center.title')}</p>
           {import.meta.env.PROD ? (
@@ -57,8 +53,7 @@ export function CustomerCenterSection() {
           <a href={TEL_HREF} onClick={guard}>
             <img src={callIcon} alt="" className="size-6 shrink-0" />
             <span>{t('support.center.call')}</span>
-            {/* 전화번호 한 덩이는 가운데서 꺾지 않는다. */}
-            <span className="whitespace-nowrap tabular-nums">{CUSTOMER_CENTER_PHONE}</span>
+            <span className="tabular-nums">{CUSTOMER_CENTER_PHONE}</span>
           </a>
         </Button>
       )}
@@ -80,7 +75,7 @@ export function TextWithPhoneLink({ text }: { text: string }) {
         <a
           href={TEL_HREF}
           onClick={guard}
-          className="font-medium whitespace-nowrap text-action-text tabular-nums underline underline-offset-4"
+          className="font-medium text-action-text tabular-nums underline underline-offset-4"
         >
           {CUSTOMER_CENTER_PHONE}
         </a>

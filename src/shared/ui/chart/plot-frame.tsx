@@ -194,10 +194,9 @@ export function PlotFrame({
 /** 읽기 줄 한 계열: 짧은 표식 + 굵은 값 + 이름. */
 export function ReadoutValue({ marker, value, label }: { marker?: ReactNode; value: string; label: string }) {
   return (
-    // 표식·값은 붙여 두고(nowrap), 이름은 넘치면 다음 줄로(큰 글씨 영어에서 카드 밖으로 나가지 않게).
     <span className="inline-flex flex-wrap items-center gap-x-1.5">
       {marker}
-      <span className="font-semibold whitespace-nowrap text-foreground">{value}</span>
+      <span className="font-semibold text-foreground">{value}</span>
       <span className="text-muted-foreground">{label}</span>
     </span>
   )

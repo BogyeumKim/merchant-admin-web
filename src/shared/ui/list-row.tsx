@@ -56,19 +56,15 @@ type ListRowProps = {
 }
 
 /**
- * 행은 컨테이너 쿼리 기준(`@container`)이다. 글자 칸 폭을 rem으로 재므로 글자가 커질수록 같은 화면에서도 "좁은 행"이 된다.
- * 기준은 `row-narrow` variant 하나(index.css): 행 안쪽 폭에서 아이콘·화살표 자리(px)를 빼고 글자 칸이 9rem보다 좁으면.
- * 아이콘·여백은 px라 큰 글씨에서도 그대로이고, 글자 칸만 rem으로 잰다. 좁은 행에서는
- * - 왼쪽 아이콘 배지를 숨긴다(아이콘 40 + 간격이 글자 칸을 반 가까이 먹어 제목이 한 단어씩 꺾인다).
- * - 오른쪽 값(금액·배지)을 제목 아래 왼쪽 정렬로 내린다.
+ * 오른쪽 값(금액·배지)은 제목 옆에 두고, 글자 칸이 6rem보다 좁아지면 다음 줄로 내려간다(`flex-wrap`).
  * 화살표는 늘 행 오른쪽 끝 세로 가운데에 있다(글자 흐름 밖의 형제 요소).
  *
  * 안쪽은 shadcn `Item`이다(`Item asChild`로 링크·버튼에 입힌다). 원본 기본값 중 우리 행과 다른 것만 덮는다:
- * 줄바꿈 없는 한 줄 배치(`flex-nowrap`, 좁은 행 배치는 위 컨테이너 쿼리가 맡는다), 테두리·모서리 없음(카드가 모서리를 가진다),
+ * 아이콘·글자·화살표는 한 줄(`flex-nowrap`), 테두리·모서리 없음(카드가 모서리를 가진다),
  * 여백 좌우 24·위아래 16, 최소 높이 72, 글자 16. `data-slot`은 `list-row`로 둔다(포커스 링 규칙이 행을 알아본다, index.css).
  */
 const rowClass =
-  '@container min-h-18 min-w-0 flex-nowrap gap-4 rounded-none border-0 px-6 py-4 text-left text-base focus-visible:bg-muted/60'
+  'min-h-18 min-w-0 flex-nowrap gap-4 rounded-none border-0 px-6 py-4 text-left text-base focus-visible:bg-muted/60'
 /** 누르는 행: 원본 링크 hover(`bg-muted`)보다 옅게, 누르는 동안 `bg-muted`. */
 const pressableClass = 'hover:bg-muted/60 active:bg-muted [a]:hover:bg-muted/60'
 /**
@@ -83,7 +79,7 @@ const selectedClass =
 
 /**
  * 목록 한 줄: [아이콘 배지] 제목/부제/캡션 [값] [trailing] [>].
- * 거래형 2단 줄(SOL·토스): 왼쪽 굵은 이름 + 회색 보조 줄, 오른쪽 굵은 금액 + 회색 보조 값. 제목·금액을 말줄임으로 숨기지 않는다(큰 글씨는 값을 아래로 내림). 카드(`Card padding="list"`) 안의 `RowList > li`에 둔다.
+ * 거래형 2단 줄(SOL·토스): 왼쪽 굵은 이름 + 회색 보조 줄, 오른쪽 굵은 금액 + 회색 보조 값. 제목·금액을 말줄임으로 숨기지 않는다. 카드(`Card padding="list"`) 안의 `RowList > li`에 둔다.
  * `to`면 링크, `onClick`이면 버튼, 둘 다 없으면 정적 행. 행 전체가 누르는 영역(최소 72px, 위아래 여백 16),
  * 글자가 커지면 같이 늘어난다.
  * 부제·캡션은 `ItemDescription`을 쓰지 않는다: 원본은 두 줄 말줄임이고, 있으면 아이콘을 위로 붙여(`self-start`) 지금의
@@ -122,9 +118,9 @@ export function ListRow({
 
   const content = (
     <>
-      {lead && <ItemMedia className="row-narrow:hidden">{lead}</ItemMedia>}
-      <div className="flex min-w-0 flex-1 items-center gap-4 row-narrow:flex-col row-narrow:items-start row-narrow:gap-1">
-        <ItemContent className="w-full min-w-0 gap-0.5">
+      {lead && <ItemMedia>{lead}</ItemMedia>}
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1">
+        <ItemContent className="min-w-0 basis-[6rem] gap-0.5">
           {overline && <span className="text-sm text-muted-foreground">{overline}</span>}
           <ItemTitle className="line-clamp-none flex w-auto flex-wrap gap-x-2 gap-y-1 text-base leading-normal font-semibold">
             <span className={cn(muted && 'text-muted-foreground')}>
@@ -137,7 +133,7 @@ export function ListRow({
           {caption && <span className="text-xs wrap-anywhere text-muted-foreground">{caption}</span>}
         </ItemContent>
         {hasValue && (
-          <span className="flex shrink-0 flex-col items-end gap-0.5 text-right row-narrow:flex-row row-narrow:flex-wrap row-narrow:items-center row-narrow:gap-x-2 row-narrow:text-left">
+          <span className="ml-auto flex max-w-full shrink-0 flex-col items-end gap-0.5 text-right wrap-anywhere">
             {value !== undefined && <span className="text-base font-semibold tabular-nums">{value}</span>}
             {valueDescription !== undefined && (
               <span className="text-sm text-muted-foreground">{valueDescription}</span>
@@ -209,13 +205,9 @@ export function RowList({
   return (
     <ul
       className={cn(
-        '@container [&>li]:relative [&>li+li]:before:absolute [&>li+li]:before:top-0 [&>li+li]:before:right-6 [&>li+li]:before:h-px [&>li+li]:before:bg-separator',
+        '[&>li]:relative [&>li+li]:before:absolute [&>li+li]:before:top-0 [&>li+li]:before:right-6 [&>li+li]:before:h-px [&>li+li]:before:bg-separator',
         // 행 좌우 여백(24) + 배지(40) + 간격(16) = 80(모두 px라 큰 글씨에서도 같다).
-        // 좁은 행(큰 글씨)에서는 ListRow가 아이콘을 숨기므로 선을 제목 시작(24)에 맞춘다. 이 목록의 폭은 행 좌우 여백(48)을
-        // 더한 값이라 `row-narrow`(index.css)의 기준에 48px을 더해 같은 지점에서 바꾼다.
-        inset === 'icon'
-          ? '[&>li+li]:before:left-20 @max-[calc(9rem+144px)]:[&>li+li]:before:left-6'
-          : '[&>li+li]:before:left-6',
+        inset === 'icon' ? '[&>li+li]:before:left-20' : '[&>li+li]:before:left-6',
         className,
       )}
     >

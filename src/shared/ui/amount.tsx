@@ -61,7 +61,7 @@ function signOf(value: number, canceled: boolean, signed: boolean): string {
 export function Percent({ value }: { value: number }) {
   const t = useT()
   const locale = useLocale()
-  if (!useHideAmounts()) return <span className="whitespace-nowrap">{formatPercent(value, locale)}</span>
+  if (!useHideAmounts()) return formatPercent(value, locale)
   return (
     <>
       <span aria-hidden>{t('amount.hiddenPercent')}</span>
@@ -101,9 +101,8 @@ export function Amount({
   }
 
   const text = `${signOf(value, canceled, signed)}${formatWon(Math.abs(value), locale)}`
-  // 보통 크기는 nowrap: 목록 값 칸이 좁아져도 "144,900 / 원"으로 끊기지 않게 한다. hero는 넘치면 다음 줄로 넘긴다(위).
   return frame(
-    cn(size === 'hero' ? undefined : 'whitespace-nowrap', 'tabular-nums', canceled && 'text-muted-foreground'),
+    cn('tabular-nums', canceled && 'text-muted-foreground'),
     <>
       {text}
       {canceled && <span className="sr-only">, {t('amount.canceled')}</span>}
