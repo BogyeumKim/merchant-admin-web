@@ -483,6 +483,7 @@ export const ko: Messages = {
 
   'notice.category.installment': '무이자 할부',
   'notice.empty': '아직 등록된 공지가 없어요',
+  'notice.imageUnsupported': '이 공지의 사진은 아직 여기에서 볼 수 없어요',
   'notice.notFound': '없거나 삭제된 공지예요',
 
   'notification.filterLabel': '알림 분류',

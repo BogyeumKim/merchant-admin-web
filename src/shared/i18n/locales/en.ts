@@ -490,6 +490,7 @@ export const en = {
 
   'notice.category.installment': 'Card installments',
   'notice.empty': 'No notices yet',
+  'notice.imageUnsupported': 'This notice has a picture that can’t be shown here yet',
   'notice.notFound': 'This notice doesn’t exist or was removed',
 
   'notification.filterLabel': 'Notification type',

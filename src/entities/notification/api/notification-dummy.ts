@@ -24,8 +24,6 @@ import {
  * 알림 시각보다 이르거나 같은 가장 최근 행을 한 번씩만 쓴다. 서버가 생기면 이 파일과 함께 두 더미 참조도 사라진다.
  */
 
-/** 공지 더미(`entities/support`의 notice-dummy)가 만드는 id 범위. 공지 알림이 실제 공지 상세로 이동되게 한다. */
-const NOTICE_ID_MAX = 34
 const HOUR_MS = 3_600_000
 
 type DummyNotification = {
@@ -119,12 +117,8 @@ function buildContent(
       break
     }
     case 'notice':
-      return {
-        category,
-        title: '새 공지가 올라왔어요',
-        body: '[예시] 화면 확인용 공지예요. 눌러서 내용을 확인해 보세요.',
-        target: { type: 'notice', id: `notice-${random.int(1, NOTICE_ID_MAX)}` },
-      }
+      // 공지는 실제 서버 값이라 가짜 알림이 가리킬 공지가 없다. 이동할 곳을 두지 않는다.
+      return { category, title: '새 공지가 올라왔어요', body: '[예시] 화면 확인용 알림이에요.' }
     case 'security':
       break
   }
