@@ -20,20 +20,21 @@ import { ToolIcon } from './tool-icon'
  * safe area 여백은 두지 않는다: 앱이 WebView 바깥에서 맡는다(index.html viewport 주석). 그래서 내용이 짧은 화면은
  * 높이가 꼭 화면만큼이라 스크롤되지 않는다.
  *
- * 넓은 창 목록·상세(`ListDetailLayout`)의 칸 안이면 `<main>` 대신 `div`다: 랜드마크 `main`은 두 칸 전체 하나.
+ * 넓은 창 목록·상세(`ListDetailLayout`)의 칸 안이면 랜드마크 `main`이 아니다: 두 칸 전체가 하나다. 태그(`<main>`)가 아니라
+ * `role`로 바꾼다: 태그가 바뀌면 접기·펼치기 때 화면이 새로 만들어져 열린 시트가 닫힌다.
  * 폭 상한·가운데 정렬은 칸 안에서도 같다(칸이 상한보다 좁으면 칸을 채운다).
  */
 export function Page({ children, className }: { children: ReactNode; className?: string }) {
-  const Root = useInSplitPane() ? 'div' : 'main'
   return (
-    <Root
+    <div
+      role={useInSplitPane() ? undefined : 'main'}
       className={cn(
         'mx-auto flex min-h-dvh w-full max-w-2xl flex-col has-[[data-slot=card-grid]]:max-w-5xl',
         className,
       )}
     >
       {children}
-    </Root>
+    </div>
   )
 }
 
@@ -131,16 +132,17 @@ function useShareHeaderHeight() {
     if (!header || !page) return
     // 창 스크롤에 붙는 바면 문서 루트에도 둔다: `html`의 `scroll-padding-top`이 이 높이만큼 비워 Tab으로 옮긴 포커스가
     // 바 뒤에 가려지지 않는다. 넓은 창 상세 칸의 바는 칸 안 스크롤에 붙으므로 창 스크롤 여백에 넣지 않는다.
-    const targets = header.closest('[data-slot="detail-pane"]') ? [page] : [page, document.documentElement]
+    // 접기·펼치기로 같은 바가 칸 안팎을 오가므로 그때그때 본다(폭이 바뀌어 다시 잰다).
+    const targets = () => (header.closest('[data-slot="detail-pane"]') ? [page] : [page, document.documentElement])
     const observer = new ResizeObserver(() => {
-      for (const target of targets) {
+      for (const target of targets()) {
         target.style.setProperty('--page-header-height', `${Math.ceil(header.offsetHeight)}px`)
       }
     })
     observer.observe(header)
     return () => {
       observer.disconnect()
-      for (const target of targets) target.style.removeProperty('--page-header-height')
+      for (const target of targets()) target.style.removeProperty('--page-header-height')
     }
   }, [])
 }

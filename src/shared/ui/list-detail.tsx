@@ -239,23 +239,37 @@ export function ListDetailLayout({ children, defaultDetail }: { children: ReactN
     nested: detail !== null && location.pathname !== itemRootOf(listPath, location.pathname),
   }
 
-  if (!expanded) return detail ? <PaneContext value={detailPane}>{detail}</PaneContext> : list
-
+  // 두 배치가 같은 요소를 같은 자리에 둔다(속성만 다르다): 접기·펼치기 때 새로 만들어지면 열린 시트와 넣던 값이 사라진다.
   return (
-    <main className="mx-auto grid w-full max-w-5xl grid-cols-[min(calc(22rem+2*var(--gutter)),50%)_minmax(0,1fr)] items-start">
-      <div className="min-w-0">{list}</div>
+    <div
+      role={expanded ? 'main' : undefined}
+      className={
+        expanded
+          ? 'mx-auto grid w-full max-w-5xl grid-cols-[min(calc(22rem+2*var(--gutter)),50%)_minmax(0,1fr)] items-start'
+          : undefined
+      }
+    >
+      {(expanded || detail === null) && <div className="min-w-0">{list}</div>}
       {/* 주소마다 칸을 새로 그려 상세 스크롤을 맨 위에서 시작한다. */}
       {/* `data-open`: 주소로 연 항목이 있다. 이동 뒤 포커스가 이 칸 제목으로 간다(`useScreenFocus`). */}
-      <section
-        key={location.pathname}
-        data-slot="detail-pane"
-        data-open={detail !== null || undefined}
-        aria-label={t('listDetail.detailPane')}
-        className="sticky top-0 h-dvh min-w-0 animate-pane-enter overflow-y-auto overscroll-contain border-l border-border"
-      >
-        <PaneContext value={detailPane}>{detail ?? defaultDetail?.element ?? <DetailPlaceholder />}</PaneContext>
-      </section>
-    </main>
+      {expanded ? (
+        <section
+          key={location.pathname}
+          data-slot="detail-pane"
+          data-open={detail !== null || undefined}
+          aria-label={t('listDetail.detailPane')}
+          className="sticky top-0 h-dvh min-w-0 animate-pane-enter overflow-y-auto overscroll-contain border-l border-border"
+        >
+          <PaneContext value={detailPane}>{detail ?? defaultDetail?.element ?? <DetailPlaceholder />}</PaneContext>
+        </section>
+      ) : (
+        detail !== null && (
+          <section key={location.pathname}>
+            <PaneContext value={detailPane}>{detail}</PaneContext>
+          </section>
+        )
+      )}
+    </div>
   )
 }
 
