@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { ApiError, apiJson } from '@/shared/api'
 import { isItemId } from '@/shared/lib/item-id'
 
-import { PAY_TYPES, TRANSACTION_STATUSES } from '../model/codes'
+import { CARD_ISSUERS, PAY_TYPES, TRANSACTION_STATUSES } from '../model/codes'
 
 import { cardLast4Schema } from './transaction-api'
 
@@ -25,6 +25,8 @@ const transactionReceiptSchema = z.object({
   lastCanceledAt: z.string().optional(),
   approvalNo: z.string().optional(),
   payType: z.enum(PAY_TYPES).optional().catch(undefined),
+  /** 이름은 거래 상세와 같게 키로 붙인다(`cardIssuerText`). `issuerName`은 "우리"처럼 짧은 서버 이름. */
+  cardIssuer: z.enum(CARD_ISSUERS).optional().catch(undefined),
   issuerName: z.string().optional(),
   maskedCardNo: cardLast4Schema,
   installmentMonths: z.number().int().min(0).optional(),

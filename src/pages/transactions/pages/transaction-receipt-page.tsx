@@ -1,4 +1,5 @@
 import {
+  cardIssuerText,
   DetailError,
   DetailList,
   DetailSkeleton,
@@ -58,6 +59,7 @@ function Receipt({ receipt, query }: { receipt: TransactionReceipt; query: Recei
   const locale = useLocale()
   const status = TRANSACTION_STATUS_BADGE[receipt.status]
   const canceled = receipt.status === 'canceled'
+  const issuer = cardIssuerText(t, { cardIssuer: receipt.cardIssuer, cardIssuerName: receipt.issuerName })
 
   return (
     <>
@@ -102,7 +104,7 @@ function Receipt({ receipt, query }: { receipt: TransactionReceipt; query: Recei
                 label: t('tx.detail.payType'),
                 value: t(PAY_TYPE_LABEL[receipt.payType]),
               },
-              receipt.issuerName !== undefined && { label: t('tx.detail.issuer'), value: receipt.issuerName },
+              issuer !== undefined && { label: t('tx.detail.issuer'), value: issuer },
               receipt.maskedCardNo !== undefined && { label: t('tx.detail.cardLast4'), value: receipt.maskedCardNo },
               receipt.installmentMonths !== undefined && {
                 label: t('tx.detail.installment'),

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
 import { useSettlementDetailData, useSettlementTransactionsData, type SettlementDetail } from '@/entities/settlement'
-import { cardTitle, productText } from '@/entities/transaction'
+import { cardIssuerText, cardTitle, productText } from '@/entities/transaction'
 import { Message, useT } from '@/shared/i18n'
 import { formatDateTimeLabel, formatDayHeading, formatMonthDayRange } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
@@ -168,7 +168,7 @@ function DetailBody({ detail, retry }: { detail: SettlementDetail; retry: ReactN
               .map((row) => (
                 <li key={row.issuer}>
                   <ListRow
-                    title={row.issuer}
+                    title={cardIssuerText(t, { cardIssuer: row.cardIssuer, cardIssuerName: row.issuer })}
                     description={t('settle.count', { count: row.count })}
                     value={<Amount value={row.amount} />}
                   />

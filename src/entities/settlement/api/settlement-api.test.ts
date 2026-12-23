@@ -34,6 +34,8 @@ const item = {
   cancelAmount: 1300,
   fee: -91,
   feeVat: -9,
+  prepaidAmount: 0,
+  prepaidFee: 0,
 }
 
 it('조건을 거래 목록과 같은 이름으로 보내고, 마지막 쪽(nextCursor 없음)이면 더 부르지 않게 한다', async () => {
@@ -43,7 +45,7 @@ it('조건을 거래 목록과 같은 이름으로 보내고, 마지막 쪽(next
     { from: '2026-12-01', to: '2026-12-31', scope, statuses: ['scheduled'], sort: 'latest' },
     { cursor: null },
   )
-  expect(page).toEqual({ items: [item], nextCursor: null })
+  expect(page).toEqual({ items: [{ ...item, otherDeduction: 0 }], nextCursor: null })
   expect(fetchSpy.mock.calls[0]?.[0]).toBe(
     '/api/settlements?from=2026-12-01&to=2026-12-31&scopeLevel=mid&scopeId=testmid001&status=scheduled',
   )
