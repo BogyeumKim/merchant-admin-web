@@ -6,6 +6,7 @@ import { reportApiError } from '@/shared/lib/report-error'
 import { getLocale } from '@/shared/model/prefs-store'
 
 import { markSessionActivity } from './activity'
+import { anySignal } from './any-signal'
 import { ApiError, toErrorCode } from './errors'
 
 /** 서버 응답이 10초를 넘으면 `TIMEOUT`(본문 읽기 포함). 토큰 대기 시간은 포함하지 않는다. */
@@ -91,7 +92,7 @@ async function send(path: string, options: RequestOptions): Promise<Sent> {
   if (options.body !== undefined) headers.set('Content-Type', 'application/json')
 
   const timeout = AbortSignal.timeout(TIMEOUT_MS)
-  const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout
+  const signal = options.signal ? anySignal([options.signal, timeout]) : timeout
 
   let response: Response
   try {

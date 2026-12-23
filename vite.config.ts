@@ -114,6 +114,8 @@ export default defineConfig(() => {
       },
     },
     build: {
+      // 앱이 설치되는 가장 낮은 iOS(16.4)와 Tailwind 4가 요구하는 Chrome 111. Vite 기본값도 지금은 같지만 Vite를 올리면 함께 올라간다.
+      target: ['ios16.4', 'chrome111'],
       sourcemap: false,
       // WebView는 modulepreload를 지원한다. 폴리필도 넣지 않는다.
       modulePreload: { polyfill: false },

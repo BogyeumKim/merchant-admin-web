@@ -1,5 +1,6 @@
 import { type z } from 'zod'
 
+import { anySignal } from './any-signal'
 import { ApiError } from './errors'
 
 const TIMEOUT_MS = 10_000
@@ -14,7 +15,7 @@ export async function staticJson<T>(fileName: string, schema: z.ZodType<T>, sign
   let response: Response
   try {
     response = await fetch(`${import.meta.env.BASE_URL}${fileName}`, {
-      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+      signal: signal ? anySignal([signal, timeout]) : timeout,
       credentials: 'omit',
       cache: 'no-cache',
     })

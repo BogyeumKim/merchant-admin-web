@@ -95,6 +95,11 @@ export default defineConfig([
         { object: 'self', property: 'cookieStore', message: '쿠키를 쓰지 않는다(인증은 Bearer 헤더).' },
         { object: 'self', property: 'caches', message: '브라우저 저장소(Cache API)를 쓰지 않는다.' },
         { object: 'document', property: 'cookie', message: '쿠키를 쓰지 않는다(인증은 Bearer 헤더).' },
+        {
+          object: 'AbortSignal',
+          property: 'any',
+          message: 'iOS 17.4부터 있다(앱 최소 16.4). shared/api의 anySignal을 쓴다.',
+        },
         { object: 'navigator', property: 'storage', message: '브라우저 저장소(StorageManager·OPFS)를 쓰지 않는다.' },
       ],
       'no-console': ['error', { allow: ['warn', 'error', 'debug'] }],
