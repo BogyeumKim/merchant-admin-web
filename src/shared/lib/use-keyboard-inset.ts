@@ -63,33 +63,41 @@ export function useKeyboardInset(): KeyboardInset {
     const viewport = window.visualViewport
     if (!viewport) return
     let fullHeight = window.innerHeight
-    let width = window.innerWidth
+    // 핀치 확대에 바뀌지 않는 레이아웃 폭.
+    const layoutWidth = () => document.documentElement.clientWidth
+    let width = layoutWidth()
+    let open = false
     const update = () => {
       // 폭이 바뀌면(회전·폴더블 펼침) 기준을 새로 잡고, 아니면 지금까지 본 가장 큰 높이를 기준으로 둔다
       // (입력칸 사이를 옮길 때 잠깐 포커스가 빠져도 줄어든 높이를 기준으로 삼지 않게).
-      if (window.innerWidth !== width || window.innerHeight > fullHeight) {
-        width = window.innerWidth
+      const widthChanged = layoutWidth() !== width
+      if (widthChanged || window.innerHeight > fullHeight) {
+        width = layoutWidth()
         fullHeight = window.innerHeight
+      }
+      // 키보드가 뜬 채 폭이 바뀌면 줄어든 높이가 기준이 돼 키보드를 두 번 센다(접는 iPhone: 시트가 100px로 줄었다).
+      // 새 폭의 원래 높이는 키보드가 닫혀야 알 수 있으므로 닫는다. 입력한 값은 그대로 남는다.
+      if (widthChanged && open) {
+        open = false
+        if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
       }
       const resized = window.innerHeight < fullHeight - RESIZE_TOLERANCE_PX
       const covered = resized ? resizedLift(viewport) : Math.max(0, Math.round(window.innerHeight - viewport.height))
       // 줄어든 WebView의 offsetTop은 어긋나므로 쓰지 않는다(덮인 만큼이 곧 올릴 만큼).
       const lift = resized ? covered : Math.max(0, covered - Math.round(viewport.offsetTop))
-      const shrunk = viewport.scale <= 1.01 && (resized || covered > 0)
-      const editing = isEditing()
-      setState((prev) => {
-        const next =
-          shrunk && (editing || prev.keyboardOpen)
-            ? { keyboardOpen: true, lift, covered, visibleHeight: Math.round(window.innerHeight) - covered }
-            : CLOSED
-        // 스크롤마다 불리므로 값이 같으면 이전 객체를 그대로 둬 다시 그리지 않는다.
-        return prev.keyboardOpen === next.keyboardOpen &&
-          prev.lift === next.lift &&
-          prev.covered === next.covered &&
-          prev.visibleHeight === next.visibleHeight
+      open = viewport.scale <= 1.01 && (resized || covered > 0) && (open || isEditing())
+      const next = open
+        ? { keyboardOpen: true, lift, covered, visibleHeight: Math.round(window.innerHeight) - covered }
+        : CLOSED
+      // 스크롤마다 불리므로 값이 같으면 이전 객체를 그대로 둬 다시 그리지 않는다.
+      setState((prev) =>
+        prev.keyboardOpen === next.keyboardOpen &&
+        prev.lift === next.lift &&
+        prev.covered === next.covered &&
+        prev.visibleHeight === next.visibleHeight
           ? prev
-          : next
-      })
+          : next,
+      )
     }
     update()
     viewport.addEventListener('resize', update)
