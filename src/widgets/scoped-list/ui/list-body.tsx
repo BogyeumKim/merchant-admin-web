@@ -37,7 +37,10 @@ export type RowContext = {
 type ListPage<T> = CursorPage<T> & { total?: ListTotal }
 
 /** 합계를 따로 받는 목록의 합계 조회(`useQuery` 결과). */
-type TotalQuery = Pick<UseQueryResult<ListTotal>, 'data' | 'isError' | 'isFetching' | 'isPlaceholderData' | 'refetch'>
+type TotalQuery = Pick<
+  UseQueryResult<ListTotal>,
+  'data' | 'error' | 'isError' | 'isFetching' | 'isPlaceholderData' | 'refetch'
+>
 
 type ListBodyProps<T> = {
   kind: ListKind
@@ -115,7 +118,7 @@ export function ListBody<T>({
       updatedAt={query.dataUpdatedAt}
       refreshing={(query.isFetching && !query.isFetchingNextPage) || (totalQuery?.isFetching ?? false)}
       // 합계만 못 받아도 같은 줄이 알린다(합계 카드 값 "-"의 이유와 다시 불러오기가 한 자리).
-      failed={failed || (totalQuery?.isError ?? false)}
+      failed={(failed ? query.error : null) ?? totalQuery?.error ?? null}
       onRefresh={() => {
         void query.refetch()
         void totalQuery?.refetch()

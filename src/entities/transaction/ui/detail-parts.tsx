@@ -26,13 +26,21 @@ import { ToolIcon } from '@/shared/ui/tool-icon'
 export type DetailQuery = {
   isFetching: boolean
   isError: boolean
+  error: ApiError | null
   refetch: () => Promise<unknown>
 }
 
 /** 불러오지 못했을 때만 보이는 다시 시도 줄(값이 있는 채 다시 받기가 실패해도 같은 자리). */
 function DetailRetry({ query }: { query: DetailQuery }) {
   if (!query.isError) return null
-  return <LoadFailedRetry className="pt-2" retrying={query.isFetching} onRetry={() => void query.refetch()} />
+  return (
+    <LoadFailedRetry
+      className="pt-2"
+      error={query.error}
+      retrying={query.isFetching}
+      onRetry={() => void query.refetch()}
+    />
+  )
 }
 
 type DetailHeroProps = {

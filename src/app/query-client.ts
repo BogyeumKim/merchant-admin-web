@@ -1,6 +1,6 @@
 import { QueryClient } from '@tanstack/react-query'
 
-import { isApiError, isClientError, type ApiError } from '@/shared/api'
+import { isApiError, isClientError, isNotReady, type ApiError } from '@/shared/api'
 
 declare module '@tanstack/react-query' {
   interface Register {
@@ -15,6 +15,7 @@ function shouldRetry(failureCount: number, error: unknown): boolean {
   if (failureCount >= MAX_RETRIES) return false
   if (!isApiError(error)) return false
   if (isClientError(error) && error.code !== 'TOO_MANY_REQUESTS') return false
+  if (isNotReady(error)) return false
   if (error.code === 'MAINTENANCE' || error.code === 'INVALID_RESPONSE') return false
   return true
 }

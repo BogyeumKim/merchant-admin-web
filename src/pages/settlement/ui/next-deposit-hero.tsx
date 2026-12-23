@@ -2,6 +2,7 @@ import { ChevronRight } from 'lucide-react'
 import { Link } from 'react-router'
 
 import type { SettlementCalendar } from '@/entities/settlement'
+import { isNotReady, type ApiError } from '@/shared/api'
 import { useT } from '@/shared/i18n'
 import { addDays, todayKey } from '@/shared/lib/date'
 import { formatDayHeading } from '@/shared/lib/format'
@@ -18,13 +19,15 @@ import { ToolIcon } from '@/shared/ui/tool-icon'
 type NextDepositHeroProps = {
   /** 다음 입금 예정일. 응답 전 `undefined`, 예정 없음 `null`, 못 받음 `'failed'`. */
   day: SettlementCalendar['days'][number] | null | undefined | 'failed'
+  /** 못 받은 이유("준비 중"이면 다시 불러오기를 두지 않는다). */
+  error: ApiError | null
   updatedAt: number
   refreshing: boolean
   onRefresh: () => void
 }
 
 /** 정산 탭 대표 카드: 다음에 들어올 돈과 날짜. */
-export function NextDepositHero({ day, updatedAt, refreshing, onRefresh }: NextDepositHeroProps) {
+export function NextDepositHero({ day, error, updatedAt, refreshing, onRefresh }: NextDepositHeroProps) {
   const t = useT()
   const locale = useLocale()
   const today = todayKey()
@@ -46,7 +49,7 @@ export function NextDepositHero({ day, updatedAt, refreshing, onRefresh }: NextD
       ) : failed ? (
         <>
           <Amount size="hero" unavailable />
-          <p className="text-base">{t('settleHome.nextUnknown')}</p>
+          {!isNotReady(error) && <p className="text-base">{t('settleHome.nextUnknown')}</p>}
         </>
       ) : day === null ? (
         <>
@@ -63,7 +66,7 @@ export function NextDepositHero({ day, updatedAt, refreshing, onRefresh }: NextD
         </>
       )}
       <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <RefreshStatus updatedAt={updatedAt} refreshing={refreshing} failed={failed} onRefresh={onRefresh} />
+        <RefreshStatus updatedAt={updatedAt} refreshing={refreshing} failed={failed && error} onRefresh={onRefresh} />
         <Link
           to="/settlement/history"
           onClick={(event) => {

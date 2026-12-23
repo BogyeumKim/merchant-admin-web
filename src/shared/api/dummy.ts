@@ -3,7 +3,8 @@ import type { z } from 'zod'
 import { ApiError } from './errors'
 
 /**
- * 서버 API가 생기기 전의 더미 응답 도우미. 운영 빌드에도 들어가므로(화면을 미리 볼 수 있게) 값은 누가 봐도 가짜여야 한다.
+ * 서버 API가 생기기 전의 더미 응답 도우미. 개발 서버와 테스트에서만 값을 준다(누가 봐도 가짜여야 한다).
+ * 운영 빌드는 `NOT_READY`로 끝나 화면이 "-"와 "준비 중"을 보이고, 생성 파일은 번들에서 빠진다(`vite.config.ts`의 `sampleDataPlugin`).
  * 실제 API로 바꿀 때는 `dummyResponse(schema, build, { signal })` 한 줄을 `apiJson(path, schema, { signal })`로 바꾸고
  * 더미 생성 파일(`*-dummy.ts`)을 지운다.
  */
@@ -43,6 +44,8 @@ export async function dummyResponse<T>(
   build: () => unknown,
   { signal, delayMs = DUMMY_DELAY_MS }: DummyOptions = {},
 ): Promise<T> {
+  // 실제 사용자에게 가짜 금액·이름이나 가짜 "저장됨"을 보이지 않는다.
+  if (import.meta.env.PROD) throw new ApiError({ status: 501, code: 'NOT_READY' })
   if (delayMs > 0) await wait(delayMs, signal)
   const parsed = schema.safeParse(build())
   if (!parsed.success) throw new ApiError({ status: 200, code: 'INVALID_RESPONSE' })

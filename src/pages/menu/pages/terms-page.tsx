@@ -7,9 +7,9 @@ import { useLocale } from '@/shared/model/prefs-store'
 import { Card } from '@/shared/ui/card'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { ListRow, RowList } from '@/shared/ui/list-row'
-import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { RefreshStatus } from '@/shared/ui/refresh-status'
+import { SampleNotice } from '@/shared/ui/sample-badge'
 import { ListSkeleton } from '@/shared/ui/skeleton'
 import { ValueUnavailableRows } from '@/shared/ui/value-unavailable'
 
@@ -23,9 +23,7 @@ export function TermsPage() {
     <Page>
       <PageHeader title={t('menu.terms')} backTo="/menu" />
       <PageContent>
-        <Notice tone="warning" title={t('terms.sample.title')}>
-          {t('terms.sample.body')}
-        </Notice>
+        <SampleNotice title={t('terms.sample.title')}>{t('terms.sample.body')}</SampleNotice>
         {query.isPending ? (
           <ListSkeleton rows={3} icon={false} value={false} />
         ) : query.isError ? (
@@ -35,7 +33,7 @@ export function TermsPage() {
               className="-mb-2 px-1"
               updatedAt={query.dataUpdatedAt}
               refreshing={query.isFetching}
-              failed
+              failed={query.error}
               onRefresh={() => void query.refetch()}
             />
             <ValueUnavailableRows />
