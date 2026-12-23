@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { DismissCircle24Filled } from '@fluentui/react-icons/headless/svg/dismiss-circle'
 import { Search24Regular } from '@fluentui/react-icons/headless/svg/search'
 
@@ -24,6 +24,8 @@ type SearchFieldProps = {
  * - 글자 16px(iOS 확대 방지: shadcn Input의 `md:text-sm`을 되돌린다), 최소 높이 48, 지우기 버튼 44.
  * - 브라우저 기본 지우기(×)는 숨긴다(우리 버튼과 두 개가 겹친다). Esc로도 지운다.
  * - 안내 글자는 짧게 쓴다(칸 폭에 맞춰 자르는 처리를 두지 않는다: 넘치면 문구를 줄인다).
+ * - 칸 밖을 손가락으로 끌면(목록 스크롤) 키보드를 내린다. 검색어는 그대로다: iOS는 키보드가 뜬 동안 보이는 영역만 밀어,
+ *   그대로 끌면 위에 붙은 제목·조건 줄·검색칸이 화면 밖으로 나간다. 칸 안을 끄는 것(글자 선택)은 그대로 둔다.
  * - 포커스 링은 index.css의 입력칸 규칙(입력을 감싼 칸 둘레에 ink 2px)을 따른다.
  */
 export function SearchField({
@@ -36,6 +38,17 @@ export function SearchField({
   className,
 }: SearchFieldProps) {
   const inputRef = useRef<HTMLInputElement>(null)
+  const [focused, setFocused] = useState(false)
+
+  useEffect(() => {
+    if (!focused) return
+    const dismissKeyboard = (event: TouchEvent) => {
+      if (event.target !== inputRef.current) inputRef.current?.blur()
+    }
+    document.addEventListener('touchmove', dismissKeyboard, { passive: true })
+    return () => document.removeEventListener('touchmove', dismissKeyboard)
+  }, [focused])
+
   return (
     <InputGroup
       className={cn(
@@ -44,7 +57,7 @@ export function SearchField({
       )}
     >
       <InputGroupAddon className="pl-2 text-muted-foreground">
-        <Search24Regular className="size-5" aria-hidden />
+        <Search24Regular className="size-icon-20" aria-hidden />
       </InputGroupAddon>
       <InputGroupInput
         ref={inputRef}
@@ -56,6 +69,8 @@ export function SearchField({
         maxLength={maxLength}
         value={value}
         onChange={(event) => onValueChange(event.target.value)}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
         onKeyDown={(event) => {
           if (event.key === 'Escape' && value !== '') {
             event.preventDefault()
@@ -82,7 +97,7 @@ export function SearchField({
             }}
             className="size-11 rounded-full text-muted-foreground"
           >
-            <DismissCircle24Filled className="size-5" aria-hidden />
+            <DismissCircle24Filled className="size-icon-20" aria-hidden />
           </InputGroupButton>
         </InputGroupAddon>
       )}

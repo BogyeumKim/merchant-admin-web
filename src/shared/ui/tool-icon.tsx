@@ -10,12 +10,12 @@ import { cn } from '@/shared/lib/utils'
  *   누르는 아이콘은 `Button size="icon"`(44px 원형) 안에 둬 터치 영역 44를 지킨다.
  * - 글자 줄에 붙는 작은 도구 아이콘("13:07 기준 ↻")은 `size="sm"`(18, 앱 새로고침 아이콘과 같다). 24는 14px 글자 옆에서 두 배로 보인다.
  * - 콘텐츠·메뉴는 `IconBadge`(그림 아이콘)로 그린다. 파랑은 쓰지 않는다.
- * 크기는 px이다(글자 크기를 따르지 않음, 2026-12-07 기기 점검): rem이면 글씨 200%에서 아이콘이 48이 돼 글자보다 먼저 자리를 먹는다.
- * iOS·Android도 큰 글씨에서 글자만 키우고 아이콘·터치 영역은 그대로 둔다.
+ * 기본(24)은 px라 글자 크기를 따르지 않는다(2026-12-07 기기 점검): 머리 버튼·행 끝 화살표가 글자보다 먼저 자리를 먹지 않게.
+ * `sm`만 글자와 함께 1.5배까지 커진다(`size-icon-*`, index.css). 누르는 영역 44는 그대로다.
  */
 const SIZE_CLASS = {
   default: 'size-6',
-  sm: 'size-4.5',
+  sm: 'size-icon-18',
 } as const
 
 type ToolIconProps = Omit<ComponentProps<'svg'>, 'ref'> & {

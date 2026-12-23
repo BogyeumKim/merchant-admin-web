@@ -1,4 +1,5 @@
 import { useRef, useState, type RefObject } from 'react'
+import { BuildingMultiple24Regular } from '@fluentui/react-icons/headless/svg/building-multiple'
 import { Checkmark24Filled } from '@fluentui/react-icons/headless/svg/checkmark'
 import { ChevronLeft24Regular } from '@fluentui/react-icons/headless/svg/chevron-left'
 
@@ -21,6 +22,7 @@ import { SHEET_FOOTER_CLASS, SHEET_HEADER_CLASS, SHEET_TITLE_CLASS, SheetCloseBu
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { RefreshStatus } from '@/shared/ui/refresh-status'
+import type { BadgeIcon } from '@/shared/ui/icon-badge'
 import { ToolIcon } from '@/shared/ui/tool-icon'
 import { ValueUnavailable } from '@/shared/ui/value-unavailable'
 import { ListRow, RowList } from '@/shared/ui/list-row'
@@ -121,7 +123,8 @@ export function ScopeStep({ levels, value, titleRef, onBack, onDone }: ScopeStep
       countClassName="px-2"
       leadingRow={
         <li>
-          <ScopeOption name={allName} selected={allSelected} onPress={chooseAll} />
+          {/* 검색 결과 줄에는 가맹점 그림이 있어 "전체"에도 둔다(글자 시작 자리가 같게). */}
+          <ScopeOption icon={BuildingMultiple24Regular} name={allName} selected={allSelected} onPress={chooseAll} />
         </li>
       }
     />
@@ -306,13 +309,21 @@ function LevelList({ level, parent, draft, allName, allSelected, onChooseAll, on
   )
 }
 
-type ScopeOptionProps = { name: string; sub?: string; selected: boolean; drill?: boolean; onPress: () => void }
+type ScopeOptionProps = {
+  icon?: BadgeIcon
+  name: string
+  sub?: string
+  selected: boolean
+  drill?: boolean
+  onPress: () => void
+}
 
 /** 목록 한 줄. 선택은 체크 아이콘 + 굵은 글자 + 이름(색만으로 알리지 않음). 상호는 말줄임하지 않는다. */
-function ScopeOption({ name, sub, selected, drill = false, onPress }: ScopeOptionProps) {
+function ScopeOption({ icon, name, sub, selected, drill = false, onPress }: ScopeOptionProps) {
   const t = useT()
   return (
     <ListRow
+      icon={icon}
       title={<span className={cn('break-words', selected && 'font-bold')}>{name}</span>}
       description={sub}
       onClick={onPress}

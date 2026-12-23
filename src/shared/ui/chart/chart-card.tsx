@@ -69,7 +69,7 @@ export function ChartCard({ title, takeaway, legend, table, children, className 
               aria-controls={tableId}
               onClick={() => setTableOpen((open) => !open)}
             >
-              <Table24Regular data-icon="inline-start" aria-hidden />
+              <Table24Regular className="size-icon-20" data-icon="inline-start" aria-hidden />
               {t(tableOpen ? 'chart.hideTable' : 'chart.showTable')}
             </Button>
             <div id={tableId} className={cn(!tableOpen && 'sr-only')}>

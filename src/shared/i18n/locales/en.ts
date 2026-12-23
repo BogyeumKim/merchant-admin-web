@@ -8,6 +8,7 @@ export const en = {
   'sample.badge': 'Sample data',
   'menuTab.merchantCard': 'View store details and payment services',
   'txHero.title': 'Sales this month',
+  'txHero.noRecentSales': 'No sales in the last 7 days',
   'txHero.todayApproved': 'Approved today',
   'txHero.todayCanceled': 'Canceled today',
   'txHero.report': 'Sales report',
@@ -509,6 +510,7 @@ export const en = {
   'notification.empty.security': 'No security alerts',
   'notification.unread': 'Unread',
   'notification.markAllRead': 'Mark all read',
+  'notification.settings': 'Notification settings',
   'notification.markAllReadFailed': 'Couldn’t mark all as read. Please try again.',
   'notification.retention': {
     one: 'Only notifications from the last {count} day are shown',

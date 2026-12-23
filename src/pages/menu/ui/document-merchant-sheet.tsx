@@ -1,4 +1,5 @@
 import { useRef } from 'react'
+import { BuildingMultiple24Regular } from '@fluentui/react-icons/headless/svg/building-multiple'
 import { Checkmark24Filled } from '@fluentui/react-icons/headless/svg/checkmark'
 
 import { MerchantSearch, merchantDisplayName, type ScopeSelection } from '@/entities/merchant'
@@ -47,6 +48,7 @@ export function DocumentMerchantSheet({ open, onOpenChange, value, onChange }: D
             leadingRow={
               <li>
                 <ListRow
+                  icon={BuildingMultiple24Regular}
                   title={<span className={allSelected ? 'font-bold' : undefined}>{t('doc.allMerchants')}</span>}
                   onClick={() => choose(null)}
                   aria-label={[t('doc.allMerchants'), allSelected ? t('doc.form.selected') : null]

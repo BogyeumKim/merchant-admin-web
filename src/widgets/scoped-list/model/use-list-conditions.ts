@@ -138,7 +138,7 @@ const parseOption = (raw: string | null, options: readonly { value: string }[]) 
   options.find((option) => option.value === raw)?.value
 
 const sameScope = (a: ScopeSelection | null, b: ScopeSelection | null) =>
-  a === b || (a !== null && b !== null && a.level === b.level && a.id === b.id)
+  a === b || (a !== null && a.level === b?.level && a.id === b.id)
 
 /**
  * 기본값에서 바꾼 거르기 조건 수(기간은 늘 있고 정렬은 결과를 줄이지 않으므로 세지 않는다). 빈 상태 행동([조건 초기화])에 쓴다.

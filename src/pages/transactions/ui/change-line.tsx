@@ -26,7 +26,7 @@ export function ChangeLine({ change, basis }: { change: SalesChange; basis: stri
 
   return (
     <p className="text-sm text-muted-foreground tabular-nums">
-      {Icon && <Icon className="mr-1.5 inline-block size-4 align-[-0.1875rem] text-foreground" aria-hidden />}
+      {Icon && <Icon className="mr-1.5 inline-block size-icon-16 align-[-0.1875rem] text-foreground" aria-hidden />}
       <span>
         {change.type === 'up' || change.type === 'down' ? (
           <Message
