@@ -11,6 +11,7 @@ import {
   type IssuedDocument,
 } from '@/entities/document'
 import { toScopeFilter, useMerchantScope, type ScopeSelection } from '@/entities/merchant'
+import { isNotReady, type ApiError } from '@/shared/api'
 import { useT } from '@/shared/i18n'
 import { monthKeyOf, monthRange, recentMonthKeys, todayKey } from '@/shared/lib/date'
 import { formatDate, formatDateTime, formatYearMonth } from '@/shared/lib/format'
@@ -68,7 +69,7 @@ function DocumentIssue({ initialType }: { initialType: DocumentType }) {
       {mutation.data ? (
         <IssuedView document={mutation.data} />
       ) : (
-        <IssueForm initialType={initialType} pending={mutation.isPending} failed={mutation.isError} onSubmit={issue} />
+        <IssueForm initialType={initialType} pending={mutation.isPending} error={mutation.error} onSubmit={issue} />
       )}
     </Page>
   )
@@ -77,7 +78,7 @@ function DocumentIssue({ initialType }: { initialType: DocumentType }) {
 type IssueFormProps = {
   initialType: DocumentType
   pending: boolean
-  failed: boolean
+  error: ApiError | null
   onSubmit: (input: IssueDocumentInput) => void
 }
 
@@ -86,7 +87,7 @@ type IssueFormProps = {
  * 기간은 지난달(마감된 달이 보통 필요한 달), 가맹점은 목록에서 고른 가맹점이 있으면 그 가맹점, 없으면 전체.
  * 가맹점이 1곳인 범위는 고를 것이 없어 가맹점 칸을 두지 않는다(필터 시트와 같은 규칙).
  */
-function IssueForm({ initialType, pending, failed, onSubmit }: IssueFormProps) {
+function IssueForm({ initialType, pending, error, onSubmit }: IssueFormProps) {
   const t = useT()
   const locale = useLocale()
   const { scope } = useMerchantScope()
@@ -152,9 +153,9 @@ function IssueForm({ initialType, pending, failed, onSubmit }: IssueFormProps) {
       </PageContent>
 
       <BottomActionBar>
-        {failed && (
-          <Notice tone="danger" role="alert">
-            {t('doc.form.error')}
+        {error && (
+          <Notice tone={isNotReady(error) ? 'info' : 'danger'} role="alert">
+            {t(isNotReady(error) ? 'doc.form.notReady' : 'doc.form.error')}
           </Notice>
         )}
         <Button

@@ -31,6 +31,8 @@ export const ERROR_CODES = [
   'TRANSACTION_NOT_FOUND',
   // 거래 조회(503): 거래 검색 저장소를 잠시 쓸 수 없음. 점검이 아니라 보통 불러오기 실패다(앱 차단 화면으로 넘기지 않는다).
   'TRANSACTION_SEARCH_UNAVAILABLE',
+  // 서버 코드가 아니다: 아직 서버 API가 없는 자료를 운영 빌드에서 부름(`dummyResponse`). 화면은 "준비 중".
+  'NOT_READY',
 ] as const
 
 export type ErrorCode = (typeof ERROR_CODES)[number]
@@ -64,6 +66,9 @@ export class ApiError extends Error {
 }
 
 export const isApiError = (error: unknown): error is ApiError => error instanceof ApiError
+
+/** 아직 서버 API가 없는 자료(운영 빌드). 다시 불러와도 같아서 다시 시도 버튼 대신 "준비 중"만 보인다. */
+export const isNotReady = (error: unknown) => isApiError(error) && error.code === 'NOT_READY'
 
 /** `ApiError`가 아닌 throw는 모두 `UNKNOWN`으로 바꿔 UI는 오류 타입 하나만 다룬다. */
 export const asApiError = (error: unknown): ApiError =>

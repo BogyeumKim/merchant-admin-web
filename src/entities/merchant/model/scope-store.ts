@@ -47,7 +47,8 @@ function fromScopePath(path: string): ScopeSelection | null | undefined {
   const level = path.slice(0, colon)
   const id = path.slice(colon + 1)
   if (!isScopeLevel(level) || id.length === 0) return undefined
-  const name = dummyScopeName(level, id)
+  // 이름을 찾을 범위 데이터가 운영 빌드에는 없다: 모르는 ID처럼 버린다.
+  const name = import.meta.env.PROD ? null : dummyScopeName(level, id)
   return name === null ? undefined : { level, id, name }
 }
 

@@ -104,7 +104,7 @@ export function FaqPage() {
               className="-mb-2 px-1"
               updatedAt={query.dataUpdatedAt}
               refreshing={query.isFetching}
-              failed
+              failed={query.error}
               onRefresh={() => void query.refetch()}
             />
             <ValueUnavailableRows />

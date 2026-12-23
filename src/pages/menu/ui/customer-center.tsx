@@ -38,23 +38,32 @@ export function CustomerCenterSection() {
         </span>
         <div className="flex min-w-0 flex-col gap-0.5">
           <p className="text-base font-medium">{t('support.center.title')}</p>
-          <p className="text-sm text-muted-foreground">{t('support.center.hours')}</p>
-          <p className="text-xs text-muted-foreground">{t('support.center.sampleNote')}</p>
+          {import.meta.env.PROD ? (
+            // 아직 예시 번호뿐이라 실제 사용자가 걸지 못하게 한다.
+            <p className="text-sm text-muted-foreground">{t('common.notReady')}</p>
+          ) : (
+            <>
+              <p className="text-sm text-muted-foreground">{t('support.center.hours')}</p>
+              <p className="text-xs text-muted-foreground">{t('support.center.sampleNote')}</p>
+            </>
+          )}
         </div>
       </div>
-      <Button
-        asChild
-        variant="tonal"
-        size="lg"
-        className="h-auto min-h-12 w-full flex-wrap gap-x-2 gap-y-0 py-3 whitespace-normal"
-      >
-        <a href={TEL_HREF} onClick={guard}>
-          <ToolIcon icon={Call24Regular} />
-          <span>{t('support.center.call')}</span>
-          {/* 전화번호 한 덩이는 가운데서 꺾지 않는다. */}
-          <span className="whitespace-nowrap tabular-nums">{CUSTOMER_CENTER_PHONE}</span>
-        </a>
-      </Button>
+      {!import.meta.env.PROD && (
+        <Button
+          asChild
+          variant="tonal"
+          size="lg"
+          className="h-auto min-h-12 w-full flex-wrap gap-x-2 gap-y-0 py-3 whitespace-normal"
+        >
+          <a href={TEL_HREF} onClick={guard}>
+            <ToolIcon icon={Call24Regular} />
+            <span>{t('support.center.call')}</span>
+            {/* 전화번호 한 덩이는 가운데서 꺾지 않는다. */}
+            <span className="whitespace-nowrap tabular-nums">{CUSTOMER_CENTER_PHONE}</span>
+          </a>
+        </Button>
+      )}
     </Section>
   )
 }
@@ -64,7 +73,7 @@ export function CustomerCenterSection() {
  * 본문은 plain text로 그대로 두고(HTML 해석 없음) 번호 자리만 `<a href="tel:">`다.
  */
 export function TextWithPhoneLink({ text }: { text: string }) {
-  const parts = text.split(CUSTOMER_CENTER_PHONE)
+  const parts = import.meta.env.PROD ? [text] : text.split(CUSTOMER_CENTER_PHONE)
   return parts.map((part, index) => (
     // 나눈 순서가 바뀌지 않는 고정 조각이라 순번 키로 충분하다.
     <span key={index}>

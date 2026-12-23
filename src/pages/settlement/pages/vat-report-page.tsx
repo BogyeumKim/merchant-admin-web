@@ -122,7 +122,7 @@ function VatReportContent({ scope }: { scope: ScopeFilter | undefined }) {
     <RefreshStatus
       updatedAt={query.dataUpdatedAt}
       refreshing={query.isFetching}
-      failed={query.isError}
+      failed={query.error}
       onRefresh={() => void query.refetch()}
     />
   )
@@ -216,7 +216,7 @@ function VatSkeleton() {
 function VatUnavailable({ refresh }: { refresh: ReactNode }) {
   const t = useT()
   return (
-    <Section title={t('settle.vat.byMethod')} padding="none">
+    <Section title={t('settle.vat.byMethod')} action={<SampleBadge />} padding="none">
       <RowList inset="none">
         {VAT_METHODS.map((method) => (
           <li key={method} className="flex flex-col gap-3 p-6">

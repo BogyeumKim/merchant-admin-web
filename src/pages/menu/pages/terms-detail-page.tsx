@@ -7,8 +7,8 @@ import { useLocale } from '@/shared/model/prefs-store'
 import { Card } from '@/shared/ui/card'
 import { questionCircleIcon } from '@/shared/ui/color-icons'
 import { EmptyState } from '@/shared/ui/empty-state'
-import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
+import { SampleNotice } from '@/shared/ui/sample-badge'
 import { LoadFailedRetry } from '@/shared/ui/load-failed-retry'
 import { SkeletonText } from '@/shared/ui/skeleton'
 import { ValueUnavailable } from '@/shared/ui/value-unavailable'
@@ -27,9 +27,7 @@ export function TermsDetailPage() {
     <Page>
       <PageHeader title={t('menu.terms')} backTo="/menu/terms" />
       <PageContent>
-        <Notice tone="warning" title={t('terms.sample.title')}>
-          {t('terms.sample.body')}
-        </Notice>
+        <SampleNotice title={t('terms.sample.title')}>{t('terms.sample.body')}</SampleNotice>
         {query.isPending ? (
           // 실제 약관과 같은 틀(머리: 제목 2xl·시행일 sm, 조항: 제목 base·문단 sm)에 글자 줄 자리표시를 둔다.
           <Card role="status">
@@ -60,7 +58,12 @@ export function TermsDetailPage() {
               <p className="text-sm text-muted-foreground">
                 {t('terms.effectiveDate')} <ValueUnavailable />
               </p>
-              <LoadFailedRetry className="pt-2" retrying={query.isFetching} onRetry={() => void query.refetch()} />
+              <LoadFailedRetry
+                className="pt-2"
+                error={query.error}
+                retrying={query.isFetching}
+                onRetry={() => void query.refetch()}
+              />
             </header>
           </Card>
         ) : (

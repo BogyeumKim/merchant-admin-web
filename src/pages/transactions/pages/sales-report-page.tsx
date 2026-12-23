@@ -141,7 +141,7 @@ export function SalesReportPage() {
     <RefreshStatus
       updatedAt={query.dataUpdatedAt}
       refreshing={query.isFetching}
-      failed={query.isError}
+      failed={query.error}
       onRefresh={() => void query.refetch()}
     />
   )

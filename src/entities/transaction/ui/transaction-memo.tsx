@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 
+import { isNotReady } from '@/shared/api'
 import { useT } from '@/shared/i18n'
 import { cn } from '@/shared/lib/utils'
 import { BottomSheetContent, BottomSheetHeader, SHEET_BODY_CLASS, SHEET_FOOTER_CLASS } from '@/shared/ui/bottom-sheet'
@@ -25,9 +26,12 @@ export function TransactionMemoCard({ transactionId }: { transactionId: string }
   const [open, setOpen] = useState(false)
   const query = useTransactionMemoData(transactionId)
   const memo = query.data?.memo ?? ''
+  const notReady = isNotReady(query.error)
 
   const description = query.isPending ? (
     <SkeletonText size="sm" className="w-32" />
+  ) : notReady ? (
+    t('common.notReady')
   ) : query.isError ? (
     t('tx.memo.loadError')
   ) : memo === '' ? (
@@ -44,10 +48,18 @@ export function TransactionMemoCard({ transactionId }: { transactionId: string }
           <ListRow
             title={t('tx.memo.title')}
             description={description}
-            chevron
+            chevron={!notReady}
             aria-haspopup={query.isError ? undefined : 'dialog'}
             // 불러오지 못했으면 시트 대신 다시 받는다(빈 칸으로 열어 저장하면 기존 메모를 지울 수 있다).
-            onClick={query.isError ? () => void query.refetch() : query.data ? () => setOpen(true) : undefined}
+            onClick={
+              notReady
+                ? undefined
+                : query.isError
+                  ? () => void query.refetch()
+                  : query.data
+                    ? () => setOpen(true)
+                    : undefined
+            }
           />
         </li>
       </RowList>

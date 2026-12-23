@@ -30,7 +30,9 @@ export function PrepaymentDetailPage({ id }: { id: string }) {
   const t = useT()
   const query = usePrepaymentDetailData(id)
   // 상세라 "HH:mm 기준 ↻"는 두지 않는다. 실패하면 같은 배치(값은 "-")에 첫 카드 맨 아래 [다시 시도]만 나타난다.
-  const retry = query.isError && <LoadFailedRetry retrying={query.isFetching} onRetry={() => void query.refetch()} />
+  const retry = query.isError && (
+    <LoadFailedRetry error={query.error} retrying={query.isFetching} onRetry={() => void query.refetch()} />
+  )
 
   return (
     <Page>
