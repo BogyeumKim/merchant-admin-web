@@ -12,7 +12,6 @@ import { FailedTransactionPage } from './failed-transaction-page'
 import { FailedTransactionsPage } from './failed-transactions-page'
 import { KakaoRequestDetailPage, SmsRequestDetailPage } from './payment-request-detail-page'
 import { KakaoHistoryPage, SmsHistoryPage } from './payment-request-history-page'
-import { PaymentRequestPage } from './payment-request-page'
 import { TransactionHistoryItemPage } from './transaction-history-item-page'
 import { TransactionHistoryPage } from './transaction-history-page'
 import { TransactionReceiptPage } from './transaction-receipt-page'
@@ -23,6 +22,11 @@ import { TransactionReceiptPage } from './transaction-receipt-page'
  */
 const SalesReportPage = lazy(() =>
   import('./sales-report-page').then((module) => ({ default: module.SalesReportPage })),
+)
+
+/** 결제 요청은 폼 라이브러리(react-hook-form)를 이 화면만 써서 매출 리포트처럼 따로 받는다. */
+const PaymentRequestPage = lazy(() =>
+  import('./payment-request-page').then((module) => ({ default: module.PaymentRequestPage })),
 )
 
 type ListDetailScreens = { List: ComponentType; Detail: ComponentType<{ id: string }> }
@@ -66,8 +70,13 @@ function MenuScreen({ menuId }: { menuId: string | undefined }) {
   // 목록이 아닌 메뉴 아래 주소(손으로 친 주소 등)는 자식 라우트(준비 중 화면)가 그린다.
   if (item) return item
   // key: 채널이 바뀌면(문자 → 카카오톡) 입력 상태를 새로 시작한다.
-  if (menuId === 'sms-request') return <PaymentRequestPage key={menuId} channel="sms" />
-  if (menuId === 'kakao-request') return <PaymentRequestPage key={menuId} channel="kakao" />
+  if (menuId === 'sms-request' || menuId === 'kakao-request') {
+    return (
+      <Suspense fallback={null}>
+        <PaymentRequestPage key={menuId} channel={menuId === 'sms-request' ? 'sms' : 'kakao'} />
+      </Suspense>
+    )
+  }
   if (menuId === 'sales-report') {
     return (
       <Suspense fallback={null}>

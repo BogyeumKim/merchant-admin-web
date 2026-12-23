@@ -1,4 +1,5 @@
 import js from '@eslint/js'
+import pluginQuery from '@tanstack/eslint-plugin-query'
 import { defineConfig, globalIgnores } from 'eslint/config'
 import jsxA11y from 'eslint-plugin-jsx-a11y'
 import reactHooks from 'eslint-plugin-react-hooks'
@@ -44,6 +45,8 @@ export default defineConfig([
       tseslint.configs.stylisticTypeChecked,
       reactHooks.configs.flat.recommended,
       reactRefresh.configs.vite,
+      // 쿼리 키에 결과를 바꾸는 값이 빠지면 오류(exhaustive-deps) 등 TanStack 공식 권장 규칙.
+      pluginQuery.configs['flat/recommended'],
       // 접근성 기본 규칙(스크린리더 이름·키보드 조작·ARIA 오용). 예외는 아래 rules에서 이유와 함께 한 곳에서만 정한다.
       jsxA11y.flatConfigs.recommended,
     ],

@@ -71,6 +71,12 @@ function sampleDataPlugin(): Plugin {
  */
 const CHART_LIBS = String.raw`recharts|victory-vendor|d3-[^\\/]+|internmap|@reduxjs|redux|redux-thunk|react-redux|reselect|immer|decimal\.js-light|es-toolkit|eventemitter3|tiny-invariant|use-sync-external-store`
 
+/**
+ * 일부 화면만 쓰는 라이브러리(결제 요청 폼, 목록 필터의 달력·금액 칸). vendor에 넣지 않고 쓰는 화면의 청크에 맡겨
+ * 전체메뉴 탭처럼 쓰지 않는 WebView가 받지 않게 한다.
+ */
+const SCREEN_LIBS = String.raw`react-hook-form|@hookform|react-day-picker|react-number-format`
+
 // https://vite.dev/config/
 export default defineConfig(() => {
   return {
@@ -124,7 +130,7 @@ export default defineConfig(() => {
               {
                 name: 'vendor',
                 test: new RegExp(
-                  String.raw`node_modules[\\/](?!(?:${CHART_LIBS})[\\/])|src[\\/]shared[\\/]config[\\/]zod-jitless\.ts$`,
+                  String.raw`node_modules[\\/](?!(?:${CHART_LIBS}|${SCREEN_LIBS})[\\/])|src[\\/]shared[\\/]config[\\/]zod-jitless\.ts$`,
                 ),
               },
               // 차트 색 역할표와 구성 막대의 줄(`ShareChart`)은 라이브러리를 쓰지 않는다. 따로 묶지 않으면 recharts를 부르는 차트 청크에 섞여, 구성 막대의
