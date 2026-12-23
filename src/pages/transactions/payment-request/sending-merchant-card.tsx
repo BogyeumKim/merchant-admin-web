@@ -23,7 +23,7 @@ export function SendingMerchantCard({
       <IconBadge icon={buildingStoreIcon} />
       <div className="flex min-w-0 flex-1 basis-[10rem] flex-col">
         <span className="text-xs text-muted-foreground">{t('paylink.form.merchant')}</span>
-        <span className="text-lg font-bold break-words">{name}</span>
+        <span className="text-lg font-bold wrap-anywhere">{name}</span>
         <span className="text-sm text-muted-foreground tabular-nums">{merchant.merchantId}</span>
       </div>
       {onChange && (

@@ -5,7 +5,7 @@ import { useLocale } from '@/shared/model/prefs-store'
 import { Card } from '@/shared/ui/card'
 import { megaphoneLoudIcon } from '@/shared/ui/color-icons'
 import { EmptyState } from '@/shared/ui/empty-state'
-import { ListRow, RowList } from '@/shared/ui/list-row'
+import { ListRow, RowList, RowName } from '@/shared/ui/list-row'
 import { LoadMoreFooter } from '@/shared/ui/load-more-footer'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { RefreshStatus } from '@/shared/ui/refresh-status'
@@ -72,8 +72,7 @@ function NoticeRow({ notice }: { notice: NoticeSummary }) {
     <ListRow
       icon={megaphoneLoudIcon}
       to={`/menu/notices/${encodeURIComponent(notice.id)}`}
-      // 제목은 자르지 않는다: 제목 끝("…변경 안내 (2차)")이 공지를 가르는 경우가 많고, 큰 글씨에서 두 줄 자르기는 뜻을 가린다.
-      title={notice.title}
+      title={<RowName>{notice.title}</RowName>}
       description={<span className="tabular-nums">{formatDateLabel(notice.date, locale)}</span>}
     />
   )

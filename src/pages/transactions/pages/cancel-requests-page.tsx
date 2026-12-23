@@ -13,7 +13,7 @@ import { useT } from '@/shared/i18n'
 import { formatTime } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
-import { ListRow } from '@/shared/ui/list-row'
+import { ListRow, RowName } from '@/shared/ui/list-row'
 import { MetaLine } from '@/shared/ui/meta-line'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { StatusMark } from '@/shared/ui/status-mark'
@@ -56,7 +56,7 @@ export function CancelRequestsPage() {
         icon={PAYMENT_METHOD_ICON[item.method]}
         chevron={false}
         // 거래 줄과 같은 규칙: 여러 가맹점이면 가맹점명, 아니면 카드사.
-        title={showMerchant ? item.merchantName : payer}
+        title={<RowName>{showMerchant ? item.merchantName : payer}</RowName>}
         // "06:04 요청 · 원거래 11.28 · 부분 취소": 요청일은 묶음 제목이 알려 주므로 시각만, 원거래는 날짜만.
         description={
           <MetaLine

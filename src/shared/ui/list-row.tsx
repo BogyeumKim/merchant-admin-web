@@ -27,8 +27,7 @@ type ListRowProps = {
   /** 제목 아래 보조 줄(14, 회색). 예: `<MetaLine items={[시각, 결제수단, 할부]} />` */
   description?: ReactNode
   /**
-   * 보조 줄 아래 작은 줄(12, 회색). 예: 가맹점명. 이름 끝(지점 번호)이 가장 중요한 구분자라 한 줄 말줄임으로 자르지 않고
-   * 낱말 단위로 두 줄까지 꺾고, 그래도 넘치면 말줄임한다.
+   * 보조 줄 아래 작은 줄(12, 회색). 예: 가맹점명.
    */
   caption?: ReactNode
   /** 오른쪽 값(금액·건수 등, 굵게). `Amount`나 짧은 글자. */
@@ -79,12 +78,12 @@ const selectedClass =
 
 /**
  * 목록 한 줄: [아이콘 배지] 제목/부제/캡션 [값] [trailing] [>].
- * 거래형 2단 줄(SOL·토스): 왼쪽 굵은 이름 + 회색 보조 줄, 오른쪽 굵은 금액 + 회색 보조 값. 제목·금액을 말줄임으로 숨기지 않는다. 카드(`Card padding="list"`) 안의 `RowList > li`에 둔다.
+ * 거래형 2단 줄(SOL·토스): 왼쪽 굵은 이름 + 회색 보조 줄, 오른쪽 굵은 금액 + 회색 보조 값. 카드(`Card padding="list"`) 안의 `RowList > li`에 둔다.
  * `to`면 링크, `onClick`이면 버튼, 둘 다 없으면 정적 행. 행 전체가 누르는 영역(최소 72px, 위아래 여백 16),
  * 글자가 커지면 같이 늘어난다.
  * 부제·캡션은 `ItemDescription`을 쓰지 않는다: 원본은 두 줄 말줄임이고, 있으면 아이콘을 위로 붙여(`self-start`) 지금의
  * 세로 가운데 배치가 바뀐다.
- * 부제·캡션 글자는 기본 흐름을 따르고 줄 수를 자르지 않는다. 한 줄보다 긴 끊김 없는 글자(큰 글씨의 긴 금액·영문 주소)만
+ * 글자는 기본 흐름을 따르고 줄 수를 자르지 않는다(상세에 전체가 있는 긴 이름만 사용처가 `RowName`으로 감싼다). 한 줄보다 긴 끊김 없는 글자(큰 글씨의 긴 금액·영문 주소)만
  * 칸 안에서 끊어 행 밖으로 넘치지 않게 한다(`wrap-anywhere`).
  * 화면마다 같은 클래스를 덧붙이지 않는다.
  */
@@ -123,7 +122,7 @@ export function ListRow({
         <ItemContent className="min-w-0 basis-[6rem] gap-0.5">
           {overline && <span className="text-sm text-muted-foreground">{overline}</span>}
           <ItemTitle className="line-clamp-none flex w-auto flex-wrap gap-x-2 gap-y-1 text-base leading-normal font-semibold">
-            <span className={cn(muted && 'text-muted-foreground')}>
+            <span className={cn('min-w-0 wrap-anywhere', muted && 'text-muted-foreground')}>
               {iconLabel && <span className="sr-only">{iconLabel}, </span>}
               {title}
             </span>
@@ -186,6 +185,14 @@ export function ListRow({
       {content}
     </Item>
   )
+}
+
+/**
+ * 목록 행의 긴 이름(가맹점명·상품명·공지 제목): 두 줄까지 보이고 넘치면 …. 스크린리더는 전체를 읽는다.
+ * 누르면 전체 이름이 나오는 행에만 쓴다. 고르는 목록·상세·확인 시트는 끝까지 보여 준다(지점명처럼 끝이 다른 이름을 구분해야 한다).
+ */
+export function RowName({ children }: { children: ReactNode }) {
+  return <span className="line-clamp-2 wrap-anywhere">{children}</span>
 }
 
 /**

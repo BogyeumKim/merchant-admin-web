@@ -132,7 +132,7 @@ function IssueForm({ initialType, pending, error, onSubmit }: IssueFormProps) {
               <RowList inset="none">
                 <li>
                   <ListRow
-                    title={<span className="break-words">{merchantName}</span>}
+                    title={<span className="wrap-anywhere">{merchantName}</span>}
                     onClick={() => setSheetOpen(true)}
                     chevron
                     aria-haspopup="dialog"

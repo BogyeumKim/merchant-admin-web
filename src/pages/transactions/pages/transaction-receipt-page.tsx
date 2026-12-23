@@ -68,7 +68,7 @@ function Receipt({ receipt, query }: { receipt: TransactionReceipt; query: Recei
               <IconBadge icon={receiptIcon} size="lg" />
             </div>
             {receipt.merchantName !== undefined && (
-              <h2 className="text-lg font-bold break-words">{receipt.merchantName}</h2>
+              <h2 className="text-lg font-bold wrap-anywhere">{receipt.merchantName}</h2>
             )}
             {/* 완료는 쓰지 않고 취소·부분 취소만 보인다(영수증의 평상 상태는 완료). */}
             {receipt.status !== 'completed' && <StatusMark label={t(status.label)} tone={status.tone} />}

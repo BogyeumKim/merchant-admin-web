@@ -14,7 +14,7 @@ import { formatTime } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
 import { creditCardIcon } from '@/shared/ui/color-icons'
-import { ListRow } from '@/shared/ui/list-row'
+import { ListRow, RowName } from '@/shared/ui/list-row'
 import { MetaLine } from '@/shared/ui/meta-line'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 
@@ -71,7 +71,7 @@ export function FailedTransactionsPage() {
                   ]}
                 />
               }
-              caption={showMerchant ? (item.merchantName ?? item.merchantId) : undefined}
+              caption={showMerchant ? <RowName>{item.merchantName ?? item.merchantId}</RowName> : undefined}
               // 모든 행이 실패라 "실패" 배지는 소음이다(행을 2줄 × 2열로 유지).
               value={<Amount value={item.amount} />}
             />

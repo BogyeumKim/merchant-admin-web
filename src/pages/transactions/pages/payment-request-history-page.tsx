@@ -18,7 +18,7 @@ import { tryAcquireNavigation } from '@/shared/lib/navigation-lock'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
 import { Button } from '@/shared/ui/button'
-import { ListRow } from '@/shared/ui/list-row'
+import { ListRow, RowName } from '@/shared/ui/list-row'
 import { MetaLine } from '@/shared/ui/meta-line'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { StatusMark } from '@/shared/ui/status-mark'
@@ -96,7 +96,7 @@ function HistoryBody({ channel }: { channel: PaymentRequestChannel }) {
           to={detailPath(channel, item.id)}
           icon={CHANNEL_CONFIG[channel].icon}
           chevron={false}
-          title={item.productName}
+          title={<RowName>{item.productName}</RowName>}
           description={
             <span className="flex flex-col gap-1">
               {/*
@@ -113,7 +113,7 @@ function HistoryBody({ channel }: { channel: PaymentRequestChannel }) {
               <DeliveryNote channel={channel} delivery={item.delivery} />
             </span>
           }
-          caption={showMerchant ? (item.merchantName ?? item.merchantId) : undefined}
+          caption={showMerchant ? <RowName>{item.merchantName ?? item.merchantId}</RowName> : undefined}
           value={<Amount value={item.amount} />}
           // 링크 상태가 이 목록의 정보라 모든 줄에 둔다(평상은 회색 글자, 만료만 배지).
           valueDescription={exceptionBadge(

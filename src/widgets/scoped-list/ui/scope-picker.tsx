@@ -39,17 +39,17 @@ export function ScopePicker({ levels }: ScopePickerProps) {
 
   return (
     <>
-      {/* 목록 화면의 [필터] 알약과 같은 모양. 이름이 길면 알약 안에서 줄바꿈한다(큰 글씨에서 가로로 넘치지 않게). */}
+      {/* 목록 화면의 [필터] 알약과 같은 모양. 이름이 길면 안에서 줄바꿈하고, 여러 줄이어도 타원이 되지 않게 모서리는 한 줄 높이(44)의 절반으로 고정한다. */}
       <button
         type="button"
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
         aria-label={picking ? t('txList.scope.pickOne') : t('txList.scope.pick', { name })}
-        className="inline-flex min-h-11 w-fit max-w-full items-center gap-2 self-start rounded-full bg-card px-4 py-2 text-left text-sm font-semibold shadow-[0_1px_2px_rgb(25_30_40/0.08)] transition-colors outline-none hover:bg-card/60 active:bg-muted"
+        className="inline-flex min-h-11 w-fit max-w-full items-center gap-2 self-start rounded-[22px] bg-card px-4 py-2 text-left text-sm font-semibold shadow-[0_1px_2px_rgb(25_30_40/0.08)] transition-colors outline-none hover:bg-card/60 active:bg-muted"
       >
         {/* 앱 홈 상단 가맹점과 같은 그림. 옆 ∨(도구 아이콘)와 크기를 맞춘다(24). */}
         <img src={buildingStoreIcon} alt="" className="size-6 shrink-0" />
-        <span className="min-w-0 break-words">{picking ? t('txList.scope.pickOne') : name}</span>
+        <span className="min-w-0 wrap-anywhere">{picking ? t('txList.scope.pickOne') : name}</span>
         <ToolIcon icon={ChevronDown24Regular} className="text-muted-foreground" />
       </button>
       <Sheet open={open} onOpenChange={setOpen}>

@@ -172,7 +172,7 @@ export function ListBody<T>({
           >
             <MetaLine
               className={cn(
-                'min-w-0 text-base font-semibold break-words tabular-nums',
+                'min-w-0 text-base font-semibold wrap-anywhere tabular-nums',
                 scopePending && 'text-transparent',
               )}
               items={

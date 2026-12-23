@@ -2,7 +2,7 @@ import type { SettlementItem } from '@/entities/settlement'
 import { useT } from '@/shared/i18n'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
-import { ListRow } from '@/shared/ui/list-row'
+import { ListRow, RowName } from '@/shared/ui/list-row'
 
 import { formatMonthDayRange } from '@/shared/lib/format'
 import { SETTLEMENT_ICON } from '../lib/status-icon'
@@ -23,7 +23,7 @@ export function SettlementRow({ item, showMerchant }: { item: SettlementItem; sh
       to={`/settlement/history/${item.id}`}
       icon={SETTLEMENT_ICON[item.status]}
       chevron={false}
-      title={showMerchant ? (item.merchantName ?? item.merchantId) : sales}
+      title={showMerchant ? <RowName>{item.merchantName ?? item.merchantId}</RowName> : sales}
       description={showMerchant ? sales : undefined}
       value={<Amount value={item.amount} />}
       valueDescription={<SettlementStatusBadge status={item.status} depositDate={item.depositDate} />}

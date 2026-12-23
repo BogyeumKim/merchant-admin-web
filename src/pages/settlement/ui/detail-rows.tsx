@@ -35,7 +35,7 @@ export function DetailRow({ label, value, hint, strong = false }: DetailRowProps
       <dt className={cn('min-w-0', strong ? 'text-base font-semibold' : 'text-base text-muted-foreground')}>{label}</dt>
       <dd
         className={cn(
-          'ml-auto text-right tabular-nums',
+          'ml-auto min-w-0 text-right wrap-anywhere tabular-nums',
           strong ? 'text-lg font-bold' : 'text-base font-medium text-foreground',
         )}
       >

@@ -12,7 +12,7 @@ export function MerchantHeading({ merchantId, merchantName }: { merchantId: stri
       <div className="mb-3">
         <IconBadge icon={buildingStoreIcon} size="lg" />
       </div>
-      <h2 className="text-2xl font-bold break-words">{merchantName ?? merchantId}</h2>
+      <h2 className="text-2xl font-bold wrap-anywhere">{merchantName ?? merchantId}</h2>
       <p className="text-sm text-muted-foreground tabular-nums">{merchantId}</p>
     </div>
   )

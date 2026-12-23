@@ -138,7 +138,7 @@ function FilterBody({ kind, applied, merchantScope, titleRef, onApply }: FilterB
               onClick={() => setStep('scope')}
               aria-label={t('txList.scope.pick', { name: scopeName })}
             >
-              <span className="min-w-0 break-words">{scopeName}</span>
+              <span className="min-w-0 wrap-anywhere">{scopeName}</span>
               <ToolIcon icon={ChevronRight24Regular} className="text-muted-foreground" />
             </Button>
           </section>
