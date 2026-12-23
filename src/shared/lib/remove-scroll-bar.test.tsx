@@ -62,7 +62,9 @@ it('문서가 창보다 짧게 재어져도 되풀이하지 않는다', () => {
   expect(scrollTo).not.toHaveBeenCalled()
 })
 
-it('칸으로 옮기는 포커스는 화면을 밀지 않게 먼저 두고, 갈 곳이 없으면 시트에 둔다', () => {
+/** 시트 하나를 그린다. 제목에 포커스가 있는 채로 시작한다(시트를 열면 그렇다). */
+function renderSheet(platform: string, maxTouchPoints: number) {
+  vi.stubGlobal('navigator', { platform, maxTouchPoints })
   const { getByRole, getByLabelText } = render(
     <div role="dialog" tabIndex={-1}>
       <h2 tabIndex={-1}>제목</h2>
@@ -71,9 +73,15 @@ it('칸으로 옮기는 포커스는 화면을 밀지 않게 먼저 두고, 갈 
       <RemoveScrollBar />
     </div>,
   )
-  const input = getByLabelText('최소')
-  const button = getByRole('button')
   getByRole('heading').focus()
+  return { dialog: getByRole('dialog'), input: getByLabelText('최소'), button: getByRole('button') }
+}
+
+it.each([
+  ['iPhone', 5],
+  ['MacIntel', 5], // iPadOS
+])('iOS(%s): 칸으로 옮기는 포커스는 화면을 밀지 않게 먼저 두고, 갈 곳이 없으면 시트에 둔다', (platform, touch) => {
+  const { dialog, input, button } = renderSheet(platform, touch)
   const focus = vi.spyOn(HTMLElement.prototype, 'focus')
 
   input.focus()
@@ -87,6 +95,21 @@ it('칸으로 옮기는 포커스는 화면을 밀지 않게 먼저 두고, 갈 
 
   input.focus()
   input.blur()
-  expect(document.activeElement).toBe(getByRole('dialog'))
+  expect(document.activeElement).toBe(dialog)
+  focus.mockRestore()
+})
+
+it.each([
+  ['Linux armv8l', 5], // Android
+  ['MacIntel', 0],
+])('iOS가 아니면(%s) 먼저 포커스하지 않는다: 커서가 누른 자리로 가야 한다', (platform, touch) => {
+  const { input } = renderSheet(platform, touch)
+  const focus = vi.spyOn(HTMLElement.prototype, 'focus')
+
+  input.focus()
+  expect(focus).toHaveBeenCalledTimes(1)
+  input.blur()
+  expect(focus).toHaveBeenCalledTimes(1)
+  expect(document.activeElement).toBe(document.body)
   focus.mockRestore()
 })

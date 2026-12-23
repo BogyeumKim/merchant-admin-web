@@ -37,9 +37,11 @@ function useKeepDocumentScroll() {
  * 이전 요소의 blur에서 옮겨 갈 칸에 먼저 `preventScroll`로 포커스하면 밀지 않는다. 칸을 보이게 하는 스크롤은 시트 본문이
  * 한다(`useKeepFocusedFieldVisible`). 키보드 [완료]처럼 갈 곳이 없으면 시트에 포커스를 둔다: 문서에 두면 같은 칸을 다시
  * 누를 때 blur가 없어 이 처리를 지나친다. React Aria `usePreventScroll`의 iOS 처리(`handleBlur`)와 같은 방식이다.
+ * 원본처럼 iOS에서만 켠다: 화면을 미는 것은 iOS뿐이고, Android에서는 먼저 준 포커스 때문에 커서가 누른 자리로 가지 않는다.
  */
 function useFocusWithoutScroll() {
   useLayoutEffect(() => {
+    if (!isIOS()) return
     const onBlur = ({ target, relatedTarget }: FocusEvent) => {
       const next =
         relatedTarget ?? (target instanceof Element ? target.parentElement?.closest<HTMLElement>('[tabindex]') : null)
@@ -50,3 +52,7 @@ function useFocusWithoutScroll() {
     return () => document.removeEventListener('blur', onBlur, true)
   }, [])
 }
+
+/** React Aria의 `isIOS`와 같은 판정. iPadOS는 자신을 Mac이라고 알려 터치 지원으로 가린다. */
+const isIOS = () =>
+  /^(iPhone|iPad)/i.test(navigator.platform) || (/^Mac/i.test(navigator.platform) && navigator.maxTouchPoints > 1)
