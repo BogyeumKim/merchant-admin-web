@@ -73,7 +73,7 @@ function DetailContent({ request, query }: { request: PaymentRequestDetail; quer
   const card = [payment?.cardName, payment?.maskedCardNumber].filter(Boolean).join(' ')
   const linkStatus = LINK_STATUS_BADGE[request.linkStatus]
 
-  // 보냄 → (전달 실패) → 결과(결제·취소·만료). 결과가 아직이면 만료 시각을 앞으로 올 일로 둔다.
+  // 보냄 → (전달 실패) → 결과(결제·취소·만료, 결제한 뒤 취소되면 둘 다). 결과가 아직이면 만료 시각을 앞으로 올 일로 둔다.
   const steps: TimelineItem[] = [
     {
       key: 'sent',
@@ -91,14 +91,14 @@ function DetailContent({ request, query }: { request: PaymentRequestDetail; quer
       description: formatDateTime(payment.paidAt, locale),
       state: 'done',
     })
-  else if (request.canceledAt !== undefined)
+  if (request.linkStatus === 'canceled')
     steps.push({
       key: 'canceled',
       title: t('paylink.status.canceled'),
-      description: formatDateTime(request.canceledAt, locale),
+      description: request.canceledAt && formatDateTime(request.canceledAt, locale),
       state: 'attention',
     })
-  else if (request.expiresAt !== undefined)
+  else if (!payment && request.expiresAt !== undefined)
     steps.push({
       key: 'expires',
       title: t('paylink.detail.expired'),

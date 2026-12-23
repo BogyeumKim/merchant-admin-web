@@ -12,7 +12,6 @@ import {
   type ListTotal,
   type SortOrder,
 } from '@/shared/api'
-import { isItemId } from '@/shared/lib/item-id'
 
 import { PAY_TYPES, type PayType } from '../model/codes'
 import { transactionSearchTerm } from '../model/transaction-query'
@@ -82,6 +81,7 @@ export function fetchFailedTransactionSummary(
 }
 
 export function fetchFailedTransaction(id: string, signal?: AbortSignal): Promise<FailedTransaction> {
-  if (!isItemId(id)) return Promise.reject(new ApiError({ status: 400, code: 'FAILED_TRANSACTION_NOT_FOUND' }))
+  // 결제 실패 번호는 숫자다. 서버는 숫자가 아니면 "없음"이 아닌 형식 오류로 답한다.
+  if (!/^\d{1,18}$/.test(id)) return Promise.reject(new ApiError({ status: 400, code: 'FAILED_TRANSACTION_NOT_FOUND' }))
   return apiJson(`/api/transactions/failed/${encodeURIComponent(id)}`, failedTransactionSchema, { signal })
 }

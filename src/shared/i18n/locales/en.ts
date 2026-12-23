@@ -797,7 +797,7 @@ export const en = {
   'paylink.failure.invalidNumber': 'The number doesn’t exist or can’t receive messages.',
   'paylink.failure.blocked': 'The customer blocked messages.',
   'paylink.failure.notKakaoUser': 'The customer doesn’t use KakaoTalk.',
-  'paylink.failure.unknown': 'The carrier didn’t say why.',
+  'paylink.failure.unknown': 'The reason is not available.',
   'paylink.empty.title': 'No payment requests yet',
   'paylink.detail.title': 'Request details',
   'paylink.detail.notFound': 'We couldn’t find this request.',

@@ -780,7 +780,7 @@ export const ko: Messages = {
   'paylink.failure.invalidNumber': '없는 번호이거나 메시지를 받을 수 없는 번호예요.',
   'paylink.failure.blocked': '고객이 수신을 거부했어요.',
   'paylink.failure.notKakaoUser': '고객이 카카오톡을 쓰지 않아요.',
-  'paylink.failure.unknown': '통신사에서 이유를 알려 주지 않았어요.',
+  'paylink.failure.unknown': '실패한 이유를 알 수 없어요.',
   'paylink.empty.title': '아직 보낸 결제 요청이 없어요',
   'paylink.detail.title': '발송 상세',
   'paylink.detail.notFound': '찾을 수 없는 요청이에요.',

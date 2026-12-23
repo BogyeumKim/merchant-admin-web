@@ -23,7 +23,7 @@ import { isItemId } from '@/shared/lib/item-id'
 export const PAYMENT_REQUEST_CHANNELS = ['sms', 'kakao'] as const
 export type PaymentRequestChannel = (typeof PAYMENT_REQUEST_CHANNELS)[number]
 
-/** sent: 링크가 살아 있고 결제 전 · paid: 결제완료 · expired: 유효기간 지남 · canceled: 가맹점이 취소 */
+/** sent: 링크가 살아 있고 결제 전 · paid: 결제완료 · expired: 유효기간 지남 · canceled: 링크나 결제가 취소됨 */
 export const LINK_STATUSES = ['sent', 'paid', 'expired', 'canceled'] as const
 export type LinkStatus = (typeof LINK_STATUSES)[number]
 
@@ -62,7 +62,7 @@ export type PaymentRequestSummary = z.infer<typeof paymentRequestSummarySchema>
 export const paymentRequestDetailSchema = paymentRequestSummarySchema.extend({
   expiresAt: z.string().optional(),
   canceledAt: z.string().optional(),
-  /** 결제완료일 때 연결된 거래. 카드번호는 서버가 가린 값. */
+  /** 연결된 거래(결제완료, 또는 결제한 뒤 취소). 카드번호는 서버가 가린 값. */
   payment: z
     .object({
       paidAt: z.string(),
