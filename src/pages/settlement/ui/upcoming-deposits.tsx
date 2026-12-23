@@ -6,7 +6,6 @@ import { Amount } from '@/shared/ui/amount'
 import { Card, CardTitle } from '@/shared/ui/card'
 import { calendarIcon } from '@/shared/ui/color-icons'
 import { ListRow, RowList } from '@/shared/ui/list-row'
-import { SampleBadge } from '@/shared/ui/sample-badge'
 
 /** 대표 카드의 다음 입금 뒤로 이어지는 입금 예정(가까운 날부터). 없으면 카드를 두지 않는다. */
 export function UpcomingDeposits({ days }: { days: SettlementCalendar['days'] }) {
@@ -16,7 +15,7 @@ export function UpcomingDeposits({ days }: { days: SettlementCalendar['days'] })
   return (
     <Card padding="none" className="gap-0 pt-6 pb-2">
       <div className="px-6">
-        <CardTitle action={<SampleBadge />}>{t('settleHome.upcoming')}</CardTitle>
+        <CardTitle>{t('settleHome.upcoming')}</CardTitle>
       </div>
       <RowList>
         {days.map((day) => (
@@ -25,7 +24,7 @@ export function UpcomingDeposits({ days }: { days: SettlementCalendar['days'] })
               icon={calendarIcon}
               title={formatDayHeading(day.date, locale)}
               description={t('settle.count', { count: day.count })}
-              value={<Amount value={day.scheduled} />}
+              value={<Amount value={day.amount} />}
             />
           </li>
         ))}

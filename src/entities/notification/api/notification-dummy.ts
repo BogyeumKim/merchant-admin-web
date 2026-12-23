@@ -1,4 +1,4 @@
-import { dummySettlementRows, type SettlementDetail } from '@/entities/settlement'
+import { dummyDeposits, type DummyDeposit } from '@/entities/settlement'
 import { dummyTransactionRows, type DummyTransaction } from '@/entities/transaction'
 import {
   ApiError,
@@ -20,7 +20,7 @@ import {
 /**
  * 화면 확인용 가짜 알림(서버 계약 모양 그대로). 상호·금액은 누가 봐도 가짜, 실명·전화번호·카드번호는 넣지 않는다.
  * 읽음 상태는 메모리(`readIds`)에만 바꾼다: 새로고침하면 처음 값으로 돌아간다.
- * 결제·정산 알림은 거래·정산 더미의 행에서 만든다. 이동하는 것은 상세도 더미인 정산뿐이다(id·상호·금액이 그 상세와 같다).
+ * 결제·정산 알림은 거래·정산 더미의 행에서 만든다.
  * 알림 시각보다 이르거나 같은 가장 최근 행을 한 번씩만 쓴다. 서버가 생기면 이 파일과 함께 두 더미 참조도 사라진다.
  */
 
@@ -57,7 +57,7 @@ function cursorOver<T>(rows: readonly T[], timeMs: (row: T) => number, usable: (
 
 type Sources = {
   transactionAt: (atMs: number) => DummyTransaction | null
-  settlementAt: (atMs: number) => SettlementDetail | null
+  settlementAt: (atMs: number) => DummyDeposit | null
 }
 
 /** 거래 상세는 실제 서버 값이라 가짜 거래 id로는 열리지 않는다. 이동할 곳을 두지 않는다. */
@@ -70,19 +70,9 @@ function paymentContent(tx: DummyTransaction): Pick<DummyNotification, 'title' |
     : { title: '결제가 승인됐어요', body: `${tx.merchantName} 결제 ${won(tx.amount)}이 승인됐어요.` }
 }
 
-function settlementContent(row: SettlementDetail): Pick<DummyNotification, 'title' | 'body' | 'target'> {
-  const target = { type: 'settlement', id: row.id }
-  return row.status === 'held'
-    ? {
-        title: '정산이 보류됐어요',
-        body: `${row.merchantName} 정산금 ${won(row.amount)}이 보류됐어요. 정산 탭에서 이유를 확인해 주세요.`,
-        target,
-      }
-    : {
-        title: '정산금이 입금됐어요',
-        body: `${row.merchantName} 정산금 ${won(row.amount)}이 등록된 계좌로 입금됐어요.`,
-        target,
-      }
+/** 정산 상세도 실제 서버 값이라 이동할 곳을 두지 않는다. */
+function settlementContent(row: DummyDeposit): Pick<DummyNotification, 'title' | 'body'> {
+  return { title: '정산이 끝났어요', body: `정산금 ${won(row.amount)}의 정산이 끝났어요. (예시 알림)` }
 }
 
 function securityContent(random: SeededRandom): Pick<DummyNotification, 'title' | 'body'> {
@@ -125,7 +115,7 @@ function buildContent(
 }
 
 /** 정산 입금일(한국 날짜 키)의 입금 시각. 더미 "지금"(9시)과 같은 시각으로 둔다(그날 아침 알림부터 그 입금을 가리킨다). */
-const depositMs = (row: SettlementDetail) => dummyNowMs(row.depositDate) - HOUR_MS
+const depositMs = (row: DummyDeposit) => dummyNowMs(row.date) - HOUR_MS
 
 let cache: { today: string; rows: DummyNotification[] } | null = null
 const readIds = new Set<string>()
@@ -140,7 +130,7 @@ function allNotifications(): DummyNotification[] {
   const sources: Sources = {
     transactionAt: cursorOver(dummyTransactionRows(), (tx) => new Date(tx.approvedAt).getTime()),
     // 입금 예정(아직 들어오지 않은 돈)은 알림이 없다.
-    settlementAt: cursorOver(dummySettlementRows(), depositMs, (row) => row.status !== 'scheduled'),
+    settlementAt: cursorOver(dummyDeposits(), depositMs, (row) => row.status === 'settled'),
   }
   const rows: DummyNotification[] = []
   let at = now - 51 * 60_000

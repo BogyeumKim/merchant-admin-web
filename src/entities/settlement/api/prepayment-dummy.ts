@@ -10,7 +10,6 @@ import {
 import { addDays, todayKey } from '@/shared/lib/date'
 
 import type { PrepaymentDetail, PrepaymentFilters, PrepaymentStatus } from './prepayment-api'
-import { DUMMY_ACCOUNT } from './settlement-dummy'
 
 /**
  * 선지급 더미 생성기. 서버 API가 생기면 지운다.
@@ -76,7 +75,7 @@ function allPrepayments(): PrepaymentDetail[] {
       repayEndDate: repayments.at(-1)?.date ?? null,
       status,
       repayments,
-      account: DUMMY_ACCOUNT,
+      account: { bankCode: 'SAMPLE', last4: '0000' },
     })
   }
 

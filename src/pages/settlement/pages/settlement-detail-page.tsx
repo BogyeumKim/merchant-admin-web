@@ -24,17 +24,16 @@ type ListDetailScreens = { List: ComponentType; Detail: ComponentType<{ id: stri
 /**
  * 목록 → 항목 상세가 있는 메뉴. 넓은 창에서는 두 칸(`ListDetailLayout`). 상세 주소는 `/settlement/<menuId>/<itemId>`.
  * 정산 내역(`history`)은 정산 달력을 합친 화면이다. 옛 주소 `/settlement/calendar`는 카탈로그 별칭으로 여기에 온다.
- * 미입금·지급보류(`payout-holds`)의 줄은 멈춘 정산 한 건이라 상세는 정산 상세 그대로다(`/settlement/payout-holds/<정산 id>`).
  */
 const LIST_DETAIL: Partial<Record<string, ListDetailScreens>> = {
   history: { List: SettlementHistoryPage, Detail: SettlementHistoryDetailPage },
-  'payout-holds': { List: PayoutHoldsPage, Detail: SettlementHistoryDetailPage },
   prepayments: { List: PrepaymentsPage, Detail: PrepaymentDetailPage },
 }
 
 /** 메뉴 id → 전용 화면(상세 없음). 화면이 생기면 한 줄씩 더한다. 없는 id는 준비 중 화면. */
 const PAGES: Partial<Record<string, ComponentType>> = {
   'deposit-report': DepositReportPage,
+  'payout-holds': PayoutHoldsPage,
   'vat-report': VatReportPage,
 }
 

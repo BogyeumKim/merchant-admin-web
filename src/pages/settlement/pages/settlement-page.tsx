@@ -8,7 +8,6 @@ import { formatMonthName, formatYearMonth } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Card, CardGrid, CardTitle } from '@/shared/ui/card'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
-import { SampleBadge } from '@/shared/ui/sample-badge'
 
 import { addMonthKey, currentMonthKey } from '../lib/settlement-format'
 import { DepositFlowCard } from '../ui/deposit-flow-card'
@@ -29,7 +28,7 @@ export function SettlementPage() {
 
   const calendar = useSettlementCalendarData({ month })
   // 이번 달에 남은 예정이 없고 다음 달 초에 있으면(월말) 그 달만 더 받는다.
-  const isScheduled = (day: SettlementCalendar['days'][number]) => day.date >= today && day.scheduled > 0
+  const isScheduled = (day: SettlementCalendar['days'][number]) => day.status === 'scheduled'
   const inMonth = calendar.data?.days.filter(isScheduled)
   const lookAhead = inMonth?.length === 0 && (calendar.data?.scheduledUntil?.slice(0, 7) ?? '') > month
   const following = useSettlementCalendarData(lookAhead ? { month: addMonthKey(month, 1) } : null)
@@ -59,9 +58,7 @@ export function SettlementPage() {
           </div>
           <Card padding="none" className="px-3 pt-6 pb-1">
             <div className="px-3 pb-4">
-              <CardTitle action={<SampleBadge />}>
-                {t('settleHome.calendar', { month: formatMonthName(month, locale) })}
-              </CardTitle>
+              <CardTitle>{t('settleHome.calendar', { month: formatMonthName(month, locale) })}</CardTitle>
             </div>
             <MonthCalendar
               month={month}

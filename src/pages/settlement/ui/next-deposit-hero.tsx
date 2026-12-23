@@ -12,7 +12,6 @@ import { Amount } from '@/shared/ui/amount'
 import { HeroCard } from '@/shared/ui/hero-card'
 import { MetaLine } from '@/shared/ui/meta-line'
 import { RefreshStatus } from '@/shared/ui/refresh-status'
-import { SampleBadge } from '@/shared/ui/sample-badge'
 import { SkeletonText } from '@/shared/ui/skeleton'
 import { ToolIcon } from '@/shared/ui/tool-icon'
 
@@ -37,10 +36,7 @@ export function NextDepositHero({ day, error, updatedAt, refreshing, onRefresh }
 
   return (
     <HeroCard className="gap-1">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm font-medium">{t('settleHome.next')}</p>
-        <SampleBadge />
-      </div>
+      <p className="text-sm font-medium">{t('settleHome.next')}</p>
       {day === undefined ? (
         <>
           <SkeletonText size="3xl" className="w-3/5 leading-tight" />
@@ -58,7 +54,7 @@ export function NextDepositHero({ day, error, updatedAt, refreshing, onRefresh }
         </>
       ) : (
         <>
-          <Amount size="hero" value={day.scheduled} />
+          <Amount size="hero" value={day.amount} />
           <MetaLine
             className="text-base font-semibold"
             items={[relative(day.date), formatDayHeading(day.date, locale)]}

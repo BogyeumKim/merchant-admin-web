@@ -73,6 +73,7 @@ function DetailBody({ detail, retry }: { detail: PrepaymentDetail; retry: ReactN
   return (
     <>
       <DetailHero
+        sample
         retry={retry}
         label={t('settle.pre.detail.amount')}
         icon={PREPAYMENT_ICON[detail.status]}

@@ -12,14 +12,15 @@ import {
   SETTLEMENT_QUERY_KEYS,
   SETTLEMENT_STATUSES,
   useSettlementCalendarData,
-  useSettlementHoldsData,
+  useSettlementHoldSummaryData,
   useSettlementsData,
+  useSettlementSummaryData,
   type SettlementCalendar,
   type SettlementFilters,
   type SettlementStatus,
   type SettlementItem,
 } from '@/entities/settlement'
-import type { CursorPageWithTotal, SortOrder } from '@/shared/api'
+import type { CursorPage, SortOrder } from '@/shared/api'
 import { useT } from '@/shared/i18n'
 import { todayKey } from '@/shared/lib/date'
 import { formatYearMonth } from '@/shared/lib/format'
@@ -48,8 +49,7 @@ const MONTHS_BACK = 12
 
 /**
  * 상태 탭: 전체 + 정산 상태. 고른 탭은 목록 조건의 상태 값 그대로다(시트의 상태와 같은 값, 주소 `status`).
- * 보류 탭도 늘 둔다: 보류 응답(늦게 오거나 실패할 수 있음)에 따라 탭 수가 바뀌면 탭 줄이 다시 나뉘어 튀고, 실패하면 탭이 사라졌다.
- * 보류가 없으면 그 탭은 다른 탭처럼 빈 목록 안내를 보인다.
+ * 지급보류는 정산 한 건의 상태가 아니라 탭이 없다(맨 위 안내가 지급보류 내역으로 보낸다).
  */
 const ALL = 'all'
 const TABS = [ALL, ...SETTLEMENT_STATUSES] as const
@@ -58,11 +58,11 @@ const TABS = [ALL, ...SETTLEMENT_STATUSES] as const
 const getTime = (item: SettlementItem) => item.depositDate
 const getKey = (item: SettlementItem) => item.id
 
-type ListQuery = UseInfiniteQueryResult<InfiniteData<CursorPageWithTotal<SettlementItem>>>
+type ListQuery = UseInfiniteQueryResult<InfiniteData<CursorPage<SettlementItem>>>
 
 /**
  * `/settlement/history`(정산 내역 + 정산 달력을 합친 화면, 2026-12-06 사용자 결정). 예전 `/settlement/calendar`도 이 화면으로 온다.
- * [보류 안내 한 줄] → 월별이면 "◀ 12월 ▶" + 주간 달력(⌄로 월 달력) → [전체 | 입금 예정 | 입금 완료 | 보류] 탭
+ * [보류 안내 한 줄] → 월별이면 "◀ 12월 ▶" + 주간 달력(⌄로 월 달력) → [전체 | 정산 예정 | 정산 완료] 탭
  * → 요약 라벨 "12월 · 전체 · 최신순 ∨"(시트 하나: 가맹점·기간 월별/직접 설정·상태·정렬·금액, [초기화][조회]) → 합계 카드 → 날짜별 목록.
  * - 틀은 거래 탭과 같은 목록 틀(`ListBody`)이다. 이 화면만의 것은 위 달력과 상태 탭뿐이다.
  * - 기간을 직접 설정하면 달 이동·달력을 내리고 그 기간 목록만 보인다(SOL 조회기간 "기간별", 토스 검색 "기간 선택"처럼
@@ -88,6 +88,7 @@ export function SettlementHistoryPage() {
     sort: conditions.sort,
   }
   const query = useSettlementsData(filters)
+  const summary = useSettlementSummaryData(filters)
   // 달력은 월별 보기에만 부른다. 위 달력과 날짜 머리 합계가 같은 응답을 쓴다.
   const month = conditions.period.type === 'month' ? conditions.period.month : null
   const calendar = useSettlementCalendarData(month ? { month, scope: state.scopeFilter } : null)
@@ -96,8 +97,7 @@ export function SettlementHistoryPage() {
   const tabStatus = filters.statuses?.[0]
   const daySummary =
     calendarData && conditions.min === null && conditions.max === null ? dayTotalOf(calendarData, tabStatus) : undefined
-  const holds = useSettlementHoldsData(state.scopeFilter)
-  const holdCount = holds.data?.holds.length
+  const holdCount = useSettlementHoldSummaryData({ status: 'held', scope: state.scopeFilter }).data?.count
 
   const apply = (next: Partial<ListConditions>) => state.apply({ ...conditions, ...next })
   const tab = tabStatus ?? ALL
@@ -150,6 +150,7 @@ export function SettlementHistoryPage() {
               kind={KIND}
               state={state}
               query={query}
+              totalQuery={summary}
               getTime={getTime}
               getKey={getKey}
               renderRow={(item, context) => <SettlementRow item={item} showMerchant={context.showMerchant} />}
@@ -168,7 +169,7 @@ export function SettlementHistoryPage() {
 }
 
 /**
- * 보류 안내: 풀리지 않은 보류가 있으면 맨 위에 한 줄 링크로 미입금·지급보류 내역 화면에 보낸다(건별 사유·해제일은 그 화면).
+ * 보류 안내: 풀리지 않은 보류가 있으면 맨 위에 한 줄 링크로 지급보류 내역 화면에 보낸다(건별 사유는 그 화면).
  * 위험 용어(보류)는 순화하지 않는다(docs/references.md 10절).
  */
 function HoldNotice({ count }: { count: number }) {
@@ -262,15 +263,15 @@ function MonthView({ month, calendar, sort, query, onMonthChange }: MonthViewPro
 }
 
 /**
- * 날짜 머리 오른쪽 합계: 그날 입금(달력 응답)을 고른 탭 기준으로. 전체면 완료 + 예정 + 보류(합계 카드와 같은 기준).
+ * 날짜 머리 오른쪽 합계: 그날 입금(달력 응답)을 고른 탭 기준으로. 하루의 상태는 하나라 다른 탭이면 없다.
  * 금액 숨김은 `Amount`가 따른다.
  */
 function dayTotalOf(calendar: SettlementCalendar, status: SettlementStatus | undefined) {
   const byDate = new Map(calendar.days.map((day) => [day.date, day]))
   return (dateKey: string) => {
     const day = byDate.get(dateKey)
-    if (!day) return null
-    return <Amount value={status ? day[status] : day.paid + day.scheduled + day.held} />
+    if (!day || (status && day.status !== status)) return null
+    return <Amount value={day.amount} />
   }
 }
 
