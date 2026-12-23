@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { Settings24Regular } from '@fluentui/react-icons/headless/svg/settings'
 
 import { openInTab, type TabId } from '@/entities/menu'
 import {
@@ -9,6 +10,7 @@ import {
   type Notification,
   type NotificationTarget,
 } from '@/entities/notification'
+import { postToApp } from '@/shared/bridge'
 import { useT } from '@/shared/i18n'
 import { formatRelativeTime } from '@/shared/lib/format'
 import { tryAcquireNavigation } from '@/shared/lib/navigation-lock'
@@ -26,6 +28,7 @@ import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { RefreshStatus } from '@/shared/ui/refresh-status'
 import { Skeleton, SkeletonText } from '@/shared/ui/skeleton'
+import { ToolIcon } from '@/shared/ui/tool-icon'
 import { ValueUnavailable } from '@/shared/ui/value-unavailable'
 
 import { NotificationCategoryPicker } from '../ui/notification-category-picker'
@@ -52,7 +55,7 @@ function targetOf(target: NotificationTarget | undefined): { tab: TabId; path: s
  * `/menu/notifications`(앱 홈 종 아이콘이 연다). 머리는 다른 상세 화면과 같은 붙는 바 "알림"이고, 그 아래 첫 줄에
  * 분류 고르기 "전체 ∨"(토스 알림처럼 팝오버)와 [모두 읽음] → "13:07 기준 ↻" → 평평한 최신순 목록.
  * 날짜 묶음 없이 한 카드 목록이다(토스처럼 시각을 줄마다 "51분 전"·"12월 4일"로 쓴다). 보관 기간(90일) 안내가 맨 아래.
- * 분류는 화면 상태(URL·저장소에 두지 않음). "알림 설정"은 두지 않는다: 앱 네이티브 설정에 있고 웹에서 여는 브리지가 없다.
+ * 분류는 화면 상태(URL·저장소에 두지 않음). 머리 오른쪽 톱니("알림 설정", 토스)는 앱 네이티브 설정 화면을 연다.
  */
 export function NotificationsPage() {
   const t = useT()
@@ -83,7 +86,22 @@ export function NotificationsPage() {
 
   return (
     <Page>
-      <PageHeader backTo="/menu" title={t('menu.notifications')} />
+      <PageHeader
+        backTo="/menu"
+        title={t('menu.notifications')}
+        trailing={
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={t('notification.settings')}
+            onClick={() => {
+              if (tryAcquireNavigation()) postToApp('nav.openNative', { screen: 'settings' })
+            }}
+          >
+            <ToolIcon icon={Settings24Regular} />
+          </Button>
+        }
+      />
       <PageContent>
         {/*
           분류 고르기와 [모두 읽음] 한 줄. 최소 높이 44: [모두 읽음]이 나타나거나 사라져도 줄 높이가 같다(아래 목록이 들썩이지 않게).

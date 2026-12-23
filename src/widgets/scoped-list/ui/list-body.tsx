@@ -16,6 +16,7 @@ import { EmptyState } from '@/shared/ui/empty-state'
 import { LoadMoreFooter } from '@/shared/ui/load-more-footer'
 import { Notice } from '@/shared/ui/notice'
 import { MetaLine } from '@/shared/ui/meta-line'
+import { BELOW_PAGE_HEADER_CLASS } from '@/shared/ui/page'
 import { RefreshStatus } from '@/shared/ui/refresh-status'
 import { SampleBadge } from '@/shared/ui/sample-badge'
 import { SearchField } from '@/shared/ui/search-field'
@@ -140,66 +141,78 @@ export function ListBody<T>({
     (conditions.period.type === 'preset' && conditions.period.preset !== 'threeMonths')
 
   return (
-    <>
+    <div className="@container flex flex-col gap-6">
       {/*
         조회 조건 줄(SOL): 지금 조건을 그대로 보여 주는 요약 라벨 하나 + ∨. 라벨이 줄 전체 폭 버튼이고(44px 이상) 오른쪽에 🔍.
         라벨은 토큰 단위로 줄바꿈한다(큰 글씨에서도 말줄임 없음). ∨와 🔍는 늘 첫 줄 오른쪽에 둔다: 위로 붙이고(items-start)
         한 줄일 때 48px 안에서 가운데로 보이게 위아래 여백을 12로 둔다(글자 줄 24 + 12×2). 여러 줄이면 ∨가 첫 줄 끝에 남는다.
+        조건 줄과 검색칸은 스크롤해도 위 바 아래에 붙는다(SOL). 상태 탭이 이미 붙는 목록(`statusInTabs`)은 붙는 줄을 둘로 만들지 않는다.
+        폭이 14rem보다 좁으면(아주 큰 글씨) 줄이 여러 줄이 되어 목록을 가리므로 붙이지 않는다.
       */}
-      <div className="-mt-1 flex items-start gap-1">
-        <button
-          type="button"
-          // 범위를 모르면 시트의 가맹점 단계를 그릴 수 없어 응답 전에는 열지 않는다.
-          onClick={() => {
-            if (!scopePending) setOpen(true)
-          }}
-          aria-haspopup="dialog"
-          aria-disabled={scopePending || undefined}
-          aria-label={t('txList.filter.summaryLabel', { summary: parts.join(', ') })}
-          className="-ml-2 flex min-h-12 min-w-0 flex-1 items-start gap-1 rounded-2xl px-2 py-3 text-left transition-colors outline-none hover:bg-card/60 active:bg-card"
-        >
-          <MetaLine
-            className={cn(
-              'min-w-0 text-base font-semibold break-words tabular-nums',
-              scopePending && 'text-transparent',
-            )}
-            items={
-              scopePending ? parts.map((part, index) => <SkeletonInline key={index}>{part}</SkeletonInline>) : parts
-            }
-          />
-          <ToolIcon icon={ChevronDown24Regular} className="text-muted-foreground" />
-        </button>
-        {kind.searchPlaceholder && !searchOpen && (
-          <Button
-            variant="ghost"
-            size="icon"
-            className="-mr-2 shrink-0"
-            aria-label={t('txList.search.open')}
-            onClick={() => setSearchOpen(true)}
-            ref={(button) => {
-              if (button && focusSearchToggle.current) {
-                focusSearchToggle.current = false
-                button.focus()
-              }
+      <div
+        className={cn(
+          '-mt-1 flex flex-col gap-2',
+          !kind.statusInTabs && [
+            'z-[5] -mx-gutter -mb-2 bg-background px-gutter pb-2 @min-[14rem]:sticky',
+            BELOW_PAGE_HEADER_CLASS,
+          ],
+        )}
+      >
+        <div className="flex items-start gap-1">
+          <button
+            type="button"
+            // 범위를 모르면 시트의 가맹점 단계를 그릴 수 없어 응답 전에는 열지 않는다.
+            onClick={() => {
+              if (!scopePending) setOpen(true)
             }}
+            aria-haspopup="dialog"
+            aria-disabled={scopePending || undefined}
+            aria-label={t('txList.filter.summaryLabel', { summary: parts.join(', ') })}
+            className="-ml-2 flex min-h-12 min-w-0 flex-1 items-start gap-1 rounded-2xl px-2 py-3 text-left transition-colors outline-none hover:bg-card/60 active:bg-card"
           >
-            <ToolIcon icon={Search24Regular} />
-          </Button>
+            <MetaLine
+              className={cn(
+                'min-w-0 text-base font-semibold break-words tabular-nums',
+                scopePending && 'text-transparent',
+              )}
+              items={
+                scopePending ? parts.map((part, index) => <SkeletonInline key={index}>{part}</SkeletonInline>) : parts
+              }
+            />
+            <ToolIcon icon={ChevronDown24Regular} className="text-muted-foreground" />
+          </button>
+          {kind.searchPlaceholder && !searchOpen && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="-mr-2 shrink-0"
+              aria-label={t('txList.search.open')}
+              onClick={() => setSearchOpen(true)}
+              ref={(button) => {
+                if (button && focusSearchToggle.current) {
+                  focusSearchToggle.current = false
+                  button.focus()
+                }
+              }}
+            >
+              <ToolIcon icon={Search24Regular} />
+            </Button>
+          )}
+        </div>
+
+        {kind.searchPlaceholder && searchOpen && (
+          <ListSearchBar
+            search={search}
+            length={kind.searchLength}
+            placeholder={t(kind.searchPlaceholder)}
+            onClose={() => {
+              search.setText('')
+              focusSearchToggle.current = true
+              setSearchOpen(false)
+            }}
+          />
         )}
       </div>
-
-      {kind.searchPlaceholder && searchOpen && (
-        <ListSearchBar
-          search={search}
-          length={kind.searchLength}
-          placeholder={t(kind.searchPlaceholder)}
-          onClose={() => {
-            search.setText('')
-            focusSearchToggle.current = true
-            setSearchOpen(false)
-          }}
-        />
-      )}
 
       {/*
         실패해도 배치를 바꾸지 않는다(배너·[다시 시도] 버튼 없음): 합계 카드 값만 "-", 맨 아래 "HH:mm 기준 ↻" 줄이
@@ -303,7 +316,7 @@ export function ListBody<T>({
           setOpen(false)
         }}
       />
-    </>
+    </div>
   )
 }
 
