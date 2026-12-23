@@ -1,6 +1,6 @@
 import { Bar, BarChart as RechartsBarChart, Rectangle, ReferenceArea, type BarShapeProps } from 'recharts'
 
-import { HIDDEN_TOP, HIDDEN_VALUE, niceMax, type TickStep } from './chart-scale'
+import { HIDDEN_SCALE, HIDDEN_VALUE, valueScale, type TickStep } from './chart-scale'
 import { toneColor } from './chart-tone'
 import { PlotAxes, PlotFrame, PlotSurface, ReadoutValue, type ChartFormat } from './plot-frame'
 
@@ -51,14 +51,19 @@ export function BarChart({
   const data = format.hidden
     ? values.map((datum) => ({ ...datum, value: datum.value === null ? null : HIDDEN_VALUE }))
     : values
-  const peak = Math.max(0, ...data.map((datum) => datum.value ?? 0))
+  const amounts = data.map((datum) => datum.value ?? 0)
+  const peak = Math.max(0, ...amounts)
   // 값 축이 없는 작은 추이는 반올림한 끝이 필요 없다: 가장 큰 막대가 높이를 다 쓴다.
-  const top = format.hidden ? HIDDEN_TOP : compact && peak > 0 ? peak : niceMax(peak)
+  const scale = format.hidden
+    ? HIDDEN_SCALE
+    : compact && peak > 0
+      ? { bottom: Math.min(0, ...amounts), top: peak }
+      : valueScale(amounts)
 
   return (
     <PlotFrame
       count={data.length}
-      top={top}
+      scale={scale}
       ticks={data.map((datum) => datum.tick)}
       tickStep={tickStep}
       format={format}
@@ -78,7 +83,7 @@ export function BarChart({
             barCategoryGap={BAR_SIDE_GAP_PX}
             accessibilityLayer={false}
           >
-            <PlotAxes top={top} grid={!compact} />
+            <PlotAxes scale={scale} grid={!compact} />
             {data[active]?.value ? (
               <ReferenceArea
                 x1={data[active].key}

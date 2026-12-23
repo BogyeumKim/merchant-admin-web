@@ -75,7 +75,7 @@ export async function bootstrap() {
         receiveNavOpen(message.payload.path)
         break
       case 'scope':
-        applyScopeFromApp(message.payload.path)
+        void applyScopeFromApp(message.payload.path)
         break
       case 'prefs': {
         const { hideAmounts, fontScale, colorScheme, locale } = message.payload

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-import { useMerchantDetailData, useSettlementInfoData, type FeeMethod, type SettlementInfo } from '@/entities/merchant'
+import { useMerchantDetailData, useSettlementInfoData, type FeeType, type SettlementInfo } from '@/entities/merchant'
 import { useT } from '@/shared/i18n'
 import { bankName } from '@/shared/lib/bank'
 import { formatFeeRate } from '@/shared/lib/format'
@@ -11,17 +11,18 @@ import { DetailList, DetailSectionSkeleton } from '@/shared/ui/detail-list'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { Notice } from '@/shared/ui/notice'
 import { LoadFailedRetry } from '@/shared/ui/load-failed-retry'
-import { SampleNotice } from '@/shared/ui/sample-badge'
 import { ValueUnavailable } from '@/shared/ui/value-unavailable'
 
 import { MerchantHeading, MerchantHeadingSkeleton } from './merchant-heading'
 
 const FEE_LABEL = {
-  credit: 'settlementInfo.fee.credit',
-  check: 'settlementInfo.fee.check',
-  easyPay: 'settlementInfo.fee.easyPay',
+  general: 'settlementInfo.fee.general',
+  small: 'settlementInfo.fee.small',
+  medium1: 'settlementInfo.fee.medium1',
+  medium2: 'settlementInfo.fee.medium2',
+  medium3: 'settlementInfo.fee.medium3',
   overseas: 'settlementInfo.fee.overseas',
-} as const satisfies Record<FeeMethod, string>
+} as const satisfies Record<FeeType, string>
 
 /**
  * 정산 계좌·주기·수수료율(보기 전용). 바꾸는 동작은 두지 않는다: 계좌·수수료는 계약 사항이라 고객센터를 거친다
@@ -33,7 +34,7 @@ export function SettlementInfoContent({ mid }: { mid: string }) {
   const query = useSettlementInfoData(mid)
 
   if (query.isPending) return <SettlementInfoSkeleton />
-  if (query.isError && query.error.status === 404) {
+  if (query.isError && query.error.code === 'MERCHANT_NOT_FOUND') {
     return (
       <Card padding="none">
         <EmptyState icon={buildingStoreIcon} title={t('merchantInfo.notFound')} />
@@ -61,7 +62,7 @@ export function SettlementInfoContent({ mid }: { mid: string }) {
 
 /**
  * 못 불러왔을 때: 머리 카드·계좌·수수료 묶음을 그대로 두고 값만 "-".
- * 상호·MID는 실제 서버 값이라 계좌 정보가 없어도(운영 빌드의 "준비 중") 따로 받아 보인다.
+ * 상호·MID는 다른 API(가맹점 검색)로 따로 받아 보인다.
  */
 function SettlementInfoUnavailable({ mid, retry }: { mid: string; retry: ReactNode }) {
   const t = useT()
@@ -86,8 +87,13 @@ function SettlementInfoUnavailable({ mid, retry }: { mid: string; retry: ReactNo
           ]}
         />
       </Section>
-      <Section title={t('settlementInfo.fees')} action={<FeeVatHint />} padding="list">
-        <DetailList items={Object.values(FEE_LABEL).map((key) => ({ label: t(key), value: unavailable }))} />
+      <Section title={t('settlementInfo.fees')} padding="list">
+        <DetailList
+          items={[
+            { label: t('settlementInfo.fee.general'), value: unavailable },
+            { label: t('settlementInfo.fee.overseas'), value: unavailable },
+          ]}
+        />
       </Section>
     </>
   )
@@ -104,34 +110,44 @@ function SettlementInfoView({ info }: { info: SettlementInfo }) {
         <MerchantHeading merchantId={info.merchantId} merchantName={info.merchantName} />
       </Card>
 
-      {/* 서버 계약 전이라 모든 값이 가짜다. 실제 계좌로 오해하지 않게 값보다 먼저 둔다. */}
-      <SettlementSampleNotice />
-
       <Section title={t('settlementInfo.account')} padding="list">
         <DetailList
           items={[
-            { label: t('settlementInfo.bank'), value: bankName(info.bankCode, t) },
-            {
-              label: t('settlementInfo.accountNumber'),
-              value: info.accountNumberMasked,
-              hint: t('settlementInfo.accountMaskedHint'),
-            },
-            {
-              label: t('settlementInfo.cycle'),
-              value: t('settlementInfo.cycleValue', { days: info.cycleDays }),
-              hint: t('settlementInfo.cycleHint', { count: info.cycleDays }),
-            },
+            ...(info.account
+              ? [
+                  { label: t('settlementInfo.bank'), value: bankName(info.account.bankCode, t) },
+                  { label: t('settlementInfo.accountNumber'), value: info.account.last4 },
+                ]
+              : []),
+            ...(info.cycleDays === undefined
+              ? []
+              : [
+                  {
+                    label: t('settlementInfo.cycle'),
+                    value: t('settlementInfo.cycleValue', { days: info.cycleDays }),
+                    hint: info.cycleDays > 0 && t('settlementInfo.cycleHint', { count: info.cycleDays }),
+                  },
+                ]),
           ]}
         />
+        {!info.account && <p className="px-6 py-3 text-sm text-muted-foreground">{t('settlementInfo.noAccount')}</p>}
       </Section>
 
-      <Section title={t('settlementInfo.fees')} action={<FeeVatHint />} padding="list">
+      <Section title={t('settlementInfo.fees')} padding="list">
         <DetailList
           items={info.fees.map((fee) => ({
-            label: t(FEE_LABEL[fee.method]),
+            label: t(FEE_LABEL[fee.type]),
             value: formatFeeRate(fee.ratePercent, locale),
           }))}
         />
+        {/* 어느 등급이 적용 중인지는 서버도 모른다: 등급이 여럿이면 그 사실과 물어볼 곳을 알린다. */}
+        {info.fees.length === 0 ? (
+          <p className="px-6 py-3 text-sm text-muted-foreground">{t('settlementInfo.noFees')}</p>
+        ) : (
+          info.fees.some((fee) => fee.type !== 'general' && fee.type !== 'overseas') && (
+            <p className="px-6 py-3 text-sm text-muted-foreground">{t('settlementInfo.feeTierHint')}</p>
+          )
+        )}
       </Section>
 
       <Notice title={t('settlementInfo.change.title')}>{t('settlementInfo.change.body')}</Notice>
@@ -139,18 +155,7 @@ function SettlementInfoView({ info }: { info: SettlementInfo }) {
   )
 }
 
-function FeeVatHint() {
-  const t = useT()
-  return <span className="text-sm text-muted-foreground">{t('settlementInfo.feeVatHint')}</span>
-}
-
-/** 서버 계약 전이라 모든 값이 가짜라는 안내. 정해진 글이라 로딩 중에도 같은 자리에 그대로 둔다(높이가 글자를 따라 바뀌므로 막대로 대신하지 않는다). */
-function SettlementSampleNotice() {
-  const t = useT()
-  return <SampleNotice title={t('settlementInfo.sample.title')}>{t('settlementInfo.sample.body')}</SampleNotice>
-}
-
-/** 첫 로딩: 머리 카드(상호·MID) · 가짜 값 안내 · 계좌·수수료 묶음 모양 그대로. 글자 줄은 `SkeletonText`. */
+/** 첫 로딩: 머리 카드(상호·MID) · 계좌·수수료 묶음 모양 그대로. 글자 줄은 `SkeletonText`. */
 export function SettlementInfoSkeleton() {
   const t = useT()
   return (
@@ -159,9 +164,8 @@ export function SettlementInfoSkeleton() {
       <Card>
         <MerchantHeadingSkeleton />
       </Card>
-      <SettlementSampleNotice />
       <DetailSectionSkeleton rows={3} />
-      <DetailSectionSkeleton rows={4} />
+      <DetailSectionSkeleton rows={2} />
     </div>
   )
 }

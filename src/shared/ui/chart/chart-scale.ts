@@ -11,8 +11,22 @@ export function niceMax(max: number): number {
   return step * magnitude
 }
 
-/** 값 축 눈금(아래에서 위로): [0, 위 끝/2, 위 끝]. */
-export const valueTicks = (top: number): readonly number[] => [0, top / 2, top]
+/** 값 축 범위. `bottom`은 0, 음수가 있으면(취소가 더 많은 칸) 0 아래 눈금이다. */
+export type ValueScale = { bottom: number; top: number }
+
+/** 음수는 위쪽과 같은 간격(위 끝/2)으로 한두 칸만 내려간다: 눈금 글자가 고르게 놓이고 0선이 눈금에 맞는다. */
+export function valueScale(values: readonly number[]): ValueScale {
+  const min = Math.min(0, ...values)
+  const top = niceMax(Math.max(-min, ...values))
+  const step = top / 2
+  return { bottom: min < 0 ? -Math.ceil(-min / step) * step : 0, top }
+}
+
+/** 값 축 눈금(아래에서 위로): 위 끝의 절반 간격. 음수가 없으면 [0, 위 끝/2, 위 끝]. */
+export function valueTicks({ bottom, top }: ValueScale): readonly number[] {
+  const step = top / 2
+  return Array.from({ length: Math.round((top - bottom) / step) + 1 }, (_, index) => bottom + index * step)
+}
 
 /**
  * 가로 눈금 글자의 우선순위. 칸이 좁으면(작은 폰·큰 글씨) `always`만, 넉넉하면 `roomy`까지 보인다.
@@ -34,4 +48,4 @@ export function tickPriority(index: number, { every, roomyEvery }: TickStep): Ti
 
 /** 금액 숨김 때 모든 막대·선이 쓰는 값과 축 위 끝(그림 높이의 절반). */
 export const HIDDEN_VALUE = 1
-export const HIDDEN_TOP = 2
+export const HIDDEN_SCALE: ValueScale = { bottom: 0, top: 2 }

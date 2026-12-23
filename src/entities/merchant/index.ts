@@ -38,7 +38,7 @@ export {
 } from './api/merchant-list-api'
 export { fetchMerchant, type MerchantDetail } from './api/merchant-detail-api'
 export { useMerchantDetailData } from './queries/use-merchant-detail-data'
-export { FEE_METHODS, type FeeMethod, type SettlementInfo } from './api/settlement-info-api'
+export { FEE_TYPES, type FeeType, type SettlementInfo } from './api/settlement-info-api'
 export { useSettlementInfoData } from './queries/use-settlement-info-data'
 export { merchantDisplayName, merchantSearchFilters } from './model/merchant-search'
 export { useMerchantSearchData } from './queries/use-merchant-search-data'

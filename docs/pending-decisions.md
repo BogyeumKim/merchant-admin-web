@@ -484,7 +484,7 @@
 ### 목록 화면 이관(impl-list, 2026-11-29) 남은 판단 거리
 
 - **목록 응답 `total` 계약**: 모든 목록 응답에 `total: { count, amount, canceledCount }`(조건 전체 기준, 페이지마다 같은 값)를 서버가 줄지. amount 뜻은 목록마다 다르다(거래내역 = 승인 - 취소, 현금영수증 = 발행 금액(취소 제외), 실패·취소 요청·발송 내역은 화면이 쓰지 않음). 별도 요약 API(`fetchTransactionSummary`)와 날짜별 합계(`days`)는 지웠다.
-- **범위 단계 목록 API**: 필터 시트 가맹점 단계가 쓰는 더미 `fetchScopeNodes({ level, parent?, size≤50 })` → `{ items: { level, id, name, merchantCount }[], totalCount }`. 서버 경로·파라미터 미정. 단계 이름(총판·대리점·딜러·그룹·가맹점)은 웹 문구(`txList.level.*`)이고 서버가 줄지 미정.
+- **범위 단계 목록 API**: 2026-12-23 연결함(`GET /api/merchants/scope-nodes`). ID로 이름을 찾는 API는 없어, 다른 탭이 보낸 범위가 그 단계 앞 50개 안에 없으면 이름 대신 ID를 보인다.
 - **목록 API의 범위 파라미터**: `scopeLevel`·`scopeId`(+ `minAmount`·`maxAmount`)로 가정했다. 범위 id는 웹 주소에 넣지 않고 API 요청에만 싣는다.
 - **결제 요청·현금영수증 응답에 가맹점이 없음**: 여러 가맹점 범위에서 행에 가맹점 이름을 붙이지 못한다(거래·실패·취소 요청은 붙임). 더미는 행 순서로 가맹점을 정해 범위 거르기만 흉내 낸다.
 - **다시 열 때 단계 경로**: store는 가장 깊이 고른 항목 하나(`ScopeSelection`)만 보관해, 시트를 다시 열면 고른 항목의 단계 탭에서 계정 전체 목록(평면)으로 시작한다. 경로를 보관할지는 브리지 `scope {path}` 계약과 함께 정한다.
