@@ -143,12 +143,12 @@ function HoldRow({ item, showMerchant }: { item: SettlementHold; showMerchant: b
       description={
         item.releaseDate
           ? t('settle.payoutHold.releasedOn', { date: formatMonthDayUnbroken(item.releaseDate, locale) })
-          : item.amount < 0
+          : (item.amount ?? 0) < 0
             ? t('settle.payoutHold.deduct')
             : undefined
       }
       caption={showMerchant ? (item.merchantName ?? item.merchantId) : undefined}
-      value={<Amount value={item.amount} />}
+      value={item.amount === undefined ? t('settle.payoutHold.full') : <Amount value={item.amount} />}
       valueDescription={<HoldStatusBadge status={item.status} />}
     />
   )

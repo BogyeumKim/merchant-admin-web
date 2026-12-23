@@ -31,7 +31,7 @@ const round10 = (value: number) => Math.round(value / 10) * 10
 const monthOf = (key: string) => key.slice(0, 7)
 
 /** 범위 안 가맹점이 계정 매출에서 차지하는 몫(0~1). 범위가 없으면 1. */
-export function scopeShare(scope: ScopeFilter | undefined): number {
+function scopeShare(scope: ScopeFilter | undefined): number {
   const ids = dummyMerchantIdsInScope(scope)
   if (ids === null) return 1
   const merchants = getDummyMerchants().slice(0, MAX_SETTLEMENT_MERCHANTS)

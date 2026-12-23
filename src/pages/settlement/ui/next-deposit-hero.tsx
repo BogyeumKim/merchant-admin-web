@@ -5,7 +5,7 @@ import type { SettlementCalendar } from '@/entities/settlement'
 import { isNotReady, type ApiError } from '@/shared/api'
 import { useT } from '@/shared/i18n'
 import { addDays, todayKey } from '@/shared/lib/date'
-import { formatDayHeading } from '@/shared/lib/format'
+import { formatDayHeading, formatMonthDay } from '@/shared/lib/format'
 import { tryAcquireNavigation } from '@/shared/lib/navigation-lock'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
@@ -18,6 +18,8 @@ import { ToolIcon } from '@/shared/ui/tool-icon'
 type NextDepositHeroProps = {
   /** 다음 입금 예정일. 응답 전 `undefined`, 예정 없음 `null`, 못 받음 `'failed'`. */
   day: SettlementCalendar['days'][number] | null | undefined | 'failed'
+  /** 며칠 거래까지 든 금액인지(`SettlementCalendar.salesThrough`) */
+  salesThrough: string | undefined
   /** 못 받은 이유("준비 중"이면 다시 불러오기를 두지 않는다). */
   error: ApiError | null
   updatedAt: number
@@ -26,7 +28,7 @@ type NextDepositHeroProps = {
 }
 
 /** 정산 탭 대표 카드: 다음에 들어올 돈과 날짜. */
-export function NextDepositHero({ day, error, updatedAt, refreshing, onRefresh }: NextDepositHeroProps) {
+export function NextDepositHero({ day, salesThrough, error, updatedAt, refreshing, onRefresh }: NextDepositHeroProps) {
   const t = useT()
   const locale = useLocale()
   const today = todayKey()
@@ -59,6 +61,9 @@ export function NextDepositHero({ day, error, updatedAt, refreshing, onRefresh }
             className="text-base font-semibold"
             items={[relative(day.date), formatDayHeading(day.date, locale)]}
           />
+          {salesThrough && (
+            <p className="text-sm">{t('settleHome.salesThrough', { date: formatMonthDay(salesThrough, locale) })}</p>
+          )}
         </>
       )}
       <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">

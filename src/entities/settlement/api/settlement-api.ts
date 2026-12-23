@@ -106,7 +106,7 @@ export function fetchSettlementSummary(filters: SettlementFilters, signal?: Abor
 
 const breakdownSchema = z.object({ amount: won, count })
 
-/** 입금액 = 매출 − 취소 − 수수료 − 수수료 부가세 − 선지급 금액 − 선지급 이용료 */
+/** 입금액 = 매출 − 취소 − 수수료 − 수수료 부가세 − 선지급 금액 − 선지급 이용료 − 기타 차감 */
 const settlementDetailSchema = settlementItemSchema.extend({
   /** 매출 합계(결제 완료 금액) */
   grossSales: won,
@@ -118,6 +118,8 @@ const settlementDetailSchema = settlementItemSchema.extend({
   /** 먼저 받아 이번 입금에서 빠진 선지급 금액과 그 이용료. 없으면 0. */
   prepaidAmount: won.default(0),
   prepaidFee: won.default(0),
+  /** 위 항목으로 설명되지 않는 차액이 있을 때만 온다(양수 = 더 빠진 금액). */
+  otherDeduction: won.default(0),
   transactionCount: count,
   byMethod: z.array(breakdownSchema.extend({ method: z.enum(PAYMENT_METHODS).catch('other') })).default([]),
   byCardIssuer: z.array(breakdownSchema.extend({ issuer: z.string() })).default([]),
@@ -128,6 +130,34 @@ export type SettlementDetail = z.infer<typeof settlementDetailSchema>
 export function fetchSettlementDetail(id: string, signal?: AbortSignal): Promise<SettlementDetail> {
   if (!isItemId(id)) return Promise.reject(new ApiError({ status: 400, code: 'SETTLEMENT_NOT_FOUND' }))
   return apiJson(`/api/settlements/${encodeURIComponent(id)}`, settlementDetailSchema, { signal })
+}
+
+/** 정산에 든 거래 한 줄. 취소는 금액이 모두 음수다. */
+const settlementTransactionSchema = z.object({
+  transactionId: z.string(),
+  type: z.enum(['approval', 'cancel']),
+  transactedAt: z.string(),
+  /** 거래 금액 */
+  amount: won,
+  /** 수수료를 뺀 입금액 */
+  depositAmount: won,
+})
+export type SettlementTransaction = z.infer<typeof settlementTransactionSchema>
+
+const settlementTransactionPageSchema = cursorPageSchema(settlementTransactionSchema)
+
+/** 최근 거래 순. */
+export function fetchSettlementTransactions(
+  id: string,
+  { cursor, size }: CursorPageParams,
+  signal?: AbortSignal,
+): Promise<CursorPage<SettlementTransaction>> {
+  if (!isItemId(id)) return Promise.reject(new ApiError({ status: 400, code: 'SETTLEMENT_NOT_FOUND' }))
+  return apiJson(
+    `/api/settlements/${encodeURIComponent(id)}/transactions${toQueryString({ cursor, size })}`,
+    settlementTransactionPageSchema,
+    { signal },
+  )
 }
 
 // ---- 정산 달력 ----
@@ -146,6 +176,8 @@ const settlementCalendarSchema = z.object({
    * 정산 주기·영업일·공휴일은 서버가 판단한다(웹은 계산하지 않음).
    */
   scheduledUntil: dateKeySchema.optional(),
+  /** 며칠 거래까지 정산에 들었는지. 정산은 새벽에 전날 거래까지 만들어 오늘 거래는 아직 없다. */
+  salesThrough: dateKeySchema.optional(),
 })
 export type SettlementCalendar = z.infer<typeof settlementCalendarSchema>
 

@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
 
-import { useSettlementDetailData, type SettlementDetail } from '@/entities/settlement'
+import { useSettlementDetailData, useSettlementTransactionsData, type SettlementDetail } from '@/entities/settlement'
 import { Message, useT } from '@/shared/i18n'
-import { formatDayHeading } from '@/shared/lib/format'
+import { formatDateTimeLabel, formatDayHeading } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
 import { Card, CardTitle, Section } from '@/shared/ui/card'
@@ -11,6 +11,8 @@ import { vaultIcon } from '@/shared/ui/color-icons'
 import { ListRow, RowList } from '@/shared/ui/list-row'
 import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
+import { LoadMoreFooter } from '@/shared/ui/load-more-footer'
+import { SkeletonText } from '@/shared/ui/skeleton'
 import { LoadFailedRetry } from '@/shared/ui/load-failed-retry'
 import { Timeline } from '@/shared/ui/timeline'
 
@@ -29,7 +31,7 @@ import { SettlementStatusBadge } from '../ui/status-badges'
 
 /**
  * `/settlement/history/:itemId`: 입금 한 건. [입금액 큰 금액 + 상태 → 이름–값 줄] → 계산식(매출 → 취소 → 수수료 → 선지급 = 입금액)
- * → 매출 구성(결제수단·카드사) → 입금 계좌.
+ * → 매출 구성(결제수단·카드사) → 입금 계좌 → 거래별 내역.
  */
 export function SettlementHistoryDetailPage({ id }: { id: string }) {
   const t = useT()
@@ -131,6 +133,9 @@ function DetailBody({ detail, retry }: { detail: SettlementDetail; retry: ReactN
               value={<Amount value={-prepaid} />}
             />
           )}
+          {detail.otherDeduction !== 0 && (
+            <DetailRow label={t('settle.detail.other')} value={<Amount value={-detail.otherDeduction} />} />
+          )}
           <DetailDivider />
           <DetailRow strong label={t('settle.detail.amount')} value={<Amount value={detail.amount} />} />
         </DetailRows>
@@ -187,6 +192,65 @@ function DetailBody({ detail, retry }: { detail: SettlementDetail; retry: ReactN
       )}
 
       <Notice>{t('settle.bankNotice')}</Notice>
+
+      <TransactionsSection id={detail.id} />
     </>
+  )
+}
+
+/** 이 입금에 든 거래. 끝없이 이어 부르므로 맨 아래에 둔다. 거래 상세는 다른 탭 화면이라 잇지 않는다. */
+function TransactionsSection({ id }: { id: string }) {
+  const t = useT()
+  const locale = useLocale()
+  const query = useSettlementTransactionsData(id)
+  const items = query.data?.pages.flatMap((page) => page.items) ?? []
+  if (query.data && items.length === 0 && !query.hasNextPage) return null
+
+  return (
+    <div className="flex flex-col gap-2">
+      <Section title={t('settle.detail.transactionList')} padding="list">
+        {query.data ? (
+          <RowList inset="none">
+            {items.map((item) => (
+              // 같은 거래의 결제와 취소가 한 정산에 함께 들 수 있다.
+              <li key={`${item.transactionId}-${item.type}-${item.transactedAt}`}>
+                <ListRow
+                  title={t(`tx.event.${item.type}`)}
+                  description={formatDateTimeLabel(item.transactedAt, locale)}
+                  value={<Amount value={item.amount} />}
+                  valueDescription={
+                    <span>
+                      <Message k="settle.detail.depositOf" vars={{ amount: <Amount value={item.depositAmount} /> }} />
+                    </span>
+                  }
+                />
+              </li>
+            ))}
+          </RowList>
+        ) : query.isError ? (
+          <LoadFailedRetry
+            className="px-6 py-4"
+            error={query.error}
+            retrying={query.isFetching}
+            onRetry={() => void query.refetch()}
+          />
+        ) : (
+          <div role="status" className="flex flex-col gap-4 px-6 py-4">
+            <span className="sr-only">{t('common.loading')}</span>
+            <SkeletonText className="w-full" />
+            <SkeletonText className="w-full" />
+          </div>
+        )}
+      </Section>
+      {query.data && (
+        <LoadMoreFooter
+          hasNextPage={query.hasNextPage}
+          isFetchingNextPage={query.isFetchingNextPage}
+          isFetchNextPageError={query.isFetchNextPageError}
+          onLoadMore={() => void query.fetchNextPage()}
+          pageCount={query.data.pages.length}
+        />
+      )}
+    </div>
   )
 }

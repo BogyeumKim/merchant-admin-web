@@ -1,4 +1,4 @@
-import type { HoldStatus, PrepaymentStatus, SettlementStatus } from '@/entities/settlement'
+import type { HoldStatus, SettlementStatus } from '@/entities/settlement'
 import { useT, type MessageKey } from '@/shared/i18n'
 import { todayKey } from '@/shared/lib/date'
 import type { BadgeTone } from '@/shared/ui/badge'
@@ -6,9 +6,9 @@ import { StatusMark } from '@/shared/ui/status-mark'
 
 /**
  * 정산 탭 상태 표시 한 곳. 상태는 늘 글자로 쓴다(색만으로 알리지 않음).
- * - 평상 상태(정산 예정·완료, 해제, 선지급 진행·완료)는 회색 글자: 목록 줄 오른쪽 보조 값(`ListRow valueDescription`)과
+ * - 평상 상태(정산 예정·완료, 해제)는 회색 글자: 목록 줄 오른쪽 보조 값(`ListRow valueDescription`)과
  *   상세 큰 금액 아래에 그대로 놓인다(토스·SOL 줄의 회색 보조 값).
- * - 손이 가야 하는 예외(지급보류, 선지급 실패)만 배지로 올려 눈에 띄게 한다. 목록 줄 규칙은 "평상 = 회색 글자, 주의 = 배지" 하나라
+ * - 손이 가야 하는 예외(지급보류)만 배지로 올려 눈에 띄게 한다. 목록 줄 규칙은 "평상 = 회색 글자, 주의 = 배지" 하나라
  *   주의 배지는 한 가지 색(warning)이다: 빨강은 브랜드 주 동작·오류와 겹치고, 보류는 실패가 아니라 풀리기를 기다리는 상태다
  *   (docs/pending-decisions.md 7번 "대기 warning").
  */
@@ -23,12 +23,6 @@ const SETTLEMENT: Record<SettlementStatus, StatusLook> = {
 const HOLD: Record<HoldStatus, StatusLook> = {
   held: { key: 'settle.payoutHold.status.held', tone: 'warning' },
   released: { key: 'settle.payoutHold.status.released' },
-}
-
-const PREPAYMENT: Record<PrepaymentStatus, StatusLook> = {
-  processing: { key: 'settle.pre.status.processing' },
-  completed: { key: 'settle.pre.status.completed' },
-  failed: { key: 'settle.pre.status.failed', tone: 'warning' },
 }
 
 /** 거래 탭과 같은 상태 표기 부품(`StatusMark`) 하나로 그린다. */
@@ -48,8 +42,4 @@ export function SettlementStatusBadge({ status, depositDate }: { status: Settlem
 
 export function HoldStatusBadge({ status }: { status: HoldStatus }) {
   return <StatusLabel look={HOLD[status]} />
-}
-
-export function PrepaymentStatusBadge({ status }: { status: PrepaymentStatus }) {
-  return <StatusLabel look={PREPAYMENT[status]} />
 }

@@ -9,17 +9,12 @@ export {
   type SettlementFilters,
   type SettlementItem,
   type SettlementStatus,
+  type SettlementTransaction,
   type VatAmount,
   type VatMethod,
   type VatReport,
   type VatReportParams,
 } from './api/settlement-api'
-export {
-  PREPAYMENT_STATUSES,
-  type PrepaymentFilters,
-  type PrepaymentItem,
-  type PrepaymentStatus,
-} from './api/prepayment-api'
 export { HOLD_STATUSES, type HoldStatus, type SettlementHold } from './api/settlement-hold-api'
 export {
   DEPOSIT_TREND_MONTHS,
@@ -36,7 +31,7 @@ export {
   useSettlementDetailData,
   useSettlementSummaryData,
   useSettlementsData,
+  useSettlementTransactionsData,
   useVatReportData,
 } from './queries/use-settlement-data'
-export { usePrepaymentsData, usePrepaymentSummaryData } from './queries/use-prepayment-data'
 export { useSettlementHoldsData, useSettlementHoldSummaryData } from './queries/use-settlement-hold-data'

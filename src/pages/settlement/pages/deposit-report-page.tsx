@@ -26,7 +26,6 @@ import { EmptyState } from '@/shared/ui/empty-state'
 import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { RefreshStatus } from '@/shared/ui/refresh-status'
-import { SampleBadge } from '@/shared/ui/sample-badge'
 import { SkeletonText } from '@/shared/ui/skeleton'
 
 import { currentMonthKey } from '../lib/settlement-format'
@@ -128,10 +127,7 @@ function TrendBody({ trend, busy, refresh }: TrendBodyProps) {
       <Card className="col-span-full gap-1">
         {/* 값 묶음만 알림 영역이다("HH:mm 기준 ↻" 줄은 자기 알림 영역이 있어 함께 두면 두 번 읽힌다). 간격은 카드와 같은 gap-1. */}
         <div aria-live="polite" aria-atomic className="flex flex-col gap-1">
-          <p className="flex flex-wrap items-center justify-between gap-2 text-sm font-medium text-muted-foreground">
-            {t('settle.trend.total', { count })}
-            <SampleBadge />
-          </p>
+          <p className="text-sm font-medium text-muted-foreground">{t('settle.trend.total', { count })}</p>
           <Amount size="hero" value={summary.totalAmount} />
           <p className="text-base font-semibold tabular-nums">
             <Message k="settle.trend.average" vars={{ amount: <Amount value={summary.averageAmount} /> }} />

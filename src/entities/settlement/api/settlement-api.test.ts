@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { adoptToken } from '@/shared/auth'
 
+import { fetchDepositTrend } from './deposit-trend-api'
 import { fetchSettlementDetail, fetchSettlements } from './settlement-api'
 import { fetchSettlementHolds } from './settlement-hold-api'
 
@@ -54,16 +55,32 @@ it('취소만 있던 날(음수 입금액·수수료)과 선지급이 없는 상
   })
 })
 
-it('보류는 기간 없이 부르고, 모르는 사유가 와도 목록이 실패하지 않는다', async () => {
+it('보류는 기간 없이 부르고, 모르는 사유·금액 없는 전액 보류가 와도 목록이 실패하지 않는다', async () => {
   const hold = {
     id: '1',
     merchantId: 'testmid001',
     reason: 'brandNew',
-    amount: 100,
     status: 'held',
     setDate: '2025-01-02',
   }
   const fetchSpy = respond({ items: [hold] })
   expect((await fetchSettlementHolds({ status: 'held' }, { cursor: null })).items[0]?.reason).toBe('general')
   expect(fetchSpy.mock.calls[0]?.[0]).toBe('/api/settlements/holds?status=held')
+})
+
+it('월별 입금의 합계·평균·증감을 계산하고, 그 전 달이 0원이면 비율을 두지 않는다', async () => {
+  const months = [0, 100, 151].map((depositAmount, index) => ({
+    month: `2026-0${index + 1}`,
+    depositAmount,
+    depositCount: 1,
+  }))
+  respond({ months })
+  expect((await fetchDepositTrend({ months: 6 })).summary).toEqual({
+    totalAmount: 251,
+    averageAmount: 83,
+    previousChangeAmount: 51,
+    previousChangeRate: 0.51,
+  })
+  respond({ months: months.slice(0, 2) })
+  expect((await fetchDepositTrend({ months: 6 })).summary.previousChangeRate).toBeUndefined()
 })

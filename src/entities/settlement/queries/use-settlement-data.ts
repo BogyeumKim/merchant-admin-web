@@ -5,6 +5,7 @@ import {
   fetchSettlementDetail,
   fetchSettlementSummary,
   fetchSettlements,
+  fetchSettlementTransactions,
   fetchVatReport,
   type SettlementCalendarParams,
   type SettlementFilters,
@@ -46,6 +47,16 @@ export function useSettlementDetailData(id: string) {
   return useQuery({
     queryKey: [...SETTLEMENT_QUERY_KEYS.detail, id],
     queryFn: ({ signal }) => fetchSettlementDetail(id, signal),
+    staleTime: STALE_TIME_MS,
+  })
+}
+
+export function useSettlementTransactionsData(id: string) {
+  return useInfiniteQuery({
+    queryKey: [...SETTLEMENT_QUERY_KEYS.detail, id, 'transactions'],
+    queryFn: ({ pageParam, signal }) => fetchSettlementTransactions(id, { cursor: pageParam }, signal),
+    initialPageParam: null as string | null,
+    getNextPageParam: (last) => last.nextCursor,
     staleTime: STALE_TIME_MS,
   })
 }

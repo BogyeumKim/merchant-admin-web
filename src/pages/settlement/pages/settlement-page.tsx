@@ -45,6 +45,7 @@ export function SettlementPage() {
           <div className="flex min-w-0 flex-col gap-6">
             <NextDepositHero
               day={failed ? 'failed' : scheduled && (scheduled[0] ?? null)}
+              salesThrough={calendar.data?.salesThrough}
               error={calendar.error ?? following.error}
               updatedAt={calendar.dataUpdatedAt}
               refreshing={calendar.isFetching || following.isFetching}

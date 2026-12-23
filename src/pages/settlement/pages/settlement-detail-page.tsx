@@ -5,7 +5,6 @@ import { MENU_CATALOG, MenuItemGate, MenuPlaceholderPage, resolveNavPath } from 
 import { ListDetailLayout } from '@/shared/ui/list-detail'
 
 import { PayoutHoldsPage } from './payout-holds-page'
-import { PrepaymentsPage } from './prepayments-page'
 import { SettlementHistoryDetailPage } from './settlement-history-detail-page'
 import { SettlementHistoryPage } from './settlement-history-page'
 import { VatReportPage } from './vat-report-page'
@@ -28,11 +27,10 @@ const LIST_DETAIL: Partial<Record<string, ListDetailScreens>> = {
   history: { List: SettlementHistoryPage, Detail: SettlementHistoryDetailPage },
 }
 
-/** 메뉴 id → 전용 화면(상세 없음). 화면이 생기면 한 줄씩 더한다. 없는 id는 준비 중 화면. */
+/** 메뉴 id → 전용 화면(상세 없음). 화면이 생기면 한 줄씩 더한다. 없는 id는 준비 중 화면(선지급 내역은 원본 자료가 없어 보류). */
 const PAGES: Partial<Record<string, ComponentType>> = {
   'deposit-report': DepositReportPage,
   'payout-holds': PayoutHoldsPage,
-  prepayments: PrepaymentsPage,
   'vat-report': VatReportPage,
 }
 

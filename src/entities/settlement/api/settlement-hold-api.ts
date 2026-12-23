@@ -26,12 +26,13 @@ export type HoldFilters = { status: HoldStatus; scope?: ScopeFilter }
 
 const holdSchema = z.object({
   id: z.string(),
-  merchantId: z.string(),
+  /** 사업자·그룹 단위로 걸린 보류는 가맹점이 없다. */
+  merchantId: z.string().optional(),
   merchantName: z.string().optional(),
   /** 새 사유가 생겨도 목록 전체가 실패하지 않게 모르는 값은 일반 사유로 본다. */
   reason: z.enum(HOLD_REASONS).catch('general'),
-  /** 남은 보류 금액. 음수면 다음 입금에서 빼는 금액이다. */
-  amount: won,
+  /** 남은 보류 금액. 음수면 다음 입금에서 빼는 금액이다. 입금 전액을 보류했으면 없다. */
+  amount: won.optional(),
   status: z.enum(HOLD_STATUSES),
   /** 보류한 날 */
   setDate: dateKeySchema,
