@@ -76,6 +76,17 @@ function cssImportedPackages(root: string): OpenSourceLicense[] {
   })
 }
 
+/** 저장소에 파일로 넣은 그림 아이콘(`src/shared/ui/color-icons`). npm 패키지가 아니라 번들 목록에 잡히지 않는다. */
+function colorIconsLicense(root: string): OpenSourceLicense {
+  const text = readFileSync(path.join(root, 'src/shared/ui/color-icons/LICENSE'), 'utf8')
+  return {
+    name: 'Fluent UI System Icons',
+    version: '1.1.316',
+    license: 'MIT',
+    copyright: copyrightLines(text, undefined),
+  }
+}
+
 /**
  * 오픈소스 고지 목록. `rollup-plugin-license`가 **번들에 실제로 들어간 모듈**(트리 셰이킹 뒤 남은 코드)의 패키지만 모으고,
  * 이 플러그인이 이름·버전·라이선스·저작권 줄만 골라 `dist/open-source-licenses.json`으로 낸다.
@@ -104,9 +115,11 @@ export function openSourceLicensesPlugin(root: string): Plugin[] {
             : [],
         )
         const seen = new Set(bundled.map((entry) => entry.name))
-        entries = [...bundled, ...cssImportedPackages(root).filter((entry) => !seen.has(entry.name))].sort(
-          (a, b) => a.name.localeCompare(b.name) || a.version.localeCompare(b.version),
-        )
+        entries = [
+          ...bundled,
+          ...cssImportedPackages(root).filter((entry) => !seen.has(entry.name)),
+          colorIconsLicense(root),
+        ].sort((a, b) => a.name.localeCompare(b.name) || a.version.localeCompare(b.version))
       },
     },
   }) as Plugin

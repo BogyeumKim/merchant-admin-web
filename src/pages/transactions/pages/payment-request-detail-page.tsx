@@ -108,13 +108,7 @@ function DetailContent({ request, query }: { request: PaymentRequestDetail; quer
 
   return (
     <>
-      <DetailHero
-        caption={request.productName}
-        amount={request.amount}
-        look={{ icon: config.icon, tone: 'violet' }}
-        sample
-        query={query}
-      >
+      <DetailHero caption={request.productName} amount={request.amount} icon={config.icon} sample query={query}>
         <StatusMark label={t(linkStatus.label)} tone={linkStatus.tone} />
         <DeliveryNote channel={request.channel} delivery={delivery} />
       </DetailHero>

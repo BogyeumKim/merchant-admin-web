@@ -16,7 +16,7 @@ import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 
 import { SETTLEMENT_LIST_KINDS } from '../list/list-kinds'
 import { formatMonthDayUnbroken } from '../lib/settlement-format'
-import { PREPAYMENT_LOOK } from '../lib/status-look'
+import { PREPAYMENT_ICON } from '../lib/status-icon'
 import { PrepaymentStatusBadge } from '../ui/status-badges'
 
 const KIND = SETTLEMENT_LIST_KINDS.prepayments
@@ -94,8 +94,7 @@ function PrepaymentRow({ item, showMerchant }: { item: PrepaymentItem; showMerch
   return (
     <ListRow
       to={`/settlement/prepayments/${item.id}`}
-      icon={PREPAYMENT_LOOK[item.status].icon}
-      iconTone={PREPAYMENT_LOOK[item.status].tone}
+      icon={PREPAYMENT_ICON[item.status]}
       chevron={false}
       title={showMerchant ? item.merchantName : progress}
       description={<MetaLine items={[showMerchant ? progress : null, fee]} />}

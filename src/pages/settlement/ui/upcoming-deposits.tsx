@@ -1,11 +1,10 @@
-import { CalendarClock } from 'lucide-react'
-
 import type { SettlementCalendar } from '@/entities/settlement'
 import { useT } from '@/shared/i18n'
 import { formatDayHeading } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
 import { Card, CardTitle } from '@/shared/ui/card'
+import { calendarIcon } from '@/shared/ui/color-icons'
 import { ListRow, RowList } from '@/shared/ui/list-row'
 import { SampleBadge } from '@/shared/ui/sample-badge'
 
@@ -23,8 +22,7 @@ export function UpcomingDeposits({ days }: { days: SettlementCalendar['days'] })
         {days.map((day) => (
           <li key={day.date}>
             <ListRow
-              icon={CalendarClock}
-              iconTone="indigo"
+              icon={calendarIcon}
               title={formatDayHeading(day.date, locale)}
               description={t('settle.count', { count: day.count })}
               value={<Amount value={day.scheduled} />}

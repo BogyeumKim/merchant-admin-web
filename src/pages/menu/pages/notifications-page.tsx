@@ -29,7 +29,7 @@ import { Skeleton, SkeletonText } from '@/shared/ui/skeleton'
 import { ValueUnavailable } from '@/shared/ui/value-unavailable'
 
 import { NotificationCategoryPicker } from '../ui/notification-category-picker'
-import { NOTIFICATION_LOOK, type NotificationChoice } from '../ui/notification-look'
+import { NOTIFICATION_ICON, type NotificationChoice } from '../ui/notification-icon'
 
 /**
  * 알림이 가리키는 화면(탭 + 경로). 공지는 이 탭(전체메뉴) 안에서 열고, 거래·정산 상세는 다른 탭 WebView에 있어
@@ -181,13 +181,11 @@ function NotificationRow({
 }) {
   const t = useT()
   const locale = useLocale()
-  const look = NOTIFICATION_LOOK[notification.category]
   const unread = !notification.read
 
   return (
     <ListRow
-      icon={look.icon}
-      iconTone={look.tone}
+      icon={NOTIFICATION_ICON[notification.category]}
       overline={
         // 큰 글씨·영어에서 분류·시각이 두 줄이 되면 점은 첫 줄 가운데에 둔다(두 줄 사이에 뜨지 않게): 점 칸 높이 = 글자 한 줄.
         <span className="flex items-start gap-1.5">

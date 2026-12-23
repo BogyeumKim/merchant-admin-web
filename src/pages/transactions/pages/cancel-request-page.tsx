@@ -1,5 +1,3 @@
-import { ReceiptText } from 'lucide-react'
-
 import {
   CANCEL_REJECT_REASON_LABEL,
   CANCEL_REQUEST_STATUS_BADGE,
@@ -9,7 +7,7 @@ import {
   DetailSkeleton,
   issuerLabelKey,
   PAYMENT_METHOD_LABEL,
-  PAYMENT_METHOD_LOOK,
+  PAYMENT_METHOD_ICON,
   useCancelRequestData,
 } from '@/entities/transaction'
 import { useT } from '@/shared/i18n'
@@ -17,6 +15,7 @@ import { formatDateTime } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
 import { CARD_DIVIDER_CLASS, Section } from '@/shared/ui/card'
+import { receiptIcon } from '@/shared/ui/color-icons'
 import { ListRow, RowList } from '@/shared/ui/list-row'
 import { MetaLine } from '@/shared/ui/meta-line'
 import { Notice } from '@/shared/ui/notice'
@@ -47,7 +46,7 @@ export function CancelRequestPage({ id }: { id: string }) {
         <DetailHero
           caption={item.merchantName}
           amount={item.cancelAmount}
-          look={PAYMENT_METHOD_LOOK[item.method]}
+          icon={PAYMENT_METHOD_ICON[item.method]}
           sample
           query={query}
         >
@@ -103,7 +102,7 @@ export function CancelRequestPage({ id }: { id: string }) {
             <li>
               <ListRow
                 to={`/transactions/history/${encodeURIComponent(item.transactionId)}`}
-                icon={ReceiptText}
+                icon={receiptIcon}
                 title={t('tx.cancel.viewOriginal')}
               />
             </li>

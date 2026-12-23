@@ -3,7 +3,7 @@ import {
   FAILURE_REASON_TEXT,
   FAILURE_REASONS,
   PAYMENT_METHOD_LABEL,
-  PAYMENT_METHOD_LOOK,
+  PAYMENT_METHOD_ICON,
   PAYMENT_METHODS,
   paymentSummaryItems,
   useFailedTransactionsData,
@@ -66,8 +66,7 @@ export function FailedTransactionsPage() {
           renderRow={(item, { showMerchant }) => (
             <ListRow
               to={`/transactions/failed/${encodeURIComponent(item.id)}`}
-              icon={PAYMENT_METHOD_LOOK[item.method].icon}
-              iconTone={PAYMENT_METHOD_LOOK[item.method].tone}
+              icon={PAYMENT_METHOD_ICON[item.method]}
               chevron={false}
               title={t(FAILURE_REASON_TEXT[item.reason].title)}
               description={<MetaLine items={metaItems(item)} />}

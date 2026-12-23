@@ -10,7 +10,7 @@ import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { StatusMark } from '@/shared/ui/status-mark'
 
 import { LIST_KINDS } from '../list/list-kinds'
-import { PURPOSE_LABEL, PURPOSE_LOOK, STATUS_BADGE } from '../model/cash-receipt-labels'
+import { PURPOSE_LABEL, PURPOSE_ICON, STATUS_BADGE } from '../model/cash-receipt-labels'
 
 const KIND = LIST_KINDS.cashReceipts
 
@@ -63,8 +63,7 @@ function CashReceiptRow({ receipt }: { receipt: CashReceiptSummary }) {
   return (
     <ListRow
       to={`/transactions/cash-receipts/${encodeURIComponent(receipt.id)}`}
-      icon={PURPOSE_LOOK[receipt.purpose].icon}
-      iconTone={PURPOSE_LOOK[receipt.purpose].tone}
+      icon={PURPOSE_ICON[receipt.purpose]}
       chevron={false}
       title={t(PURPOSE_LABEL[receipt.purpose])}
       description={

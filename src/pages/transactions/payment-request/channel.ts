@@ -1,8 +1,8 @@
-import { MessageCircle, MessageSquareText, type LucideIcon } from 'lucide-react'
-
 import type { FeatureKey } from '@/entities/merchant'
 import type { PaymentRequestChannel } from '@/entities/payment-request'
 import type { MessageKey } from '@/shared/i18n'
+import { chatIcon, commentIcon } from '@/shared/ui/color-icons'
+import type { BadgeIcon } from '@/shared/ui/icon-badge'
 
 /**
  * 결제 요청 채널별 차이를 한곳에 모은다. 문자·카카오톡 화면은 같은 컴포넌트를 쓰고 이 값만 다르다.
@@ -12,7 +12,7 @@ export const CHANNEL_CONFIG: Record<
   PaymentRequestChannel,
   {
     feature: FeatureKey
-    icon: LucideIcon
+    icon: BadgeIcon
     requestTitleKey: MessageKey
     historyTitleKey: MessageKey
     sendKey: MessageKey
@@ -23,7 +23,7 @@ export const CHANNEL_CONFIG: Record<
 > = {
   sms: {
     feature: 'smsRequest',
-    icon: MessageSquareText,
+    icon: chatIcon,
     requestTitleKey: 'menu.smsRequest',
     historyTitleKey: 'menu.smsHistory',
     sendKey: 'paylink.form.send.sms',
@@ -32,7 +32,7 @@ export const CHANNEL_CONFIG: Record<
   },
   kakao: {
     feature: 'kakaoRequest',
-    icon: MessageCircle,
+    icon: commentIcon,
     requestTitleKey: 'menu.kakaoRequest',
     historyTitleKey: 'menu.kakaoHistory',
     sendKey: 'paylink.form.send.kakao',

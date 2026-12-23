@@ -1,5 +1,4 @@
-import { Store } from 'lucide-react'
-
+import { buildingStoreIcon } from '@/shared/ui/color-icons'
 import { IconBadge } from '@/shared/ui/icon-badge'
 import { Skeleton, SkeletonText } from '@/shared/ui/skeleton'
 
@@ -11,7 +10,7 @@ export function MerchantHeading({ merchantId, merchantName }: { merchantId: stri
   return (
     <div className="flex flex-col gap-1">
       <div className="mb-3">
-        <IconBadge icon={Store} tone="violet" size="lg" />
+        <IconBadge icon={buildingStoreIcon} size="lg" />
       </div>
       <h2 className="text-2xl font-bold break-words">{merchantName ?? merchantId}</h2>
       <p className="text-sm text-muted-foreground tabular-nums">{merchantId}</p>

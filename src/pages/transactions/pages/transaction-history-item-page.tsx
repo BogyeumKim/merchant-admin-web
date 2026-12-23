@@ -1,5 +1,3 @@
-import { ReceiptText } from 'lucide-react'
-
 import {
   CopyableValue,
   DetailError,
@@ -8,7 +6,7 @@ import {
   DetailSkeleton,
   formatInstallment,
   PAY_TYPE_LABEL,
-  PAY_TYPE_LOOK,
+  PAY_TYPE_ICON,
   TRANSACTION_EVENT_LABEL,
   TRANSACTION_STATUS_BADGE,
   TransactionMemoCard,
@@ -20,6 +18,7 @@ import { formatDateTime, formatDateTimeLabel } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
 import { Section } from '@/shared/ui/card'
+import { receiptIcon } from '@/shared/ui/color-icons'
 import { ListRow, RowList } from '@/shared/ui/list-row'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { StatusMark } from '@/shared/ui/status-mark'
@@ -61,7 +60,7 @@ export function TransactionHistoryItemPage({ id }: { id: string }) {
           caption={tx.merchantName ?? tx.merchantId}
           amount={tx.amount}
           canceled={tx.status === 'canceled'}
-          look={tx.payType ? PAY_TYPE_LOOK[tx.payType] : { icon: ReceiptText }}
+          icon={tx.payType ? PAY_TYPE_ICON[tx.payType] : receiptIcon}
           query={query}
         >
           <StatusMark label={t(badge.label)} tone={badge.tone} />
@@ -110,7 +109,7 @@ export function TransactionHistoryItemPage({ id }: { id: string }) {
             <li>
               <ListRow
                 to={`/transactions/history/${encodeURIComponent(tx.transactionId)}/receipt`}
-                icon={ReceiptText}
+                icon={receiptIcon}
                 title={t('tx.detail.salesSlip')}
               />
             </li>

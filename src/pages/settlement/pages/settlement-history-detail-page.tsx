@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import { University } from 'lucide-react'
 import { useParams } from 'react-router'
 
 import { useSettlementDetailData, type SettlementDetail } from '@/entities/settlement'
@@ -9,6 +8,7 @@ import { useLocale } from '@/shared/model/prefs-store'
 import { Amount } from '@/shared/ui/amount'
 import { Card, CardTitle, Section } from '@/shared/ui/card'
 import { SHARE_TONES, ShareChart } from '@/shared/ui/chart/share-chart'
+import { vaultIcon } from '@/shared/ui/color-icons'
 import { ListRow, RowList } from '@/shared/ui/list-row'
 import { Notice } from '@/shared/ui/notice'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
@@ -25,7 +25,7 @@ import {
   DetailRow,
   DetailRows,
 } from '../ui/detail-rows'
-import { SETTLEMENT_LOOK } from '../lib/status-look'
+import { SETTLEMENT_ICON } from '../lib/status-icon'
 import { SettlementStatusBadge } from '../ui/status-badges'
 
 /**
@@ -80,7 +80,7 @@ function DetailBody({ detail, retry }: { detail: SettlementDetail; retry: ReactN
       <DetailHero
         retry={retry}
         label={t('settle.detail.amount')}
-        look={SETTLEMENT_LOOK[detail.status]}
+        icon={SETTLEMENT_ICON[detail.status]}
         amount={detail.amount}
         status={<SettlementStatusBadge status={detail.status} depositDate={detail.depositDate} />}
       >
@@ -166,8 +166,7 @@ function DetailBody({ detail, retry }: { detail: SettlementDetail; retry: ReactN
 
       <Section title={t('settle.detail.account')} padding="list">
         <ListRow
-          icon={University}
-          iconTone="indigo"
+          icon={vaultIcon}
           title={
             <>
               <span aria-hidden>{account.text}</span>

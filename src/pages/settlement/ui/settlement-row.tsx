@@ -5,7 +5,7 @@ import { Amount } from '@/shared/ui/amount'
 import { ListRow } from '@/shared/ui/list-row'
 
 import { formatDateRange } from '../lib/settlement-format'
-import { SETTLEMENT_LOOK } from '../lib/status-look'
+import { SETTLEMENT_ICON } from '../lib/status-icon'
 import { SettlementStatusBadge } from './status-badges'
 
 /**
@@ -21,8 +21,7 @@ export function SettlementRow({ item, showMerchant }: { item: SettlementItem; sh
   return (
     <ListRow
       to={`/settlement/history/${item.id}`}
-      icon={SETTLEMENT_LOOK[item.status].icon}
-      iconTone={SETTLEMENT_LOOK[item.status].tone}
+      icon={SETTLEMENT_ICON[item.status]}
       chevron={false}
       title={showMerchant ? item.merchantName : sales}
       description={showMerchant ? sales : undefined}

@@ -1,20 +1,18 @@
 import type { MouseEvent, ReactNode } from 'react'
-import { ChevronRight, type LucideIcon } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import { Link } from 'react-router'
 
 import { tryAcquireNavigation } from '@/shared/lib/navigation-lock'
 import { cn } from '@/shared/lib/utils'
 
-import { IconBadge, type IconBadgeTone } from './icon-badge'
+import { IconBadge, type BadgeIcon } from './icon-badge'
 import { Item, ItemActions, ItemContent, ItemMedia, ItemTitle } from './item'
 import { ToolIcon } from './tool-icon'
 import { useOpensInDetailPane, usePaneLink } from './list-detail'
 
 type ListRowProps = {
-  /** 왼쪽 원형 아이콘 배지. 다른 모양이 필요하면 `leading`. */
-  icon?: LucideIcon
-  /** 아이콘 배지의 범주색(메뉴·서비스 목록). 없으면 무채색(탐색·도구·설정·거래 목록). */
-  iconTone?: IconBadgeTone
+  /** 왼쪽 아이콘 배지. 다른 모양이 필요하면 `leading`. */
+  icon?: BadgeIcon
   leading?: ReactNode
   /**
    * 아이콘이 뜻을 가질 때(예: 결제수단) 스크린리더가 읽을 이름. 아이콘은 장식으로 숨기고 이 글자를 제목 앞에 읽는다.
@@ -96,7 +94,6 @@ const selectedClass =
  */
 export function ListRow({
   icon,
-  iconTone,
   leading,
   iconLabel,
   overline,
@@ -120,7 +117,7 @@ export function ListRow({
   const showChevron = (chevron ?? to !== undefined) && !opensInDetailPane
   // 목록·상세 묶음 안이면 이동 방법(push/replace)과 선택 표시를 칸이 정한다. 밖이면 보통 링크(연타 잠금만).
   const link = usePaneLink(to)
-  const lead = leading ?? (icon && <IconBadge icon={icon} tone={iconTone} muted={muted} />)
+  const lead = leading ?? (icon && <IconBadge icon={icon} muted={muted} />)
   const hasValue = value !== undefined || valueDescription !== undefined
 
   const content = (
