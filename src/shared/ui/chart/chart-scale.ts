@@ -22,8 +22,9 @@ export function valueScale(values: readonly number[]): ValueScale {
   return { bottom: min < 0 ? -Math.ceil(-min / step) * step : 0, top }
 }
 
-/** 값 축 눈금(아래에서 위로): 위 끝의 절반 간격. 음수가 없으면 [0, 위 끝/2, 위 끝]. */
+/** 값 축 눈금(아래에서 위로): 위 끝의 절반 간격. 음수가 없으면 [0, 위 끝/2, 위 끝]. 모두 0이면 0선만(0.5원 눈금은 뜻이 없다). */
 export function valueTicks({ bottom, top }: ValueScale): readonly number[] {
+  if (top <= 1) return [0]
   const step = top / 2
   return Array.from({ length: Math.round((top - bottom) / step) + 1 }, (_, index) => bottom + index * step)
 }

@@ -4,15 +4,15 @@ import { apiJson, toQueryString, type CursorPageParams } from '@/shared/api'
 
 import { MERCHANT_STATUSES, type FeatureKey, type FeatureStatus, type MerchantStatus } from '../model/feature-status'
 
-import { fetchMyFeatures, isForbidden, serverFeaturesSchema } from './merchant-features-api'
+import { callByAccount, fetchMyFeatures, serverFeaturesSchema } from './merchant-features-api'
 
 /**
  * 계정 범위 안 가맹점 검색(결제 요청의 가맹점 고르기, 목록 필터의 가맹점 단계, 전체메뉴 가맹점 정보).
  * 서버 `GET /api/merchants`(그룹 계정 전용, 쿼리 `keyword`·`status`·`feature`·`featureState`·`page`(0부터)·`size`(최대 50),
  * 응답 `{ items, page, size, totalCount }`)를 화면 쪽 커서 모양(`{ items, nextCursor, totalCount }`)으로 바꿔 준다:
  * 커서 = 다음 페이지 번호를 문자열로, `(page + 1) * size < totalCount`일 때만.
- * MID 계정은 이 API가 403 FORBIDDEN이라 `me/features`의 자기 가맹점 1곳으로 같은 모양을 만든다(`fetchAccountFeatureSource`와
- * 같은 403 폴백). 화면은 계정 종류를 모른 채 같은 목록을 쓴다.
+ * MID 계정은 이 API가 403 FORBIDDEN이라 `me/features`의 자기 가맹점 1곳으로 같은 모양을 만든다(`callByAccount`).
+ * 화면은 계정 종류를 모른 채 같은 목록을 쓴다.
  */
 export const MERCHANT_LIST_MAX_SIZE = 50
 export const MERCHANT_KEYWORD_MAX_LENGTH = 50
@@ -85,7 +85,22 @@ async function fetchOwnMerchantPage(query: MerchantListQuery, signal?: AbortSign
   return { items, nextCursor: null, totalCount: items.length }
 }
 
-export async function fetchMerchants(
+async function fetchMerchantPage(query: MerchantListQuery, signal?: AbortSignal): Promise<MerchantListPage> {
+  const { cursor, ...params } = query
+  const response = await apiJson(
+    `/api/merchants${toQueryString({ ...params, page: toPageNumber(cursor) })}`,
+    serverMerchantPageSchema,
+    { signal },
+  )
+  const hasMore = (response.page + 1) * response.size < response.totalCount
+  return {
+    items: response.items,
+    nextCursor: hasMore ? String(response.page + 1) : null,
+    totalCount: response.totalCount,
+  }
+}
+
+export function fetchMerchants(
   filters: MerchantListFilters,
   { cursor, size = MERCHANT_LIST_MAX_SIZE }: CursorPageParams,
   signal?: AbortSignal,
@@ -98,28 +113,9 @@ export async function fetchMerchants(
     cursor,
     size: Math.min(size, MERCHANT_LIST_MAX_SIZE),
   }
-  const page = toPageNumber(cursor)
-  try {
-    const response = await apiJson(
-      `/api/merchants${toQueryString({
-        keyword: query.keyword,
-        status: query.status,
-        feature: query.feature,
-        featureState: query.featureState,
-        page,
-        size: query.size,
-      })}`,
-      serverMerchantPageSchema,
-      { signal },
-    )
-    const hasMore = (response.page + 1) * response.size < response.totalCount
-    return {
-      items: response.items,
-      nextCursor: hasMore ? String(response.page + 1) : null,
-      totalCount: response.totalCount,
-    }
-  } catch (error) {
-    if (!isForbidden(error)) throw error
-    return fetchOwnMerchantPage(query, signal)
-  }
+  return callByAccount(
+    () => fetchOwnMerchantPage(query, signal),
+    () => fetchMerchantPage(query, signal),
+    signal,
+  )
 }

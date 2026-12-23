@@ -13,5 +13,5 @@ it('음수는 위쪽과 같은 간격으로 내려가고 0선이 눈금에 있�
 
 it('모두 음수이거나 비어도 눈금이 있다', () => {
   expect(valueTicks(valueScale([-100]))).toEqual([-100, -50, 0, 50, 100])
-  expect(valueTicks(valueScale([]))).toEqual([0, 0.5, 1])
+  expect(valueTicks(valueScale([0, 0]))).toEqual([0])
 })
