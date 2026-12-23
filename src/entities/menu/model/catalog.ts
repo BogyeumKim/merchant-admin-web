@@ -15,7 +15,6 @@ import {
   creditCardIcon,
   dataBarVerticalAscendingIcon,
   dismissCircleIcon,
-  documentFolderIcon,
   documentTextIcon,
   kakaoTalkIcon,
   historyIcon,
@@ -273,18 +272,6 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
             titleKey: 'menu.settlementAccount',
             icon: vaultIcon,
             keywords: ['menuKeyword.settlementCycle', 'menuKeyword.feeRates'],
-          },
-          // 서류 하나짜리 묶음을 따로 만들지 않고 가맹점 묶음에 둔다(서류는 가맹점 단위 증빙).
-          {
-            kind: 'page',
-            id: 'documents',
-            titleKey: 'menu.documents',
-            icon: documentFolderIcon,
-            keywords: [
-              'menuKeyword.salesSlip',
-              'menuKeyword.settlementStatement',
-              'menuKeyword.transactionConfirmation',
-            ],
           },
         ],
       },

@@ -47,6 +47,7 @@ import { RefreshStatus } from '@/shared/ui/refresh-status'
 import { SkeletonText } from '@/shared/ui/skeleton'
 
 import { ChangeLine } from '../ui/change-line'
+import { MerchantRanking } from '../ui/merchant-ranking'
 
 /** 요일 눈금을 만들 기준 월요일(어느 월요일이든 같다). */
 const REFERENCE_MONDAY = '2024-01-01'
@@ -135,7 +136,8 @@ export function SalesReportPage() {
 
   const today = todayKey()
   const period = reportPeriod(unit, offset, today)
-  const query = useSalesReportData({ unit, from: period.from, scope: toScopeFilter(scope?.selected ?? null) })
+  const scopeFilter = toScopeFilter(scope?.selected ?? null)
+  const query = useSalesReportData({ unit, from: period.from, scope: scopeFilter })
   const name = periodName(t, locale, unit, offset, period.from)
   const refresh = (
     <RefreshStatus
@@ -239,6 +241,9 @@ export function SalesReportPage() {
             )}
           </CardGrid>
         )}
+
+        {/* 가맹점 하나만 볼 때는 순위가 뜻이 없다(한 곳 계정은 서버도 403). */}
+        {scope?.selectable && scopeFilter?.level !== 'mid' && <MerchantRanking scope={scopeFilter} />}
 
         <Notice>{t('report.basis')}</Notice>
       </PageContent>

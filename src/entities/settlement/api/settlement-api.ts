@@ -16,7 +16,7 @@ import {
 import { isInApp } from '@/shared/bridge'
 import { isItemId } from '@/shared/lib/item-id'
 
-import { buildSettlementCalendar, buildVatReport } from './settlement-dummy'
+import { buildSettlementCalendar } from './settlement-dummy'
 
 /**
  * 정산(입금) API(서버 `/api/settlements/**`). 날짜는 모두 한국 날짜 키(YYYY-MM-DD), 금액은 원 단위 정수.
@@ -199,34 +199,37 @@ export function fetchSettlementCalendar(
 
 // ---- 부가세 신고 자료 ----
 
-/**
- * 신고 기간: 연도 + 1기(1~6월) / 2기(7~12월). 예정·확정(분기) 단위는 docs/pending-decisions.md에서 정한다.
- * 부가세는 사업자 단위로 신고하므로 여러 곳 계정은 가맹점(mid) 하나를 골라 부른다(`scope.level === 'mid'`). 1곳 계정은 생략.
- * 서버 계약 후보: `GET /api/settlements/vat-report?year=&half=&scope=mid:<값>`(다른 API와 같은 범위 파라미터·검증 규칙).
- * 사업자 단위 조회로 확정되면 `businessId=`(사업자 목록에서 고름)로 바뀐다(도메인 확인 대기, docs/pending-decisions.md).
- */
-export type VatReportParams = { year: number; half: 1 | 2; scope?: ScopeFilter }
+/** 신고 기간: 연도 + 1기(1~6월) / 2기(7~12월). 가맹점 하나의 자료라 `merchantId`가 늘 필요하다. */
+export type VatReportParams = { merchantId: string; year: number; half: 1 | 2 }
 
-export const VAT_METHODS = ['card', 'cashReceipt', 'other'] as const
+/** 결제수단(카드 = 정기결제 포함). 거래가 있는 것만 온다. */
+export const VAT_METHODS = ['card', 'easyPay', 'other'] as const
 export type VatMethod = (typeof VAT_METHODS)[number]
 
-const vatAmountSchema = z.object({ total: won, supply: won, vat: won })
+/** 승인은 승인한 달에 더하고 취소는 취소한 달에 빼서 음수일 수 있다. 합계 = 공급가액 + 부가세 + 봉사료. */
+const vatAmountSchema = z.object({
+  total: won,
+  supply: won,
+  vat: won,
+  service: won,
+  approvedCount: z.number().int().nonnegative(),
+  canceledCount: z.number().int().nonnegative(),
+  /** 저장된 세금 값을 그대로 쓸 수 없어 서버가 계산한 거래가 섞였다(부분 취소 등). */
+  estimated: z.boolean(),
+})
 export type VatAmount = z.infer<typeof vatAmountSchema>
 
 const vatReportSchema = z.object({
-  year: z.number().int(),
-  half: z.union([z.literal(1), z.literal(2)]),
-  /** 결제수단별 합계(카드 = 신용 + 체크, 기타 = 계좌이체·간편결제 등) */
+  /** 자료에 든 마지막 날(지난달 말일 또는 반기 끝). 아직 끝난 달이 없으면 없다. */
+  through: dateKeySchema.optional(),
   byMethod: z.array(vatAmountSchema.extend({ method: z.enum(VAT_METHODS) })),
   total: vatAmountSchema,
-  /**
-   * 반기의 달들, 월별 합계(부가세 포함). 진행 중인 반기는 이번 달까지 담는다(앞으로 올 달은 없음).
-   * 서버는 지난달까지만 담기를 제안했다(사용자 확인 대기). 지금 더미는 이번 달까지다.
-   */
-  months: z.array(z.object({ month: monthKeySchema, total: won, supply: won, vat: won })),
+  /** 끝난 달만(거래 없는 달은 0). 이번 달은 없다. */
+  months: z.array(vatAmountSchema.extend({ month: monthKeySchema })),
 })
 export type VatReport = z.infer<typeof vatReportSchema>
 
+/** 볼 수 없거나 없는 가맹점은 400 `MERCHANT_NOT_FOUND`. */
 export function fetchVatReport(params: VatReportParams, signal?: AbortSignal): Promise<VatReport> {
-  return dummyResponse(vatReportSchema, () => buildVatReport(params), { signal })
+  return apiJson(`/api/reports/vat${toQueryString(params)}`, vatReportSchema, { signal })
 }

@@ -31,7 +31,7 @@ export function MerchantCard() {
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="text-lg font-bold wrap-anywhere">
             {scope ? (
-              (scope.displayName ?? t('doc.allMerchants'))
+              (scope.displayName ?? t('txList.scope.all'))
             ) : error ? (
               <ValueUnavailable />
             ) : (
