@@ -73,9 +73,5 @@ export const isApiError = (error: unknown): error is ApiError => error instanceo
 /** 아직 서버 API가 없는 자료(운영 빌드). 다시 불러와도 같아서 다시 시도 버튼 대신 "준비 중"만 보인다. */
 export const isNotReady = (error: unknown) => isApiError(error) && error.code === 'NOT_READY'
 
-/** `ApiError`가 아닌 throw는 모두 `UNKNOWN`으로 바꿔 UI는 오류 타입 하나만 다룬다. */
-export const asApiError = (error: unknown): ApiError =>
-  isApiError(error) ? error : new ApiError({ status: 0, code: 'UNKNOWN' })
-
 /** 4xx는 다시 보내도 결과가 같다(429 제외). 401은 세션 종료, 403은 권한·업데이트. */
 export const isClientError = (error: ApiError) => error.status >= 400 && error.status < 500

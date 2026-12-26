@@ -29,7 +29,6 @@ export {
   formatInstallment,
   formatShortDate,
   issuerLabelKey,
-  paymentSummaryItems,
   productText,
 } from './model/text'
 export { type TransactionFilters } from './model/transaction-query'

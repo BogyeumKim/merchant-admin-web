@@ -1,4 +1,4 @@
-import { ApiError, createSeededRandom, paginateDummy } from '@/shared/api'
+import { createSeededRandom } from '@/shared/api'
 import { DEV_SCENARIO_USER_TYPE, getDevScenario, type DevScenario } from '@/shared/config/dev-scenario'
 
 import {
@@ -6,12 +6,11 @@ import {
   FEATURE_KEYS,
   type FeatureKey,
   type FeatureStatus,
-  type MerchantStatus,
   type PaymentTypeCode,
 } from '../model/feature-status'
 import type { AccountScope, ScopeFilter, ScopeLevel } from '../model/scope'
 
-import type { MerchantListItem, MerchantListPage, MerchantListQuery } from './merchant-list-api'
+import type { MerchantListItem } from './merchant-list-api'
 
 /**
  * 가맹점 더미(서버 계약 전). 개발용 계정 시나리오(`?devScenario=`, shared/config/dev-scenario.ts)에 따라 범위가 바뀐다.
@@ -125,27 +124,6 @@ export const getDummyMerchants = (): { id: string; name: string }[] =>
 
 type NodeLevel = Exclude<ScopeLevel, 'mid'>
 
-/** 상위 단계 항목 이름(누가 봐도 가짜): "테스트대리점 1-2". */
-const NODE_NAME: Record<NodeLevel, string> = {
-  l1: '테스트총판',
-  l2: '테스트대리점',
-  l3: '테스트딜러',
-  gid: '테스트그룹',
-}
-
-/**
- * 앱에서 받은 범위(`<단계>:<ID>`, 이름 없음)의 표시 이름(더미). 시나리오에 없는 단계·ID면 `null`.
- * 가맹점은 상호, 상위 단계는 "테스트그룹 1-2"(`nodeIds`의 경로 id와 같은 모양).
- */
-export function dummyScopeName(level: ScopeLevel, id: string): string | null {
-  if (level === 'mid') return scenarioMerchants().find((item) => item.merchantId === id)?.merchantName ?? null
-  const depth = scenario().levels.indexOf(level)
-  if (depth === -1 || !new RegExp(`^[12](-[12]){${depth}}$`).test(id)) return null
-  return `${NODE_NAME[level]} ${id}`
-}
-
-const merchantStatus = (item: DummyMerchant): MerchantStatus => (item.suspended ? 'suspended' : 'active')
-
 /**
  * 서버 규칙 재현(main bbf8563). 판단 순서: notApplicable(정지여도 우선) → suspended → unavailable → available.
  * 문자는 유형 3, 카카오톡은 유형 4(둘 다 sms_flg), 키인은 1·2를 뺀 유형(keyin_flg), 현금영수증은 6만,
@@ -171,9 +149,6 @@ function featureStatus(item: DummyMerchant, key: FeatureKey): FeatureStatus {
   if (item.suspended) return 'suspended'
   return FLAG_ON[key](item) ? 'available' : 'unavailable'
 }
-
-const featureStatuses = (item: DummyMerchant) =>
-  Object.fromEntries(FEATURE_KEYS.map((key) => [key, featureStatus(item, key)])) as Record<FeatureKey, FeatureStatus>
 
 /** 계정 범위 더미: 단계·가맹점 수·결제 유형과 계정 전체 기준 기능 상태. */
 export function buildAccountScope(): AccountScope {
@@ -214,59 +189,7 @@ function nodeIds(item: DummyMerchant): Pick<MerchantListItem, 'gid' | 'l1Vid' | 
   return ids
 }
 
-/** MID처럼 보이는 검색어(영문으로 시작하는 영문·숫자). 이때는 MID 앞부분 일치, 아니면 상호 부분 일치(서버 규칙 가정). */
-const MID_LIKE = /^[a-z][a-z0-9]*$/i
-
-/**
- * 개발 확인용 실패 흉내(첫 페이지 `first` / 다음 페이지 `next`). 화면 코드는 부르지 않는다: 개발 서버 콘솔에서
- * `(await import('/src/entities/merchant/api/merchant-dummy.ts')).failMerchantPagesForDev('next')`처럼 켠다.
- * 같은 요청이 자동 재시도(최대 2번)까지 실패하고, 사용자가 [다시 시도]를 누르면 성공한다.
- */
-let devFailure: 'first' | 'next' | null = null
-const devFailures = new Map<string, number>()
-const FAILS_BEFORE_SUCCESS = 3
-export function failMerchantPagesForDev(mode: 'first' | 'next' | null): void {
-  devFailure = mode
-  devFailures.clear()
-}
-
-/** 가맹점 검색 더미: 범위 → 상태·기능 → 검색어 순으로 거른 전체 목록(MID 순)을 커서로 자른다. */
-export function buildMerchantPage(params: MerchantListQuery): MerchantListPage {
-  if (devFailure !== null && (devFailure === 'first') === (params.cursor === null)) {
-    const key = JSON.stringify(params)
-    const count = devFailures.get(key) ?? 0
-    if (count < FAILS_BEFORE_SUCCESS) {
-      devFailures.set(key, count + 1)
-      throw new ApiError({ status: 0, code: 'NETWORK_ERROR' })
-    }
-  }
-
-  const keyword = params.keyword?.trim() ?? ''
-  const byMid = MID_LIKE.test(keyword)
-  const rows = scenarioMerchants()
-    .map((item) => ({
-      merchantId: item.merchantId,
-      merchantName: item.merchantName,
-      status: merchantStatus(item),
-      paymentType: item.paymentType,
-      ...nodeIds(item),
-      features: featureStatuses(item),
-    }))
-    .filter(
-      (row) =>
-        (keyword === '' ||
-          (byMid
-            ? row.merchantId.toUpperCase().startsWith(keyword.toUpperCase())
-            : row.merchantName.includes(keyword))) &&
-        (params.status === undefined || row.status === params.status) &&
-        (params.feature === undefined ||
-          params.featureState === undefined ||
-          row.features[params.feature] === params.featureState),
-    )
-  return { ...paginateDummy(rows, params), totalCount: rows.length }
-}
-
-// ---- 범위 단계 목록(필터 시트의 가맹점 단계)과 다른 더미의 범위 거르기 ----
+// ---- 다른 더미의 범위 거르기 ----
 
 const NODE_KEY: Record<NodeLevel, keyof ReturnType<typeof nodeIds>> = {
   l1: 'l1Vid',

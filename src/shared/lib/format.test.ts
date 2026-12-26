@@ -12,7 +12,6 @@ import {
   formatWeekday,
   formatYearMonth,
   toDate,
-  weekdayNames,
 } from './format'
 
 describe('toDate: 서버 값 → Date', () => {
@@ -70,13 +69,6 @@ describe('날짜 키 표기', () => {
     expect(formatWeekday('2026-12-07', 'en', 'narrow')).toBe('M')
     expect(formatWeekday('2028-02-29', 'en')).toBe('Tue')
     expect(formatWeekday('2027-01-03', 'en', 'long')).toBe('Sunday')
-  })
-
-  it('weekdayNames: 일요일부터 7개', () => {
-    const ko = weekdayNames('ko')
-    expect(ko).toHaveLength(7)
-    expect(ko[0]).toEqual({ narrow: '일', long: '일요일' })
-    expect(weekdayNames('en')[6]).toEqual({ narrow: 'S', long: 'Saturday' })
   })
 })
 
