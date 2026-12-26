@@ -3,7 +3,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import type { ListTotal } from '@/shared/api'
 
 import { fetchTransactionSummary, type TransactionSummary } from '../api/transaction-api'
-import type { TransactionFilters } from '../model/transaction-query'
+import { canSummarize, type TransactionFilters } from '../model/transaction-query'
 
 import { TRANSACTION_QUERY_KEYS } from './query-keys'
 
@@ -21,7 +21,7 @@ const toListTotal = (summary: TransactionSummary): ListTotal => ({
 })
 
 /**
- * 금액 조건이 있으면 부르지 않는다: 합계 API가 금액을 받지 않아 목록과 다른 합계가 된다.
+ * 상태·금액 조건이 있으면 부르지 않는다(`canSummarize`).
  * 조건이 바뀌는 동안 이전 합계를 흐리게 남긴다(목록과 같은 규칙). 정렬은 합계와 무관해 키에서 뺀다.
  */
 export function useTransactionSummaryData(filters: TransactionFilters) {
@@ -29,7 +29,7 @@ export function useTransactionSummaryData(filters: TransactionFilters) {
   return useQuery({
     queryKey: [...TRANSACTION_QUERY_KEYS.summary, summaryFilters],
     queryFn: ({ signal }) => fetchTransactionSummary(summaryFilters, signal),
-    enabled: filters.minAmount === undefined && filters.maxAmount === undefined,
+    enabled: canSummarize(filters),
     select: toListTotal,
     placeholderData: keepPreviousData,
     staleTime: STALE_TIME_MS,

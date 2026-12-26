@@ -119,19 +119,20 @@ function Receipt({ receipt, query }: { receipt: TransactionReceipt; query: Recei
         </div>
         <div className="py-2">
           <DetailList
+            // 취소 전표는 나눔(공급가액·부가세·봉사료)도 합계와 같은 "−"라야 더해서 맞는다.
             items={[
               receipt.supplyAmount !== undefined && {
                 label: t('tx.detail.supplyAmount'),
-                value: <Amount value={receipt.supplyAmount} />,
+                value: <Amount value={receipt.supplyAmount} canceled={canceled} />,
               },
               receipt.vatAmount !== undefined && {
                 label: t('tx.detail.vat'),
-                value: <Amount value={receipt.vatAmount} />,
+                value: <Amount value={receipt.vatAmount} canceled={canceled} />,
               },
               receipt.serviceAmount !== undefined &&
                 receipt.serviceAmount !== 0 && {
                   label: t('tx.receipt.service'),
-                  value: <Amount value={receipt.serviceAmount} />,
+                  value: <Amount value={receipt.serviceAmount} canceled={canceled} />,
                 },
               {
                 label: t('tx.receipt.total'),

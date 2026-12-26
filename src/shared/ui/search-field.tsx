@@ -88,7 +88,8 @@ export function SearchField({
         className="h-auto py-3 text-base md:text-base [&::-webkit-search-cancel-button]:appearance-none"
       />
       {value !== '' && (
-        <InputGroupAddon align="inline-end">
+        // 지우기 버튼(44)에 원본의 위아래 여백까지 더해지면 칸(48)이 첫 글자에서 커져 아래 내용이 밀린다.
+        <InputGroupAddon align="inline-end" className="py-0">
           <InputGroupButton
             size="icon-sm"
             aria-label={clearLabel}

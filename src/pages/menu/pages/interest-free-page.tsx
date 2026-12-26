@@ -1,4 +1,5 @@
 import { useInterestFreeEventsData, type InterestFreeEvent } from '@/entities/support'
+import { cardIssuerText } from '@/entities/transaction'
 import { useT } from '@/shared/i18n'
 import { todayKey } from '@/shared/lib/date'
 import { formatDate, formatMonthDay, formatWon } from '@/shared/lib/format'
@@ -95,7 +96,7 @@ function EventRow({ event }: { event: InterestFreeEvent }) {
   return (
     <ListRow
       icon={creditCardIcon}
-      title={event.issuerName}
+      title={cardIssuerText(t, { cardIssuer: event.cardIssuer, cardIssuerName: event.issuerName })}
       description={
         event.to ? t('interestFree.period', { from, to: day(event.to) }) : t('interestFree.openPeriod', { from })
       }
