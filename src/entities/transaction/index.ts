@@ -31,7 +31,7 @@ export {
   issuerLabelKey,
   productText,
 } from './model/text'
-export { type TransactionFilters } from './model/transaction-query'
+export { canSummarize, type TransactionFilters } from './model/transaction-query'
 export { TRANSACTION_QUERY_KEYS } from './queries/query-keys'
 export { useCancelRequestData } from './queries/use-cancel-request-data'
 export { useCancelRequestsData } from './queries/use-cancel-requests-data'

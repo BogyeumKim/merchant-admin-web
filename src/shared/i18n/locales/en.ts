@@ -323,7 +323,7 @@ export const en = {
   'txList.total.amount': 'Total',
   'txList.total.issued': 'Total issued',
   'txList.total.count': 'Results',
-  'txList.total.unavailable': 'Totals aren’t available when filtering by amount.',
+  'txList.total.unavailable': 'Totals aren’t available when filtering by status or amount.',
   'txList.total.canceledIncluded': { other: 'incl. {count} canceled' },
   'txList.total.canceledNote': 'Canceled amounts are subtracted.',
   'txList.empty.filtered': 'Try changing the conditions in Filter.',

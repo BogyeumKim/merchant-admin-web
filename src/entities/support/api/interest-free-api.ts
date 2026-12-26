@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { cardFields } from '@/entities/transaction'
 import { apiJson } from '@/shared/api'
 
 const dateKeySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -7,6 +8,8 @@ const dateKeySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 /** 카드사 무이자 할부 행사 한 건. 끝나는 날이 정해지지 않은 행사는 `to`가 없다. */
 const interestFreeEventSchema = z.object({
   id: z.string(),
+  /** 이름은 거래 화면과 같게 키로 붙인다(`cardIssuerText`). `issuerName`은 "국민"처럼 짧은 서버 이름. */
+  cardIssuer: cardFields.cardIssuer,
   issuerName: z.string(),
   from: dateKeySchema,
   to: dateKeySchema.optional(),

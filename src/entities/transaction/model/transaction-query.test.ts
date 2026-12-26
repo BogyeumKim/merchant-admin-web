@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  canSummarize,
   transactionListParams,
   transactionSearchParams,
   transactionSearchTerm,
@@ -56,6 +57,15 @@ describe('transactionSearchParams', () => {
     expect(transactionSearchParams(filters)).not.toHaveProperty('sort')
     expect(transactionSearchParams(filters)).not.toHaveProperty('minAmount')
     expect(transactionListParams(filters, { cursor: null })).toMatchObject({ minAmount: 1000 })
+  })
+})
+
+describe('canSummarize', () => {
+  it('합계 API가 받지 않는 상태·금액 조건이 있으면 합계를 두지 않는다', () => {
+    expect(canSummarize({ ...BASE, cardIssuer: 'shinhan', query: '도시' })).toBe(true)
+    expect(canSummarize({ ...BASE, statuses: ['canceled'] })).toBe(false)
+    expect(canSummarize({ ...BASE, minAmount: 0 })).toBe(false)
+    expect(canSummarize({ ...BASE, maxAmount: 1000 })).toBe(false)
   })
 })
 

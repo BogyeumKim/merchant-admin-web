@@ -13,7 +13,7 @@ export type TransactionFilters = {
   to: string
   /** 고른 범위(총판·대리점·그룹·가맹점). 없으면 계정 전체. */
   scope?: ScopeFilter
-  /** 지금 상태 여러 개(하나라도 맞으면). 비었으면 전체. */
+  /** 지금 상태 여러 개(하나라도 맞으면, 목록만: 합계 API는 받지 않는다). 비었으면 전체. */
   statuses: readonly TransactionStatus[]
   /** 카드사 하나. 없으면 전체. */
   cardIssuer?: CardIssuer
@@ -54,6 +54,13 @@ export function transactionSearchParams(filters: TransactionFilters): QueryParam
     q: transactionSearchTerm(filters.query),
   }
 }
+
+/**
+ * 목록과 같은 조건의 합계를 받을 수 있는지. 합계 API는 상태·금액을 받지 않아(조용히 버린다) 이 조건이 있으면
+ * 목록과 다른 합계가 된다.
+ */
+export const canSummarize = ({ statuses, minAmount, maxAmount }: TransactionFilters): boolean =>
+  statuses.length === 0 && minAmount === undefined && maxAmount === undefined
 
 /** 목록 쿼리: 조건 + 금액 + 정렬(기본 최신순이라 `oldest`만 보낸다) + 커서·크기. */
 export function transactionListParams(filters: TransactionFilters, page: CursorPageParams): QueryParams {
