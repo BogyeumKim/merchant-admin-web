@@ -287,17 +287,6 @@ export const formatMonthLabel = (monthKey: string, locale: Locale, currentMonth:
 export const formatWeekday = (dateKey: string, locale: Locale, width: WeekdayWidth = 'short') =>
   weekdayFormat[width](locale).format(toDate(dateKey))
 
-/**
- * 일요일부터 7개 요일 이름(달력 머리). `narrow`는 칸에 보이는 글자(ko "일", en "S"), `long`은 스크린리더용.
- * 2023-01-01이 일요일이라 그날부터 하루씩 더한다.
- */
-export function weekdayNames(locale: Locale): { narrow: string; long: string }[] {
-  return Array.from({ length: 7 }, (_, index) => {
-    const date = toDate(`2023-01-0${index + 1}`)
-    return { narrow: weekdayFormat.narrow(locale).format(date), long: weekdayFormat.long(locale).format(date) }
-  })
-}
-
 // 퍼센트는 소수 둘째 자리까지 늘 보여 준다(2.5%와 2.50%가 다른 값처럼 보이지 않게, 수수료율 표기 관례).
 const feeRateFormat = perLocale(
   (tag) => new Intl.NumberFormat(tag, { style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2 }),

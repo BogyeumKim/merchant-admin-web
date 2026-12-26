@@ -5,7 +5,6 @@
 export { fetchSalesReport, type SalesReport, type SalesReportParams } from './api/sales-report-api'
 export {
   daysOf,
-  mondayIndex,
   previousPeriod,
   REPORT_MAX_BACK,
   REPORT_UNITS,

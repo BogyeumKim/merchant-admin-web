@@ -1,5 +1,5 @@
 export { MENU_CATALOG, TABS, findPageMenuItem, tabOfPath, tabRootPath, type TabId } from './model/catalog'
-export { NAV_PERIODS, canonicalMenuId, pageMenuIds, resolveNavPath } from './model/nav-path'
+export { NAV_PERIODS, canonicalMenuId, resolveNavPath } from './model/nav-path'
 export { openInTab } from './model/open-tab'
 export { FeatureGate, FeatureUnavailableNotice, MenuItemGate } from './ui/feature-gate'
 export { MenuPlaceholderPage } from './ui/menu-placeholder-page'

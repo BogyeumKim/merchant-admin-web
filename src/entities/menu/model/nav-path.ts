@@ -23,11 +23,6 @@ const ENCODED_BYPASS = /%(2e|2f|5c|25|[01][0-9a-f]|7f)/i
 
 type CatalogLike = Record<TabId, { sections: readonly MenuSection[] }>
 
-/** 탭의 `page` 메뉴 id(허용 목록의 근거). 카탈로그가 바뀌면 그대로 따라간다. */
-export function pageMenuIds(catalog: CatalogLike, tab: TabId): ReadonlySet<string> {
-  return new Set(menuIdAliases(catalog, tab).values())
-}
-
 /**
  * 주소에 올 수 있는 메뉴 id → 실제 메뉴 id. `page` 메뉴 자기 id와 예전 id(`aliases`, 합쳐서 없어진 메뉴)를 함께 담는다.
  * 별칭이 다른 메뉴의 id와 같으면 메뉴 자기 id가 이긴다.

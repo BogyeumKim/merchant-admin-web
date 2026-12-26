@@ -1,15 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { daysOf, mondayIndex, previousPeriod, reportPeriod } from './report-period'
-
-describe('mondayIndex: 월요일 0 ~ 일요일 6', () => {
-  it('요일 번호', () => {
-    expect(mondayIndex('2026-12-07')).toBe(0)
-    expect(mondayIndex('2026-12-13')).toBe(6)
-    expect(mondayIndex('2028-02-29')).toBe(1)
-    expect(mondayIndex('2027-01-01')).toBe(4)
-  })
-})
+import { daysOf, previousPeriod, reportPeriod } from './report-period'
 
 describe('reportPeriod: 주간(월~일)', () => {
   it('월요일·일요일이 같은 주', () => {
