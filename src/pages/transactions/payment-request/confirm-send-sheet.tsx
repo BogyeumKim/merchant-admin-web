@@ -75,6 +75,10 @@ export function ConfirmSendSheet({
             {t('paylink.confirm.description')}
           </SheetDescription>
           <dl className="mt-4 flex flex-col gap-3 rounded-lg bg-muted p-4">
+            {/* 위 안내가 번호를 다시 보라고 하므로 맨 앞에 둔다: 낮은 화면에서 마지막 줄은 스크롤해야 보인다. */}
+            <Row label={t('paylink.form.customerPhone')}>
+              <span className="text-lg font-bold tracking-wide tabular-nums">{customerPhone}</span>
+            </Row>
             <Row label={t('paylink.form.merchant')}>{merchantName}</Row>
             <Row label={t('paylink.form.amount')}>
               {/* 사용자가 방금 입력한 값이라 금액 숨김을 따르지 않는다(확인이 목적). */}
@@ -82,9 +86,6 @@ export function ConfirmSendSheet({
             </Row>
             <Row label={t('paylink.form.productName')}>{productName}</Row>
             <Row label={t('paylink.form.customerName')}>{customerName}</Row>
-            <Row label={t('paylink.form.customerPhone')}>
-              <span className="text-lg font-bold tracking-wide tabular-nums">{customerPhone}</span>
-            </Row>
           </dl>
 
           {error && (
