@@ -16,7 +16,7 @@ export function TransactionsPage() {
   const t = useT()
 
   return (
-    <Page>
+    <Page pullToRefresh>
       <PageHeader title={t('tab.transactions')} />
       <PageContent>
         <SalesHero />

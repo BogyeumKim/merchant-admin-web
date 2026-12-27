@@ -40,7 +40,7 @@ export function MerchantRanking({ scope }: { scope: ScopeFilter | undefined }) {
           updatedAt={query.dataUpdatedAt}
           refreshing={query.isFetching}
           failed={query.error}
-          onRefresh={() => void query.refetch()}
+          onRefresh={() => query.refetch()}
         />
       </div>
       {data ? (

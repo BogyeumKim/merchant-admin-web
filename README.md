@@ -74,7 +74,7 @@ WebView에서 여는 주소(개발): iOS 시뮬레이터 `http://localhost:5173/
 - 앱 안의 계정 범위(`fetchAccountScope`)는 탐색 단계(`levels`)만 더미이고 나머지는 실제 서버 값이다. 운영 빌드의 단계는 가맹점 하나뿐이다(실제 가맹점 검색으로 고른다).
 - **운영 빌드에는 예시 자료가 없다**: `dummyResponse`가 `NOT_READY`로 끝나 화면은 배치 그대로 "-"와 "준비 중"(다시 시도 없음)을 보이고, `vite.config.ts`의 `sampleDataPlugin`이 `*-dummy.ts` 내용을 번들에서 뺀다. 개발 서버와 테스트는 예시 자료를 그대로 쓴다. 이전 계약(userType별 API) 호출 코드는 TODO와 함께 남아 있다(`merchant-features-api.ts`).
 - 401: 재시도 없이 세션 종료(요청 취소, 캐시 비움, 빈 화면) + `auth.unauthorized`. 403 `FORBIDDEN`: 화면 오류(배치는 그대로, 값 자리 "-" + 목록·요약은 `RefreshStatus` "불러오지 못했어요 ↻", 상세는 `LoadFailedRetry` [다시 시도]), 로그아웃 없음. 503 `SESSION_STORE_UNAVAILABLE`: 토큰 유지, 재시도.
-- TanStack Query: persist 없음, 4xx(429 제외)·점검·`INVALID_RESPONSE`는 재시도 안 함, 그 외 최대 2번. `refetchOnWindowFocus: false`. `staleTime`은 쿼리마다 정한다.
+- TanStack Query: persist 없음, 4xx(429 제외)·점검·`INVALID_RESPONSE`는 재시도 안 함, 그 외 최대 2번. `refetchOnWindowFocus: false`. `staleTime`은 쿼리마다 정한다. 금액은 화면을 새로 열 때(`staleTime`이 지났으면)와 사용자가 새로고침할 때만 새로 받는다: "HH:mm 기준 ↻"(`RefreshStatus`, 받은 날이 오늘이 아니면 날짜도)와, 거래·정산의 첫 화면·목록·리포트는 맨 위에서 끌어당기기(`<Page pullToRefresh>`, 그 화면의 ↻를 모두 부른다).
 
 ## 앱 ↔ 웹 브리지 (version 1)
 

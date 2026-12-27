@@ -56,7 +56,7 @@ export function PayoutHoldsPage() {
   const showMerchant = (scope?.selectable ?? false) && selected?.level !== 'mid'
 
   return (
-    <Page>
+    <Page pullToRefresh>
       <PageHeader title={t('menu.payoutHolds')} backTo="/settlement" />
       <PageContent>
         <HoldGuide />
@@ -90,10 +90,7 @@ export function PayoutHoldsPage() {
             updatedAt={query.dataUpdatedAt}
             refreshing={(query.isFetching && !query.isFetchingNextPage) || summary.isFetching}
             failed={(failed ? query.error : null) ?? summary.error}
-            onRefresh={() => {
-              void query.refetch()
-              void summary.refetch()
-            }}
+            onRefresh={() => Promise.all([query.refetch(), summary.refetch()])}
           />
         </Card>
 

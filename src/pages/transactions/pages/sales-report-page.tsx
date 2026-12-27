@@ -148,12 +148,12 @@ export function SalesReportPage() {
       updatedAt={query.dataUpdatedAt}
       refreshing={query.isFetching}
       failed={query.error}
-      onRefresh={() => void query.refetch()}
+      onRefresh={() => query.refetch()}
     />
   )
 
   return (
-    <Page>
+    <Page pullToRefresh>
       <PageHeader title={t('menu.salesReport')} backTo="/transactions" />
       <PageContent>
         {/*

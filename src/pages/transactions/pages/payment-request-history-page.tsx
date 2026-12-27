@@ -35,7 +35,7 @@ const getId = (item: PaymentRequestSummary) => item.id
 export function PaymentRequestHistoryPage({ channel }: { channel: PaymentRequestChannel }) {
   const t = useT()
   return (
-    <Page>
+    <Page pullToRefresh>
       <PageHeader title={t(KIND[channel].title)} backTo="/transactions" />
       <PageContent>
         <HistoryBody channel={channel} />
