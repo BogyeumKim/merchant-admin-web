@@ -115,6 +115,8 @@ export function ListBody<T>({
   const scopePending = state.scopePending
   // 합계 카드와 목록이 같은 상태 하나를 본다(두 곳이 조건을 따로 조합하면 어긋난다).
   const load = firstLoadOf(scopePending, query.data !== undefined, failed)
+  // 자리표시를 보다가 온 목록만 옅게 나타난다. 캐시로 바로 그린 목록(뒤로 돌아옴)은 움직이지 않는다.
+  const [waited] = useState(load === 'pending')
   // 합계: 응답 전 `undefined`(자리표시), 못 받음 `null`("-"). 새로고침이 실패해도 받은 값은 그대로 둔다.
   const total = load === 'failed' ? null : load === 'pending' ? undefined : readyTotal(query.data?.pages[0], totalQuery)
   const refresh = (
@@ -287,26 +289,28 @@ export function ListBody<T>({
       )}
 
       {load === 'ready' && items.length > 0 && (
-        <DayGroupedList
-          items={items}
-          getTime={getTime}
-          getKey={getKey}
-          renderRow={(item) => renderRow(item, context)}
-          daySummary={daySummary}
-          inset={kind.inset}
-          busy={busy}
-          footer={
-            <LoadMoreFooter
-              hasNextPage={query.hasNextPage}
-              isFetchingNextPage={query.isFetchingNextPage}
-              isFetchNextPageError={query.isFetchNextPageError}
-              onLoadMore={() => void query.fetchNextPage()}
-              endLabel={kind.endLabel && t(kind.endLabel)}
-              skeletonIcon={kind.inset === 'icon'}
-              pageCount={query.data?.pages.length ?? 0}
-            />
-          }
-        />
+        <div className={waited ? 'animate-pane-enter' : undefined}>
+          <DayGroupedList
+            items={items}
+            getTime={getTime}
+            getKey={getKey}
+            renderRow={(item) => renderRow(item, context)}
+            daySummary={daySummary}
+            inset={kind.inset}
+            busy={busy}
+            footer={
+              <LoadMoreFooter
+                hasNextPage={query.hasNextPage}
+                isFetchingNextPage={query.isFetchingNextPage}
+                isFetchNextPageError={query.isFetchNextPageError}
+                onLoadMore={() => void query.fetchNextPage()}
+                endLabel={kind.endLabel && t(kind.endLabel)}
+                skeletonIcon={kind.inset === 'icon'}
+                pageCount={query.data?.pages.length ?? 0}
+              />
+            }
+          />
+        </div>
       )}
 
       <FilterSheet

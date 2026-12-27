@@ -1,6 +1,5 @@
 import { createContext, use, useEffect, useRef, type ComponentProps } from 'react'
 import { ChevronDown24Regular } from '@fluentui/react-icons/headless/svg/chevron-down'
-import { ChevronUp24Regular } from '@fluentui/react-icons/headless/svg/chevron-up'
 import type { DayButtonProps, WeekProps } from 'react-day-picker'
 import { enUS, ko } from 'react-day-picker/locale'
 
@@ -15,6 +14,7 @@ import { Button } from '@/shared/ui/button'
 import { Calendar } from '@/shared/ui/calendar'
 import { MetaLine } from '@/shared/ui/meta-line'
 import { SkeletonInline } from '@/shared/ui/skeleton'
+import { ToolIcon } from '@/shared/ui/tool-icon'
 import { ValueUnavailable } from '@/shared/ui/value-unavailable'
 
 type CalendarDay = SettlementCalendar['days'][number]
@@ -285,6 +285,7 @@ const CALENDAR_CLASS_NAMES: ComponentProps<typeof Calendar>['classNames'] = {
   weekday: 'flex-1 pb-1 text-xs font-medium text-muted-foreground select-none',
   // 한 줄 7칸이 두 자리 날짜 폭(약 1.1rem)에 틈을 더한 1.36rem보다 좁으면(좁은 폰·가장 큰 글씨) 숫자가 옆 날짜와 붙는다.
   // 그때는 한 주를 4칸 + 3칸 두 줄로 나눈다. 접힌 달력에서 숨긴 주(`hidden` 속성)는 그대로 숨긴다.
+  // 주에 나타나기 효과를 걸지 않는다: 원본 Calendar는 다시 그릴 때마다 칸을 새로 만들어 새로고침에도 전부 깜빡인다.
   week: 'mt-1 flex w-full @max-[9.5rem]/month:[&:not([hidden])]:grid @max-[9.5rem]/month:grid-cols-4',
   day: 'min-w-0 flex-1 p-0 text-center align-top select-none',
   today: '',
@@ -376,11 +377,10 @@ export function MonthCalendar({
             className="text-muted-foreground"
           >
             {/* 도구 아이콘은 무채색 24px(사용자 지시 2026-12-06) */}
-            {expanded ? (
-              <ChevronUp24Regular aria-hidden className="size-6" />
-            ) : (
-              <ChevronDown24Regular aria-hidden className="size-6" />
-            )}
+            <ToolIcon
+              icon={ChevronDown24Regular}
+              className="transition-transform duration-200 ease-out group-aria-expanded/button:rotate-180 motion-reduce:transition-none"
+            />
           </Button>
         )}
       </div>

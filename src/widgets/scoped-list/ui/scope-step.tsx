@@ -163,7 +163,7 @@ export function ScopeStep({ levels, value, titleRef, onBack, onDone }: ScopeStep
         </SheetDescription>
       </SheetHeader>
 
-      <div ref={bodyRef} className="@container min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      <div ref={bodyRef} className="@container min-h-0 flex-1 animate-pane-enter overflow-y-auto overscroll-contain">
         {/* 단계 탭(머리)과 그 패널(목록)을 함께 감싼다. 원본 Tabs의 세로 flex·간격은 풀어 배치를 그대로 둔다. */}
         <Tabs
           value={level}
