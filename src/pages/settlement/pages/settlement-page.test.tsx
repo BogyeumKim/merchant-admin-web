@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { adoptToken } from '@/shared/auth'
 
+import { DepositReportPage } from './deposit-report-page'
 import { SettlementPage } from './settlement-page'
 
 beforeEach(() => {
@@ -79,4 +80,15 @@ it.each([
   expect(cell(/^12월 29일/).textContent).toBe(preparing ? '화29-' : '화292천')
   expect(cell(/^12월 24일/).getAttribute('aria-label')).not.toContain('준비 중')
   expect(screen.queryAllByRole('button', { name: /준비 중$/ })).toHaveLength(preparing ? 5 : 0)
+  cleanup()
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter>
+        <DepositReportPage />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+  // 입금 리포트의 같은 카드도 같은 값이다.
+  expect(await screen.findByText('700원')).toBeTruthy()
+  expect(screen.queryByText('3,000원') === null).toBe(preparing)
 })
