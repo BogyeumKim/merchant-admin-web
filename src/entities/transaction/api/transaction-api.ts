@@ -26,11 +26,13 @@ export const cardLast4Schema = z
   .optional()
   .catch(undefined)
 
-/** 거래·실패·정산에 든 거래가 같은 이름으로 주는 카드·상품 값. 모르면 없다. */
+/** 거래·실패·정산에 든 거래가 같은 이름으로 주는 카드·간편결제·상품 값. 모르면 없다. */
 export const cardFields = {
   cardIssuer: z.enum(CARD_ISSUERS).optional().catch(undefined),
   cardIssuerName: z.string().optional(),
   maskedCardNo: cardLast4Schema,
+  /** 간편결제 회사 이름 "카카오페이"(실패 거래에는 오지 않는다). 등록 카드로 냈으면 카드사와 함께 온다. 카드사 값으로 회사를 짐작하지 않는다. */
+  easyPayProviderName: z.string().optional(),
   /** 상품명이 등록된 단말기 번호일 뿐이면 서버가 뺀다. */
   productName: z.string().optional(),
   terminalNo: z.string().optional(),

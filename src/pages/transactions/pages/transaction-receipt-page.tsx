@@ -104,6 +104,10 @@ function Receipt({ receipt, query }: { receipt: TransactionReceipt; query: Recei
                 label: t('tx.detail.payType'),
                 value: t(PAY_TYPE_LABEL[receipt.payType]),
               },
+              receipt.easyPayProviderName !== undefined && {
+                label: t('tx.detail.easyPayProvider'),
+                value: receipt.easyPayProviderName,
+              },
               issuer !== undefined && { label: t('tx.detail.issuer'), value: issuer },
               receipt.maskedCardNo !== undefined && { label: t('tx.detail.cardLast4'), value: receipt.maskedCardNo },
               receipt.installmentMonths !== undefined && {

@@ -29,6 +29,7 @@ const transactionReceiptSchema = z.object({
   cardIssuer: z.enum(CARD_ISSUERS).optional().catch(undefined),
   issuerName: z.string().optional(),
   maskedCardNo: cardLast4Schema,
+  easyPayProviderName: z.string().optional(),
   installmentMonths: z.number().int().min(0).optional(),
   productName: z.string().optional(),
   /** 원결제 금액. 취소돼도 바뀌지 않는다. */

@@ -39,7 +39,7 @@ export const PAY_TYPE_LABEL: Record<PayType, MessageKey> = {
   easyPay: 'tx.payType.easyPay',
 }
 
-/** 발급 카드사(서버 `cardIssuer`, 목록 필터 값과 같다). `other` = 나머지 카드사·해외카드·간편결제 회사. */
+/** 발급 카드사(서버 `cardIssuer`, 목록 필터 값과 같다). `other` = 나머지 카드사·해외카드. */
 export const CARD_ISSUERS = [
   'shinhan',
   'kb',

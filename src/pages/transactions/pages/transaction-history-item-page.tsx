@@ -91,6 +91,10 @@ export function TransactionHistoryItemPage({ id }: { id: string }) {
               },
               { label: t('tx.detail.approvedAt'), value: formatDateTime(tx.approvedAt, locale) },
               tx.payType !== undefined && { label: t('tx.detail.payType'), value: t(PAY_TYPE_LABEL[tx.payType]) },
+              tx.easyPayProviderName !== undefined && {
+                label: t('tx.detail.easyPayProvider'),
+                value: tx.easyPayProviderName,
+              },
               issuer !== undefined && { label: t('tx.detail.issuer'), value: issuer },
               tx.maskedCardNo !== undefined && { label: t('tx.detail.cardLast4'), value: tx.maskedCardNo },
               installment !== undefined && {
