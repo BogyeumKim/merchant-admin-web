@@ -24,6 +24,13 @@ export function resolveSections(
 function resolveItem(item: MenuItem, scope: AccountScope | undefined, kakaoChannelUrl?: string): ResolvedMenuItem[] {
   if (item.kind === 'external')
     return kakaoChannelUrl ? [{ item: { ...item, href: kakaoChannelUrl }, status: 'available' }] : []
+  if (item.kind === 'action') {
+    // 앱 설정의 알림 줄도 같은 스위치로 숨는다. 없는 설정을 키워드로 알리지 않는다.
+    const keywords = item.keywords?.filter(
+      (key) => key !== 'menuKeyword.notifications' || scope?.launchFeatures.notifications,
+    )
+    return [{ item: { ...item, keywords }, status: 'available' }]
+  }
   if (!isConditional(item)) return [{ item, status: 'available' }]
   const status = scope ? accessStatus(scope, item) : 'notLaunched'
   return status === 'accountNotAllowed' || status === 'notLaunched' ? [] : [{ item, status }]
