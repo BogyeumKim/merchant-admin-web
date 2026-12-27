@@ -76,6 +76,20 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+it('좁은 창에서 목록 조건을 바꿔도 화면을 새로 만들지 않아 화면 상태와 포커스가 남는다', async () => {
+  open('/list')
+  const input = screen.getByLabelText<HTMLInputElement>('목록 값')
+  input.focus()
+  for (let i = 0; i < 2; i++) {
+    await act(async () => {
+      fireEvent.click(screen.getByText('조건'))
+      await Promise.resolve()
+    })
+    expect(screen.getByLabelText('목록 값')).toBe(input)
+    expect(document.activeElement).toBe(input)
+  }
+})
+
 it('조건을 건 목록을 펼쳤다 접어도 넣던 값과 스크롤 위치가 남는다', async () => {
   open('/list')
   await act(async () => {
