@@ -28,7 +28,7 @@ import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 import { RefreshStatus } from '@/shared/ui/refresh-status'
 import { SkeletonText } from '@/shared/ui/skeleton'
 
-import { currentMonthKey } from '../lib/settlement-format'
+import { currentMonthKey, isSettlementPreparing } from '../lib/settlement-format'
 import { DepositFlowCard } from '../ui/deposit-flow-card'
 
 /**
@@ -103,7 +103,10 @@ export function DepositReportPage() {
         )}
 
         {/* 월별 자료에는 구성 값이 없어, 이번 달 구성은 정산 내역과 같은 달력 자료의 상태별 합계로 보인다. */}
-        <DepositFlowCard totals={flow.data?.totals ?? (flow.isError ? null : undefined)} />
+        <DepositFlowCard
+          totals={flow.data?.totals ?? (flow.isError ? null : undefined)}
+          preparing={isSettlementPreparing(flow.data?.salesThrough)}
+        />
 
         <Notice>{t('settle.trend.basis')}</Notice>
       </PageContent>

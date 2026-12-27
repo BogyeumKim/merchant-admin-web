@@ -3,13 +3,13 @@ import { useState } from 'react'
 import { TabMenuList } from '@/entities/menu'
 import { useSettlementCalendarData, type SettlementCalendar } from '@/entities/settlement'
 import { useT } from '@/shared/i18n'
-import { addDays, todayKey } from '@/shared/lib/date'
+import { todayKey } from '@/shared/lib/date'
 import { formatMonthName, formatYearMonth } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Card, CardGrid, CardTitle } from '@/shared/ui/card'
 import { Page, PageContent, PageHeader } from '@/shared/ui/page'
 
-import { addMonthKey, currentMonthKey } from '../lib/settlement-format'
+import { addMonthKey, currentMonthKey, isSettlementPreparing } from '../lib/settlement-format'
 import { DepositFlowCard } from '../ui/deposit-flow-card'
 import { MonthCalendar } from '../ui/month-calendar'
 import { NextDepositHero } from '../ui/next-deposit-hero'
@@ -35,9 +35,8 @@ export function SettlementPage() {
   /** 앞으로의 입금 예정(가까운 날부터). 응답 전 `undefined`. */
   const scheduled = lookAhead ? following.data?.days.filter(isScheduled) : inMonth
   const failed = scheduled === undefined && (calendar.isError || following.isError)
-  // 정산은 새벽에 전날 거래까지 만든다(주말·공휴일도). 어제 거래가 아직 없으면 금액·"예정 없음"이 바뀔 값이라 단정하지 않는다(앱 홈과 같은 규칙).
   const salesThrough = calendar.data?.salesThrough
-  const preparing = salesThrough !== undefined && salesThrough < addDays(today, -1)
+  const preparing = isSettlementPreparing(salesThrough)
   const days = calendar.data?.days ?? (calendar.isError ? undefined : 'pending')
 
   return (

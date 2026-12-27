@@ -1,11 +1,18 @@
 import type { DepositAccount } from '@/entities/settlement'
 import type { Translate } from '@/shared/i18n'
 import { bankName } from '@/shared/lib/bank'
-import { addMonths, todayKey } from '@/shared/lib/date'
+import { addDays, addMonths, todayKey } from '@/shared/lib/date'
 
 /** 정산 화면 전용 날짜·계좌 도우미. 날짜 표기는 `shared/lib/format`, 문구 보간은 `shared/i18n`의 `t(key, vars)`를 쓴다. */
 
 export const currentMonthKey = () => todayKey().slice(0, 7)
+
+/**
+ * 정산 준비 중인지. 정산은 새벽에 전날 거래까지 만든다(주말·공휴일도). 어제 거래가 아직 없으면 예정 금액이 바뀔 값이라
+ * 단정하지 않는다(앱 홈과 같은 규칙). `salesThrough`를 모르면 준비 중으로 보지 않는다.
+ */
+export const isSettlementPreparing = (salesThrough: string | undefined) =>
+  salesThrough !== undefined && salesThrough < addDays(todayKey(), -1)
 
 /**
  * 정산 내역 "◀ 12월 ▶"의 마지막 달(다음 달 열기 규칙, 2026-12-06 결정).
