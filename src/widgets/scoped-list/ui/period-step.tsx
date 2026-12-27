@@ -100,7 +100,7 @@ export function PeriodStep({ initial, titleRef, onBack, onDone }: PeriodStepProp
         <SheetDescription className="sr-only">{t('txList.period.help')}</SheetDescription>
       </SheetHeader>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4 pt-1 pb-6">
+      <div className="flex min-h-0 flex-1 animate-pane-enter flex-col gap-4 overflow-y-auto overscroll-contain px-4 pt-1 pb-6">
         <div className="flex flex-wrap gap-2 *:flex-1 *:basis-[8rem]" aria-live="polite">
           {(['from', 'to'] as const).map((end) => {
             const value = end === 'from' ? from : to

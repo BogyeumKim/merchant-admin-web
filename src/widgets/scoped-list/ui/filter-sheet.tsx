@@ -128,7 +128,7 @@ function FilterBody({ kind, applied, merchantScope, titleRef, onApply }: FilterB
         <SheetDescription className="sr-only">{t('txList.filter.sheetDescription')}</SheetDescription>
       </BottomSheetHeader>
 
-      <div className={cn(SHEET_BODY_CLASS, 'gap-7 pt-1')}>
+      <div className={cn(SHEET_BODY_CLASS, 'animate-pane-enter gap-7 pt-1')}>
         {selectable && (
           <section className="flex flex-col gap-2">
             <h3 className="text-base font-bold">{t('txList.section.merchant')}</h3>

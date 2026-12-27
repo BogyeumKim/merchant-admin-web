@@ -219,7 +219,11 @@ function SentView({
     <>
       <PageContent>
         <Card className="items-center py-10 text-center" role="status">
-          <img src={checkmarkCircleIcon} alt="" className="size-14" />
+          <img
+            src={checkmarkCircleIcon}
+            alt=""
+            className="size-14 duration-300 motion-safe:animate-in motion-safe:zoom-in-75 motion-safe:fade-in"
+          />
           <p className="text-2xl font-bold">
             <Amount value={sent.amount} />
           </p>

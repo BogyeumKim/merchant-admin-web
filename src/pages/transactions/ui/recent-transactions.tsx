@@ -41,7 +41,7 @@ export function RecentTransactions() {
           onClick={(event) => {
             if (!tryAcquireNavigation()) event.preventDefault()
           }}
-          className="-my-3 inline-flex min-h-11 items-center gap-0.5 rounded-md text-sm font-semibold outline-none"
+          className="-my-3 inline-flex min-h-11 items-center gap-0.5 rounded-md text-sm font-semibold transition-transform outline-none active:scale-[0.97] motion-reduce:active:scale-100"
         >
           {t('txRecent.all')}
           <ToolIcon icon={ChevronRight24Regular} size="sm" />
