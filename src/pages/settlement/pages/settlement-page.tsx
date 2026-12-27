@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { TabMenuList } from '@/entities/menu'
 import { useSettlementCalendarData, type SettlementCalendar } from '@/entities/settlement'
 import { useT } from '@/shared/i18n'
-import { todayKey } from '@/shared/lib/date'
+import { addDays, todayKey } from '@/shared/lib/date'
 import { formatMonthName, formatYearMonth } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
 import { Card, CardGrid, CardTitle } from '@/shared/ui/card'
@@ -35,6 +35,9 @@ export function SettlementPage() {
   /** 앞으로의 입금 예정(가까운 날부터). 응답 전 `undefined`. */
   const scheduled = lookAhead ? following.data?.days.filter(isScheduled) : inMonth
   const failed = scheduled === undefined && (calendar.isError || following.isError)
+  // 정산은 새벽에 전날 거래까지 만든다(주말·공휴일도). 어제 거래가 아직 없으면 금액·"예정 없음"이 바뀔 값이라 단정하지 않는다(앱 홈과 같은 규칙).
+  const salesThrough = calendar.data?.salesThrough
+  const preparing = salesThrough !== undefined && salesThrough < addDays(today, -1)
   const days = calendar.data?.days ?? (calendar.isError ? undefined : 'pending')
 
   return (
@@ -44,15 +47,15 @@ export function SettlementPage() {
         <CardGrid className="gap-y-6">
           <div className="flex min-w-0 flex-col gap-6">
             <NextDepositHero
-              day={failed ? 'failed' : scheduled && (scheduled[0] ?? null)}
-              salesThrough={calendar.data?.salesThrough}
+              day={preparing ? 'preparing' : failed ? 'failed' : scheduled && (scheduled[0] ?? null)}
+              salesThrough={salesThrough}
               error={calendar.error ?? following.error}
               updatedAt={calendar.dataUpdatedAt}
               refreshing={calendar.isFetching || following.isFetching}
               onRefresh={() => Promise.all([calendar.refetch(), lookAhead && following.refetch()])}
             />
             <DepositFlowCard totals={calendar.data?.totals ?? (calendar.isError ? null : undefined)} />
-            <UpcomingDeposits days={scheduled?.slice(1, 4) ?? []} />
+            <UpcomingDeposits days={preparing ? [] : (scheduled?.slice(1, 4) ?? [])} />
           </div>
           <Card padding="none" className="px-3 pt-6 pb-1">
             <div className="px-3 pb-4">

@@ -20,6 +20,8 @@ export const en = {
   'settleHome.tomorrow': 'Tomorrow',
   'settleHome.none': 'No upcoming deposits',
   'settleHome.noneBody': 'New deposits appear here once your sales are settled',
+  'settleHome.preparing': 'Settlement in progress',
+  'settleHome.preparingBody': 'Your next deposit appears here once recent payments are settled',
   'settleHome.nextUnknown': "We couldn't check the next deposit date",
   'settleHome.history': 'Settlement history',
   'settleHome.upcoming': 'Upcoming deposits',
