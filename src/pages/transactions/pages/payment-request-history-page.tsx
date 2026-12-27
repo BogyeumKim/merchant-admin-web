@@ -53,7 +53,10 @@ function HistoryBody({ channel }: { channel: PaymentRequestChannel }) {
   const navigate = useNavigate()
   const kind = KIND[channel]
   // 내역은 기능이 꺼져도 열리지만 새로 보내기는 쓸 수 있을 때만 권한다.
-  const canSend = useFeatureGate(CHANNEL_CONFIG[channel].feature, 'paymentRequestAllowed').available
+  const canSend = useFeatureGate({
+    requires: CHANNEL_CONFIG[channel].feature,
+    permission: 'paymentRequestAllowed',
+  }).available
   const state = useListConditions(kind)
   const { conditions } = state
   const filters: PaymentRequestFilters = {

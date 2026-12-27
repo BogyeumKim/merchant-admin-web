@@ -1,5 +1,6 @@
 import type { MouseEvent } from 'react'
 
+import { useCustomerCenterData } from '@/entities/support'
 import { useT } from '@/shared/i18n'
 import { tryAcquireNavigation } from '@/shared/lib/navigation-lock'
 import { Button } from '@/shared/ui/button'
@@ -7,14 +8,8 @@ import { Section } from '@/shared/ui/card'
 import { callIcon, headsetIcon } from '@/shared/ui/color-icons'
 import { IconBadge } from '@/shared/ui/icon-badge'
 
-/**
- * 고객센터 전화번호: 실제 번호가 정해지지 않아 누가 봐도 예시인 값. 화면은 이 상수 하나만 쓴다
- * (FAQ 고객센터 줄, 공지 본문 안 번호). 서버가 번호를 주면 여기만 바꾼다.
- */
-export const CUSTOMER_CENTER_PHONE = '1588-0000'
-
 /** `tel:`에는 숫자만 싣는다(구분 기호는 화면용). */
-const TEL_HREF = `tel:${CUSTOMER_CENTER_PHONE.replace(/\D/g, '')}`
+const telHref = (phone: string) => `tel:${phone.replace(/\D/g, '')}`
 
 /** 전화 앱으로 넘어가므로 다른 이동과 같이 연타를 막는다. WebView가 `tel:`을 OS 전화 앱으로 넘긴다(앱 허용 목록). */
 const guard = (event: MouseEvent) => {
@@ -22,62 +17,57 @@ const guard = (event: MouseEvent) => {
 }
 
 /**
- * 고객센터 묶음(FAQ 맨 아래): 아이콘 + 이름·운영 시간 → [전화 걸기 1588-0000]. 토스·당근 고객센터처럼 전화는 버튼 하나로 둔다.
+ * 고객센터 묶음(FAQ 맨 아래): 아이콘 + 이름·운영 시간 → [전화 걸기]. 토스·당근 고객센터처럼 전화는 버튼 하나로 둔다.
+ * 번호가 없으면(정해지기 전·응답 전·실패) 묶음째 숨긴다.
  */
 export function CustomerCenterSection() {
   const t = useT()
+  const { phone, hours } = useCustomerCenterData().data ?? {}
+  if (!phone) return null
   return (
     <Section title={t('support.center.question')}>
       <div className="flex items-center gap-4">
         <IconBadge icon={headsetIcon} />
         <div className="flex min-w-0 flex-col gap-0.5">
           <p className="text-base font-medium">{t('support.center.title')}</p>
-          {import.meta.env.PROD ? (
-            // 아직 예시 번호뿐이라 실제 사용자가 걸지 못하게 한다.
-            <p className="text-sm text-muted-foreground">{t('common.notReady')}</p>
-          ) : (
-            <>
-              <p className="text-sm text-muted-foreground">{t('support.center.hours')}</p>
-              <p className="text-xs text-muted-foreground">{t('support.center.sampleNote')}</p>
-            </>
-          )}
+          {hours && <p className="text-sm text-muted-foreground">{hours}</p>}
         </div>
       </div>
-      {!import.meta.env.PROD && (
-        <Button
-          asChild
-          variant="tonal"
-          size="lg"
-          className="h-auto min-h-12 w-full flex-wrap gap-x-2 gap-y-0 py-3 whitespace-normal"
-        >
-          <a href={TEL_HREF} onClick={guard}>
-            <img src={callIcon} alt="" className="size-6 shrink-0" />
-            <span>{t('support.center.call')}</span>
-            <span className="tabular-nums">{CUSTOMER_CENTER_PHONE}</span>
-          </a>
-        </Button>
-      )}
+      <Button
+        asChild
+        variant="tonal"
+        size="lg"
+        className="h-auto min-h-12 w-full flex-wrap gap-x-2 gap-y-0 py-3 whitespace-normal"
+      >
+        <a href={telHref(phone)} onClick={guard}>
+          <img src={callIcon} alt="" className="size-6 shrink-0" />
+          <span>{t('support.center.call')}</span>
+          <span className="tabular-nums">{phone}</span>
+        </a>
+      </Button>
     </Section>
   )
 }
 
 /**
- * 글 안의 고객센터 번호만 전화 링크로 바꾼다(공지 본문). 아무 숫자나 링크로 만들지 않고 이 상수와 같은 글자만 찾는다.
+ * 글 안의 고객센터 번호만 전화 링크로 바꾼다(공지 본문). 아무 숫자나 링크로 만들지 않고 서버가 준 번호와 같은 글자만 찾는다.
  * 본문은 plain text로 그대로 두고(HTML 해석 없음) 번호 자리만 `<a href="tel:">`다.
  */
 export function TextWithPhoneLink({ text }: { text: string }) {
-  const parts = import.meta.env.PROD ? [text] : text.split(CUSTOMER_CENTER_PHONE)
+  const phone = useCustomerCenterData().data?.phone
+  if (!phone) return text
+  const parts = text.split(phone)
   return parts.map((part, index) => (
     // 나눈 순서가 바뀌지 않는 고정 조각이라 순번 키로 충분하다.
     <span key={index}>
       {part}
       {index < parts.length - 1 && (
         <a
-          href={TEL_HREF}
+          href={telHref(phone)}
           onClick={guard}
           className="font-medium text-action-text tabular-nums underline underline-offset-4"
         >
-          {CUSTOMER_CENTER_PHONE}
+          {phone}
         </a>
       )}
     </span>

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import { TabMenuList } from '@/entities/menu'
+import { useCustomerCenterData } from '@/entities/support'
 import { postToApp } from '@/shared/bridge'
 import { useT } from '@/shared/i18n'
 import { tryAcquireNavigation } from '@/shared/lib/navigation-lock'
@@ -26,6 +27,7 @@ import { MerchantCard } from '../ui/merchant-card'
 export function MenuPage() {
   const t = useT()
   const [query, setQuery] = useState('')
+  const { data: contact } = useCustomerCenterData()
 
   const openSettings = () => {
     if (!tryAcquireNavigation()) return
@@ -49,6 +51,7 @@ export function MenuPage() {
         <TabMenuList
           tab="menu"
           query={query}
+          kakaoChannelUrl={contact?.kakaoChannelUrl}
           onAction={(action) => {
             switch (action) {
               case 'openSettings':

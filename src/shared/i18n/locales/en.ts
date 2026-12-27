@@ -6,7 +6,7 @@ export const en = {
   'common.preparing': 'This screen is coming soon.',
   'common.loading': 'Loading',
   'sample.badge': 'Sample data',
-  'menuTab.merchantCard': 'View store details and payment services',
+  'menuTab.merchantCard': 'View store details',
   'txHero.title': 'Sales this month',
   'txHero.noRecentSales': 'No sales in the last 7 days',
   'txHero.todayApproved': 'Approved today',
@@ -92,7 +92,6 @@ export const en = {
   'menu.kakaoChannel': 'Chat on KakaoTalk',
   'menu.externalLinkLabel': '{title}, opens outside the app',
   'menu.partialFailed': 'Some menus couldn’t be loaded',
-  'menu.externalUnavailable': 'Not available yet',
   'menu.settings': 'Settings',
   'menu.signOut': 'Sign out',
   'menu.settlementAccount': 'Settlement account and fees',
@@ -108,14 +107,12 @@ export const en = {
   'menuKeyword.byHour': 'By hour',
   'menuKeyword.byWeekday': 'By weekday',
   'menuKeyword.paymentType': 'Payment type',
-  'menuKeyword.paymentServices': 'Services',
   'menuKeyword.settlementCycle': 'Payout cycle',
   'menuKeyword.depositCalendar': 'Deposit calendar',
   'menuKeyword.scheduledDeposits': 'Scheduled deposits',
   'menuKeyword.feeRates': 'Fees',
   'menuKeyword.payment': 'Payments',
   'menuKeyword.settlement': 'Settlement',
-  'menuKeyword.cashReceipt': 'Cash receipts',
   'menuKeyword.notifications': 'Notifications',
   'menuKeyword.password': 'Password',
   'menuKeyword.biometric': 'Biometrics',
@@ -502,8 +499,6 @@ export const en = {
 
   'support.center.question': 'Didn’t find your answer?',
   'support.center.title': 'Customer center',
-  'support.center.hours': 'Weekdays 09:00–18:00 (sample)',
-  'support.center.sampleNote': 'Sample number for screen preview.',
   'support.center.call': 'Call',
 
   'terms.effectiveDate': 'Effective',
@@ -727,7 +722,6 @@ export const en = {
   'settle.payoutHold.guideBody':
     'These are amounts we stopped paying out for a reason such as an incomplete contract, an outstanding receivable or a closed business. A negative amount is deducted from your next deposit.',
   'settle.payoutHold.guideAction': 'To find out how to resolve it, contact customer support.',
-  'settle.payoutHold.contactMenu': 'You can reach us from All menu > {menu}.',
 
   // 문자·카카오톡 결제 요청(payment-request)
   'paylink.channel.sms': 'Text message',

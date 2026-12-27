@@ -4,8 +4,10 @@ import { DEV_SCENARIO_USER_TYPE, getDevScenario, type DevScenario } from '@/shar
 import {
   combineFeatureStatuses,
   FEATURE_KEYS,
+  LAUNCH_KEYS,
   type FeatureKey,
   type FeatureStatus,
+  type LaunchKey,
   type PaymentTypeCode,
 } from '../model/feature-status'
 import type { AccountScope, ScopeFilter, ScopeLevel } from '../model/scope'
@@ -166,6 +168,8 @@ export function buildAccountScope(): AccountScope {
     // 개발 브라우저에서만 쓰인다(앱 안은 서버 값). 서버처럼 가맹점 계정만 쓸 수 있다.
     paymentRequestAllowed: DEV_SCENARIO_USER_TYPE[getDevScenario()] === 1,
     prepayAllowed: DEV_SCENARIO_USER_TYPE[getDevScenario()] === 1,
+    // 개발 브라우저에서는 숨긴 화면도 만들고 볼 수 있게 모두 연다.
+    launchFeatures: Object.fromEntries(LAUNCH_KEYS.map((key) => [key, true])) as Record<LaunchKey, boolean>,
   }
 }
 

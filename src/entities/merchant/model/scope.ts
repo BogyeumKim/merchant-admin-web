@@ -1,4 +1,4 @@
-import type { AccessStatus, FeatureKey, FeatureStatus, PaymentType } from './feature-status'
+import type { AccessStatus, FeatureKey, FeatureStatus, LaunchKey, PaymentType } from './feature-status'
 
 /**
  * 범위(scope): 모든 계정을 같은 모양으로 만드는 데이터 하나. 화면은 계정 종류(userType)를 모르고 이것만 본다.
@@ -39,6 +39,7 @@ export type AccountScope = {
   merchantCount: number
   paymentTypes: readonly PaymentType[]
   features: Record<FeatureKey, FeatureStatus>
+  launchFeatures: Record<LaunchKey, boolean>
 } & AccountPermissions
 
 /** 계정 권한(가맹점의 기능 상태와 별개). 서버가 정한 값만 쓴다. 계정 종류로 판단하지 않는다. */
@@ -50,10 +51,23 @@ export type AccountPermissions = {
 }
 export type AccountPermission = keyof AccountPermissions
 
-/** 메뉴·화면 하나의 상태. 계정 권한을 먼저 보고, 되면 가맹점 기능 상태를 따른다. 조건이 없으면 늘 사용 가능. */
-export function accessStatus(scope: AccountScope, feature?: FeatureKey, permission?: AccountPermission): AccessStatus {
+/** 메뉴·화면 하나를 여는 조건. 없는 조건은 보지 않는다. */
+export type AccessRule = {
+  /** 가맹점 기능. 같은 이름의 출시 스위치도 함께 본다. */
+  requires?: FeatureKey
+  permission?: AccountPermission
+  /** 가맹점 기능 상태는 보지 않고 출시 스위치만 볼 때(발송 내역, 가맹점 기능이 아닌 것). */
+  launch?: LaunchKey
+}
+
+/** 메뉴·화면 하나의 상태. 출시 스위치 → 계정 권한 → 가맹점 기능 상태 순서로 본다. 조건이 없으면 늘 사용 가능. */
+export function accessStatus(
+  scope: AccountScope,
+  { requires, permission, launch = requires }: AccessRule,
+): AccessStatus {
+  if (launch && !scope.launchFeatures[launch]) return 'notLaunched'
   if (permission && !scope[permission]) return 'accountNotAllowed'
-  return feature ? scope.features[feature] : 'available'
+  return requires ? scope.features[requires] : 'available'
 }
 
 /** 화면이 받는 범위 모양. */

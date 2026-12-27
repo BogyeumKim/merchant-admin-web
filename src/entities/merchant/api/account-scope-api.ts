@@ -6,7 +6,7 @@ import { isInApp } from '@/shared/bridge'
 import { SCOPE_LEVELS, type AccountScope } from '../model/scope'
 
 import { buildAccountScope } from './merchant-dummy'
-import { fetchAccountAccess, serverFeaturesSchema } from './merchant-features-api'
+import { fetchAccountAccess, launchFeaturesSchema, serverFeaturesSchema } from './merchant-features-api'
 
 const accountScopeSchema = z.object({
   displayName: z.string().min(1).nullable(),
@@ -16,6 +16,7 @@ const accountScopeSchema = z.object({
   features: serverFeaturesSchema,
   paymentRequestAllowed: z.boolean(),
   prepayAllowed: z.boolean(),
+  launchFeatures: launchFeaturesSchema,
 }) satisfies z.ZodType<AccountScope>
 
 /**

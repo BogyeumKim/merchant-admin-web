@@ -121,9 +121,26 @@ describe('fetchAccountScope: 운영 빌드', () => {
 describe('accessStatus', () => {
   it('계정 권한이 없으면 막히고, 권한과 무관한 화면은 기능 상태를 따른다', async () => {
     signInAs(2)
-    serve({ [SUMMARY]: () => summary({ paymentRequestAllowed: false }) })
+    serve({ [SUMMARY]: () => summary({ paymentRequestAllowed: false, launchFeatures: { smsRequest: true } }) })
     const scope = await fetchAccountScope()
-    expect(accessStatus(scope, 'smsRequest', 'paymentRequestAllowed')).toBe('accountNotAllowed')
-    expect(accessStatus(scope, 'smsRequest')).toBe(scope.features.smsRequest)
+    expect(accessStatus(scope, { requires: 'smsRequest', permission: 'paymentRequestAllowed' })).toBe(
+      'accountNotAllowed',
+    )
+    expect(accessStatus(scope, { requires: 'smsRequest' })).toBe(scope.features.smsRequest)
+  })
+
+  it.each([
+    ['객체가 없으면', undefined],
+    ['그 값만 없으면', { notifications: true }],
+    ['true가 아니면', { smsRequest: 'true', prepay: 1 }],
+  ])('출시 스위치: %s 다른 값이 모두 허용이어도 숨긴다', async (_, launchFeatures) => {
+    signInAs(2)
+    const features = { ...emptyCounts, smsRequest: { available: 1 } }
+    const allowed = { paymentRequestAllowed: true, prepayAllowed: true }
+    serve({ [SUMMARY]: () => summary({ features, ...allowed, launchFeatures }) })
+    const scope = await fetchAccountScope()
+    expect(accessStatus(scope, { requires: 'smsRequest', permission: 'paymentRequestAllowed' })).toBe('notLaunched')
+    expect(accessStatus(scope, { permission: 'prepayAllowed', launch: 'prepay' })).toBe('notLaunched')
+    expect(accessStatus(scope, {})).toBe('available')
   })
 })
