@@ -21,6 +21,8 @@ export const ko: Messages = {
   'settleHome.tomorrow': '내일',
   'settleHome.none': '예정된 입금이 없어요',
   'settleHome.noneBody': '새 매출이 정산되면 여기에 보여요',
+  'settleHome.preparing': '정산 준비 중이에요',
+  'settleHome.preparingBody': '최근 거래의 정산이 끝나면 입금 예정을 보여 드려요',
   'settleHome.nextUnknown': '입금 예정일을 확인하지 못했어요',
   'settleHome.history': '정산 내역',
   'settleHome.upcoming': '다가오는 입금',

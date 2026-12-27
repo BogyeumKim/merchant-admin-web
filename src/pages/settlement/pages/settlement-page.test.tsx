@@ -4,6 +4,8 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
+import { adoptToken } from '@/shared/auth'
+
 import { SettlementPage } from './settlement-page'
 
 beforeEach(() => {
@@ -19,6 +21,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   cleanup()
+  delete window.ReactNativeWebView
   vi.useRealTimers()
   vi.unstubAllGlobals()
 })
@@ -35,4 +38,34 @@ it('이번 달에 남은 입금 예정이 없으면(말일) 다음 달 첫 예�
   )
   expect(await screen.findByText(/^2월 \d+일 \(.\)$/, {}, { timeout: 5000 })).toBeTruthy()
   expect(screen.queryByText('예정된 입금이 없어요')).toBeNull()
+})
+
+it.each([
+  ['어제 거래까지 정산됐으면 금액을 보인다', '2026-12-26', false],
+  ['그보다 이전이면 금액이 있어도 준비 중이다', '2026-12-25', true],
+])('%s', async (_, salesThrough, preparing) => {
+  vi.setSystemTime(new Date('2026-12-27T09:00:00+09:00'))
+  window.ReactNativeWebView = { postMessage: vi.fn() }
+  adoptToken({ token: `x.${btoa(JSON.stringify({ userType: 1 }))}.x`, gen: 1, appVersion: null, appPlatform: null })
+  const day = (date: string, amount: number) => ({ date, status: 'scheduled', amount, count: 1 })
+  const body = {
+    month: '2026-12',
+    totals: { settled: 0, scheduled: 3000 },
+    days: [day('2026-12-28', 1000), day('2026-12-29', 2000)],
+    salesThrough,
+  }
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() => Promise.resolve(new Response(JSON.stringify(body)))),
+  )
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter>
+        <SettlementPage />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+  expect(await screen.findByText(/거래까지 반영했어요$/)).toBeTruthy()
+  expect(screen.queryByText('정산 준비 중이에요') !== null).toBe(preparing)
+  expect(screen.queryByText('다가오는 입금') === null).toBe(preparing)
 })

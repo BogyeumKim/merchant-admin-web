@@ -16,8 +16,8 @@ import { SkeletonText } from '@/shared/ui/skeleton'
 import { ToolIcon } from '@/shared/ui/tool-icon'
 
 type NextDepositHeroProps = {
-  /** 다음 입금 예정일. 응답 전 `undefined`, 예정 없음 `null`, 못 받음 `'failed'`. */
-  day: SettlementCalendar['days'][number] | null | undefined | 'failed'
+  /** 다음 입금 예정일. 응답 전 `undefined`, 예정 없음 `null`, 못 받음 `'failed'`, 어제 거래까지 정산되지 않음 `'preparing'`. */
+  day: SettlementCalendar['days'][number] | null | undefined | 'failed' | 'preparing'
   /** 며칠 거래까지 든 금액인지(`SettlementCalendar.salesThrough`) */
   salesThrough: string | undefined
   /** 못 받은 이유("준비 중"이면 다시 불러오기를 두지 않는다). */
@@ -49,10 +49,12 @@ export function NextDepositHero({ day, salesThrough, error, updatedAt, refreshin
           <Amount size="hero" unavailable />
           {!isNotReady(error) && <p className="text-base">{t('settleHome.nextUnknown')}</p>}
         </>
-      ) : day === null ? (
+      ) : day === 'preparing' || day === null ? (
         <>
-          <p className="text-3xl leading-tight font-bold tracking-tight">{t('settleHome.none')}</p>
-          <p className="text-base">{t('settleHome.noneBody')}</p>
+          <p className="text-3xl leading-tight font-bold tracking-tight">
+            {t(day ? 'settleHome.preparing' : 'settleHome.none')}
+          </p>
+          <p className="text-base">{t(day ? 'settleHome.preparingBody' : 'settleHome.noneBody')}</p>
         </>
       ) : (
         <>
@@ -61,10 +63,10 @@ export function NextDepositHero({ day, salesThrough, error, updatedAt, refreshin
             className="text-base font-semibold"
             items={[relative(day.date), formatDayHeading(day.date, locale)]}
           />
-          {salesThrough && (
-            <p className="text-sm">{t('settleHome.salesThrough', { date: formatMonthDay(salesThrough, locale) })}</p>
-          )}
         </>
+      )}
+      {day && !failed && salesThrough && (
+        <p className="text-sm">{t('settleHome.salesThrough', { date: formatMonthDay(salesThrough, locale) })}</p>
       )}
       <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <RefreshStatus updatedAt={updatedAt} refreshing={refreshing} failed={failed && error} onRefresh={onRefresh} />
