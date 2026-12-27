@@ -39,7 +39,7 @@ export function usePullRefresh(refresh: Refresh): void {
  * - 창 스크롤이 맨 위일 때 이 화면 틀 안에서 한 손가락으로 시작한 끌기만 본다. 넓은 창 두 칸의 상세 칸은 틀이 달라 들어오지 않고,
  *   시트·팝오버는 문서의 다른 자리(portal)에 그려져 DOM 이벤트가 오지 않는다.
  * - 처음 움직인 방향이 가로면 손을 뗄 때까지 보지 않는다(가로 스크롤 칩·차트). 덜 끌거나 되돌리거나 터치가 취소되면 그만둔다.
- * - 스크롤을 막지 않는다(passive): 맨 위에서는 `overscroll-behavior-y: none`(index.css) 때문에 화면이 따라 움직이지 않아 막을 것이 없다.
+ * - 스크롤을 막지 않는다(passive): 맨 위에서 화면이 따라 밀리는 것은 `overscroll-behavior-y: none`(index.css의 html·body)에 맡긴다.
  * - 내용은 밀지 않고 표시기만 겹쳐 내려온다: 본문에 transform을 걸면 위에 붙는 머리·조건 줄이 풀린다.
  * - 표시기는 끌었을 때만 보인다(자동 조회·↻는 ↻ 줄이 알린다). 결과·실패도 ↻ 줄이 알리므로 스크린리더에는 숨긴다.
  * 라이브러리를 쓰지 않은 이유: react-simple-pull-to-refresh는 `<style>`을 넣어(CSP) 본문을 overflow·transform으로 감싸고,
