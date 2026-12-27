@@ -50,8 +50,12 @@ it.each([
   const day = (date: string, amount: number) => ({ date, status: 'scheduled', amount, count: 1 })
   const body = {
     month: '2026-12',
-    totals: { settled: 0, scheduled: 3000 },
-    days: [day('2026-12-28', 1000), day('2026-12-29', 2000)],
+    totals: { settled: 700, scheduled: 3000 },
+    days: [
+      { date: '2026-12-24', status: 'settled', amount: 700, count: 1 },
+      day('2026-12-28', 1000),
+      day('2026-12-29', 2000),
+    ],
     salesThrough,
   }
   vi.stubGlobal(
@@ -68,4 +72,11 @@ it.each([
   expect(await screen.findByText(/거래까지 반영했어요$/)).toBeTruthy()
   expect(screen.queryByText('정산 준비 중이에요') !== null).toBe(preparing)
   expect(screen.queryByText('다가오는 입금') === null).toBe(preparing)
+  // 오늘부터의 달력 칸과 예정 합계는 바뀔 값이라 "-", 지난 날과 완료 합계는 그대로.
+  expect(screen.queryByText('3,000원') === null).toBe(preparing)
+  expect(screen.getByText('700원')).toBeTruthy()
+  const cell = (name: RegExp) => screen.getByRole('button', { name })
+  expect(cell(/^12월 29일/).textContent).toBe(preparing ? '화29-' : '화292천')
+  expect(cell(/^12월 24일/).getAttribute('aria-label')).not.toContain('준비 중')
+  expect(screen.queryAllByRole('button', { name: /준비 중$/ })).toHaveLength(preparing ? 5 : 0)
 })

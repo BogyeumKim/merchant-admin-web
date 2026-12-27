@@ -1,5 +1,6 @@
 import { useParams } from 'react-router'
 
+import { MenuItemGate } from '@/entities/menu'
 import { useTermsDetailData } from '@/entities/support'
 import { useT } from '@/shared/i18n'
 import { formatDate } from '@/shared/lib/format'
@@ -18,6 +19,14 @@ import { ValueUnavailable } from '@/shared/ui/value-unavailable'
  * (docs/pending-decisions.md "약관 이전 버전 보기").
  */
 export function TermsDetailPage() {
+  return (
+    <MenuItemGate tab="menu" menuId="terms">
+      <TermsDetail />
+    </MenuItemGate>
+  )
+}
+
+function TermsDetail() {
   const t = useT()
   const locale = useLocale()
   const { termsId = '' } = useParams()

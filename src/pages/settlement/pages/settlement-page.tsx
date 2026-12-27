@@ -54,7 +54,10 @@ export function SettlementPage() {
               refreshing={calendar.isFetching || following.isFetching}
               onRefresh={() => Promise.all([calendar.refetch(), lookAhead && following.refetch()])}
             />
-            <DepositFlowCard totals={calendar.data?.totals ?? (calendar.isError ? null : undefined)} />
+            <DepositFlowCard
+              totals={calendar.data?.totals ?? (calendar.isError ? null : undefined)}
+              preparing={preparing}
+            />
             <UpcomingDeposits days={preparing ? [] : (scheduled?.slice(1, 4) ?? [])} />
           </div>
           <Card padding="none" className="px-3 pt-6 pb-1">
@@ -66,6 +69,7 @@ export function SettlementPage() {
               today={today}
               focus={picked}
               days={days}
+              preparingFrom={preparing ? today : undefined}
               expanded
               onSelect={setPicked}
               onFocusDay={setPicked}

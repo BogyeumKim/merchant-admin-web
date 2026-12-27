@@ -302,7 +302,8 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
             titleKey: 'menu.kakaoChannel',
             icon: kakaoTalkIcon,
           },
-          { kind: 'page', id: 'terms', titleKey: 'menu.terms', icon: bookIcon },
+          // 실제 약관을 주는 API가 생기면 `launch`를 지운다.
+          { kind: 'page', id: 'terms', titleKey: 'menu.terms', icon: bookIcon, launch: false },
         ],
       },
       {
