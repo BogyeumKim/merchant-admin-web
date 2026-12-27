@@ -55,6 +55,8 @@ type ListBodyProps<T> = {
    * `null`이면 지금 조건으로는 합계를 낼 수 없는 목록이라 카드 대신 그 안내와 시각 줄만 둔다.
    */
   totalQuery?: TotalQuery | null
+  /** 합계가 아직 바뀔 값이면(정산 준비 중) 값 자리를 "-"로 둔다. */
+  totalPreparing?: boolean
   /** 묶음 기준 시각(ISO). 서버 정렬(최신순)과 같은 값. */
   getTime: (item: T) => string
   getKey: (item: T) => string
@@ -87,6 +89,7 @@ export function ListBody<T>({
   daySummary,
   onRefresh,
   totalQuery,
+  totalPreparing = false,
 }: ListBodyProps<T>) {
   const t = useT()
   const locale = useLocale()
@@ -223,7 +226,13 @@ export function ListBody<T>({
           {refresh}
         </div>
       ) : (
-        <TotalCard kind={kind} total={total} busy={busy} refresh={refresh} />
+        <TotalCard
+          kind={kind}
+          total={totalPreparing ? null : total}
+          unavailableLabel={totalPreparing ? t('common.notReady') : undefined}
+          busy={busy}
+          refresh={refresh}
+        />
       )}
 
       {kind.notice && <Notice>{t(kind.notice)}</Notice>}
@@ -396,12 +405,14 @@ type TotalCardProps = {
   kind: ListKind
   /** 응답 전 `undefined`, 불러오지 못함 `null`. */
   total: ListTotal | null | undefined
+  /** 실패가 아닌 "-"를 스크린리더가 읽을 말 */
+  unavailableLabel: string | undefined
   busy: boolean
   /** 맨 아래 "HH:mm 기준 ↻" 줄(늘 보인다) */
   refresh: ReactNode
 }
 
-function TotalCard({ kind, total, busy, refresh }: TotalCardProps) {
+function TotalCard({ kind, total, unavailableLabel, busy, refresh }: TotalCardProps) {
   const t = useT()
   const countKey = kind.total.type === 'amount' ? (kind.total.countLabel ?? 'tx.count') : 'tx.count'
   const canceledKey =
@@ -410,7 +421,7 @@ function TotalCard({ kind, total, busy, refresh }: TotalCardProps) {
     total === undefined ? (
       <SkeletonText className="w-24" />
     ) : total === null ? (
-      <ValueUnavailable />
+      <ValueUnavailable label={unavailableLabel} />
     ) : (
       t(countKey, { count: total.count })
     )
@@ -430,7 +441,7 @@ function TotalCard({ kind, total, busy, refresh }: TotalCardProps) {
             ) : total ? (
               <Amount value={total.amount} size="hero" />
             ) : (
-              <Amount unavailable size="hero" />
+              <Amount unavailable label={unavailableLabel} size="hero" />
             )}
             <p className="text-base font-semibold tabular-nums">
               {count}

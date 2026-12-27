@@ -97,7 +97,7 @@ export const en = {
   'menu.settlementAccount': 'Settlement account and fees',
   'menu.appInfo': 'App info',
   'menuTab.customerCenter': 'Help center',
-  'menuTab.links': 'Help center and settings',
+  'menuTab.links': 'Shortcuts',
   'menuSearch.label': 'Search menus',
   'menuSearch.placeholder': 'Search menus',
   'menuSearch.clear': 'Clear search',

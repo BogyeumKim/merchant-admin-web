@@ -17,8 +17,14 @@ type AmountValue =
       /** 원 단위 정수. 환불·차감은 음수로 넘긴다("−12,000원"). */
       value: number
       unavailable?: false
+      label?: undefined
     }
-  | { value?: undefined; unavailable: true }
+  | {
+      value?: undefined
+      unavailable: true
+      /** 실패가 아니라 아직 정해지지 않은 값이면 스크린리더가 읽을 말(`ValueUnavailable`). */
+      label?: string | undefined
+    }
 
 type AmountProps = AmountValue & {
   /**
@@ -74,6 +80,7 @@ export function Percent({ value }: { value: number }) {
 export function Amount({
   value,
   unavailable = false,
+  label,
   canceled = false,
   signed = false,
   hideable = true,
@@ -88,7 +95,7 @@ export function Amount({
     <span className={cn(size === 'hero' ? HERO_TEXT_CLASS : undefined, innerClass, className)}>{children}</span>
   )
 
-  if (unavailable || value === undefined) return frame('', <ValueUnavailable />)
+  if (unavailable || value === undefined) return frame('', <ValueUnavailable label={label} />)
 
   if (hidden) {
     return frame(

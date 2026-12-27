@@ -98,7 +98,7 @@ export const ko: Messages = {
   'menu.settlementAccount': '정산 계좌·수수료',
   'menu.appInfo': '앱 정보',
   'menuTab.customerCenter': '고객센터',
-  'menuTab.links': '고객센터와 설정',
+  'menuTab.links': '바로가기',
   'menuSearch.label': '메뉴 검색',
   'menuSearch.placeholder': '메뉴 찾기',
   'menuSearch.clear': '검색어 지우기',
