@@ -29,7 +29,7 @@ export const queryClient = new QueryClient({
     queries: {
       staleTime: 30_000,
       retry: shouldRetry,
-      // WebView 포커스 이벤트는 탭 전환과 맞지 않는다. 새로고침은 화면이 명시적으로 한다.
+      // WebView 포커스 이벤트는 탭 전환과 맞지 않는다. 새로고침은 화면이 명시적으로 한다(계정 범위·매출 리포트만 쿼리에서 켠다).
       refetchOnWindowFocus: false,
       // 끊긴 동안 멈춰 두지 않고(기본 'online') 바로 실패로 알린다: 멈추면 "불러오는 중"이 끝나지 않는다. 다시 연결되면 새로 받는다.
       networkMode: 'always',

@@ -89,7 +89,7 @@ export function SalesHero() {
           onRefresh={() => void query.refetch()}
         />
         <Link
-          to="/transactions/sales-report"
+          to="/transactions/sales-report?period=month"
           onClick={(event) => {
             if (!tryAcquireNavigation()) event.preventDefault()
           }}

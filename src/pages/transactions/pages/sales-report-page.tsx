@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { useSearchParams } from 'react-router'
 
 import { toScopeFilter, useMerchantScope } from '@/entities/merchant'
 import { PAY_TYPE_LABEL, PAY_TYPES, type PayType } from '@/entities/transaction'
@@ -120,7 +121,9 @@ function monthGroups(t: Translate, locale: Locale, today: string): PeriodPickerG
  * [범위] [주간|월간] [< 기간 >](넓으면 한 줄) → 격자(합계·증감 카드 + "HH:mm 기준 ↻" / 최근 7일 / 결제 유형별 / 시간대별 / 요일별(월간만) / 전 기간 비교) → 기준 안내.
  * 월간은 가운데 달을 누르면 월 선택 시트가 열린다(정산 "◀ 12월 ▶"과 같음). 주간은 시트를 두지 않는다: 주 이름(날짜 범위)이 길어
  * 시트의 4.5rem 칸에 들어가지 않고, 볼 수 있는 주가 13개뿐이라 ◀▶로 충분하다.
- * 기간은 URL에 두지 않는다(앱이 쿼리 없이 이 경로로 바로 연다, nav.open 허용 쿼리를 늘리지 않음): 화면 안 상태로만 둔다.
+ * 기간은 URL에 두지 않고 화면 안 상태로만 둔다. 예외는 처음 단위 하나: "이번 달 매출"에서 열면(앱 홈·거래 탭 카드) `?period=month`로
+ * 이번 달부터 보여 줘 금액이 이어진다. 없거나 다른 값이면 이번 주. 화면 안에서 바꾼 단위는 주소에 쓰지 않는다.
+ * 이미 열려 있어도 앱이 다시 열면 화면을 새로 그리므로(`RootLayout`) 처음 값만 읽으면 된다.
  * 범위는 목록과 같은 메모리 store(`ScopePicker`)라 거래·정산 목록에서 고른 범위가 그대로 적용된다.
  * 펼친 폴더블(`CardGrid` 2칸)은 대시보드 표준 배치: 합계 카드가 맨 위 전체 폭, 높이가 비슷한 막대 차트가 둘씩(최근 7일·결제 유형, 시간대·요일)
  * 나란히, 누적 비교 선 차트는 아래 전체 폭. 짧은 합계 카드를 차트 옆에 두면 큰 빈칸이 생기고, 선 차트는 짝이 없어서다.
@@ -129,7 +132,8 @@ function monthGroups(t: Translate, locale: Locale, today: string): PeriodPickerG
 export function SalesReportPage() {
   const t = useT()
   const locale = useLocale()
-  const [unit, setUnit] = useState<ReportUnit>('week')
+  const [searchParams] = useSearchParams()
+  const [unit, setUnit] = useState<ReportUnit>(searchParams.get('period') === 'month' ? 'month' : 'week')
   const [offset, setOffset] = useState(0)
   const [pickerOpen, setPickerOpen] = useState(false)
   const { scope } = useMerchantScope()

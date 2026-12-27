@@ -55,6 +55,10 @@ describe('receiveNavOpen: 앱의 nav.open', () => {
 
     receiveNavOpen('/transactions/history?period=today&unknown=1')
     expect(run).toHaveBeenCalledWith('/transactions/history?period=today')
+    receiveNavOpen('/transactions/sales-report?period=month')
+    expect(run).toHaveBeenLastCalledWith('/transactions/sales-report?period=month')
+    receiveNavOpen('/transactions/sales-report?period=year')
+    expect(run).toHaveBeenLastCalledWith('/transactions/sales-report')
   })
 
   it.each(['/settlement/history', '/transactions/history/../../menu', '/transactions/settings', '//evil.example'])(
