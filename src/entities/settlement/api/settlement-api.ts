@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 import { scopeParams, type ScopeFilter } from '@/entities/merchant'
-import { cardFields } from '@/entities/transaction'
+import { cardFields, PAY_TYPES } from '@/entities/transaction'
 import {
   ApiError,
   apiJson,
@@ -142,6 +142,7 @@ const settlementTransactionSchema = z.object({
   amount: won,
   /** 수수료를 뺀 입금액 */
   depositAmount: won,
+  payType: z.enum(PAY_TYPES).optional().catch(undefined),
   ...cardFields,
 })
 export type SettlementTransaction = z.infer<typeof settlementTransactionSchema>

@@ -30,6 +30,7 @@ export {
   formatShortDate,
   issuerLabelKey,
   productText,
+  transactionRowText,
 } from './model/text'
 export { canSummarize, type TransactionFilters } from './model/transaction-query'
 export { TRANSACTION_QUERY_KEYS } from './queries/query-keys'

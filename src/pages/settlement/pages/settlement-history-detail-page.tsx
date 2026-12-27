@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
 import { useSettlementDetailData, useSettlementTransactionsData, type SettlementDetail } from '@/entities/settlement'
-import { cardIssuerText, cardTitle, productText } from '@/entities/transaction'
+import { cardIssuerText, transactionRowText } from '@/entities/transaction'
 import { Message, useT } from '@/shared/i18n'
 import { formatDateTimeLabel, formatDayHeading, formatMonthDayRange } from '@/shared/lib/format'
 import { useLocale } from '@/shared/model/prefs-store'
@@ -213,20 +213,21 @@ function TransactionsSection({ id }: { id: string }) {
         {query.data ? (
           <RowList inset="none">
             {items.map((item) => {
-              const card = cardTitle(t, item)
-              const product = productText(t, item)
+              const text = transactionRowText(t, item)
               // 같은 거래의 결제와 취소가 한 정산에 함께 들 수 있다.
               return (
                 <li key={`${item.transactionId}-${item.type}-${item.transactedAt}`}>
                   <ListRow
                     // 거래내역 줄과 같은 모양. 취소는 보조 줄 맨 앞 글자와 금액의 "−"로 알린다.
-                    title={<RowName>{card ?? product ?? t(`tx.event.${item.type}`)}</RowName>}
+                    title={<RowName>{text.title ?? t(`tx.event.${item.type}`)}</RowName>}
                     description={
                       <MetaLine
                         items={[
                           item.type === 'cancel' && t('tx.event.cancel'),
                           formatDateTimeLabel(item.transactedAt, locale),
-                          card !== undefined && product && <RowName key="product">{product}</RowName>,
+                          text.easyPay,
+                          text.card,
+                          text.terminal,
                         ]}
                       />
                     }
