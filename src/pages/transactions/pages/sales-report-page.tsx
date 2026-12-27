@@ -11,6 +11,7 @@ import {
   REPORT_MAX_BACK,
   REPORT_UNITS,
   reportPeriod,
+  isOngoing,
   salesChange,
   useSalesReportData,
   type ReportUnit,
@@ -301,7 +302,7 @@ type ReportBodyProps = {
 function ReportBody({ report, periodName: name, offset, busy, refresh }: ReportBodyProps) {
   const t = useT()
   const format = useAmountFormat()
-  const partial = report.asOf < report.to
+  const partial = isOngoing(report, todayKey())
   const basis = t(`report.compareWith.${report.unit}.${partial ? 'partial' : 'full'}`)
   const change = salesChange(report)
   // 기간이 바뀌면 차트의 고른 칸(읽기 줄)을 처음으로 되돌린다.

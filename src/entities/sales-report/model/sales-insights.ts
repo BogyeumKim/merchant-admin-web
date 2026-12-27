@@ -23,7 +23,10 @@ export function salesChange({ total, previous }: { total: number; previous: { to
   return { type: diff > 0 ? 'up' : 'down', amount: Math.abs(diff), ratio: Math.abs(diff) / previous.total }
 }
 
-/** 날짜별 매출 → 누적(기간 비교 선 차트용: 누적이면 마지막 점의 간격이 곧 합계 차이라 흐름과 결과를 한 번에 본다). */
+/** 진행 중인 기간인지(비교가 "전월 같은 기간"인지). 마지막 날에도 오늘까지 집계했으면 진행 중이다. */
+export const isOngoing = ({ asOf, to }: { asOf: string; to: string }, today: string) => asOf < to || asOf === today
+
+/** 날짜별 매출 → 누적(기간 비교 선 차트용). 이전 기간은 하루 전체라 오늘 점의 간격은 비교 문장(같은 시각까지)과 조금 다를 수 있다. */
 export function cumulative(amounts: readonly number[]): number[] {
   let running = 0
   return amounts.map((amount) => (running += amount))
