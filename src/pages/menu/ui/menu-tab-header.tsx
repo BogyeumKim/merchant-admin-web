@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 
+import { useCustomerCenterData } from '@/entities/support'
 import { useT } from '@/shared/i18n'
 import { usePaneLink } from '@/shared/ui/list-detail'
 
@@ -30,16 +31,20 @@ const SEPARATED_CLASS =
 export function MenuTabHeader({ onOpenSettings }: { onOpenSettings: () => void }) {
   const t = useT()
   const customerCenter = usePaneLink(CUSTOMER_CENTER_PATH)
+  const { data: contact } = useCustomerCenterData()
 
   return (
     <header className="flex flex-col px-gutter pt-2 pb-4">
       <nav aria-label={t('menuTab.links')} className="-m-1 ml-auto max-w-[calc(100%+4px)] overflow-hidden p-1">
         <div className="-ml-[13px] flex flex-wrap">
-          <span className={SEPARATED_CLASS}>
-            <Link className={LINK_CLASS} {...customerCenter}>
-              {t('menuTab.customerCenter')}
-            </Link>
-          </span>
+          {/* 번호가 없으면 FAQ 아래 고객센터 묶음도 없다. */}
+          {contact?.phone && (
+            <span className={SEPARATED_CLASS}>
+              <Link className={LINK_CLASS} {...customerCenter}>
+                {t('menuTab.customerCenter')}
+              </Link>
+            </span>
+          )}
           <span className={SEPARATED_CLASS}>
             <button type="button" className={LINK_CLASS} onClick={onOpenSettings}>
               {t('menu.settings')}

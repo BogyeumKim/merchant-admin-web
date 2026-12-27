@@ -10,7 +10,7 @@ import {
   type HoldStatus,
   type SettlementHold,
 } from '@/entities/settlement'
-import { env } from '@/shared/config/env'
+import { useCustomerCenterData } from '@/entities/support'
 import { useT } from '@/shared/i18n'
 import { formatMonthDay } from '@/shared/lib/format'
 import { tryAcquireNavigation } from '@/shared/lib/navigation-lock'
@@ -191,19 +191,20 @@ function HoldGuide() {
 }
 
 /**
- * 문의 길: 상담 주소가 설정돼 있으면 카카오톡 상담 링크(전체메뉴의 상담 행과 같은 주소·같은 외부 링크 방식), 없으면 전체메뉴 안내 글.
+ * 문의 길: 카카오톡 상담 링크(전체메뉴의 상담 행과 같은 주소·같은 외부 링크 방식). 상담 주소가 없으면 두지 않는다.
  */
 function ContactLink() {
   const t = useT()
   const contactTitle = t('menu.kakaoChannel')
-  if (!env.kakaoChannelUrl) return <p>{t('settle.payoutHold.contactMenu', { menu: contactTitle })}</p>
+  const { data: contact } = useCustomerCenterData()
+  if (!contact?.kakaoChannelUrl) return null
   const guard = (event: MouseEvent) => {
     if (!tryAcquireNavigation()) event.preventDefault()
   }
   return (
     <Button asChild variant="link" size="sm" className="-my-1 w-fit px-0 text-base">
       <a
-        href={env.kakaoChannelUrl}
+        href={contact.kakaoChannelUrl}
         rel="noreferrer"
         onClick={guard}
         aria-label={t('menu.externalLinkLabel', { title: contactTitle })}

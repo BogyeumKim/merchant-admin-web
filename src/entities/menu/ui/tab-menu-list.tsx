@@ -5,9 +5,14 @@ import { magnifyingGlassIcon } from '@/shared/ui/color-icons'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { RowList } from '@/shared/ui/list-row'
 import { LoadFailedRetry } from '@/shared/ui/load-failed-retry'
-import { SkeletonInline } from '@/shared/ui/skeleton'
 
-import { blockedReason, needsPermission, resolveSections, type ResolvedMenuItem } from '../model/availability'
+import {
+  blockedReason,
+  isConditional,
+  resolveSections,
+  type ResolvedMenuItem,
+  type ResolvedMenuSection,
+} from '../model/availability'
 import { MENU_CATALOG, menuItemPath, type ActionMenuItem, type MenuSection, type TabId } from '../model/catalog'
 import { menuItemMatches, normalizeMenuQuery } from '../model/menu-search'
 import { useOpenUnavailableSheet } from '../model/unavailable-sheet-store'
@@ -19,6 +24,8 @@ type TabMenuListProps = {
   tab: TabId
   /** 메뉴 검색어(입력 그대로). 비어 있으면 묶음 목록, 있으면 같은 행 모양의 결과 카드 하나(또는 결과 없음). */
   query?: string
+  /** 카카오톡 상담 주소(서버 값). 없으면 그 항목을 숨긴다. */
+  kakaoChannelUrl?: string
   /** 액션 항목(로그아웃 등)을 눌렀을 때. */
   onAction?: (action: ActionMenuItem['action']) => void
 }
@@ -32,10 +39,10 @@ const sectionClass = (index: number, count: number) =>
 
 /**
  * 탭 루트의 메뉴 목록. 묶음 하나 = 카드 하나. 정의는 `MENU_CATALOG`, 모양은 기능 상태로만 정한다
- * (사용: 화면 이동 / 막힘: 배지 + 이유 시트). 계정이 쓸 수 없는 항목만 빼고(서버 값, `resolveSections`), 계정 종류를 보지 않는다.
+ * (사용: 화면 이동 / 막힘: 배지 + 이유 시트). 계정이 쓸 수 없거나 아직 열지 않은 항목만 빼고(서버 값, `resolveSections`), 계정 종류를 보지 않는다.
  * 검색어가 있으면 같은 행을 카탈로그 순서 그대로 한 카드에 모은다(막힌 항목도 같은 배지로 나온다).
  */
-export function TabMenuList({ tab, query = '', onAction }: TabMenuListProps) {
+export function TabMenuList({ tab, query = '', kakaoChannelUrl, onAction }: TabMenuListProps) {
   const t = useT()
   const { data: scope, isPending, isFetching, refetch } = useAccountScopeData()
   const needle = normalizeMenuQuery(query)
@@ -44,12 +51,12 @@ export function TabMenuList({ tab, query = '', onAction }: TabMenuListProps) {
   // 막힘 배지 · 배지 + 이유 문장)라 응답 전에 실제 행을 그리면 막힌 행이 응답과 함께 자라며 아래 행·묶음을 밀어 냈다
   // (Android 실기기 0.7초에 6px, 이유 문장이 붙는 행은 더). 응답 전 높이를 미리 맞출 방법이 없으므로 스켈레톤을 통째로 바꾼다.
   // 기능 상태를 못 받았으면(오류) 기다리지 않고 카탈로그 그대로(배지 없이) 그린다. 목록 위에 실패 줄을 끼우지 않는다(목록이 통째로 밀렸다).
-  // 계정 권한을 몰라 뺀 항목이 있는 탭만 맨 아래에 "일부 메뉴를 불러오지 못했어요"를 둔다: 없는 메뉴로 오해하지 않고 다시 부를 수 있게.
+  // 조건을 몰라 뺀 항목이 있는 탭만 맨 아래에 "일부 메뉴를 불러오지 못했어요"를 둔다: 없는 메뉴로 오해하지 않고 다시 부를 수 있게.
   // 막혔는지 모른 채 연 화면은 `MenuItemGate`/`FeatureGate`가 다시 판단하고 거기서 실패 알림·다시 불러오기(↻)를 한다.
-  if (isPending) return <MenuListSkeleton tab={tab} sections={MENU_CATALOG[tab].sections} />
+  const sections = resolveSections(MENU_CATALOG[tab].sections, scope, kakaoChannelUrl)
+  if (isPending) return <MenuListSkeleton tab={tab} sections={sections} />
 
-  const sections = resolveSections(MENU_CATALOG[tab].sections, scope)
-  const missing = !scope && MENU_CATALOG[tab].sections.some(({ items }) => items.some(needsPermission))
+  const missing = !scope && MENU_CATALOG[tab].sections.some(({ items }) => items.some(isConditional))
   const matches =
     needle === '' ? [] : sections.flatMap(({ items }) => items).filter(({ item }) => menuItemMatches(item, needle, t))
 
@@ -132,32 +139,25 @@ function MenuItems({
 
 /**
  * 메뉴 목록 첫 로딩: 실제 목록과 같은 격자·묶음 제목·칸/행(카탈로그)에 글자만 자리표시로 칠한 행(`MenuRowPlaceholder`)을 둔다.
- * 계정 권한에 따라 통째로 빠질 수 있는 묶음은 제목도 자리표시다(읽혔다가 사라지지 않게).
+ * 조건이 있는 항목은 응답 전이라 빠져 있다(자리표시로 보였다가 사라지지 않게).
  */
-function MenuListSkeleton({ tab, sections }: { tab: TabId; sections: readonly MenuSection[] }) {
+function MenuListSkeleton({ tab, sections }: { tab: TabId; sections: readonly ResolvedMenuSection[] }) {
   const t = useT()
   return (
     <CardGrid aria-busy>
       <p role="status" className="sr-only">
         {t('common.loading')}
       </p>
-      {sections.map((section, index) => (
+      {sections.map(({ section, items }, index) => (
         <div key={section.id} aria-hidden className="contents">
           <Section
-            title={
-              section.titleKey &&
-              (section.items.every(needsPermission) ? (
-                <SkeletonInline>{t(section.titleKey)}</SkeletonInline>
-              ) : (
-                t(section.titleKey)
-              ))
-            }
-            padding={section.display === 'tiles' ? 'none' : 'list'}
+            title={section.titleKey && t(section.titleKey)}
+            padding={displayOf(section, items.length) === 'tiles' ? 'none' : 'list'}
             className={sectionClass(index, sections.length)}
           >
-            {section.display === 'tiles' ? (
+            {displayOf(section, items.length) === 'tiles' ? (
               <TileGrid>
-                {section.items.map((item) => (
+                {items.map(({ item }) => (
                   <li key={item.id}>
                     <MenuTilePlaceholder item={item} />
                   </li>
@@ -165,7 +165,7 @@ function MenuListSkeleton({ tab, sections }: { tab: TabId; sections: readonly Me
               </TileGrid>
             ) : (
               <RowList>
-                {section.items.map((item) => (
+                {items.map(({ item }) => (
                   <li key={item.id}>
                     <MenuRowPlaceholder item={item} to={item.kind === 'page' ? menuItemPath(tab, item) : undefined} />
                   </li>

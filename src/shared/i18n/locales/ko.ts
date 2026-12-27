@@ -7,7 +7,7 @@ export const ko: Messages = {
   'common.preparing': '준비 중인 화면이에요.',
   'common.loading': '불러오는 중',
   'sample.badge': '예시 자료',
-  'menuTab.merchantCard': '가맹점 정보와 결제 서비스 보기',
+  'menuTab.merchantCard': '가맹점 정보 보기',
   'txHero.title': '이번 달 매출',
   'txHero.noRecentSales': '최근 7일 매출이 없어요',
   'txHero.todayApproved': '오늘 승인',
@@ -93,7 +93,6 @@ export const ko: Messages = {
   'menu.kakaoChannel': '카카오톡 상담',
   'menu.externalLinkLabel': '{title}, 외부 링크',
   'menu.partialFailed': '일부 메뉴를 불러오지 못했어요',
-  'menu.externalUnavailable': '준비 중',
   'menu.settings': '설정',
   'menu.signOut': '로그아웃',
   'menu.settlementAccount': '정산 계좌·수수료',
@@ -109,14 +108,12 @@ export const ko: Messages = {
   'menuKeyword.byHour': '시간대별',
   'menuKeyword.byWeekday': '요일별',
   'menuKeyword.paymentType': '결제 유형',
-  'menuKeyword.paymentServices': '결제 서비스',
   'menuKeyword.settlementCycle': '정산 주기',
   'menuKeyword.depositCalendar': '입금 달력',
   'menuKeyword.scheduledDeposits': '입금 예정',
   'menuKeyword.feeRates': '수수료율',
   'menuKeyword.payment': '결제',
   'menuKeyword.settlement': '정산',
-  'menuKeyword.cashReceipt': '현금영수증',
   'menuKeyword.notifications': '알림',
   'menuKeyword.password': '비밀번호',
   'menuKeyword.biometric': '생체 인증',
@@ -492,8 +489,6 @@ export const ko: Messages = {
 
   'support.center.question': '원하는 답이 없나요?',
   'support.center.title': '고객센터',
-  'support.center.hours': '평일 09:00~18:00 (예시)',
-  'support.center.sampleNote': '화면 확인용 예시 번호예요.',
   'support.center.call': '전화 걸기',
 
   'terms.effectiveDate': '시행일',
@@ -708,7 +703,6 @@ export const ko: Messages = {
   'settle.payoutHold.guideBody':
     '계약서 미비, 미수 채권, 폐업 같은 사유로 지급을 멈춘 금액이에요. 금액이 마이너스면 다음 입금에서 그만큼 빼요.',
   'settle.payoutHold.guideAction': '해결 방법은 고객센터에 문의해 주세요.',
-  'settle.payoutHold.contactMenu': '전체메뉴 > {menu}에서 문의할 수 있어요.',
 
   // 문자·카카오톡 결제 요청(payment-request)
   'paylink.channel.sms': '문자',

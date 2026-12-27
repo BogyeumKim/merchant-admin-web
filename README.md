@@ -127,7 +127,8 @@ WebView에서 여는 주소(개발): iOS 시뮬레이터 `http://localhost:5173/
 
 ## 메뉴와 기능 사용 여부
 
-- 메뉴는 `entities/menu/model/catalog.ts`의 정적 정의(`MENU_CATALOG`)다. 항목마다 `id`(URL 조각), 제목 키, 아이콘, 따르는 기능(`requires`). 바꾸면 웹을 다시 배포한다.
+- 메뉴는 `entities/menu/model/catalog.ts`의 정적 정의(`MENU_CATALOG`)다. 항목마다 `id`(URL 조각), 제목 키, 아이콘, 여는 조건(`requires` 가맹점 기능, `permission` 계정 권한, `launch` 출시 스위치). 바꾸면 웹을 다시 배포한다.
+- **출시 스위치**: 실제 자료를 줄 수 없는 기능은 서버 설정(`launchFeatures`, 두 기능 응답의 최상위)이 `true`일 때만 나온다. 값이 없거나 못 받으면 숨긴다. 판단은 `accessStatus`(`entities/merchant`) 한 곳이고 메뉴·메뉴 검색·버튼·가맹점 정보의 서비스 줄이 함께 따른다. 주소로 열면 "준비 중" 안내다. 가맹점이 기능을 꺼 둔 것(`requires`)은 지금처럼 숨기지 않고 배지로 보인다.
 - **메뉴 목록은 데이터를 조회하지 않는다**: 정적 카탈로그 + 기능 상태만으로 그린다. 건수·"N곳에서 쓸 수 있어요"·가맹점 수 같은 데이터 문구를 메뉴에 두지 않는다.
 - 기능 키: `smsRequest`, `kakaoRequest`, `keyinRequest`, `cashReceipt`, `cancelRequest`. 상태: `available | unavailable | suspended | notApplicable`. **판단은 서버가 하고 웹은 그리기만 한다**(서버 규칙: notApplicable → suspended → unavailable → available 순, 문자 유형 3·카카오톡 유형 4(sms_flg), 키인 1·2 제외(keyin_flg), 현금영수증 6, 취소 요청 3·4·6).
 - **범위(scope)**: 화면은 계정 종류(userType)로 나뉘지 않고 범위 데이터 `{ levels, merchantCount, selectable, selected }`(`useMerchantScope`)와 기능 상태(`useAccountScopeData().data.features`, `useFeatureGate`)만 본다. 가맹점 1곳 계정은 "1곳인 범위"라 `selectable = false`. 여러 가맹점 상태 합치기는 `combineFeatureCounts` 한 곳(하나라도 사용 → 사용, 전부 notApplicable → notApplicable, 미사용 없이 정지만 → suspended, 그 밖 → unavailable). 메뉴 상태는 계정 전체 기준이다(범위는 목록 화면의 필터 시트에서 고른다). 고른 범위는 거래 탭 목록과 정산 탭 목록(정산내역·선지급 내역, 공용 틀 `widgets/scoped-list`)에 함께 적용되고, 가맹점 정보 목록은 범위와 상관없이 계정 전체에서 찾는다.
@@ -200,8 +201,8 @@ WebView에서 여는 주소(개발): iOS 시뮬레이터 `http://localhost:5173/
   - 서버 글자(공지 본문·FAQ·알림·약관)는 React 요소로만 그린다(표·목록·링크는 서버가 허용 태그만 남긴 트리 `shared/lib/rich-text` → `RichText`). `dangerouslySetInnerHTML`·`innerHTML`·`target="_blank"`·`window.open`을 쓰지 않고, 데이터로 만든 `href`는 환경 변수(카카오 채널, 접두 검사), 고정 `tel:`, 글 트리의 링크(`https`·`tel`만)뿐이다.
   - 외부 스크립트·폰트·분석·오류 리포팅 SDK는 없다.
 - API는 같은 출처 `/api/**`뿐이다(API 주소 환경 변수 없음). CORS 설정이 필요 없다.
-- **번들에 비밀 없음**: `VITE_*`는 번들에 그대로 들어간다(Vite 문서). 지금 `VITE_*`는 `VITE_KAKAO_CHANNEL_URL` 하나(공개 채널 주소)이고 `define`은 웹 버전뿐이다. 운영 빌드에는 dev mock(가짜 토큰)·개발 시나리오가 들어가지 않는다. 소스맵은 만들지 않는다(`build.sourcemap: false`).
-- `VITE_KAKAO_CHANNEL_URL`(전체메뉴 "카카오톡 상담")은 `https://pf.kakao.com/`으로 시작할 때만 쓴다. 일반 링크(target 없음)라 앱 WebView가 이 호스트를 외부로 열어야 한다. 비우면 행이 "준비 중" 안내가 된다.
+- **번들에 비밀 없음**: `VITE_*`는 번들에 그대로 들어간다(Vite 문서). 지금 `VITE_*`는 없고 `define`은 웹 버전뿐이다. 운영 빌드에는 dev mock(가짜 토큰)·개발 시나리오가 들어가지 않는다. 소스맵은 만들지 않는다(`build.sourcemap: false`).
+- 고객센터 전화·운영 시간·카카오톡 상담 주소는 서버 값이다(`GET /api/customer-center`). 없는 값은 화면에서 숨긴다. 상담 주소는 `https://pf.kakao.com/`으로 시작할 때만 쓴다. 일반 링크(target 없음)라 앱 WebView가 이 호스트를 외부로 열어야 한다.
 - **표시와 권한**: 메뉴 배지·막힌 화면 안내·범위 고르기는 서버가 준 범위·기능 상태(`fetchAccountScope`)로 **표시만** 바꾼다. 계정 종류(토큰 userType)로 화면을 나누지 않고, 권한은 서버가 요청마다 판단한다(`useFeatureGate` 주석).
 - **운영 서빙**: API 서버와 같은 도메인의 `/web/` 아래에 `dist/`를 둔다(`dist/index.html` = `/web/`, 자산 = `/web/assets/*`, 정적 파일 = `/web/open-source-licenses.json`·`/web/favicon.svg`). 서빙하는 쪽이 다음을 맡는다:
   - **CSP 응답 헤더**(meta와 같은 값 + meta로는 무시되는 `frame-ancestors 'none'`, CSP3 §3.3). **배포 TODO**: 서빙 방식이 정해지면 반드시 넣는다(다른 사이트가 이 웹을 iframe으로 싸서 브리지를 흉내 내지 못하게):
@@ -232,4 +233,4 @@ WebView에서 여는 주소(개발): iOS 시뮬레이터 `http://localhost:5173/
 15. `nav.open { path }`(앱 홈 바로가기 등): `path`는 웹 메뉴 카탈로그에 있는 경로(WEB_PATHS)만, 해당 탭 WebView에만 보낸다. 쿼리는 `period=today|week|month`와 목록 상태 `status`(예: `status=processing`)만, 범위 ID(`merchant` 등)는 URL에 넣지 않는다. 시점: 그 탭 WebView가 없으면 메시지 대신 첫 주소로 연다(`<origin>/web` + `<path>` + 13번 쿼리, 예: `/web/transactions/history?period=today&theme=dark&lang=ko`). 웹이 준비 전이면 `bridge.ready` 뒤 `auth.token` → `prefs` → `scope` 다음에 보낸다. 준비됐으면 바로 보낸다. 웹이 거부해도 응답이 없으니 기다리지 않는다. 경로를 앱 로그에 남기지 않는다.
 16. `scope.select { path }` / `scope { path }`: 받은 `path`를 같은 형식(`"all"` 또는 `"<단계>:<ID>"`, 128자 이하, `[A-Za-z0-9_\-:]`)으로 검증하고 틀리면 버린다. 메모리에만 두고 열린 모든 탭 WebView(보낸 탭 포함)에 `scope`로 보낸다. `bridge.ready` 때는 `auth.token` → `prefs` → `scope`(값이 있을 때만) 순. `auth.cleared`·로그아웃·재실행 때 지운다. URL·로그·기기 저장소에 넣지 않는다. 앱 홈은 늘 계정 전체(범위 미적용), 범위 이름표는 "전체 가맹점" / 상호.
 17. `nav.openTab { tab, path }`(2026-12-06, 앱 구현 e01fb31): `tab`이 허용 목록(`transactions`·`settlement`·`menu`) 안이고 `path`가 그 탭 아래(`nav.open`과 같은 검사)일 때만 그 탭으로 바꾸고 그 탭 WebView에 `nav.open { path }`(WebView가 없으면 첫 주소)로 넘긴다. 틀린 메시지는 조용히 버린다. 경로는 로그에 남기지 않는다.
-18. `tel:` 링크(고객센터 전화, 2026-12-06, 앱 구현 e01fb31): WebView `originWhitelist`에 `tel:*`를 두고 `Linking.openURL`로 OS 전화 앱을 연다. 웹은 정적 상수 하나(`CUSTOMER_CENTER_PHONE`, `pages/menu/ui/customer-center.tsx`)의 번호만 `tel:`로 건다.
+18. `tel:` 링크(고객센터 전화, 2026-12-06, 앱 구현 e01fb31): WebView `originWhitelist`에 `tel:*`를 두고 `Linking.openURL`로 OS 전화 앱을 연다. 웹은 서버가 준 고객센터 번호(`GET /api/customer-center`)만 `tel:`로 건다.

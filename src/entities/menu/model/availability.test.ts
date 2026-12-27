@@ -1,12 +1,19 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
 
-import type { AccountScope } from '@/entities/merchant'
+import { LAUNCH_KEYS, type AccountScope, type LaunchKey } from '@/entities/merchant'
 
 import { resolveSections } from './availability'
 import { MENU_CATALOG, type TabId } from './catalog'
 
-const scope = (permissions: Pick<AccountScope, 'paymentRequestAllowed' | 'prepayAllowed'>): AccountScope => ({
+const launch = (open: readonly LaunchKey[]) =>
+  Object.fromEntries(LAUNCH_KEYS.map((key) => [key, open.includes(key)])) as AccountScope['launchFeatures']
+
+const scope = (
+  permissions: Pick<AccountScope, 'paymentRequestAllowed' | 'prepayAllowed'>,
+  open: readonly LaunchKey[] = LAUNCH_KEYS,
+): AccountScope => ({
+  launchFeatures: launch(open),
   displayName: '테스트 가맹점 본사',
   levels: ['mid'],
   merchantCount: 1,
@@ -60,7 +67,26 @@ describe('resolveSections', () => {
     expect(ids('transactions', value)).toHaveLength(MENU_CATALOG.transactions.sections.length)
   })
 
-  it('상태를 못 받았으면 권한이 필요한 메뉴는 그리지 않는다(보였다가 사라지지 않게)', () => {
-    expect(ids('transactions', undefined)).toEqual(WITHOUT_PAYMENT_REQUEST)
+  it.each([
+    ['응답 전·실패', undefined],
+    ['스위치가 모두 꺼짐', scope({ paymentRequestAllowed: true, prepayAllowed: true }, [])],
+  ])('%s: 조건이 있는 메뉴를 모두 숨긴다', (_, value) => {
+    expect(ids('transactions', value)).toEqual([['inquiry', 'history', 'failed', 'sales-report']])
+    expect(ids('settlement', value)[0]).toEqual(['deposit', 'history', 'payout-holds'])
+    expect(ids('menu', value)[1]).toEqual(['support', 'notices', 'interest-free', 'faq', 'terms'])
+  })
+
+  it('문자만 열면 문자 요청과 발송 내역만 나온다', () => {
+    const value = scope({ paymentRequestAllowed: true, prepayAllowed: true }, ['smsRequest'])
+    expect(ids('transactions', value)[1]).toEqual(['payment-request', 'sms-request', 'sms-history'])
+  })
+
+  it('카카오톡 상담은 주소가 있을 때만 그 주소로 나온다', () => {
+    const items = resolveSections(MENU_CATALOG.menu.sections, undefined, 'https://pf.kakao.com/_test').flatMap(
+      (section) => section.items,
+    )
+    expect(items.find(({ item }) => item.id === 'kakao-channel')?.item).toMatchObject({
+      href: 'https://pf.kakao.com/_test',
+    })
   })
 })

@@ -36,11 +36,10 @@ export function MenuTile({ item, status, to, onPress }: MenuTileProps) {
   const link = usePaneLink(to)
   const title = t(item.titleKey)
   const reason = blockedReason(status)
-  const missing = item.kind === 'external' && item.href === null
 
   const content = (below?: ReactNode) => (
     <>
-      <IconBadge icon={item.icon} size="lg" muted={reason !== null || missing} />
+      <IconBadge icon={item.icon} size="lg" muted={reason !== null} />
       <span className="flex min-w-0 flex-col items-center gap-1">
         {title}
         {below}
@@ -49,13 +48,6 @@ export function MenuTile({ item, status, to, onPress }: MenuTileProps) {
   )
 
   if (item.kind === 'external') {
-    // 주소 설정이 없으면 갈 곳이 없다: 누를 수 없는 칸으로 사실만 알린다.
-    if (item.href === null)
-      return (
-        <div className={TILE_CLASS}>
-          {content(<span className="text-xs text-muted-foreground">{t('menu.externalUnavailable')}</span>)}
-        </div>
-      )
     const guard = (event: MouseEvent) => {
       if (!tryAcquireNavigation()) event.preventDefault()
     }

@@ -4,6 +4,7 @@ import {
   FEATURE_KEYS,
   isPaymentTypeCode,
   PAY_TYPE_LABEL_KEY,
+  useAccountScopeData,
   useMerchantDetailData,
   type FeatureKey,
   type FeatureStatus,
@@ -165,13 +166,16 @@ function SummaryRows({
   )
 }
 
-/** 결제 서비스 5종 줄. 값(배지 또는 "-")만 부르는 쪽이 정한다. */
+/** 결제 서비스 줄(출시 스위치가 켜진 것만, 없으면 묶음째 숨긴다). 값(배지 또는 "-")만 부르는 쪽이 정한다. */
 function ServiceRows({ value }: { value: (feature: FeatureKey) => ReactNode }) {
   const t = useT()
+  const launched = useAccountScopeData().data?.launchFeatures
+  const features = FEATURE_KEYS.filter((feature) => launched?.[feature])
+  if (features.length === 0) return null
   return (
     <Section title={t('merchantInfo.services')} padding="list">
       <RowList>
-        {FEATURE_KEYS.map((feature) => (
+        {features.map((feature) => (
           <li key={feature}>
             <ListRow icon={FEATURE_ICON[feature]} title={t(`merchantInfo.feature.${feature}`)} value={value(feature)} />
           </li>

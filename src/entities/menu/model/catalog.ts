@@ -1,7 +1,6 @@
 import { SignOut24Regular } from '@fluentui/react-icons/headless/svg/sign-out'
 
-import type { AccountPermission, FeatureKey } from '@/entities/merchant'
-import { env } from '@/shared/config/env'
+import type { AccessRule } from '@/entities/merchant'
 import type { MessageKey } from '@/shared/i18n'
 import {
   alertIcon,
@@ -53,26 +52,22 @@ type MenuItemBase = {
   keywords?: readonly MessageKey[]
 }
 
-export type PageMenuItem = MenuItemBase & {
-  kind: 'page'
-  /**
-   * 이 항목이 따르는 가맹점 기능 상태(계정 범위 데이터의 계정 전체 기준 값).
-   * 쓸 수 없어도(unavailable·suspended·notApplicable) 숨기지 않는다: 아이콘만 흐리게 + 부제 줄 배지·이유 + 이유 시트.
-   * 발송 내역에는 두지 않는다(기능이 꺼진 뒤에도 이미 보낸 요청의 결제·취소를 확인해야 한다, 사용자 결정 2026-12-23).
-   * 없으면 늘 사용 가능(거래내역·실패 내역처럼 기능과 무관한 조회).
-   */
-  requires?: FeatureKey
-  /**
-   * 계정 권한(서버 값, 결제 요청·선지급). 계정이 쓸 수 없으면 메뉴에서 빼고, 주소로 열면 안내 화면이다(`MenuItemGate`).
-   * 서버 값만 바뀌면 웹 배포 없이 다시 보인다.
-   */
-  permission?: AccountPermission
-  /**
-   * 예전 메뉴 id(없어진 메뉴를 합친 화면). 앱이 아직 여는 옛 주소 `/<tab>/<alias>[/<itemId>]`를 `resolveNavPath`가
-   * `/<tab>/<id>[/<itemId>]`로 바꿔 연다. 화면 라우트·메뉴 목록에는 나오지 않는다.
-   */
-  aliases?: readonly string[]
-}
+/**
+ * 화면 메뉴. 여는 조건(`AccessRule`)은 모두 서버 값이고, 없으면 늘 사용 가능(거래내역·실패 내역).
+ * - requires: 가맹점 기능. 가맹점이 쓸 수 없어도 숨기지 않는다: 아이콘만 흐리게 + 부제 줄 배지·이유 + 이유 시트.
+ *   발송 내역에는 두지 않는다(기능이 꺼진 뒤에도 이미 보낸 요청의 결제·취소를 확인해야 한다, 사용자 결정 2026-12-23).
+ * - permission: 계정 권한. 쓸 수 없으면 메뉴에서 빼고, 주소로 열면 안내 화면이다(`MenuItemGate`).
+ * - launch: 출시 스위치. 꺼져 있으면 메뉴·검색에서 빼고, 주소로 열면 안내 화면이다. `requires`가 있으면 같은 이름을 함께 보므로 따로 두지 않는다.
+ */
+export type PageMenuItem = MenuItemBase &
+  AccessRule & {
+    kind: 'page'
+    /**
+     * 예전 메뉴 id(없어진 메뉴를 합친 화면). 앱이 아직 여는 옛 주소 `/<tab>/<alias>[/<itemId>]`를 `resolveNavPath`가
+     * `/<tab>/<id>[/<itemId>]`로 바꿔 연다. 화면 라우트·메뉴 목록에는 나오지 않는다.
+     */
+    aliases?: readonly string[]
+  }
 
 /**
  * 액션 메뉴가 하는 일. `opensScreen`이면 누른 뒤 다른 화면(앱 네이티브 화면 포함)으로 들어가므로 행에 화살표(>)를 단다
@@ -93,11 +88,11 @@ export type ActionMenuItem = MenuItemBase & {
 
 /**
  * 앱 밖으로 나가는 링크(카카오톡 상담 등). 일반 `<a href>`(target 없음)로 이동하고 앱 WebView가 외부(카카오톡·브라우저)로 연다.
- * 주소는 설정값에서 온다. `href`가 `null`(설정 없음·허용하지 않는 주소)이면 행을 숨기지 않고 비활성 안내로 그린다.
+ * 주소는 서버 값이라 카탈로그에는 없고 `resolveSections`가 채운다. 값이 없으면 항목을 숨긴다.
  */
 export type ExternalMenuItem = MenuItemBase & {
   kind: 'external'
-  href: string | null
+  href?: string
 }
 
 export type MenuItem = PageMenuItem | ActionMenuItem | ExternalMenuItem
@@ -195,6 +190,7 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
             id: 'sms-history',
             titleKey: 'menu.smsHistory',
             icon: historyIcon,
+            launch: 'smsRequest',
             permission: 'paymentRequestAllowed',
           },
           {
@@ -202,6 +198,7 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
             id: 'kakao-history',
             titleKey: 'menu.kakaoHistory',
             icon: sendIcon,
+            launch: 'kakaoRequest',
             permission: 'paymentRequestAllowed',
           },
         ],
@@ -235,6 +232,7 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
             titleKey: 'menu.prepayments',
             icon: savingsIcon,
             permission: 'prepayAllowed',
+            launch: 'prepay',
           },
         ],
       },
@@ -263,7 +261,7 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
             id: 'merchant-info',
             titleKey: 'menu.merchantInfo',
             icon: buildingStoreIcon,
-            keywords: ['menuKeyword.paymentType', 'menuKeyword.paymentServices'],
+            keywords: ['menuKeyword.paymentType'],
           },
           // 계좌·수수료는 보기 전용(변경은 고객센터). 가맹점마다 달라 가맹점 정보와 같은 틀(1곳 바로, 여러 곳 목록)을 쓴다.
           {
@@ -281,8 +279,14 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
         display: 'tiles',
         items: [
           // 알림함. 앱 홈의 종 아이콘이 `nav.open`으로 이 경로(`/menu/notifications`)를 연다. id를 바꾸면 앱도 고쳐야 한다.
-          // 카탈로그에 숨김 장치가 없어(허용 경로도 카탈로그에서 나온다) 목록에도 보인다. 공지 바로 위: 둘 다 "받은 소식".
-          { kind: 'page', id: 'notifications', titleKey: 'menu.notifications', icon: alertIcon },
+          // 공지 바로 위: 둘 다 "받은 소식".
+          {
+            kind: 'page',
+            id: 'notifications',
+            titleKey: 'menu.notifications',
+            icon: alertIcon,
+            launch: 'notifications',
+          },
           { kind: 'page', id: 'notices', titleKey: 'menu.notices', icon: megaphoneLoudIcon },
           { kind: 'page', id: 'interest-free', titleKey: 'menu.interestFree', icon: creditCardIcon },
           {
@@ -290,14 +294,13 @@ export const MENU_CATALOG: Record<TabId, TabMenu> = {
             id: 'faq',
             titleKey: 'menu.faq',
             icon: questionCircleIcon,
-            keywords: ['menuKeyword.payment', 'menuKeyword.settlement', 'menuKeyword.cashReceipt'],
+            keywords: ['menuKeyword.payment', 'menuKeyword.settlement'],
           },
           {
             kind: 'external',
             id: 'kakao-channel',
             titleKey: 'menu.kakaoChannel',
             icon: kakaoTalkIcon,
-            href: env.kakaoChannelUrl,
           },
           { kind: 'page', id: 'terms', titleKey: 'menu.terms', icon: bookIcon },
         ],

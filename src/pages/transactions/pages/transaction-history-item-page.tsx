@@ -1,3 +1,4 @@
+import { useFeatureGate } from '@/entities/merchant'
 import {
   cardIssuerText,
   CopyableValue,
@@ -37,6 +38,7 @@ export function TransactionHistoryItemPage({ id }: { id: string }) {
   const locale = useLocale()
   const query = useTransactionData(id)
   const { data: tx, error } = query
+  const memo = useFeatureGate({ launch: 'transactionMemo' })
 
   /** 이력 한 줄: 종류(결제·취소·부분 취소) + 시각, 금액(취소는 "−"). 같은 종류가 여러 번(부분 취소 두 번)이라 줄 키는 순번이다. */
   const eventItem = (event: TransactionEvent, index: number): TimelineItem => ({
@@ -107,7 +109,7 @@ export function TransactionHistoryItemPage({ id }: { id: string }) {
           />
         </Section>
 
-        <TransactionMemoCard transactionId={tx.transactionId} />
+        {memo.available && <TransactionMemoCard transactionId={tx.transactionId} />}
 
         {/* 거래 한 건의 웹 영수증(자식 주소). 월 단위 서류 발급은 전체메뉴 탭. */}
         <Section title={t('tx.detail.documentSection')} padding="list">

@@ -24,11 +24,15 @@ function open(respond: () => Promise<Response>) {
     </QueryClientProvider>,
   )
 }
-const answer = (allowed: boolean) => () => {
-  const features = { smsRequest: {}, kakaoRequest: {}, keyinRequest: {}, cashReceipt: {}, cancelRequest: {} }
-  const body = { totalCount: 0, activeCount: 0, features, paymentRequestAllowed: allowed, prepayAllowed: allowed }
-  return Promise.resolve(new Response(JSON.stringify(body)))
-}
+const answer =
+  (allowed: boolean, launched = true) =>
+  () => {
+    const features = { smsRequest: {}, kakaoRequest: {}, keyinRequest: {}, cashReceipt: {}, cancelRequest: {} }
+    const launchFeatures = { smsRequest: launched, prepay: launched }
+    const permissions = { paymentRequestAllowed: allowed, prepayAllowed: allowed }
+    const body = { totalCount: 0, activeCount: 0, features, launchFeatures, ...permissions }
+    return Promise.resolve(new Response(JSON.stringify(body)))
+  }
 
 const PREPAY_NOTICE = '선지급은 사업자·가맹점 계정에서 쓸 수 있어요'
 
@@ -64,6 +68,14 @@ describe('계정 권한에 따른 메뉴와 화면', () => {
     expect(screen.getByRole('button', { name: '정산 내역 보기' })).toBeTruthy()
     expect(screen.queryByText('결제 받기')).toBeNull()
     expect(screen.queryByText('선지급 자료')).toBeNull()
+  })
+
+  it('아직 열지 않은 기능은 계정이 쓸 수 있어도 숨기고, 직접 연 화면은 준비 중이다', async () => {
+    open(answer(true, false))
+    expect(await screen.findByText('준비 중인 화면이에요.')).toBeTruthy()
+    expect(screen.queryByText('결제 받기')).toBeNull()
+    expect(screen.queryByText('선지급 자료')).toBeNull()
+    expect(screen.queryByText('일부 메뉴를 불러오지 못했어요')).toBeNull()
   })
 
   it('불러오지 못하면 숨긴 메뉴가 있다고 알리고, 쓸 수 없는 계정으로 안내하지 않는다', async () => {

@@ -27,10 +27,27 @@ export const serverFeaturesSchema = z.object({
   cancelRequest: featureStatusSchema,
 })
 
+const launched = z.boolean().catch(false)
+/** 출시 스위치. 객체나 값이 빠지거나 틀리면 숨기는 쪽(`false`)으로 본다. */
+export const launchFeaturesSchema = z.preprocess(
+  (value) => value ?? {},
+  z.object({
+    smsRequest: launched,
+    kakaoRequest: launched,
+    keyinRequest: launched,
+    cashReceipt: launched,
+    cancelRequest: launched,
+    prepay: launched,
+    transactionMemo: launched,
+    notifications: launched,
+  }),
+)
+
 /** 계정 권한. 서버는 두 응답 모두에 늘 보낸다(main 81f5520). 빠지거나 틀리면 쓸 수 없는 쪽으로 본다. */
 const permissionsShape = {
   paymentRequestAllowed: z.boolean().catch(false),
   prepayAllowed: z.boolean().catch(false),
+  launchFeatures: launchFeaturesSchema,
 }
 
 export const myFeaturesSchema = z.object({
@@ -119,7 +136,7 @@ export type AccountAccess = Omit<AccountScope, 'levels'>
  */
 export async function fetchAccountAccess(signal?: AbortSignal): Promise<AccountAccess> {
   const source = await fetchAccountFeatureSource(signal)
-  const { paymentRequestAllowed, prepayAllowed } = source.data
+  const { paymentRequestAllowed, prepayAllowed, launchFeatures } = source.data
   const own = source.kind === 'single' ? source.data : null
   const paymentType = own?.paymentType
   return {
@@ -128,6 +145,7 @@ export async function fetchAccountAccess(signal?: AbortSignal): Promise<AccountA
     merchantCount: source.kind === 'single' ? 1 : source.data.totalCount,
     paymentRequestAllowed,
     prepayAllowed,
+    launchFeatures,
     // 여러 곳의 결제 유형은 응답에 없다. 비워 두면 "이용 불가" 안내가 유형을 말하지 않는 문구가 된다.
     paymentTypes: paymentType === undefined ? [] : [paymentType],
     features: {

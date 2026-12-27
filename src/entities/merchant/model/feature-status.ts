@@ -9,6 +9,13 @@ export const FEATURE_KEYS = ['smsRequest', 'kakaoRequest', 'keyinRequest', 'cash
 export type FeatureKey = (typeof FEATURE_KEYS)[number]
 
 /**
+ * 출시 스위치(서버 설정 `launchFeatures`). 실제 자료를 줄 수 없는 기능을 통째로 숨겼다가 하나씩 연다.
+ * 가맹점 기능 상태·계정 권한과 별개이고, 셋이 모두 허용일 때만 열린다. 값이 없거나 못 받으면 숨긴다.
+ */
+export const LAUNCH_KEYS = [...FEATURE_KEYS, 'prepay', 'transactionMemo', 'notifications'] as const
+export type LaunchKey = (typeof LAUNCH_KEYS)[number]
+
+/**
  * - available: 쓸 수 있음
  * - unavailable: 신청하지 않음·꺼짐(영업담당자 문의) → 배지 "미사용"
  * - suspended: 가맹점 정지 → 배지 "이용 정지"
@@ -18,8 +25,11 @@ export type FeatureKey = (typeof FEATURE_KEYS)[number]
 export const FEATURE_STATUSES = ['available', 'unavailable', 'suspended', 'notApplicable'] as const
 export type FeatureStatus = (typeof FEATURE_STATUSES)[number]
 
-/** 화면이 보는 상태: 가맹점 기능 상태 + 계정 권한으로 막힘(`accountNotAllowed`: 메뉴를 숨기고, 주소로 열면 안내). 둘은 서버에서 다른 값으로 온다. */
-export type AccessStatus = FeatureStatus | 'accountNotAllowed'
+/**
+ * 화면이 보는 상태: 가맹점 기능 상태 + 계정 권한으로 막힘(`accountNotAllowed`) + 아직 열지 않은 기능(`notLaunched`).
+ * 뒤의 둘은 메뉴를 숨기고, 주소로 열면 안내한다. 셋은 서버에서 다른 값으로 온다.
+ */
+export type AccessStatus = FeatureStatus | 'accountNotAllowed' | 'notLaunched'
 
 export const MERCHANT_STATUSES = ['active', 'suspended'] as const
 export type MerchantStatus = (typeof MERCHANT_STATUSES)[number]
@@ -45,6 +55,7 @@ export type MyFeatures = {
   /** 계정 권한(가맹점 기능 상태가 아니다, `AccountPermissions`). */
   paymentRequestAllowed: boolean
   prepayAllowed: boolean
+  launchFeatures: Record<LaunchKey, boolean>
 }
 
 /** 기능 하나의 상태별 가맹점 수. 네 값의 합은 최상위 totalCount. */
@@ -57,6 +68,7 @@ export type FeatureSummary = {
   /** 계정 권한(가맹점 기능 상태가 아니다, `AccountPermissions`). */
   paymentRequestAllowed: boolean
   prepayAllowed: boolean
+  launchFeatures: Record<LaunchKey, boolean>
   features: Record<FeatureKey, FeatureStatusCounts>
 }
 

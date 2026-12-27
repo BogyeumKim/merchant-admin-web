@@ -130,7 +130,8 @@
 
 - **결정할 내용**: FAQ 아래 고객센터 안내의 실제 번호·운영 시간, 전화 걸기 버튼을 둘지.
 - **선택지**: A. 글자로만(지금) / B. `tel:` 링크(앱 WebView `onShouldStartLoadWithRequest`가 `tel:`을 `Linking.openURL`로 넘기는지 확인 필요) / C. 브리지 메시지로 앱에 전화 걸기 요청(계약 추가).
-- **현재 임시 결정**: A. "1588-0000"(예시 번호) + "평일 09:00~18:00 (예시)"를 글자로만 보인다.
+- **바뀜(2026-12-27)**: 번호·운영 시간은 서버 값(`GET /api/customer-center`)이고, 없으면 고객센터 묶음과 링크를 숨긴다.
+- **이전 임시 결정**: A. "1588-0000"(예시 번호) + "평일 09:00~18:00 (예시)"를 글자로만 보인다.
 - **영향 범위**: `pages/menu/pages/faq-page.tsx`(`CUSTOMER_CENTER_PHONE`), i18n `support.center.*`, 앱 WebView 출처 허용 규칙.
 
 ### 21. 약관 이전 버전 보기
@@ -483,7 +484,7 @@
 - 가맹점 상세 API(`fetchMerchant(mid)`, 가정 경로 `GET /api/merchants/{mid}`, 404 `MERCHANT_NOT_FOUND`)는 더미. 응답 모양은 `me/features`와 같다. 정산 정보(주기, 계좌 마스킹)를 줄 수 있는지 서버 확인이 필요하다(지금은 "준비 중" 자리).
 - 결제 서비스 상태 배지: 시안대로 "사용 중"(success)까지 5종 모두 배지로 둔다. "상태 배지는 예외에만" 원칙과 다르게 볼 수 있다(대안: 사용 중은 글자, 막힘만 배지). 가맹점 상태는 정상=글자, 이용 정지=배지.
 - ~~가맹점 목록은 임시(첫 50곳만, 검색 없음)~~ → impl-search-wire가 공용 `MerchantSearch`로 바꿨다(검색어는 주소에 넣지 않고 메모리에 둔다. 뒤로 돌아올 때만 잇는다).
-- 카카오톡 상담 주소 `VITE_KAKAO_CHANNEL_URL`: `https://pf.kakao.com/`으로 시작할 때만 일반 링크(`<a href>`, target 없음, rel noreferrer)로 둔다. 앱 WebView가 이 호스트를 외부(카카오톡·브라우저)로 열어야 한다(앱 `onShouldStartLoadWithRequest` 허용 목록 합의 필요). 값이 없으면 행은 흐린 아이콘 + "아직 준비 중이에요"(누를 수 없음).
+- (2026-12-27부터 서버 값 `kakaoChannelUrl`이고, 없으면 숨긴다. 환경 변수는 없앴다) 카카오톡 상담 주소 `VITE_KAKAO_CHANNEL_URL`: `https://pf.kakao.com/`으로 시작할 때만 일반 링크(`<a href>`, target 없음, rel noreferrer)로 둔다. 앱 WebView가 이 호스트를 외부(카카오톡·브라우저)로 열어야 한다(앱 `onShouldStartLoadWithRequest` 허용 목록 합의 필요). 값이 없으면 행은 흐린 아이콘 + "아직 준비 중이에요"(누를 수 없음).
 
 - 대리점 시나리오(1,284곳)에서 거래 더미는 앞 30곳만 거래를 만든다. ~~기존 필터 시트의 가맹점 칩(`MerchantPicker`)은 1,284개를 모두 그린다~~ → impl-list가 없앴다(단계 목록 50개 상한 + 검색 안내).
 
