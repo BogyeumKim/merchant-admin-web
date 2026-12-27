@@ -77,6 +77,7 @@ type CellContext = {
   byDate: ReadonlyMap<string, CalendarDay>
   /** 달력 응답 전(칸의 표시·금액 자리를 자리표시로 칠한다). */
   pending: boolean
+  preparingFrom: string | undefined
   today: string
   focus: string
   expanded: boolean
@@ -85,6 +86,7 @@ type CellContext = {
 const CalendarCellContext = createContext<CellContext>({
   byDate: new Map(),
   pending: false,
+  preparingFrom: undefined,
   today: '',
   focus: '',
   expanded: true,
@@ -128,7 +130,7 @@ function DepositDayButton({ day, modifiers, className, ...props }: DayButtonProp
   const t = useT()
   const locale = useLocale()
   const hideAmounts = useHideAmounts()
-  const { byDate, pending, today, focus, onFocusDay } = use(CalendarCellContext)
+  const { byDate, pending, preparingFrom, today, focus, onFocusDay } = use(CalendarCellContext)
   const weekShown = use(WeekShownContext)
   const ref = useRef<HTMLButtonElement>(null)
   const date = calendarDateToKey(day.date)
@@ -142,19 +144,21 @@ function DepositDayButton({ day, modifiers, className, ...props }: DayButtonProp
     else onFocusDay(date)
   }, [modifiers.focused, weekShown, onFocusDay, date])
 
-  const entry = byDate.get(date)
+  const preparing = preparingFrom !== undefined && date >= preparingFrom
+  const entry = preparing ? undefined : byDate.get(date)
   const mark = entry?.status ?? null
   const isToday = date === today
   const isFocus = date === focus
   const heading = formatDayHeading(date, locale)
   const weekday = day.date.getDay() > 0 && day.date.getDay() < 6
   const placeholder = pending && weekday
+  const status = preparing ? 'common.notReady' : mark && markLabelOf(mark, isToday)
 
   return (
     <button
       {...props}
       ref={ref}
-      aria-label={mark ? t('settle.cal.dayLabel', { date: heading, status: t(markLabelOf(mark, isToday)) }) : heading}
+      aria-label={status ? t('settle.cal.dayLabel', { date: heading, status: t(status) }) : heading}
       aria-current={isToday ? 'date' : undefined}
       className={cn(
         className,
@@ -189,6 +193,8 @@ function DepositDayButton({ day, modifiers, className, ...props }: DayButtonProp
             <SkeletonInline>{formatCompactApprox(PENDING_AMOUNT, locale)}</SkeletonInline>
           ) : entry ? (
             formatCompactApprox(entry.amount, locale)
+          ) : preparing ? (
+            '-'
           ) : (
             // 빈 자리도 글자 한 줄 높이를 갖게(빈 칸은 높이가 0이 된다).
             '\u00a0'
@@ -203,7 +209,7 @@ function DepositDayButton({ day, modifiers, className, ...props }: DayButtonProp
  * 고른 날 한 줄: "12월 7일 · 입금 예정 2,940,000원". 칸 안 어림 금액은 좁은 칸·큰 글씨에서
  * 숨으므로 고른 날의 정확한 금액은 늘 여기서 읽는다. 금액 숨김은 `Amount`가 따른다.
  * `day`: 입금 없는 날은 `null`("이날은 입금이 없어요"), 달력을 못 불러왔으면 `undefined`(값 자리 "-"),
- * 응답 전이면 `'pending'`(같은 줄에 값 자리만 자리표시, `PendingDayToken`).
+ * 응답 전이면 `'pending'`(같은 줄에 값 자리만 자리표시, `PendingDayToken`), 정산 준비 중이면 `'preparing'`(값 자리 "-").
  */
 function FocusDayLine({
   date,
@@ -212,7 +218,7 @@ function FocusDayLine({
 }: {
   date: string
   isToday: boolean
-  day: CalendarDay | null | undefined | 'pending'
+  day: CalendarDay | null | undefined | 'pending' | 'preparing'
 }) {
   const t = useT()
   const locale = useLocale()
@@ -227,8 +233,8 @@ function FocusDayLine({
           </span>,
           ...(day === 'pending'
             ? [<PendingDayToken key="pending" isToday={isToday} />]
-            : day === undefined
-              ? [<ValueUnavailable key="unavailable" />]
+            : day === undefined || day === 'preparing'
+              ? [<ValueUnavailable key="unavailable" label={day && t('common.notReady')} />]
               : day === null
                 ? [
                     <span key="empty" className="text-muted-foreground">
@@ -303,6 +309,8 @@ type MonthCalendarProps = {
    * 못 불러왔으면 `undefined`(칸의 두 자리는 빈 자리, 고른 날 줄은 값 자리 "-"). 어느 때나 칸·줄의 자리가 같아 높이가 같다.
    */
   days: readonly CalendarDay[] | undefined | 'pending'
+  /** 정산 준비 중이면 이 날부터 금액·표시 대신 "-"(아직 바뀔 값). */
+  preparingFrom?: string | undefined
   expanded: boolean
   /** 없으면 접고 펼치는 버튼을 두지 않는다(정산 탭 첫 화면은 늘 펼친 달력). */
   onExpandedChange?: (expanded: boolean) => void
@@ -326,6 +334,7 @@ export function MonthCalendar({
   today,
   focus,
   days,
+  preparingFrom,
   expanded,
   onExpandedChange,
   onSelect,
@@ -338,6 +347,7 @@ export function MonthCalendar({
   const context: CellContext = {
     byDate: new Map((loaded ?? []).map((day) => [day.date, day])),
     pending: days === 'pending',
+    preparingFrom,
     today,
     focus,
     expanded,
@@ -363,7 +373,13 @@ export function MonthCalendar({
       <FocusDayLine
         date={focus}
         isToday={focus === today}
-        day={days === 'pending' ? days : loaded ? (context.byDate.get(focus) ?? null) : undefined}
+        day={
+          days === 'pending'
+            ? days
+            : preparingFrom !== undefined && focus >= preparingFrom
+              ? 'preparing'
+              : loaded && (context.byDate.get(focus) ?? null)
+        }
       />
       <div className="mt-1 flex min-h-11 items-center justify-between gap-2 pl-3">
         <CalendarLegend />

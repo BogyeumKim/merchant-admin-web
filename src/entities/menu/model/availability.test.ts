@@ -73,7 +73,11 @@ describe('resolveSections', () => {
   ])('%s: 조건이 있는 메뉴를 모두 숨긴다', (_, value) => {
     expect(ids('transactions', value)).toEqual([['inquiry', 'history', 'failed', 'sales-report']])
     expect(ids('settlement', value)[0]).toEqual(['deposit', 'history', 'payout-holds'])
-    expect(ids('menu', value)[1]).toEqual(['support', 'notices', 'interest-free', 'faq', 'terms'])
+    expect(ids('menu', value)[1]).toEqual(['support', 'notices', 'interest-free', 'faq'])
+  })
+
+  it('약관은 서버 API가 없어 스위치가 모두 켜져도 숨긴다', () => {
+    expect(ids('menu', scope({ paymentRequestAllowed: true, prepayAllowed: true })).flat()).not.toContain('terms')
   })
 
   it('문자만 열면 문자 요청과 발송 내역만 나온다', () => {

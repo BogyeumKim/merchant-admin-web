@@ -56,8 +56,8 @@ export type AccessRule = {
   /** 가맹점 기능. 같은 이름의 출시 스위치도 함께 본다. */
   requires?: FeatureKey
   permission?: AccountPermission
-  /** 가맹점 기능 상태는 보지 않고 출시 스위치만 볼 때(발송 내역, 가맹점 기능이 아닌 것). */
-  launch?: LaunchKey
+  /** 가맹점 기능 상태는 보지 않고 출시 스위치만 볼 때(발송 내역, 가맹점 기능이 아닌 것). `false`: 서버 API가 아직 없어 스위치도 없는 것(늘 숨김). */
+  launch?: LaunchKey | false
 }
 
 /** 메뉴·화면 하나의 상태. 출시 스위치 → 계정 권한 → 가맹점 기능 상태 순서로 본다. 조건이 없으면 늘 사용 가능. */
@@ -65,7 +65,7 @@ export function accessStatus(
   scope: AccountScope,
   { requires, permission, launch = requires }: AccessRule,
 ): AccessStatus {
-  if (launch && !scope.launchFeatures[launch]) return 'notLaunched'
+  if (launch === false || (launch && !scope.launchFeatures[launch])) return 'notLaunched'
   if (permission && !scope[permission]) return 'accountNotAllowed'
   return requires ? scope.features[requires] : 'available'
 }

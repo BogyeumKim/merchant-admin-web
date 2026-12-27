@@ -28,14 +28,15 @@ function useUnavailableLabel() {
  * 불러오지 못한 값 자리(사용자 지시 2026-12-06): 화면 배치는 그대로 두고 값만 "-"로 채운다.
  * 눈에는 "-", 스크린리더는 "불러오지 못함"(서버 API가 없는 자료면 "준비 중")을 읽는다. 실패 사실과 다시 불러오기는 목록·요약 화면이면 위 `RefreshStatus` 줄,
  * 상세 화면이면 첫 카드 맨 아래 `LoadFailedRetry`가 맡는다.
+ * 실패가 아니라 아직 정해지지 않은 값이면 `label`로 읽을 말을 넘긴다.
  * 금액은 `<Amount unavailable />`가 이 부품을 쓴다. 건수·글자 값은 이 부품을 그대로 둔다.
  */
-export function ValueUnavailable({ className }: { className?: string }) {
-  const label = useUnavailableLabel()
+export function ValueUnavailable({ className, label }: { className?: string; label?: string }) {
+  const fallback = useUnavailableLabel()
   return (
     <span className={cn('tabular-nums', className)}>
       <span aria-hidden>-</span>
-      <span className="sr-only">{label}</span>
+      <span className="sr-only">{label ?? fallback}</span>
     </span>
   )
 }
