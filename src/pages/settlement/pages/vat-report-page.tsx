@@ -63,7 +63,7 @@ export function VatReportPage() {
       : undefined
 
   return (
-    <Page>
+    <Page pullToRefresh>
       <PageHeader title={t('menu.vatReport')} backTo="/settlement" />
       <PageContent>
         <ScopePicker levels={VAT_LEVELS} />
@@ -80,7 +80,7 @@ export function VatReportPage() {
                 updatedAt={only.dataUpdatedAt}
                 refreshing={only.isFetching}
                 failed={only.error}
-                onRefresh={() => void only.refetch()}
+                onRefresh={() => only.refetch()}
               />
             }
           />
@@ -139,7 +139,7 @@ function VatReportContent({ merchantId }: { merchantId: string }) {
       updatedAt={query.dataUpdatedAt}
       refreshing={query.isFetching}
       failed={query.error}
-      onRefresh={() => void query.refetch()}
+      onRefresh={() => query.refetch()}
     />
   )
 

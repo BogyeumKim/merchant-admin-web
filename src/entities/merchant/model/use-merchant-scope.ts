@@ -13,7 +13,7 @@ export function useMerchantScope(): {
   /** 마지막으로 받아 온 시각·다시 불러오는 중(`RefreshStatus` 줄). */
   updatedAt: number
   refreshing: boolean
-  refetch: () => void
+  refetch: () => unknown
 } {
   const { data, error, dataUpdatedAt, isFetching, refetch } = useAccountScopeData()
   const selected = useScopeSelection()
@@ -22,6 +22,6 @@ export function useMerchantScope(): {
     error,
     updatedAt: dataUpdatedAt,
     refreshing: isFetching,
-    refetch: () => void refetch(),
+    refetch,
   }
 }

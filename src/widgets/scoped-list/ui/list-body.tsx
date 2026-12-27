@@ -66,7 +66,7 @@ type ListBodyProps<T> = {
    */
   daySummary?: (dateKey: string) => ReactNode
   /** "HH:mm 기준 ↻"를 누르면 목록과 함께 다시 부를 것(예: 정산 내역 위 달력). 같은 시각 줄 하나로 화면 전체를 새로 고친다. */
-  onRefresh?: () => void
+  onRefresh?: () => unknown
 }
 
 /**
@@ -123,11 +123,7 @@ export function ListBody<T>({
       refreshing={(query.isFetching && !query.isFetchingNextPage) || (totalQuery?.isFetching ?? false)}
       // 합계만 못 받아도 같은 줄이 알린다(합계 카드 값 "-"의 이유와 다시 불러오기가 한 자리).
       failed={(failed ? query.error : null) ?? totalQuery?.error ?? null}
-      onRefresh={() => {
-        void query.refetch()
-        void totalQuery?.refetch()
-        onRefresh?.()
-      }}
+      onRefresh={() => Promise.all([query.refetch(), totalQuery?.refetch(), onRefresh?.()])}
     />
   )
   // 서버가 빈 페이지(또는 짧은 페이지)와 다음 커서를 함께 줄 수 있다: 받은 행이 없어도 다음 커서가 있으면 아직 빈 결과가 아니다.

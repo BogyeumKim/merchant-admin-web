@@ -24,7 +24,7 @@ type NextDepositHeroProps = {
   error: ApiError | null
   updatedAt: number
   refreshing: boolean
-  onRefresh: () => void
+  onRefresh: () => unknown
 }
 
 /** 정산 탭 대표 카드: 다음에 들어올 돈과 날짜. */

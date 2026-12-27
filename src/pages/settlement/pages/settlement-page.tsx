@@ -38,7 +38,7 @@ export function SettlementPage() {
   const days = calendar.data?.days ?? (calendar.isError ? undefined : 'pending')
 
   return (
-    <Page>
+    <Page pullToRefresh>
       <PageHeader title={t('tab.settlement')} />
       <PageContent>
         <CardGrid className="gap-y-6">
@@ -49,10 +49,7 @@ export function SettlementPage() {
               error={calendar.error ?? following.error}
               updatedAt={calendar.dataUpdatedAt}
               refreshing={calendar.isFetching || following.isFetching}
-              onRefresh={() => {
-                void calendar.refetch()
-                if (lookAhead) void following.refetch()
-              }}
+              onRefresh={() => Promise.all([calendar.refetch(), lookAhead && following.refetch()])}
             />
             <DepositFlowCard totals={calendar.data?.totals ?? (calendar.isError ? null : undefined)} />
             <UpcomingDeposits days={scheduled?.slice(1, 4) ?? []} />

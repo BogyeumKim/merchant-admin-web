@@ -42,7 +42,7 @@ export function TransactionHistoryPage() {
   const summary = useTransactionSummaryData(filters)
 
   return (
-    <Page>
+    <Page pullToRefresh>
       <PageHeader title={t(KIND.title)} backTo="/transactions" />
       <PageContent>
         <ListBody

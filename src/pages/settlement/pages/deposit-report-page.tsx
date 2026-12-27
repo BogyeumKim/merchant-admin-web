@@ -48,14 +48,15 @@ export function DepositReportPage() {
   const refresh = (
     <RefreshStatus
       updatedAt={query.dataUpdatedAt}
-      refreshing={query.isFetching}
-      failed={query.error}
-      onRefresh={() => void query.refetch()}
+      refreshing={query.isFetching || flow.isFetching}
+      failed={query.error ?? flow.error}
+      // 이 화면의 시각 줄은 하나다: 아래 이번 달 구성도 함께 새로 받는다.
+      onRefresh={() => Promise.all([query.refetch(), flow.refetch()])}
     />
   )
 
   return (
-    <Page>
+    <Page pullToRefresh>
       <PageHeader title={t('menu.depositReport')} backTo="/settlement" />
       <PageContent>
         <div className="flex flex-col gap-3">

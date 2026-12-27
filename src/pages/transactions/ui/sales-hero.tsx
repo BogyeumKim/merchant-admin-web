@@ -1,8 +1,10 @@
 import { lazy, Suspense, type ReactNode } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { ChevronRight24Regular } from '@fluentui/react-icons/headless/svg/chevron-right'
 import { Link } from 'react-router'
 
 import { salesChange, useSalesOverviewData } from '@/entities/sales-report'
+import { TRANSACTION_QUERY_KEYS } from '@/entities/transaction'
 import { useT } from '@/shared/i18n'
 import { addDays, todayKey } from '@/shared/lib/date'
 import { formatWeekday } from '@/shared/lib/format'
@@ -29,6 +31,7 @@ const SalesHeroChart = lazy(() => import('./sales-hero-chart').catch(() => ({ de
 export function SalesHero() {
   const t = useT()
   const hidden = useHideAmounts()
+  const queryClient = useQueryClient()
   const query = useSalesOverviewData()
   const { data } = query
 
@@ -86,7 +89,10 @@ export function SalesHero() {
           updatedAt={query.dataUpdatedAt}
           refreshing={query.isFetching}
           failed={query.isError}
-          onRefresh={() => void query.refetch()}
+          // 이 화면의 시각 줄은 여기 하나다: 아래 최근 거래도 함께 새로 받아 시각이 화면 전체에 맞게 한다.
+          onRefresh={() =>
+            Promise.all([query.refetch(), queryClient.invalidateQueries({ queryKey: TRANSACTION_QUERY_KEYS.list })])
+          }
         />
         <Link
           to="/transactions/sales-report?period=month"

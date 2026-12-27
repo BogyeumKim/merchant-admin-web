@@ -103,7 +103,7 @@ export function SettlementHistoryPage() {
   const tab = tabStatus ?? ALL
 
   return (
-    <Page>
+    <Page pullToRefresh>
       <PageHeader title={t(KIND.title)} backTo="/settlement" />
       {/* 날짜를 누르면 그 묶음으로 스크롤한다: 상태 탭 줄(탭 + 아래 여백 12)·여백(12)만큼 띄워 머리가 가려지지 않게. 위에 붙은 바 높이는
           `html`의 scroll-padding-top(`--page-header-height`)이 따로 비운다. 상태 탭 높이는 글자를 따라 커진다(위아래 여백 16 + 밑줄 2 + 본문 한 줄,
@@ -156,10 +156,12 @@ export function SettlementHistoryPage() {
               renderRow={(item, context) => <SettlementRow item={item} showMerchant={context.showMerchant} />}
               daySummary={daySummary}
               // "HH:mm 기준 ↻" 하나로 위 달력·보류 안내도 같이 새로 부른다.
-              onRefresh={() => {
-                void queryClient.invalidateQueries({ queryKey: SETTLEMENT_QUERY_KEYS.calendar })
-                void queryClient.invalidateQueries({ queryKey: SETTLEMENT_QUERY_KEYS.holds })
-              }}
+              onRefresh={() =>
+                Promise.all([
+                  queryClient.invalidateQueries({ queryKey: SETTLEMENT_QUERY_KEYS.calendar }),
+                  queryClient.invalidateQueries({ queryKey: SETTLEMENT_QUERY_KEYS.holds }),
+                ])
+              }
             />
           </TabsContent>
         </Tabs>

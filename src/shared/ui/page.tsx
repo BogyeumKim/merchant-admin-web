@@ -8,6 +8,7 @@ import { cn } from '@/shared/lib/utils'
 
 import { Button } from './button'
 import { useInSplitPane, usePaneBackSteps } from './list-detail'
+import { PullToRefresh } from './pull-to-refresh'
 import { ToolIcon } from './tool-icon'
 
 /**
@@ -23,17 +24,28 @@ import { ToolIcon } from './tool-icon'
  * 넓은 창 목록·상세(`ListDetailLayout`)의 칸 안이면 랜드마크 `main`이 아니다: 두 칸 전체가 하나다. 태그(`<main>`)가 아니라
  * `role`로 바꾼다: 태그가 바뀌면 접기·펼치기 때 화면이 새로 만들어져 열린 시트가 닫힌다.
  * 폭 상한·가운데 정렬은 칸 안에서도 같다(칸이 상한보다 좁으면 칸을 채운다).
+ *
+ * `pullToRefresh`: 맨 위에서 끌어당기면 이 화면의 ↻(`RefreshStatus`)를 모두 다시 부른다. 거래·정산의 첫 화면·목록·리포트에만 켠다.
  */
-export function Page({ children, className }: { children: ReactNode; className?: string }) {
+export function Page({
+  children,
+  className,
+  pullToRefresh = false,
+}: {
+  children: ReactNode
+  className?: string
+  pullToRefresh?: boolean
+}) {
   return (
     <div
       role={useInSplitPane() ? undefined : 'main'}
       className={cn(
         'mx-auto flex min-h-dvh w-full max-w-2xl flex-col has-[[data-slot=card-grid]]:max-w-5xl',
+        pullToRefresh && 'relative',
         className,
       )}
     >
-      {children}
+      {pullToRefresh ? <PullToRefresh>{children}</PullToRefresh> : children}
     </div>
   )
 }

@@ -56,7 +56,7 @@ export function RecentTransactions() {
             updatedAt={0}
             refreshing={query.isFetching}
             failed
-            onRefresh={() => void query.refetch()}
+            onRefresh={() => query.refetch()}
             className="px-1"
           />
         </>
