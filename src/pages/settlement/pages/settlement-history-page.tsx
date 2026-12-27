@@ -7,7 +7,7 @@ import {
 } from '@tanstack/react-query'
 import { Link } from 'react-router'
 
-import { ListBody, useListConditions, type ListConditions } from '@/widgets/scoped-list'
+import { ListBody, useListConditions, useRememberedView, type ListConditions } from '@/widgets/scoped-list'
 import {
   SETTLEMENT_QUERY_KEYS,
   SETTLEMENT_STATUSES,
@@ -36,7 +36,7 @@ import { BELOW_PAGE_HEADER_CLASS, Page, PageContent, PageHeader } from '@/shared
 import { Tabs, TabsContent } from '@/shared/ui/tabs'
 
 import { SETTLEMENT_LIST_KINDS } from '../list/list-kinds'
-import { addMonthKey, currentMonthKey, latestOpenMonth } from '../lib/settlement-format'
+import { addMonthKey, currentMonthKey, isSettlementPreparing, latestOpenMonth } from '../lib/settlement-format'
 import { LineTabsList, LineTabsTrigger } from '../ui/line-tabs'
 import { MonthCalendar } from '../ui/month-calendar'
 import { MonthStepper } from '../ui/month-stepper'
@@ -89,14 +89,18 @@ export function SettlementHistoryPage() {
   }
   const query = useSettlementsData(filters)
   const summary = useSettlementSummaryData(filters)
-  // 달력은 월별 보기에만 부른다. 위 달력과 날짜 머리 합계가 같은 응답을 쓴다.
+  // 위 달력과 날짜 머리 합계가 같은 응답을 쓴다. 달력이 없는 직접 설정 기간에도 정산 반영일(`salesThrough`)을 알아야 해 부른다.
   const month = conditions.period.type === 'month' ? conditions.period.month : null
-  const calendar = useSettlementCalendarData(month ? { month, scope: state.scopeFilter } : null)
+  const calendar = useSettlementCalendarData({ month: month ?? currentMonthKey(), scope: state.scopeFilter })
   const calendarData = month !== null && calendar.data?.month === month ? calendar.data : undefined
   // 상태는 탭 하나로 고른다(`statusInTabs`라 조건에는 0~1개만 있다).
   const tabStatus = filters.statuses?.[0]
+  // 정산 준비 중이면 예정 금액은 일부만 계산된 값이다: 달력·날짜 머리·합계·예정 줄이 모두 "-"(정산 첫 화면과 같은 규칙).
+  const preparing = isSettlementPreparing(calendar.data?.salesThrough)
   const daySummary =
-    calendarData && conditions.min === null && conditions.max === null ? dayTotalOf(calendarData, tabStatus) : undefined
+    calendarData && conditions.min === null && conditions.max === null
+      ? dayTotalOf(calendarData, tabStatus, preparing ? t('common.notReady') : undefined)
+      : undefined
   const holdCount = useSettlementHoldSummaryData({ status: 'held', scope: state.scopeFilter }).data?.count
 
   const apply = (next: Partial<ListConditions>) => state.apply({ ...conditions, ...next })
@@ -120,6 +124,7 @@ export function SettlementHistoryPage() {
           <MonthView
             month={month}
             calendar={calendar}
+            preparing={preparing}
             sort={conditions.sort}
             query={query}
             onMonthChange={(month) => apply({ period: { type: 'month', month } })}
@@ -151,9 +156,12 @@ export function SettlementHistoryPage() {
               state={state}
               query={query}
               totalQuery={summary}
+              totalPreparing={preparing && tabStatus !== 'settled' && range.to >= todayKey()}
               getTime={getTime}
               getKey={getKey}
-              renderRow={(item, context) => <SettlementRow item={item} showMerchant={context.showMerchant} />}
+              renderRow={(item, context) => (
+                <SettlementRow item={item} showMerchant={context.showMerchant} preparing={preparing} />
+              )}
               daySummary={daySummary}
               // "HH:mm 기준 ↻" 하나로 위 달력·보류 안내도 같이 새로 부른다.
               onRefresh={() =>
@@ -190,6 +198,8 @@ type MonthViewProps = {
   month: string
   /** 그 달 달력(사용처가 불러 날짜 머리 합계와 같이 쓴다). */
   calendar: UseQueryResult<SettlementCalendar>
+  /** 정산 준비 중: 달력의 오늘부터를 "-"로 둔다. */
+  preparing: boolean
   sort: SortOrder
   /** 아래 목록(날짜를 누르면 그 묶음으로 스크롤하고, 아직 안 불러온 날이면 다음 쪽을 먼저 부른다). */
   query: ListQuery
@@ -203,12 +213,14 @@ type MonthViewProps = {
  *   달력을 아직 못 불러왔으면 이번 달까지만 열고 막힌 이유 글자는 숨긴다(값을 모르는 채로 이유를 단정하지 않게).
  * - 불러오기 실패: 빈 달력(날짜만)을 그대로 두고, 실패 알림·다시 부르기는 합계 카드의 "HH:mm 기준 ↻" 줄이 맡는다.
  */
-function MonthView({ month, calendar, sort, query, onMonthChange }: MonthViewProps) {
+function MonthView({ month, calendar, preparing, sort, query, onMonthChange }: MonthViewProps) {
   const t = useT()
   const locale = useLocale()
   const today = todayKey()
   const thisMonth = currentMonthKey()
-  const [expanded, setExpanded] = useState(false)
+  // 상세에 갔다 돌아와도 펼친 채로 둔다: 접히면 화면 높이가 달라져 되돌린 스크롤 위치가 어긋난다.
+  const [view, setView] = useRememberedView('settle.calendar', 'week')
+  const expanded = view === 'month'
   // 고른 날은 그 달과 함께 둔다: 달을 바꾸면 따로 지우지 않아도 기본 날(아래)로 돌아간다.
   const [picked, setPicked] = useState<{ month: string; date: string } | null>(null)
   const [jump, setJump] = useState<{ date: string; seq: number } | null>(null)
@@ -228,7 +240,7 @@ function MonthView({ month, calendar, sort, query, onMonthChange }: MonthViewPro
 
   const select = (date: string) => {
     setPicked({ month, date })
-    setExpanded(false)
+    setView('week')
     setJump((prev) => ({ date, seq: (prev?.seq ?? 0) + 1 }))
   }
 
@@ -254,7 +266,8 @@ function MonthView({ month, calendar, sort, query, onMonthChange }: MonthViewPro
           // 실패하면 빈 달력(날짜만 보이고 칸의 표시·금액 자리는 비워 둔 채)을 그대로 둔다: 칸 높이가 흔들리지 않게(고른 날 줄은 값 자리만 "-").
           days={pending ? 'pending' : calendarData?.days}
           expanded={expanded}
-          onExpandedChange={setExpanded}
+          preparingFrom={preparing ? today : undefined}
+          onExpandedChange={(next) => setView(next ? 'month' : 'week')}
           onSelect={select}
           onFocusDay={(date) => setPicked({ month, date })}
           label={t('settle.cal.gridLabel', { month: formatYearMonth(month, locale) })}
@@ -266,13 +279,18 @@ function MonthView({ month, calendar, sort, query, onMonthChange }: MonthViewPro
 
 /**
  * 날짜 머리 오른쪽 합계: 그날 입금(달력 응답)을 고른 탭 기준으로. 하루의 상태는 하나라 다른 탭이면 없다.
- * 금액 숨김은 `Amount`가 따른다.
+ * 금액 숨김은 `Amount`가 따른다. `preparingLabel`이 있으면(정산 준비 중) 예정인 날은 "-"이고 그 글을 읽는다.
  */
-function dayTotalOf(calendar: SettlementCalendar, status: SettlementStatus | undefined) {
+function dayTotalOf(
+  calendar: SettlementCalendar,
+  status: SettlementStatus | undefined,
+  preparingLabel: string | undefined,
+) {
   const byDate = new Map(calendar.days.map((day) => [day.date, day]))
   return (dateKey: string) => {
     const day = byDate.get(dateKey)
     if (!day || (status && day.status !== status)) return null
+    if (preparingLabel && day.status === 'scheduled') return <Amount unavailable label={preparingLabel} />
     return <Amount value={day.amount} />
   }
 }

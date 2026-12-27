@@ -3,6 +3,7 @@
  * 종류별 차이(`ListKind` 설정 값)는 각 page가 갖고, 이 모듈은 종류 이름을 모른다.
  */
 export { exceptionBadge, type ListKind, type ListOption } from './model/list-kind'
+export { useRememberedView } from './model/month-store'
 export { useListConditions, type ListConditions, type ListConditionsState } from './model/use-list-conditions'
 export { ListBody, type RowContext } from './ui/list-body'
 export { ScopePicker } from './ui/scope-picker'
