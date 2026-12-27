@@ -375,6 +375,8 @@
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
+    /* 화면 끝에서 페이지가 함께 밀리지 않게. 화면 전체 스크롤에 WebKit은 html 값을, Chromium은 body 값을 써서 두 곳에 둔다. */
+    overscroll-behavior-y: none;
   }
 
   body {
