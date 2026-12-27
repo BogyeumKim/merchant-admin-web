@@ -213,6 +213,7 @@ WebView에서 여는 주소(개발): iOS 시뮬레이터 `http://localhost:5173/
   - SPA fallback: `/web/**` 중 파일이 없는 경로는 `dist/index.html`을 돌려준다(`/web/transactions/history` 같은 딥링크). `/web/assets/**`와 `/api/**`에는 fallback을 걸지 않는다(없는 자산은 404: HTML을 JS로 받지 않게)
   - 권장: `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`
   - nginx 반영 할 일·확인 명령: `docs/nginx-todo.md`
+  - 출시 전 받아야 할 자료·결정: `docs/launch-todo.md`
 
 ## 앱 쪽에서 구현할 것 (korpay-merchant-admin)
 
