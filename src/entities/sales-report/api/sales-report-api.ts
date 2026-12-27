@@ -37,7 +37,7 @@ const salesReportSchema = z.object({
     from: dateKeySchema,
     to: dateKeySchema,
     /**
-     * 비교 금액. 진행 중인 기간이면 이전 기간의 같은 날수까지(이번 주 3일째면 지난주 월~수), 끝난 기간이면 이전 기간 전체.
+     * 비교 금액. 진행 중인 기간(마지막 날 포함)이면 이전 기간의 같은 날 같은 시각까지(그날이 없는 달이면 전체), 끝난 기간이면 이전 기간 전체.
      * 진행 중인 기간을 이전 기간 전체와 비교하면 늘 "줄었다"로 보이기 때문이다.
      */
     total: won,
@@ -49,7 +49,7 @@ const salesReportSchema = z.object({
   byWeekday: z.array(z.object({ average: won, days: count })).length(7),
   /** 이번 기간 날짜별 매출(`from` ~ `asOf`). */
   daily: dailySchema,
-  /** 이전 기간 날짜별 매출(전체). */
+  /** 이전 기간 날짜별 매출(늘 하루 전체). 진행 중에는 더해도 `previous.total`이 아니므로 비교 금액으로 쓰지 않는다. */
   previousDaily: dailySchema,
   /**
    * `asOf`까지 7일(양 끝 포함) 날짜별 매출. 진행 중인 기간이면 오늘까지 최근 7일이라 앱 홈 "최근 7일"과 같은 숫자이고,

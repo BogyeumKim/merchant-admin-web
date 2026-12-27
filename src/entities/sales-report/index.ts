@@ -12,7 +12,7 @@ export {
   type ReportPeriod,
   type ReportUnit,
 } from './model/report-period'
-export { cumulative, peakIndex, salesChange, type SalesChange } from './model/sales-insights'
+export { cumulative, isOngoing, peakIndex, salesChange, type SalesChange } from './model/sales-insights'
 export { SALES_REPORT_QUERY_KEYS, useSalesReportData } from './queries/use-sales-report-data'
 export { RANKING_PERIODS, type RankingPeriod } from './api/merchant-ranking-api'
 export { useMerchantRankingData } from './queries/use-merchant-ranking-data'
