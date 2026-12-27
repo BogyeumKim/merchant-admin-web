@@ -81,6 +81,18 @@ describe('resolveSections', () => {
     expect(ids('transactions', value)[1]).toEqual(['payment-request', 'sms-request', 'sms-history'])
   })
 
+  it.each([
+    ['켜지면 보인다', ['notifications'], true],
+    ['꺼지면 뺀다', [], false],
+  ] as const)('설정의 "알림" 키워드는 알림함 스위치가 %s', (_, open, shown) => {
+    const value = scope({ paymentRequestAllowed: true, prepayAllowed: true }, open)
+    const settings = resolveSections(MENU_CATALOG.menu.sections, value)
+      .flatMap((section) => section.items)
+      .find(({ item }) => item.id === 'settings')
+    expect(settings?.item.keywords?.includes('menuKeyword.notifications')).toBe(shown)
+    expect(settings?.item.keywords).toContain('menuKeyword.password')
+  })
+
   it('카카오톡 상담은 주소가 있을 때만 그 주소로 나온다', () => {
     const items = resolveSections(MENU_CATALOG.menu.sections, undefined, 'https://pf.kakao.com/_test').flatMap(
       (section) => section.items,
