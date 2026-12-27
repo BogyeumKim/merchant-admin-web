@@ -78,6 +78,11 @@ export function splitEntryOf(location: { key: string; state: unknown }): SplitEn
   return parsed.success ? parsed.data.split : { key: location.key, depth: 0 }
 }
 
-/** 화면 하나를 가리키는 키(전환 효과·스크롤 복원 단위). 좁은 창은 히스토리 항목마다, 넓은 창은 목록·상세 묶음 하나가 한 화면이다. */
-export const screenKeyOf = (location: { key: string; state: unknown }, expanded: boolean): string =>
-  expanded ? splitEntryOf(location).key : location.key
+/**
+ * 화면 하나를 가리키는 키(전환 효과·스크롤 복원 단위). 넓은 창은 목록·상세 묶음 하나가, 좁은 창은 목록과 상세가 각각 한 화면이다.
+ * 목록 조건만 바꾼 이동(depth 0, `useReplaceListSearch`)은 좁은 창에서도 같은 화면이다: 펼친 달력·검색어·포커스가 남는다.
+ */
+export function screenKeyOf(location: { key: string; state: unknown }, expanded: boolean): string {
+  const { key, depth } = splitEntryOf(location)
+  return expanded || depth === 0 ? key : location.key
+}
